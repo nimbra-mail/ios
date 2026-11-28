@@ -148,9 +148,6 @@
     "Draft" : {
       "comment" : "Shown for a draft to no one yet, and its pill in Drafts."
     },
-    "Drag to change the order. The first source with a picture is used." : {
-      "comment" : "Profile pictures: the footer under the list of sources."
-    },
     "Draw a map of somewhere you love from memory." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -753,9 +750,6 @@
     },
     "Rest your eyes for a minute. Seriously." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
-    },
-    "SOURCES" : {
-      "comment" : "Profile pictures: the header over the list of sources."
     },
     "Say hello to the person at the counter by name." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."

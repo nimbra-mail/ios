@@ -4,6 +4,7 @@ import SwiftUI
 /// 08 · Settings · Appearance · Profile pictures: where senders' pictures come from, in the
 /// order they are tried, each with its switch, reordered with the system's handles as
 /// Edit accounts does. A change shows at once; refused, it goes back (the alert says why).
+/// Settings loads the sources when it opens.
 struct ProfilePicturesView: View {
     @Environment(AppModel.self) private var app
 
@@ -17,14 +18,6 @@ struct ProfilePicturesView: View {
                     Task { await app.moveAvatarSources(from: source, to: destination) }
                 }
                 .listRowBackground(Color.surfaceHover)
-            } header: {
-                SectionHeader("SOURCES")
-                    .padding(.leading, -20)
-            } footer: {
-                Text("Drag to change the order. The first source with a picture is used.")
-                    .nimbraText(.footnote)
-                    .foregroundStyle(Color.textTertiary)
-                    .padding(.leading, -16)
             }
             .listRowSeparatorTint(Color.borderSubtle)
         }
@@ -44,7 +37,6 @@ struct ProfilePicturesView: View {
                     .accessibilityAddTraits(.isHeader)
             }
         }
-        .task { await app.loadAvatarSources() }
     }
 
     private func row(_ source: AvatarSource) -> some View {
@@ -70,6 +62,8 @@ struct ProfilePicturesView: View {
 }
 
 #Preview {
+    let app = AppModel.sample()
     NavigationStack { ProfilePicturesView() }
-        .environment(AppModel.sample())
+        .environment(app)
+        .task { await app.loadAvatarSources() }
 }
