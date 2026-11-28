@@ -1,9 +1,11 @@
+import NimbraCore
 import SwiftUI
 
-/// Search, as the Mac's finder: the account shown, the threads the device has listed at
-/// once, then the server's (Gmail's search words) merged in, more as the list scrolls. The
-/// field's clear button empties it; with nothing typed, the search tips (Gmail's search
-/// words, which the engine also understands for an account with its own servers).
+/// Search, as the Mac's finder: the account shown, the people the accounts know and the
+/// threads the device has listed at once, then the server's (Gmail's search words) merged
+/// in, more as the list scrolls. Picking a person searches their mail. The field's clear
+/// button empties it; with nothing typed, the search tips (Gmail's search words, which the
+/// engine also understands for an account with its own servers).
 struct SearchView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -28,9 +30,10 @@ struct SearchView: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search mail"))
             .navigationDestination(for: MailThread.ID.self) { ThreadView(id: $0) }
             .task(id: query) {
-                // The device's matches at once; the server once typing pauses.
+                // The device's matches and people at once; the server once typing pauses.
                 guard let account = app.accountID else { return }
                 app.searchResults = app.localMatches(query, in: account)
+                await app.findPeople(query)
                 do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
                 await app.find(query)
             }
@@ -44,6 +47,10 @@ struct SearchView: View {
 
     @ViewBuilder
     private var results: some View {
+        if !app.people.isEmpty {
+            overline("PEOPLE")
+            SearchPeople(people: app.people, typed: query, pick: pick)
+        }
         if !app.searchResults.isEmpty {
             overline("CONVERSATIONS")
             ForEach(app.searchResults) { thread in
@@ -67,7 +74,7 @@ struct SearchView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
                 .task { await app.findMore(query) }
-        } else if app.searchResults.isEmpty {
+        } else if app.searchResults.isEmpty, app.people.isEmpty {
             VStack(spacing: 6) {
                 Text("No results")
                     .nimbraText(.headline)
@@ -121,6 +128,11 @@ struct SearchView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+    }
+
+    /// A person from People: mail from or to them, in the account's search words.
+    private func pick(_ person: FoundPerson) {
+        query = app.searchQuery(for: person)
     }
 
     private func overline(_ title: LocalizedStringKey) -> some View {

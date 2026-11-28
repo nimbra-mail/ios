@@ -33,7 +33,8 @@ NimbraCore.Engine (Rust, UniFFI)    + KeychainSecretStore, SystemDNSResolver, En
 - **`KeychainSecretStore`**: generic passwords under one service (`com.riangle.nimbra`), the engine's service and
   account as the item's account, after first unlock, this device only, never synchronized. `NotFound` and real errors
   stay apart; errors carry a status code only, and nothing is logged.
-- **`SystemDNSResolver`**: MX lookups through `DNSServiceQueryRecord` with a five-second timeout. No DNS-over-HTTPS.
+- **`SystemDNSResolver`**: MX, TXT and SRV lookups through `DNSServiceQueryRecord` with a five-second timeout. No
+  DNS-over-HTTPS.
 - **`EngineFolders`**: `Application Support/Nimbra` (file protection `completeUntilFirstUserAuthentication`, excluded
   from backup) and `Caches/Nimbra`.
 - **`OAuthConfig`**: the client ids from Info.plist (`Config/OAuth.xcconfig`), checked for shape, and each provider's
@@ -63,6 +64,7 @@ its own file:
 | `AppModel+Presentation.swift` | The add-account sheet and alerts                                             |
 | `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
 | `SenderPictures.swift`        | Senders' pictures on screen: kept ones first, then the network, 4 at a time  |
+| `AppModel+AccountContacts.swift` | Each account's own contacts: status, the switch, connecting, syncing, People in Search |
 | `ImapSetup.swift`             | 10 · IMAP setup's steps (its own `@Observable`, owned by the screen)         |
 
 **Listings.** `listings[ListingKey(account:mailbox:)]` holds a mailbox's threads as far as they are listed. `show(key)`
@@ -86,6 +88,15 @@ at most four at a time, and are dropped once their avatar has gone. Each picture
 thread, then fades in. One that could not be asked for is asked again when the app is back in front or online. A
 source changed in Settings looks up again what is on screen (a picture from a source turned off goes at once);
 Privacy's clear forgets them.
+
+**Account contacts.** `contactsStatuses[account]` is the engine's `ContactsStatus`; `ContactsRow` turns it into what
+Settings › Contacts shows (Connect until they are connected, then the switch and a status line). A sync runs on an
+engine thread, one per account (`contactsSyncs`, each with an id so an answer that comes after it was stopped is not
+shown): forced after a sign-in, a permission, the switch turned on, Retry and a pull to refresh; unforced when the app
+comes to the front. Turning them off or removing the account stops the sync and drops the pictures that came from
+them. Search's People come from `searchPeople`; picking one searches `from:` (and `to:` on Gmail) that address.
+Account photos are decoded once, on an engine thread (`AccountPhotoImage`), and asked for again once contacts are
+allowed.
 
 **Staying current.** `RootView` runs `stayCurrent()` in a `.task` keyed on the scene being active and the account
 shown: it refreshes everything, then waits on the account's `ChangeWatch` (or the interval when it cannot watch) and

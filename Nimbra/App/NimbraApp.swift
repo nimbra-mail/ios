@@ -54,7 +54,10 @@ struct NimbraApp: App {
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "SignedIn") {
             let signedOut: Set<Account.ID> = UserDefaults.standard.string(forKey: "SettingsScreen") == "signed-out" ? [SampleData.personal.id] : []
-            let app = AppModel.sample(offline: UserDefaults.standard.bool(forKey: "Offline"), signedOut: signedOut)
+            let app = AppModel.sample(
+                offline: UserDefaults.standard.bool(forKey: "Offline"), signedOut: signedOut,
+                contactsState: SampleData.contactsState(named: UserDefaults.standard.string(forKey: "ContactsState"))
+            )
             app.addingAccount = presentedAtLaunch
             // MARK: Compose
             app.startComposeDemo()

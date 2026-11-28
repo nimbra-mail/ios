@@ -80,6 +80,18 @@ final class SenderPictures {
         lookAgain { enabled.contains($0) }
     }
 
+    /// An account's contacts synced: every picture on screen is looked up again, as a
+    /// contact's photo may have come or gone. The ones shown stay until their answer comes.
+    func contactsSynced() {
+        lookAgain { _ in true }
+    }
+
+    /// An account's contacts were forgotten (turned off, the account removed): a picture
+    /// from the accounts' contacts goes at once, and every picture on screen is looked up again.
+    func contactsForgotten() {
+        lookAgain { $0 != .accounts }
+    }
+
     /// The pictures kept were cleared (Settings › Privacy): none is shown until found again.
     func clear() {
         lookAgain { _ in false }

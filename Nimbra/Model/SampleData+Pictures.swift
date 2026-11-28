@@ -3,7 +3,8 @@ import NimbraCore
 
 /// The demo senders' pictures, so previews and the demo launch show pictures beside
 /// initials: logos for the companies whose mail passed its checks, photos for two people,
-/// and an icon for the studio's website (off until Website icons is turned on).
+/// an icon for the studio's website (off until Website icons is turned on), and the photos
+/// two saved contacts have.
 nonisolated extension SampleData {
     static let businessLogos: [String: SamplePicture] = [
         stripe.email: SamplePicture(color: 0x4F46E5, mark: .dot),
@@ -23,8 +24,9 @@ nonisolated extension SampleData {
         "pike.dev": SamplePicture(color: 0xB45309, mark: .square),
     ]
 
-    /// The engine's defaults: Website icons start off.
+    /// The engine's defaults: Account contacts first, Website icons off.
     static let avatarSources = [
+        AvatarSource(id: .accounts, enabled: true),
         AvatarSource(id: .business, enabled: true),
         AvatarSource(id: .gravatar, enabled: true),
         AvatarSource(id: .website, enabled: false),
@@ -44,6 +46,7 @@ nonisolated extension SampleData {
         let domain = address.split(separator: "@").last.map(String.init) ?? ""
         for source in sources where source.enabled {
             let found: SamplePicture? = switch source.id {
+            case .accounts: contactPhotos[address]
             case .business: authenticity == .pass ? businessLogos[address] : nil
             case .gravatar: gravatars[address]
             case .website: websiteIcons[domain]

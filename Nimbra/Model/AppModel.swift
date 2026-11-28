@@ -1,6 +1,7 @@
 import Foundation
 import NimbraCore
 import Observation
+import UIKit
 
 /// The app's state, on the mail engine: who is signed in, the listings shown, their
 /// counts, and how the connection is. One per app, in the environment.
@@ -146,8 +147,9 @@ final class AppModel {
     var showsEveryAccount = false
     /// The inbox lists every thread, or only the unread ones (02 · Inbox · Unread).
     var inboxFilter: InboxFilter = .all
-    /// Each account's profile photo, as kept and then as the provider answered.
-    var accountPhotos: [Account.ID: Data] = [:]
+    /// Each account's profile photo, as kept and then as the provider answered, decoded
+    /// once off the main actor (`AccountPhotoImage`).
+    var accountPhotos: [Account.ID: UIImage] = [:]
     /// Accounts whose photo was asked of the provider in this run.
     @ObservationIgnored var photosAsked: Set<Account.ID> = []
     /// The mail kept on this iPhone is being cleared (Settings › Privacy).
@@ -159,6 +161,17 @@ final class AppModel {
     @ObservationIgnored var avatarSourcesEdits = 0
     /// Senders' pictures for the avatars on screen.
     let pictures = SenderPictures()
+
+    // MARK: Account contacts
+
+    /// Where each account's own contacts stand, as last read or changed
+    /// (`AppModel+AccountContacts`).
+    var contactsStatuses: [Account.ID: ContactsStatus] = [:]
+    /// The contacts sync running for each account, one at a time, with its own id so an
+    /// answer that comes after it was stopped is not shown.
+    @ObservationIgnored var contactsSyncs: [Account.ID: (id: UUID, task: Task<Void, Never>)] = [:]
+    /// The people Search offers for what is typed.
+    var people: [FoundPerson] = []
 
     // MARK: Connection
 
@@ -205,8 +218,13 @@ final class AppModel {
     }
 
     /// The sample mail, signed in or at Welcome: previews and the demo launch.
-    static func sample(signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = []) -> AppModel {
-        let engine = SampleEngine(accounts: signedIn ? SampleData.accounts : [], offline: offline, signedOut: signedOut)
+    /// `contactsState`: the account with its own servers' contacts (Settings › Contacts).
+    static func sample(
+        signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], contactsState: ContactsState? = nil
+    ) -> AppModel {
+        let engine = SampleEngine(
+            accounts: signedIn ? SampleData.accounts : [], offline: offline, signedOut: signedOut, contactsState: contactsState
+        )
         let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled))
         app.placeStore = .nowhere
         app.phase = signedIn ? .signedIn : .welcome

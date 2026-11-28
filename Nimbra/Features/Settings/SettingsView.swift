@@ -2,7 +2,7 @@ import NimbraCore
 import SwiftUI
 
 /// 08 · Settings: the accounts, how mail is checked and sent, notifications, blocked
-/// senders, appearance, privacy and About.
+/// senders, contacts, appearance, privacy and About.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -45,6 +45,15 @@ struct SettingsView: View {
                 NavigationLink(value: SettingsRoute.blockedSenders) {
                     ListRow(Text("Blocked senders"), icon: .ban) {
                         if blockedCount > 0 { ListRowValue(Text(blockedCount, format: .number)) }
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
+                NavigationLink(value: SettingsRoute.contacts) {
+                    ListRow(Text("Contacts"), icon: .users) {
+                        if !app.contactsStatuses.isEmpty {
+                            ListRowValue(app.hasContactsOn ? Text("On") : Text("Off"))
+                        }
                         ListRowChevron()
                     }
                 }

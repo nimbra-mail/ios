@@ -1,5 +1,6 @@
 import Foundation
 import NimbraCore
+import UIKit
 
 /// The accounts' order and profile photos (06 · Mailboxes · Edit accounts): the order is
 /// every list of accounts' (Mailboxes, All inboxes, From), as on the Mac.
@@ -23,28 +24,44 @@ extension AppModel {
     // MARK: Photos
 
     /// Each account's photo: as kept at once, then as the provider has it now, once per run.
-    /// No photo (or none Nimbra may see) leaves the initials. Disk, then network.
+    /// No photo (or none Nimbra may see) leaves the initials. Each is decoded once, on an
+    /// engine thread. Disk, then network.
     func loadAccountPhotos() async {
-        for account in accounts {
+        for account in accounts where accountPhotos[account.id] == nil {
             let id = account.id
-            if accountPhotos[id] == nil, let kept = await engine(for: id, work: { try $0.keptAccountPhoto(accountId: id) }) ?? nil {
-                accountPhotos[id] = kept
+            let kept = await engine(for: id) { engine -> UIImage? in
+                try engine.keptAccountPhoto(accountId: id).flatMap(AccountPhotoImage.decoded)
             }
+            if let kept = kept ?? nil { accountPhotos[id] = kept }
         }
         for account in accounts where !photosAsked.contains(account.id) {
-            let id = account.id
-            photosAsked.insert(id)
-            guard let photo = await engine(for: id, work: { try $0.accountPhoto(accountId: id) }) else {
-                // Offline: asked again on the next run.
-                photosAsked.remove(id)
-                continue
+            await askAccountPhoto(account.id)
+        }
+    }
+
+    /// Asks the provider for the account's photo now: once a run, and again once its
+    /// contacts are allowed (the photo may come from them). Network.
+    func askAccountPhoto(_ id: Account.ID) async {
+        photosAsked.insert(id)
+        let answer = await engine(for: id) { engine -> (photo: AccountPhoto, image: UIImage?) in
+            let photo = try engine.accountPhoto(accountId: id)
+            let image: UIImage? = switch photo {
+            case .image(let bytes), .unchecked(let bytes): AccountPhotoImage.decoded(bytes)
+            case .noPhoto, .notAllowed: nil
             }
-            switch photo {
-            case .image(let bytes), .unchecked(let bytes): accountPhotos[id] = bytes
-            case .noPhoto: accountPhotos[id] = nil
-            // Signed in before Nimbra asked for the profile: what was kept stays.
-            case .notAllowed: break
-            }
+            return (photo, image)
+        }
+        guard let answer else {
+            // Offline: asked again on the next run.
+            photosAsked.remove(id)
+            return
+        }
+        guard accounts.contains(where: { $0.id == id }) else { return }
+        switch answer.photo {
+        case .image, .unchecked: accountPhotos[id] = answer.image
+        case .noPhoto: accountPhotos[id] = nil
+        // Signed in before Nimbra asked for the profile: what was kept stays.
+        case .notAllowed: break
         }
     }
 }

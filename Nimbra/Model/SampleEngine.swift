@@ -31,9 +31,16 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Settings
     /// Preferences and signatures (`SampleEngine+Settings`).
     let settings = Mutex(SampleSettings())
+    // MARK: Account contacts
+    /// Each account's contacts (`SampleEngine+Contacts`).
+    let contacts: Mutex<[String: ContactsStatus]>
 
-    init(accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false, signedOut: Set<String> = []) {
+    init(
+        accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false,
+        signedOut: Set<String> = [], contactsState: ContactsState? = nil
+    ) {
         let ids = Set(accounts.map(\.id))
+        contacts = Mutex(SampleData.contactsStatuses(other: contactsState).filter { ids.contains($0.key) })
         state = Mutex(State(
             accounts: accounts, items: items,
             snoozed: SampleData.reminders().filter { ids.contains($0.accountId ?? "") },
@@ -71,6 +78,7 @@ nonisolated final class SampleEngine: MailEngine {
             state.accounts.removeAll { $0.id == accountId }
             state.items.removeAll { $0.thread.id.account == accountId }
         }
+        contacts.withLock { _ = $0.removeValue(forKey: accountId) }
     }
 
     func beginGoogleSignIn(redirectUri: String, accountId: String?, fullAccess: Bool) throws -> SignInRequest {
@@ -553,15 +561,15 @@ nonisolated final class SampleEngine: MailEngine {
         )
     }
 
+    /// As the engine ranks them: saved contacts first, with their saved name.
     func suggestContacts(accountId: String, query: String, present: [String]) throws -> [NimbraCore.Person] {
         let people = [SampleData.jonah, SampleData.joana, SampleData.jordan, SampleData.mira, SampleData.ana, SampleData.elena]
+        let saved = Set(savedContacts().map(\.address))
         let own = Set(state.withLock { $0.accounts.map(\.email) })
         return people
             .filter { !own.contains($0.email) && !present.contains($0.email) }
-            .filter { person in
-                person.email.lowercased().hasPrefix(query.lowercased())
-                    || person.name.split(separator: " ").contains { $0.lowercased().hasPrefix(query.lowercased()) }
-            }
+            .filter { Self.matches($0.name, $0.email, query: query) }
+            .sorted { saved.contains($0.email) && !saved.contains($1.email) }
             .map { NimbraCore.Person(name: $0.name, address: $0.email) }
     }
 
