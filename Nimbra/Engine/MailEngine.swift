@@ -136,6 +136,10 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func setCarddavPassword(accountId: String, password: String?) throws -> ContactsStatus
     /// The people a search field offers for what is typed, best first (at most 50). Disk.
     func searchPeople(query: String, limit: UInt32) -> [FoundPerson]
+    /// The search for mail from, to or copied to a person `searchPeople` found (`with:`
+    /// and the address), the same on every kind of account; nil when it is not one address.
+    /// Memory. (`Engine` answers with the free function.)
+    func peopleSearchQuery(address: String) -> String?
 
     // MARK: Reading
 
@@ -256,5 +260,12 @@ nonisolated extension Engine: MailEngine {
     /// The engine's free function, as a method fakes can answer.
     func contactScanPauseSeconds() -> UInt32 {
         NimbraCore.contactScanPauseSeconds()
+    }
+
+    // MARK: Account contacts
+
+    /// The engine's free function, as a method fakes can answer.
+    func peopleSearchQuery(address: String) -> String? {
+        NimbraCore.peopleSearchQuery(address: address)
     }
 }

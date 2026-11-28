@@ -66,6 +66,11 @@ nonisolated extension SampleEngine {
             .map(\.self)
     }
 
+    /// The engine's own answer: it needs no account.
+    func peopleSearchQuery(address: String) -> String? {
+        NimbraCore.peopleSearchQuery(address: address)
+    }
+
     /// The saved people, while an account's contacts are synced.
     func savedContacts() -> [FoundPerson] {
         let synced = contacts.withLock { $0.values.contains { $0.enabled && $0.contacts > 0 } }

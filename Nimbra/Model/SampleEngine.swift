@@ -222,20 +222,31 @@ nonisolated final class SampleEngine: MailEngine {
         try cachedCounts(accountId: accountId).filter { labelIds.contains($0.labelId) }
     }
 
+    /// Every word in the sender, subject or text; a `with:` word, the address among who the
+    /// mail is from, to or copied to.
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
-        let words = query.split(whereSeparator: \.isWhitespace)
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        let people = words.compactMap(Self.withAddress)
+        let others = words.filter { Self.withAddress($0) == nil }
         let rows = state.withLock { state in
             state.items.filter { item in
                 guard item.thread.id.account == accountId, !words.isEmpty else { return false }
                 let thread = item.thread
+                let exchanged = Set(thread.messages.flatMap { [$0.from] + $0.to + $0.cc }.map { $0.email.lowercased() })
                 let text = ([thread.subject] + thread.messages.flatMap { [$0.from.name, $0.from.email, $0.body] })
                     .joined(separator: " ")
-                return words.allSatisfy { text.localizedStandardContains($0) }
+                return people.allSatisfy(exchanged.contains) && others.allSatisfy { text.localizedStandardContains($0) }
             }
             .sorted { $0.thread.date > $1.thread.date }
             .map(Self.row)
         }
         return ThreadPage(threads: rows, nextPage: nil)
+    }
+
+    /// The address of a `with:` word, as the engine reads one: any case, quoted or not.
+    private static func withAddress(_ word: String) -> String? {
+        guard let colon = word.firstIndex(of: ":"), word[..<colon].lowercased() == "with" else { return nil }
+        return word[word.index(after: colon)...].trimmingCharacters(in: CharacterSet(charactersIn: "\"")).lowercased()
     }
 
     // MARK: Mailboxes · labels, blocking, All inboxes

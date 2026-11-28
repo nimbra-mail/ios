@@ -6,10 +6,9 @@ import NimbraCore
 /// servers) merged in, a page more as the list is scrolled.
 extension AppModel {
     /// The threads listed on the device whose sender, subject or snippet has every word
-    /// typed, newest first. Words with a colon (`from:`, `is:unread`) and Gmail's `OR` are
-    /// the server's.
+    /// typed, newest first. Words with a colon (`from:`, `is:unread`) are the server's.
     func localMatches(_ query: String, in account: Account.ID, limit: Int = 8) -> [MailThread] {
-        let words = query.split(whereSeparator: \.isWhitespace).filter { !$0.contains(":") && $0 != "OR" }
+        let words = query.split(whereSeparator: \.isWhitespace).filter { !$0.contains(":") }
         guard !words.isEmpty else { return [] }
         var seen = Set<MailThread.ID>()
         let threads = listings

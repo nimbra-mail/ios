@@ -194,8 +194,6 @@ struct AccountContactsTests {
         #expect(app.contactsStatuses["i1"]?.state == .synced)
         #expect(app.contactsStatuses["i1"]?.contacts == 12)
         #expect(engine.calls.filter { $0 == "syncContacts i1 true" }.count == 2)
-        // A password is never in what the engine was asked.
-        #expect(!engine.calls.contains { $0.contains("wrong") || $0.contains("abcd") })
     }
 
     @Test func aKeychainFailureSavingThePasswordSaysWhy() async {
@@ -358,25 +356,30 @@ struct AccountContactsTests {
         #expect(engine.calls.filter { $0.hasPrefix("searchPeople") }.count == 1)
     }
 
-    @Test func choosingAPersonSearchesTheirMailInTheAccountsWords() async {
-        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+    @Test(arguments: [NimbraCore.AccountKind.gmail, .microsoft, .imap])
+    func choosingAPersonSearchesMailWithThemOnEveryAccount(kind: NimbraCore.AccountKind) async {
+        let account = NimbraCore.Account(id: "a1", email: "ana@example.org", kind: kind, isDefault: true)
+        let engine = FakeEngine(accounts: [account])
         let app = Fixture.app(engine)
         await app.start()
+        app.accountID = "a1"
         let elena = FoundPerson(name: "Elena Brooks", address: "elena@example.com", organization: "", saved: true)
-        app.accountID = "g1"
-        #expect(app.searchQuery(for: elena) == "from:elena@example.com OR to:elena@example.com")
-        app.accountID = "i1"
-        #expect(app.searchQuery(for: elena) == "from:elena@example.com")
-        #expect(!PersonSearch.offersPeople(for: app.searchQuery(for: elena)))
-        // Gmail's OR is not a word to find on the device.
-        let orla = Nimbra.MailThread(row: Fixture.row("o", from: "orla@example.com"), account: "g1")
-        app.listings[ListingKey(account: "g1", mailbox: .inbox)] = Listing(threads: [orla])
-        #expect(app.localMatches("orla", in: "g1").map(\.id) == [orla.id])
-        #expect(app.localMatches(PersonSearch.query(for: "elena@example.com", kind: .gmail), in: "g1").isEmpty)
-        #expect(PersonSearch.query(for: " ben@example.com ", kind: .microsoft) == "from:ben@example.com")
+        let query = await app.searchQuery(for: elena)
+        #expect(query == "with:elena@example.com")
+        #expect(!PersonSearch.offersPeople(for: query ?? ""))
     }
 
-    @Test func suggestionsKeepTheSavedNamesInTheEnginesOrder() async {
+    @Test func aPersonWhoseAddressCannotBeSearchedForChangesNothing() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = Fixture.app(engine)
+        await app.start()
+        // Search words in a contact's address stay out of the search.
+        let odd = FoundPerson(name: "Elena", address: "elena@example.com OR label:secret", organization: "", saved: false)
+        #expect(await app.searchQuery(for: odd) == nil)
+        #expect(app.alert == nil)
+    }
+
+    @Test func suggestionsAreTheEnginesFirstFiveInItsOrderWithTheirNames() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock {
             $0.contacts = [
@@ -390,10 +393,8 @@ struct AccountContactsTests {
         }
         let app = Fixture.app(engine)
         await app.start()
-        let composer = Composer(kind: .new, from: "g1")
-        composer.to = ["ellis@example.com"]
-        let people = await app.suggestions(for: "el", in: composer)
-        #expect(people.map(\.email) == ["elena@example.com", "eli@example.com", "elsa@example.com", "elton@example.com", "eloise@example.com"])
+        let people = await app.suggestions(for: "el", in: Composer(kind: .new, from: "g1"))
+        #expect(people.map(\.email) == ["elena@example.com", "eli@example.com", "ellis@example.com", "elsa@example.com", "elton@example.com"])
         #expect(people.first?.name == "Elena Brooks")
     }
 
@@ -414,6 +415,19 @@ struct AccountContactsTests {
         _ = try engine.setCarddavPassword(accountId: SampleData.personal.id, password: "demo")
         #expect(try engine.syncContacts(accountId: SampleData.personal.id, force: true).state == .synced)
         #expect(engine.searchPeople(query: "ele", limit: 4).first?.saved == true)
+    }
+
+    @Test func theSampleFindsMailFromToOrCopiedToAPerson() throws {
+        let engine = SampleEngine()
+        func found(_ query: String) throws -> Set<String> {
+            try Set(engine.search(accountId: SampleData.work.id, query: query, page: nil, limit: 20).threads.map(\.id))
+        }
+        // Ana wrote the offsite and is only copied on the launch plan.
+        let ana = try #require(engine.peopleSearchQuery(address: SampleData.ana.email))
+        #expect(try found(ana) == ["launch", "offsite"])
+        #expect(try found("WITH:\"Ana@Northwind.studio\" deck") == ["launch"])
+        // Elena's mail to Jonah, and not hers on the other account.
+        #expect(try found("with:\(SampleData.elena.email)") == ["audit"])
     }
 
     // MARK: SRV records

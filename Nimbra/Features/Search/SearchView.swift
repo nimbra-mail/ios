@@ -130,9 +130,12 @@ struct SearchView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// A person from People: mail from or to them, in the account's search words.
+    /// A person from People: their mail. Nothing changes for one that cannot be searched for.
     private func pick(_ person: FoundPerson) {
-        query = app.searchQuery(for: person)
+        Task {
+            guard let words = await app.searchQuery(for: person) else { return }
+            query = words
+        }
     }
 
     private func overline(_ title: LocalizedStringKey) -> some View {

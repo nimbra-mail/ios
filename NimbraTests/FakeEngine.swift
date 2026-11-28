@@ -592,6 +592,11 @@ nonisolated final class FakeEngine: MailEngine {
         }
     }
 
+    /// The engine's own answer: it is memory only.
+    func peopleSearchQuery(address: String) -> String? {
+        NimbraCore.peopleSearchQuery(address: address)
+    }
+
     private func changeContacts(_ accountId: String, _ change: (inout ContactsStatus, inout State) -> Void) throws -> ContactsStatus {
         try state.withLock { state in
             var status = try Self.contacts(of: accountId, in: &state)

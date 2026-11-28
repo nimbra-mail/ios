@@ -94,7 +94,8 @@ Settings › Contacts shows (Connect until they are connected, then the switch a
 engine thread, one per account (`contactsSyncs`, each with an id so an answer that comes after it was stopped is not
 shown): forced after a sign-in, a permission, the switch turned on, Retry and a pull to refresh; unforced when the app
 comes to the front. Turning them off or removing the account stops the sync and drops the pictures that came from
-them. Search's People come from `searchPeople`; picking one searches `from:` (and `to:` on Gmail) that address.
+them. Search's People come from `searchPeople`; picking one searches `with:` that address (`peopleSearchQuery`):
+mail from, to or copied to them, on every account.
 Account photos are decoded once, on an engine thread (`AccountPhotoImage`), and asked for again once contacts are
 allowed.
 

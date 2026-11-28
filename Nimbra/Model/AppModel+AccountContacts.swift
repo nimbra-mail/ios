@@ -229,8 +229,12 @@ extension AppModel {
         people = found
     }
 
-    /// What Search runs for a person picked from People, in the account shown's words.
-    func searchQuery(for person: FoundPerson) -> String {
-        PersonSearch.query(for: person.address, kind: account?.kind ?? .imap)
+    /// What Search runs for a person picked from People: their mail, from, to or copied to
+    /// them, the same on every account. Nil for an address that cannot be searched for.
+    /// Memory.
+    func searchQuery(for person: FoundPerson) async -> String? {
+        let address = person.address
+        guard let query = await engine(work: { $0.peopleSearchQuery(address: address) }) else { return nil }
+        return query
     }
 }
