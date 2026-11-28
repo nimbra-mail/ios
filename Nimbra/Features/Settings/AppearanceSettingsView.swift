@@ -3,8 +3,8 @@ import SwiftUI
 
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app),
 /// the layout (the size of mail text, the order of a conversation, the subject's line in a
-/// list, senders' pictures) and how mail is shown: its original formatting, dark emails, remote images, and
-/// when a thread counts as read.
+/// list, senders' pictures) and how mail is shown: its original formatting, dark emails,
+/// remote images, and when a thread counts as read.
 struct AppearanceSettingsView: View {
     @Environment(AppModel.self) private var app
     @AppStorage(Appearance.key) private var appearance = Appearance.system

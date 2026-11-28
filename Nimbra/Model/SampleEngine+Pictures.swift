@@ -18,8 +18,9 @@ nonisolated extension SampleEngine {
 
     /// Nothing is fetched here, so everything is as good as kept.
     func cachedSenderPictures(requests: [SenderPictureRequest]) -> [SenderPicture?] {
-        requests.prefix(1000).map { samplePicture(address: $0.address, authenticity: $0.authenticity, pixels: $0.pixels) }
-            + Array(repeating: nil, count: max(requests.count - 1000, 0))
+        requests.enumerated().map { index, request in
+            index < 1000 ? samplePicture(address: request.address, authenticity: request.authenticity, pixels: request.pixels) : nil
+        }
     }
 
     /// The sample pictures are drawn, not kept: there is nothing to clear.
