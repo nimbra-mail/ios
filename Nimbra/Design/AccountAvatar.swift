@@ -1,8 +1,7 @@
 import SwiftUI
-import UIKit
 
 /// An account's avatar: its profile photo when it has one, over its initials on its tone
-/// (`AvatarView`).
+/// (`AvatarView`). The photo is decoded once, when it arrives (`AppModel.accountPhotos`).
 struct AccountAvatar: View {
     let account: Account
     var size: CGFloat = 28
@@ -10,9 +9,6 @@ struct AccountAvatar: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        AvatarView(
-            person: account.person, image: app.accountPhotos[account.id].flatMap { UIImage(data: $0) },
-            size: size, initialsSize: initialsSize
-        )
+        AvatarView(person: account.person, image: app.accountPhotos[account.id], size: size, initialsSize: initialsSize)
     }
 }

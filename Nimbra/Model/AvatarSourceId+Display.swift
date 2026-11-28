@@ -5,6 +5,7 @@ import NimbraCore
 nonisolated extension AvatarSourceId {
     var title: LocalizedStringResource {
         switch self {
+        case .accounts: "Account contacts"
         case .business: "Business logos"
         case .gravatar: "Gravatar"
         case .website: "Website icons"
@@ -13,6 +14,7 @@ nonisolated extension AvatarSourceId {
 
     var icon: NimbraIcon {
         switch self {
+        case .accounts: .users
         case .business: .mail
         case .gravatar: .user
         case .website: .link

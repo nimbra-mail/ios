@@ -192,13 +192,13 @@ struct SenderPicturesTests {
         let app = await app(engine)
         await app.loadAvatarSources()
 
-        await app.moveAvatarSources(from: [2], to: 0)
-        #expect(app.avatarSources.map(\.id) == [.website, .business, .gravatar])
-        #expect(engine.avatarSources().map(\.id) == [.website, .business, .gravatar])
+        await app.moveAvatarSources(from: [3], to: 0)
+        #expect(app.avatarSources.map(\.id) == [.website, .accounts, .business, .gravatar])
+        #expect(engine.avatarSources().map(\.id) == [.website, .accounts, .business, .gravatar])
 
         engine.fail("setAvatarSources", with: .Failed(message: "Disk full"))
-        await app.moveAvatarSources(from: [0], to: 3)
-        #expect(app.avatarSources.map(\.id) == [.website, .business, .gravatar])
+        await app.moveAvatarSources(from: [0], to: 4)
+        #expect(app.avatarSources.map(\.id) == [.website, .accounts, .business, .gravatar])
         #expect(app.alert == .failed("Disk full"))
 
         await app.moveAvatarSources(from: [1], to: 1)

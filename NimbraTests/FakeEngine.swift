@@ -93,6 +93,20 @@ nonisolated final class FakeEngine: MailEngine {
         // MARK: Apple contacts
         /// The cards last handed over.
         var systemContacts: [SystemContact] = []
+        // MARK: Account contacts
+        /// Each account's contacts; an account not set here is on and waiting.
+        var contactsStatuses: [String: ContactsStatus] = [:]
+        /// The state `syncContacts` leaves an account in (else synced, with `syncedCount`).
+        var syncStates: [String: ContactsState] = [:]
+        var syncedCount: UInt32 = 12
+        /// The account `beginContactsPermission` started for, and the state
+        /// `finishContactsPermission` leaves it in.
+        var permissionAccount: String?
+        var permissionState: ContactsState = .waiting
+        /// The app password a CardDAV server takes; `setCarddavPassword` keeps what it is given.
+        var acceptedPassword: String?
+        var carddavPasswords: [String: String] = [:]
+        var people: [FoundPerson] = []
     }
 
     let state = Mutex(State())
@@ -526,6 +540,103 @@ nonisolated final class FakeEngine: MailEngine {
 
     func systemContactsCount() throws -> UInt32 {
         UInt32(state.withLock { $0.systemContacts.count })
+    }
+
+    // MARK: Account contacts
+
+    func contactsStatus(accountId: String) throws -> ContactsStatus {
+        try state.withLock { state in
+            try Self.contacts(of: accountId, in: &state)
+        }
+    }
+
+    func setContactsEnabled(accountId: String, enabled: Bool) throws -> ContactsStatus {
+        try record("setContactsEnabled \(accountId) \(enabled)", "setContactsEnabled")
+        return try changeContacts(accountId) { status, _ in
+            status.enabled = enabled
+            status.state = enabled ? .waiting : .off
+            if !enabled {
+                status.contacts = 0
+                status.lastSyncedMs = nil
+            }
+        }
+    }
+
+    /// An app password is checked by the sync, as the engine checks it.
+    func syncContacts(accountId: String, force: Bool) throws -> ContactsStatus {
+        try record("syncContacts \(accountId) \(force)", "syncContacts")
+        return try changeContacts(accountId) { status, state in
+            let next: ContactsState = if status.state == .needsAppPassword {
+                state.carddavPasswords[accountId] != nil && state.carddavPasswords[accountId] == state.acceptedPassword ? .synced : .needsAppPassword
+            } else {
+                state.syncStates[accountId] ?? .synced
+            }
+            status.state = next
+            if next == .synced {
+                status.contacts = state.syncedCount
+                status.lastSyncedMs = state.now
+            }
+        }
+    }
+
+    func cancelContactsSync(accountId: String) {
+        state.withLock { $0.calls.append("cancelContactsSync \(accountId)") }
+    }
+
+    func beginContactsPermission(accountId: String, redirectUri: String) throws -> SignInRequest {
+        try record("beginContacts \(accountId) \(redirectUri)", "beginContactsPermission")
+        state.withLock { $0.permissionAccount = accountId }
+        return SignInRequest(id: "request-3", url: "https://accounts.google.com/o/oauth2/v2/auth?state=c")
+    }
+
+    func finishContactsPermission(requestId: String, callbackUrl: String) throws -> ContactsStatus {
+        try record("finishContacts \(requestId)", "finishContactsPermission")
+        guard let account = state.withLock({ $0.permissionAccount }) else { throw NimbraError.Invalid(message: "No such sign-in.") }
+        return try changeContacts(account) { status, state in
+            status.enabled = true
+            status.state = state.permissionState
+        }
+    }
+
+    func setCarddavPassword(accountId: String, password: String?) throws -> ContactsStatus {
+        try record("setCarddavPassword \(accountId)", "setCarddavPassword")
+        return try changeContacts(accountId) { _, state in
+            state.carddavPasswords[accountId] = password
+        }
+    }
+
+    func searchPeople(query: String, limit: UInt32) -> [FoundPerson] {
+        state.withLock { state in
+            state.calls.append("searchPeople \(query) \(limit)")
+            return Array(state.people.prefix(Int(limit)))
+        }
+    }
+
+    /// The engine's own answer: it is memory only.
+    func peopleSearchQuery(address: String) -> String? {
+        NimbraCore.peopleSearchQuery(address: address)
+    }
+
+    private func changeContacts(_ accountId: String, _ change: (inout ContactsStatus, inout State) -> Void) throws -> ContactsStatus {
+        try state.withLock { state in
+            var status = try Self.contacts(of: accountId, in: &state)
+            change(&status, &state)
+            state.contactsStatuses[accountId] = status
+            return status
+        }
+    }
+
+    private static func contacts(of accountId: String, in state: inout State) throws -> ContactsStatus {
+        if let status = state.contactsStatuses[accountId] { return status }
+        guard let account = state.accounts.first(where: { $0.id == accountId }) else {
+            throw NimbraError.Invalid(message: "There is no such account.")
+        }
+        let provider: ContactsProvider = switch account.kind {
+        case .gmail: .google
+        case .microsoft: .microsoft
+        case .imap: .cardDav
+        }
+        return ContactsStatus(accountId: accountId, enabled: true, provider: provider, state: .waiting, contacts: 0, lastSyncedMs: nil)
     }
 
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {

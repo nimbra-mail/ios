@@ -125,6 +125,32 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Disk (and the Keychain the first time).
     func systemContactsCount() throws -> UInt32
 
+    // MARK: Account contacts
+
+    /// Where the account's own contacts stand. Disk (and the Keychain the first time).
+    func contactsStatus(accountId: String) throws -> ContactsStatus
+    /// On or off; off forgets the account's contacts and stops a sync that runs. Disk.
+    func setContactsEnabled(accountId: String, enabled: Bool) throws -> ContactsStatus
+    /// Everything the first time, the changes after. Without `force` nothing within 15
+    /// minutes of the last sync or while a failure's wait is not over. Network.
+    func syncContacts(accountId: String, force: Bool) throws -> ContactsStatus
+    /// Stops the account's sync at its next page. Memory.
+    func cancelContactsSync(accountId: String)
+    /// The sign-in that allows the account's contacts, as `beginGoogleSignIn` or
+    /// `beginMicrosoftSignIn`; `cancelSignIn` forgets it. Network for Google, else memory.
+    func beginContactsPermission(accountId: String, redirectUri: String) throws -> SignInRequest
+    /// Network.
+    func finishContactsPermission(requestId: String, callbackUrl: String) throws -> ContactsStatus
+    /// The app password the account's contacts are read with, apart from its mail's
+    /// (`nil` goes back to the mail's). Keychain.
+    func setCarddavPassword(accountId: String, password: String?) throws -> ContactsStatus
+    /// The people a search field offers for what is typed, best first (at most 50). Disk.
+    func searchPeople(query: String, limit: UInt32) -> [FoundPerson]
+    /// The search for mail from, to or copied to a person `searchPeople` found (`with:`
+    /// and the address), the same on every kind of account; nil when it is not one address.
+    /// Memory. (`Engine` answers with the free function.)
+    func peopleSearchQuery(address: String) -> String?
+
     // MARK: Reading
 
     /// Disk.
@@ -244,5 +270,12 @@ nonisolated extension Engine: MailEngine {
     /// The engine's free function, as a method fakes can answer.
     func contactScanPauseSeconds() -> UInt32 {
         NimbraCore.contactScanPauseSeconds()
+    }
+
+    // MARK: Account contacts
+
+    /// The engine's free function, as a method fakes can answer.
+    func peopleSearchQuery(address: String) -> String? {
+        NimbraCore.peopleSearchQuery(address: address)
     }
 }
