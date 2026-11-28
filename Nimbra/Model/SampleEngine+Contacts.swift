@@ -3,7 +3,7 @@ import NimbraCore
 
 /// The sample engine's account contacts: the Gmail account's synced, the other's in the
 /// state the demo asks for (`-ContactsState`), and the saved people suggestions and
-/// search offer. Nothing is fetched; connecting takes any app password, and a sign-in is
+/// search offer (with the Apple Contacts cards kept). Nothing is fetched; connecting takes any app password, and a sign-in is
 /// not possible here.
 nonisolated extension SampleEngine {
     func contactsStatus(accountId: String) throws -> ContactsStatus {
@@ -60,7 +60,9 @@ nonisolated extension SampleEngine {
         let saved = savedContacts()
         let learnt = [SampleData.mira, SampleData.jonah, SampleData.ana]
             .map { FoundPerson(name: $0.name, address: $0.email, organization: "", saved: false) }
+        var seen: Set<String> = []
         return (saved + learnt)
+            .filter { seen.insert($0.address.lowercased()).inserted }
             .filter { Self.matches($0.name, $0.address, query: query) || $0.organization.lowercased().hasPrefix(query.lowercased()) }
             .prefix(Int(min(limit, 50)))
             .map(\.self)
@@ -71,10 +73,15 @@ nonisolated extension SampleEngine {
         NimbraCore.peopleSearchQuery(address: address)
     }
 
-    /// The saved people, while an account's contacts are synced.
+    /// The saved people: the Apple Contacts cards kept (but the user's own), then the
+    /// accounts' while one of them is synced, once for each address.
     func savedContacts() -> [FoundPerson] {
         let synced = contacts.withLock { $0.values.contains { $0.enabled && $0.contacts > 0 } }
-        return synced ? SampleData.savedContacts : []
+        let cards = systemContacts.withLock { $0 }
+            .filter { !$0.isMe }
+            .flatMap { card in card.emails.map { FoundPerson(name: card.name, address: $0.address, organization: card.organization, saved: true) } }
+        var seen: Set<String> = []
+        return (cards + (synced ? SampleData.savedContacts : [])).filter { seen.insert($0.address.lowercased()).inserted }
     }
 
     /// A word of the name, or the address, starts with what is typed.

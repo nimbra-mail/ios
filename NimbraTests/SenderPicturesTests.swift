@@ -192,13 +192,13 @@ struct SenderPicturesTests {
         let app = await app(engine)
         await app.loadAvatarSources()
 
-        await app.moveAvatarSources(from: [3], to: 0)
-        #expect(app.avatarSources.map(\.id) == [.website, .accounts, .business, .gravatar])
-        #expect(engine.avatarSources().map(\.id) == [.website, .accounts, .business, .gravatar])
+        await app.moveAvatarSources(from: [4], to: 0)
+        #expect(app.avatarSources.map(\.id) == [.website, .apple, .accounts, .business, .gravatar])
+        #expect(engine.avatarSources().map(\.id) == [.website, .apple, .accounts, .business, .gravatar])
 
         engine.fail("setAvatarSources", with: .Failed(message: "Disk full"))
-        await app.moveAvatarSources(from: [0], to: 4)
-        #expect(app.avatarSources.map(\.id) == [.website, .accounts, .business, .gravatar])
+        await app.moveAvatarSources(from: [0], to: 5)
+        #expect(app.avatarSources.map(\.id) == [.website, .apple, .accounts, .business, .gravatar])
         #expect(app.alert == .failed("Disk full"))
 
         await app.moveAvatarSources(from: [1], to: 1)
@@ -278,13 +278,19 @@ struct SenderPicturesTests {
 
     // MARK: Sample
 
-    @Test func theSampleMailShowsSomePicturesAndSomeInitials() {
+    @Test func theSampleMailShowsSomePicturesAndSomeInitials() throws {
         let engine = SampleEngine()
-        let requests = [SampleData.stripe, SampleData.mira, SampleData.ana].map {
+        let requests = [SampleData.stripe, SampleData.mira, SampleData.ana, SampleData.joana].map {
             SenderPictureRequest(address: $0.email, authenticity: .pass, pixels: 64)
         }
-        let found = engine.cachedSenderPictures(requests: requests)
-        #expect(found.map { $0?.source } == [.business, .gravatar, nil])
+        #expect(engine.cachedSenderPictures(requests: requests).map { $0?.source } == [.business, .gravatar, .apple, nil])
+        // Elena's card photo comes before the one in the accounts' contacts, as the sources are ordered.
+        let elena = SenderPictureRequest(address: SampleData.elena.email, authenticity: .pass, pixels: 64)
+        #expect(engine.cachedSenderPictures(requests: [elena]).map { $0?.source } == [.apple])
+
+        try engine.clearSystemContacts()
+        #expect(engine.cachedSenderPictures(requests: requests).map { $0?.source } == [.business, .gravatar, nil, nil])
+        #expect(engine.cachedSenderPictures(requests: [elena]).map { $0?.source } == [.accounts])
         #expect(engine.cachedSenderPictures(requests: [SenderPictureRequest(address: SampleData.stripe.email, authenticity: .fail, pixels: 64)]) == [nil])
     }
 }

@@ -27,7 +27,8 @@ nonisolated extension SampleEngine {
     func clearAvatarCache() throws {}
 
     private func samplePicture(address: String, authenticity: Authenticity, pixels: UInt32) -> SenderPicture? {
-        guard let found = SampleData.picture(address: address, authenticity: authenticity, sources: avatarSources()),
+        let cards = Set(systemContacts.withLock { $0.flatMap { $0.emails.map { SystemContact.normalized($0.address) } } })
+        guard let found = SampleData.picture(address: address, authenticity: authenticity, sources: avatarSources(), systemAddresses: cards),
               let bytes = found.picture.png(pixels: pixels)
         else { return nil }
         return SenderPicture(bytes: bytes, kind: .png, source: found.source)
