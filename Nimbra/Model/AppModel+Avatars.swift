@@ -32,14 +32,14 @@ extension AppModel {
         avatarSourcesEdits += 1
         let edit = avatarSourcesEdits
         let previous = avatarSourcesWrite
-        let write = Task { () -> Bool in
+        let write = Task { () async -> Bool in
             _ = await previous?.value
             let sources = self.avatarSources
             return await self.engine(report: true, work: { try $0.setAvatarSources(sources: sources) }) != nil
         }
         avatarSourcesWrite = write
         if await write.value {
-            pictures.sourcesChanged()
+            pictures.sourcesChanged(avatarSources)
         } else if edit == avatarSourcesEdits {
             await loadAvatarSources()
         }

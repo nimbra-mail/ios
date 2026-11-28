@@ -1,37 +1,44 @@
 import NimbraCore
-import Observation
 import UIKit
 
 /// Senders' pictures for the avatars on screen. An avatar shows its initials at once and
-/// says it is showing (`show`) and gone (`hide`); the pictures already kept on the device
-/// are read for every avatar of the frame together, and the rest are asked of the network,
-/// four at a time, for the avatars still on screen. Each picture is decoded at its size off
-/// the main actor before it is shown.
+/// says it is showing (`show`) and gone (`hide`), with the slot it draws from; the pictures
+/// already kept on the device are read for every avatar of the frame together, and the rest
+/// are asked of the network, four at a time, for the avatars still on screen. Each picture
+/// is decoded at its size off the main actor, then set in the slots of the avatars that
+/// show it, so no other avatar redraws.
 ///
 /// A missing picture is not asked for again for a day; a failure (offline, a server error)
-/// is asked for again the next time its avatar shows.
-@Observable
+/// is asked for again the next time its avatar shows, or on `retry`.
 final class SenderPictures {
-    /// The pictures found, ready to draw.
-    private(set) var images: [SenderPictureKey: UIImage] = [:]
+    /// A picture ready to draw, and the source it came from.
+    private nonisolated struct Found: Sendable {
+        let image: UIImage
+        let source: AvatarSourceId
+    }
 
-    @ObservationIgnored private var host: EngineHost?
-    /// How many avatars show each picture now.
-    @ObservationIgnored private var shown: [SenderPictureKey: Int] = [:]
+    private var host: EngineHost?
+    /// The slots of the avatars that show each picture now.
+    private var shown: [SenderPictureKey: [SenderPictureSlot]] = [:]
+    private var found: [SenderPictureKey: Found] = [:]
+    /// Found before the sources changed: still drawn until the new answer comes.
+    private var stale: Set<SenderPictureKey> = []
     /// When a picture was found missing.
-    @ObservationIgnored private var missing: [SenderPictureKey: Date] = [:]
+    private var missing: [SenderPictureKey: Date] = [:]
+    /// Could not be asked now (offline, a server error).
+    private var failed: Set<SenderPictureKey> = []
     /// To look up in what the device keeps, with the next read.
-    @ObservationIgnored private var toRead: Set<SenderPictureKey> = []
+    private var toRead: Set<SenderPictureKey> = []
     /// To ask the network for, oldest first.
-    @ObservationIgnored private var toAsk: [SenderPictureKey] = []
-    @ObservationIgnored private var waiting: Set<SenderPictureKey> = []
-    @ObservationIgnored private var asking: Set<SenderPictureKey> = []
-    @ObservationIgnored private var reading: Task<Void, Never>?
-    @ObservationIgnored private var askers: [UUID: Task<Void, Never>] = [:]
+    private var toAsk: [SenderPictureKey] = []
+    private var waiting: Set<SenderPictureKey> = []
+    private var asking: Set<SenderPictureKey> = []
+    private var reading: Task<Void, Never>?
+    private var askers: [UUID: Task<Void, Never>] = [:]
     /// Moves on when the sources change or the pictures are cleared: answers asked for
     /// before then are not shown.
-    @ObservationIgnored private var generation = 0
-    @ObservationIgnored var now: () -> Date = { .now }
+    private var generation = 0
+    var now: () -> Date = { .now }
 
     /// At most this many pictures are asked of the network at once.
     static let askingAtOnce = 4
@@ -45,32 +52,46 @@ final class SenderPictures {
     /// The engine the pictures come from, once it is open.
     func attach(_ host: EngineHost) {
         self.host = host
-        if !shown.isEmpty { lookAgain(keepingImages: true) }
+        if !shown.isEmpty { lookAgain(keeping: { _ in true }) }
     }
 
-    /// An avatar for `key` is on screen.
-    func show(_ key: SenderPictureKey) {
-        shown[key, default: 0] += 1
+    /// An avatar drawing from `slot` shows `key`'s picture.
+    func show(_ key: SenderPictureKey, in slot: SenderPictureSlot) {
+        var slots = shown[key] ?? []
+        if !slots.contains(where: { $0 === slot }) { slots.append(slot) }
+        shown[key] = slots
+        draw(found[key]?.image, in: slot)
         guard needsLooking(key) else { return }
         toRead.insert(key)
         scheduleRead()
     }
 
-    /// An avatar for `key` went away: a picture not asked for yet no longer is.
-    func hide(_ key: SenderPictureKey) {
-        guard let count = shown[key] else { return }
-        shown[key] = count > 1 ? count - 1 : nil
+    /// The avatar drawing from `slot` went away: a picture not asked for yet no longer is.
+    func hide(_ key: SenderPictureKey, in slot: SenderPictureSlot) {
+        guard var slots = shown[key] else { return }
+        slots.removeAll { $0 === slot }
+        shown[key] = slots.isEmpty ? nil : slots
     }
 
-    /// The sources or their order changed: every picture on screen is looked up again,
-    /// shown as it is until its new answer comes.
-    func sourcesChanged() {
-        lookAgain(keepingImages: true)
+    /// The sources or their order changed: every picture on screen is looked up again. One
+    /// from a source now off goes at once; the others stay until their new answer comes.
+    func sourcesChanged(_ sources: [AvatarSource]) {
+        let enabled = Set(sources.filter(\.enabled).map(\.id))
+        lookAgain { enabled.contains($0) }
     }
 
     /// The pictures kept were cleared (Settings › Privacy): none is shown until found again.
     func clear() {
-        lookAgain(keepingImages: false)
+        lookAgain { _ in false }
+    }
+
+    /// Asks again for the pictures on screen that could not be asked for: when the
+    /// connection or the app is back.
+    func retry() {
+        let keys = failed.filter { isShown($0) }
+        failed = []
+        for key in keys where needsLooking(key) { wait(key) }
+        startAskers()
     }
 
     /// Returns once nothing is being looked up.
@@ -93,17 +114,23 @@ final class SenderPictures {
     }
 
     private func needsLooking(_ key: SenderPictureKey) -> Bool {
-        if images[key] != nil || waiting.contains(key) || asking.contains(key) { return false }
+        if waiting.contains(key) || asking.contains(key) { return false }
+        if found[key] != nil { return stale.contains(key) }
         if let since = missing[key], now().timeIntervalSince(since) < Self.missingFor { return false }
         return true
     }
 
-    private func lookAgain(keepingImages: Bool) {
+    private func lookAgain(keeping keeps: (AvatarSourceId) -> Bool) {
         generation += 1
         missing = [:]
+        failed = []
         toAsk = []
         waiting = []
-        images = keepingImages ? images.filter { isShown($0.key) } : [:]
+        found = found.filter { isShown($0.key) && keeps($0.value.source) }
+        stale = Set(found.keys)
+        for (key, slots) in shown where found[key] == nil {
+            for slot in slots { draw(nil, in: slot) }
+        }
         toRead = Set(shown.keys)
         scheduleRead()
     }
@@ -125,24 +152,26 @@ final class SenderPictures {
             let generation = generation
             let requests = keys.map(\.request)
             let limit = Self.readLimit
-            let found = (try? await host.call { engine -> [UIImage?] in
-                var found: [UIImage?] = []
+            let answers = (try? await host.call { engine -> [Found?] in
+                var answers: [Found?] = []
+                answers.reserveCapacity(requests.count)
                 for start in stride(from: 0, to: requests.count, by: limit) {
                     let chunk = Array(requests[start..<min(start + limit, requests.count)])
                     let pictures = engine.cachedSenderPictures(requests: chunk)
                     for (offset, request) in chunk.enumerated() {
-                        found.append(offset < pictures.count ? SenderPictures.decoded(pictures[offset], pixels: request.pixels) : nil)
+                        answers.append(offset < pictures.count ? SenderPictures.decoded(pictures[offset], pixels: request.pixels) : nil)
                     }
                 }
-                return found
+                return answers
             }) ?? []
             if generation == self.generation {
                 for (index, key) in keys.enumerated() {
-                    if index < found.count, let image = found[index] {
-                        images[key] = image
-                    } else {
-                        if images[key] != nil { images[key] = nil }
-                        if isShown(key) { wait(key) }
+                    if index < answers.count, let answer = answers[index] {
+                        keep(answer, for: key)
+                    } else if isShown(key) {
+                        wait(key)
+                    } else if stale.contains(key) {
+                        forget(key)
                     }
                 }
                 trim()
@@ -181,7 +210,7 @@ final class SenderPictures {
         while !toAsk.isEmpty {
             let key = toAsk.removeFirst()
             waiting.remove(key)
-            if isShown(key), images[key] == nil, !asking.contains(key) { return key }
+            if isShown(key), !asking.contains(key), found[key] == nil || stale.contains(key) { return key }
         }
         return nil
     }
@@ -192,15 +221,15 @@ final class SenderPictures {
         defer { asking.remove(key) }
         let generation = generation
         let request = key.request
-        let image: UIImage?
+        let result: Result<Found?, MailError>
         do throws(MailError) {
-            image = try await host.call { engine -> UIImage? in
+            let answer = try await host.call { engine -> Found? in
                 try engine.senderPicture(address: request.address, authenticity: request.authenticity, pixels: request.pixels)
                     .flatMap { SenderPictures.decoded($0, pixels: request.pixels) }
             }
+            result = .success(answer)
         } catch {
-            // Not kept: asked again when it shows again.
-            return
+            result = .failure(error)
         }
         guard generation == self.generation else {
             if isShown(key) {
@@ -209,24 +238,56 @@ final class SenderPictures {
             }
             return
         }
-        if let image {
-            images[key] = image
-        } else {
+        failed.remove(key)
+        switch result {
+        case .success(let answer?):
+            keep(answer, for: key)
+        case .success(.none):
+            forget(key)
             missing[key] = now()
+        case .failure:
+            // Not kept: asked again when it shows again, or on `retry`. A stale picture
+            // stays until then.
+            failed.insert(key)
         }
         trim()
     }
 
-    private func trim() {
-        if images.count > Self.keptAtMost { images = images.filter { isShown($0.key) } }
-        if missing.count > Self.keptAtMost { missing = missing.filter { isShown($0.key) } }
+    private func keep(_ answer: Found, for key: SenderPictureKey) {
+        found[key] = answer
+        stale.remove(key)
+        for slot in shown[key] ?? [] { draw(answer.image, in: slot) }
     }
 
-    /// The picture as an image of `pixels` square, decoded now so drawing it costs nothing.
-    /// Nil for bytes that are not an image.
-    private nonisolated static func decoded(_ picture: SenderPicture?, pixels: UInt32) -> UIImage? {
+    private func forget(_ key: SenderPictureKey) {
+        found[key] = nil
+        stale.remove(key)
+        for slot in shown[key] ?? [] { draw(nil, in: slot) }
+    }
+
+    /// Sets the slot's picture only when it is another one, so its avatar redraws only then.
+    private func draw(_ image: UIImage?, in slot: SenderPictureSlot) {
+        if slot.image !== image { slot.image = image }
+    }
+
+    private func trim() {
+        if found.count > Self.keptAtMost {
+            found = found.filter { isShown($0.key) }
+            stale.formIntersection(found.keys)
+        }
+        if missing.count > Self.keptAtMost { missing = missing.filter { isShown($0.key) } }
+        if failed.count > Self.keptAtMost { failed = failed.filter { isShown($0) } }
+    }
+
+    /// The picture as an image that fills `pixels` square, keeping its proportions,
+    /// decoded now so drawing it costs nothing. Nil for bytes that are not an image.
+    private nonisolated static func decoded(_ picture: SenderPicture?, pixels: UInt32) -> Found? {
         guard let picture, let image = UIImage(data: picture.bytes, scale: 1) else { return nil }
-        let side = CGFloat(pixels)
-        return image.preparingThumbnail(of: CGSize(width: side, height: side)) ?? image.preparingForDisplay()
+        let shortest = min(image.size.width, image.size.height)
+        guard shortest > 0 else { return nil }
+        let scale = CGFloat(pixels) / shortest
+        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
+        guard let drawn = image.preparingThumbnail(of: size) ?? image.preparingForDisplay() else { return nil }
+        return Found(image: drawn, source: picture.source)
     }
 }

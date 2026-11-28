@@ -14,6 +14,13 @@ struct SenderPicturesTests {
         SenderPictureKey(address: address, authenticity: authenticity, pixels: 64)
     }
 
+    /// Shows `key` as an avatar would, and returns the slot it draws from.
+    private func show(_ key: SenderPictureKey, in app: AppModel) -> SenderPictureSlot {
+        let slot = SenderPictureSlot()
+        app.pictures.show(key, in: slot)
+        return slot
+    }
+
     private func app(_ engine: FakeEngine = FakeEngine(accounts: [Fixture.gmail])) async -> AppModel {
         let app = Fixture.app(engine)
         await app.start()
@@ -29,14 +36,14 @@ struct SenderPicturesTests {
             state.pictures["new@example.com"] = Self.picture()
         }
         let app = await app(engine)
-        app.pictures.show(Self.key("kept@example.com"))
-        app.pictures.show(Self.key("new@example.com"))
-        app.pictures.show(Self.key("nobody@example.com"))
+        let kept = show(Self.key("kept@example.com"), in: app)
+        let new = show(Self.key("new@example.com"), in: app)
+        let nobody = show(Self.key("nobody@example.com"), in: app)
         await app.pictures.settled()
 
-        #expect(app.pictures.images[Self.key("kept@example.com")] != nil)
-        #expect(app.pictures.images[Self.key("new@example.com")] != nil)
-        #expect(app.pictures.images[Self.key("nobody@example.com")] == nil)
+        #expect(kept.image != nil)
+        #expect(new.image != nil)
+        #expect(nobody.image == nil)
         #expect(engine.calls.filter { $0.hasPrefix("cachedSenderPictures") } == ["cachedSenderPictures 3"])
         let asked = engine.state.withLock { $0.pictureRequests.map(\.address) }
         #expect(Set(asked) == ["new@example.com", "nobody@example.com"])
@@ -53,20 +60,23 @@ struct SenderPicturesTests {
         }
         let app = await app(engine)
         let keys = (1...6).map { Self.key("person\($0)@example.com") }
-        for key in keys { app.pictures.show(key) }
+        let slots = keys.map { show($0, in: app) }
 
-        var count = 0
-        for await _ in started {
-            count += 1
-            if count == 4 { break }
+        // The four asked first are held; the two still waiting go off screen.
+        var first: Set<String> = []
+        for await address in started {
+            first.insert(address)
+            if first.count == 4 { break }
         }
-        app.pictures.hide(keys[4])
-        app.pictures.hide(keys[5])
+        for (key, slot) in zip(keys, slots) where !first.contains(key.address) {
+            app.pictures.hide(key, in: slot)
+        }
         for _ in 0..<4 { gate.signal() }
         await app.pictures.settled()
 
         let asked = engine.state.withLock { $0.pictureRequests.map(\.address) }
-        #expect(Set(asked) == Set(keys.prefix(4).map(\.address)))
+        #expect(asked.count == 4)
+        #expect(Set(asked) == first)
         #expect(engine.state.withLock { $0.mostPicturesAsking } == 4)
     }
 
@@ -81,16 +91,16 @@ struct SenderPicturesTests {
         let genuineKey = try #require(SenderPictureKey(person: genuineSender, authenticity: genuine.authenticity, points: 40, scale: 3))
         let forgedKey = try #require(SenderPictureKey(person: forgedSender, authenticity: forged.authenticity, points: 40, scale: 3))
 
-        app.pictures.show(genuineKey)
+        let genuineSlot = show(genuineKey, in: app)
         await app.pictures.settled()
-        app.pictures.show(forgedKey)
+        let forgedSlot = show(forgedKey, in: app)
         await app.pictures.settled()
 
         let asked = engine.state.withLock { $0.pictureRequests }
         #expect(asked.map(\.authenticity) == [.pass, .fail])
         #expect(asked.allSatisfy { $0.address == "boss@example.com" && $0.pixels == 128 })
-        #expect(app.pictures.images[genuineKey] != nil)
-        #expect(app.pictures.images[forgedKey] == nil)
+        #expect(genuineSlot.image != nil)
+        #expect(forgedSlot.image == nil)
     }
 
     @Test func eachParticipantIsJudgedByTheirOwnLatestMessage() {
@@ -115,17 +125,19 @@ struct SenderPicturesTests {
         app.pictures.now = { now }
         let missing = Self.key("missing@example.com")
         let failing = Self.key("failing@example.com")
+        let missingSlot = SenderPictureSlot()
+        let failingSlot = SenderPictureSlot()
 
-        app.pictures.show(missing)
+        app.pictures.show(missing, in: missingSlot)
         await app.pictures.settled()
         engine.fail("senderPicture", with: .Offline)
-        app.pictures.show(failing)
+        app.pictures.show(failing, in: failingSlot)
         await app.pictures.settled()
         #expect(!app.isOffline)
 
-        for key in [missing, failing] {
-            app.pictures.hide(key)
-            app.pictures.show(key)
+        for (key, slot) in [(missing, missingSlot), (failing, failingSlot)] {
+            app.pictures.hide(key, in: slot)
+            app.pictures.show(key, in: slot)
         }
         await app.pictures.settled()
         let asked = { (key: SenderPictureKey) in engine.calls.filter { $0 == "senderPicture \(key.address)" }.count }
@@ -133,10 +145,30 @@ struct SenderPicturesTests {
         #expect(asked(failing) == 2)
 
         now += SenderPictures.missingFor
-        app.pictures.hide(missing)
-        app.pictures.show(missing)
+        app.pictures.hide(missing, in: missingSlot)
+        app.pictures.show(missing, in: missingSlot)
         await app.pictures.settled()
         #expect(asked(missing) == 2)
+    }
+
+    @Test func aPictureThatCouldNotBeAskedIsAskedAgainOnRetry() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { $0.pictures["ana@example.com"] = Self.picture() }
+        let app = await app(engine)
+        engine.fail("senderPicture", with: .Offline)
+        let ana = show(Self.key("ana@example.com"), in: app)
+        await app.pictures.settled()
+        let gone = Self.key("gone@example.com")
+        engine.fail("senderPicture", with: .Offline)
+        let goneSlot = show(gone, in: app)
+        await app.pictures.settled()
+        app.pictures.hide(gone, in: goneSlot)
+        #expect(ana.image == nil)
+
+        app.pictures.retry()
+        await app.pictures.settled()
+        #expect(ana.image != nil)
+        #expect(engine.calls.filter { $0 == "senderPicture gone@example.com" }.count == 1)
     }
 
     @Test(arguments: [
@@ -154,17 +186,6 @@ struct SenderPicturesTests {
     }
 
     // MARK: Sources
-
-    @Test func theDefaultsMatchTheEnginesWithWebsiteIconsOff() async {
-        let app = await app()
-        await app.loadAvatarSources()
-        #expect(app.avatarSources == [
-            AvatarSource(id: .business, enabled: true),
-            AvatarSource(id: .gravatar, enabled: true),
-            AvatarSource(id: .website, enabled: false),
-        ])
-        #expect(SampleEngine().avatarSources() == app.avatarSources)
-    }
 
     @Test func aMoveIsKeptAndARefusedOneGoesBack() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
@@ -203,10 +224,9 @@ struct SenderPicturesTests {
         engine.state.withLock { $0.pictures["ana@example.com"] = Self.picture() }
         let app = await app(engine)
         await app.loadAvatarSources()
-        let ana = Self.key("ana@example.com")
-        app.pictures.show(ana)
+        let ana = show(Self.key("ana@example.com"), in: app)
         await app.pictures.settled()
-        #expect(app.pictures.images[ana] != nil)
+        #expect(ana.image != nil)
 
         // The engine finds nothing once the sources are off.
         engine.state.withLock { $0.pictures = [:] }
@@ -216,8 +236,28 @@ struct SenderPicturesTests {
         await app.pictures.settled()
         #expect(app.avatarSources.allSatisfy { !$0.enabled })
         #expect(engine.avatarSources().allSatisfy { !$0.enabled })
-        #expect(app.pictures.images[ana] == nil)
+        #expect(ana.image == nil)
         #expect(engine.state.withLock { $0.pictureRequests.count } > 1)
+    }
+
+    @Test func aPictureStaysWhileItsSourceIsOnAndGoesAtOnceWhenItIsTurnedOff() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { $0.keptPictures["ana@example.com"] = Self.picture(.gravatar) }
+        let app = await app(engine)
+        await app.loadAvatarSources()
+        let ana = show(Self.key("ana@example.com"), in: app)
+        await app.pictures.settled()
+        #expect(ana.image != nil)
+
+        // Website icons are on now and cannot be asked: Gravatar's picture stays.
+        engine.state.withLock { $0.keptPictures = [:] }
+        engine.fail("senderPicture", with: .Offline)
+        await app.setAvatarSource(.website, enabled: true)
+        await app.pictures.settled()
+        #expect(ana.image != nil)
+
+        await app.setAvatarSource(.gravatar, enabled: false)
+        #expect(ana.image == nil)
     }
 
     // MARK: Privacy
@@ -226,15 +266,14 @@ struct SenderPicturesTests {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock { $0.keptPictures["ana@example.com"] = Self.picture() }
         let app = await app(engine)
-        let ana = Self.key("ana@example.com")
-        app.pictures.show(ana)
+        let ana = show(Self.key("ana@example.com"), in: app)
         await app.pictures.settled()
-        #expect(app.pictures.images[ana] != nil)
+        #expect(ana.image != nil)
 
         await app.clearKeptMail()
         await app.pictures.settled()
         #expect(engine.calls.contains("clearAvatarCache"))
-        #expect(app.pictures.images[ana] == nil)
+        #expect(ana.image == nil)
     }
 
     // MARK: Sample

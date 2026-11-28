@@ -80,9 +80,12 @@ sets `alert`. `reached(account)` clears both when a call got through to the serv
 
 **Senders' pictures.** `SenderAvatar` draws `AvatarView`'s initials at once and tells `app.pictures` (`SenderPictures`)
 while it is on screen, keyed by address, the mail's authenticity (passed on from the row or message as it is) and the
-pixel size. One `cachedSenderPictures` read covers every avatar of a frame; the misses go to `senderPicture`, at most
-four at a time, and are dropped once their avatar has gone. Each picture is decoded at its size on an engine thread,
-then fades in. A source changed in Settings looks up again what is on screen; Privacy's clear forgets them.
+pixel size, with a `SenderPictureSlot` of its own: a picture is set in the slots of the avatars that show it, so no
+other avatar redraws. One `cachedSenderPictures` read covers every avatar of a frame; the misses go to `senderPicture`,
+at most four at a time, and are dropped once their avatar has gone. Each picture is decoded at its size on an engine
+thread, then fades in. One that could not be asked for is asked again when the app is back in front or online. A
+source changed in Settings looks up again what is on screen (a picture from a source turned off goes at once);
+Privacy's clear forgets them.
 
 **Staying current.** `RootView` runs `stayCurrent()` in a `.task` keyed on the scene being active and the account
 shown: it refreshes everything, then waits on the account's `ChangeWatch` (or the interval when it cannot watch) and

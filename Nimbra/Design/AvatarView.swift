@@ -35,7 +35,8 @@ struct AvatarView: View {
                         .transition(.opacity)
                 }
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: image)
+            // On whether there is a picture, not on the image: images compare by their data.
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: image != nil)
             .accessibilityHidden(true)
     }
 }
