@@ -39,7 +39,7 @@ final class SystemContacts {
     /// The last set handed over, to tell whether a sync changed anything.
     @ObservationIgnored private var lastHanded: Int?
     /// After a sync that changed the cards the engine keeps; `forgotten` when it has none now.
-    @ObservationIgnored var changed: (_ forgotten: Bool) -> Void = { _ in }
+    @ObservationIgnored var changed: @MainActor (_ forgotten: Bool) -> Void = { _ in }
 
     init(source: any ContactSource, clock: AppClock = .system, defaults: UserDefaults? = nil) {
         self.source = source
@@ -120,9 +120,10 @@ final class SystemContacts {
 
     /// Syncs, then follows the store's changes until the task is cancelled.
     func keepCurrent() async {
-        async let watching: Void = watchChanges()
-        await sync()
-        await watching
+        await withDiscardingTaskGroup { group in
+            group.addTask { await self.watchChanges() }
+            await sync()
+        }
     }
 
     /// Returns once nothing waits or runs.

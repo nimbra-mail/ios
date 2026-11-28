@@ -1,6 +1,7 @@
 import Contacts
 import Foundation
 import NimbraCore
+import Synchronization
 
 /// The iPhone's Apple Contacts. A `CNContactStore` is made for each use, where it is used:
 /// it is not `Sendable`, and making one is cheap.
@@ -39,10 +40,9 @@ nonisolated struct DeviceContacts: ContactSource {
     private static func read(myAddresses: Set<String>) throws -> [SystemContact] {
         let store = CNContactStore()
         let request = CNContactFetchRequest(keysToFetch: keys)
-        let formatter = CNContactFormatter()
-        formatter.style = .fullName
-        var cards: [SystemContact] = []
-        var thumbnailBytes = 0
+        // The block may be `@Sendable` in a later SDK: what it collects sits behind a lock
+        // rather than in captured `var`s, and the class method stands in for a formatter.
+        let collected = Collected()
         try store.enumerateContacts(with: request) { contact, stop in
             // Thumbnails and their conversion leave autoreleased objects behind; tens of
             // thousands of cards would hold them all until the read ends.
@@ -54,23 +54,42 @@ nonisolated struct DeviceContacts: ContactSource {
                     )
                 }
                 guard !emails.isEmpty else { return }
-                var thumbnail = contact.thumbnailImageData.flatMap(ContactThumbnail.prepared)
-                if let bytes = thumbnail?.count {
-                    if thumbnailBytes + bytes <= mostThumbnailBytes {
-                        thumbnailBytes += bytes
-                    } else {
-                        thumbnail = nil
+                let prepared = contact.thumbnailImageData.flatMap(ContactThumbnail.prepared)
+                let identifier = contact.identifier
+                let name = CNContactFormatter.string(from: contact, style: .fullName) ?? ""
+                let given = contact.givenName
+                let family = contact.familyName
+                let nickname = contact.nickname
+                let organization = contact.organizationName
+                let isFull = collected.state.withLock { state in
+                    var thumbnail = prepared
+                    if let bytes = thumbnail?.count {
+                        if state.thumbnailBytes + bytes <= mostThumbnailBytes {
+                            state.thumbnailBytes += bytes
+                        } else {
+                            thumbnail = nil
+                        }
                     }
+                    let card = SystemContact.card(
+                        identifier: identifier, name: name, given: given, family: family, nickname: nickname,
+                        organization: organization, emails: emails, thumbnail: thumbnail, myAddresses: myAddresses
+                    )
+                    if let card { state.cards.append(card) }
+                    return state.cards.count >= mostCards
                 }
-                let card = SystemContact.card(
-                    identifier: contact.identifier, name: formatter.string(from: contact) ?? "",
-                    given: contact.givenName, family: contact.familyName, nickname: contact.nickname,
-                    organization: contact.organizationName, emails: emails, thumbnail: thumbnail, myAddresses: myAddresses
-                )
-                if let card { cards.append(card) }
-                if cards.count >= mostCards { stop.pointee = true }
+                if isFull { stop.pointee = true }
             }
         }
-        return cards
+        return collected.state.withLock { $0.cards }
+    }
+
+    /// What a read has gathered so far.
+    private nonisolated struct Gathered: Sendable {
+        var cards: [SystemContact] = []
+        var thumbnailBytes = 0
+    }
+
+    private nonisolated final class Collected: Sendable {
+        let state = Mutex(Gathered())
     }
 }

@@ -32,10 +32,13 @@ struct AppleContactsSettingsRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-                if case .toggle(let isOn) = row.control {
+                switch row.control {
+                case .toggle(let isOn):
                     Toggle(isOn: binding(isOn)) { Text("Apple Contacts") }
                         .labelsHidden()
                         .tint(Color.accentColor)
+                case .connect, .openSettings, .unavailable:
+                    EmptyView()
                 }
             }
             .padding(.horizontal, 16)
@@ -69,8 +72,8 @@ struct AppleContactsSettingsRow: View {
             }
         }
         .animation(.smooth, value: row)
-        .contactAccessPicker(isPresented: $picksContacts) { _ in
-            Task { await app.systemContactsPickerClosed() }
+        .contactAccessPicker(isPresented: $picksContacts) { [app] _ in
+            Task { @MainActor in await app.systemContactsPickerClosed() }
         }
     }
 
