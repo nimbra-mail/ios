@@ -1,12 +1,18 @@
 import SwiftUI
+import UIKit
 
-/// A person's initials on their tone's gradient, as the desktop draws them.
+/// A person's initials on their tone's gradient, as the desktop draws them, and their
+/// picture over them once there is one: the initials show at once and the picture fades in
+/// (without the fade under Reduce Motion). Decorative: the name beside it is what is read.
 struct AvatarView: View {
     let person: Person
+    /// The picture, decoded at its size.
+    var image: UIImage?
     var size: CGFloat = 40
     /// The initials' size, when it is not the one that goes with `size` (a header's 44 pt
     /// avatar keeps the 13.5 pt of a 36 pt one).
     var initialsSize: CGFloat?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Circle()
@@ -17,6 +23,19 @@ struct AvatarView: View {
                     .font(.custom("Geist-SemiBold", fixedSize: initialsSize ?? size * 0.36))
                     .foregroundStyle(.white)
             }
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size, height: size)
+                        // A logo with clear parts sits on white, as it was drawn to.
+                        .background(.white)
+                        .clipShape(.circle)
+                        .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: image)
             .accessibilityHidden(true)
     }
 }

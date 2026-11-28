@@ -78,6 +78,18 @@ nonisolated final class FakeEngine: MailEngine {
         var logos: [String: Data] = [:]
         /// `clearKeptMail` ran.
         var cleared = false
+        // MARK: Sender pictures
+        var avatarSources = SampleData.avatarSources
+        /// What `senderPicture` finds, and what `cachedSenderPictures` has kept, by address.
+        var pictures: [String: SenderPicture] = [:]
+        var keptPictures: [String: SenderPicture] = [:]
+        /// Every `senderPicture` asked, in order.
+        var pictureRequests: [SenderPictureRequest] = []
+        /// Holds each `senderPicture` until signalled, once it said it started.
+        var pictureGate: DispatchSemaphore?
+        var pictureStarted: AsyncStream<String>.Continuation?
+        var picturesAsking = 0
+        var mostPicturesAsking = 0
     }
 
     let state = Mutex(State())
@@ -258,7 +270,7 @@ nonisolated final class FakeEngine: MailEngine {
             from: NimbraCore.Person(name: "Ana Lima", address: "ana@example.com"), to: [], cc: [], bcc: [], replyTo: nil,
             sender: "Ana Lima", address: "ana@example.com", others: [], messageId: "<m1@example.com>",
             timestampMs: 1_800_000_000_000, snippet: "Friday?", blocks: [], text: "Friday at noon?", html: nil,
-            attachments: [], unsubscribe: nil
+            attachments: [], unsubscribe: nil, authenticity: .unknown
         )
         return NimbraCore.MailThread(id: threadId, messages: [message])
     }
@@ -458,6 +470,44 @@ nonisolated final class FakeEngine: MailEngine {
         return state.withLock { $0.logos[domain] }
     }
 
+    // MARK: Sender pictures
+
+    func avatarSources() -> [AvatarSource] { state.withLock { $0.avatarSources } }
+
+    func setAvatarSources(sources: [AvatarSource]) throws {
+        try record("setAvatarSources", "setAvatarSources")
+        state.withLock { $0.avatarSources = sources }
+    }
+
+    /// As the engine: nothing for mail that failed its checks.
+    func senderPicture(address: String, authenticity: Authenticity, pixels: UInt32) throws -> SenderPicture? {
+        try record("senderPicture \(address)", "senderPicture")
+        let (gate, started) = state.withLock { state in
+            state.pictureRequests.append(SenderPictureRequest(address: address, authenticity: authenticity, pixels: pixels))
+            state.picturesAsking += 1
+            state.mostPicturesAsking = max(state.mostPicturesAsking, state.picturesAsking)
+            return (state.pictureGate, state.pictureStarted)
+        }
+        started?.yield(address)
+        gate?.wait()
+        return state.withLock { state in
+            state.picturesAsking -= 1
+            return authenticity == .fail ? nil : state.pictures[address]
+        }
+    }
+
+    func cachedSenderPictures(requests: [SenderPictureRequest]) -> [SenderPicture?] {
+        state.withLock { state in
+            state.calls.append("cachedSenderPictures \(requests.count)")
+            return requests.map { $0.authenticity == .fail ? nil : state.keptPictures[$0.address] }
+        }
+    }
+
+    func clearAvatarCache() throws {
+        try record("clearAvatarCache", "clearAvatarCache")
+        state.withLock { $0.keptPictures = [:] }
+    }
+
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {
         try record("schedule \(atMs)", "scheduleSend")
         let item = ScheduledSend(draftId: draftId ?? "d-later", atMs: atMs, subject: message.subject)
@@ -611,11 +661,14 @@ nonisolated enum Fixture {
     static let imap = NimbraCore.Account(id: "i1", email: "ana@example.org", kind: .imap, isDefault: false)
 
     /// `from`: the row's `senderAddress` (nil, as rows kept by core 0.1.0).
-    static func row(_ id: String, unread: Bool = false, at seconds: Int64 = 1_800_000_000, labels: [String] = ["INBOX"], from: String? = nil) -> NimbraCore.ThreadRow {
+    static func row(
+        _ id: String, unread: Bool = false, at seconds: Int64 = 1_800_000_000, labels: [String] = ["INBOX"], from: String? = nil,
+        authenticity: Authenticity = .unknown
+    ) -> NimbraCore.ThreadRow {
         NimbraCore.ThreadRow(
             id: id, accountId: nil, sender: "Ben", senderAddress: from, subject: "Subject \(id)", snippet: "Snippet", timestampMs: seconds * 1000,
             messageCount: 1, unread: unread, starred: false, labels: labels, participants: "", loaded: false,
-            brandDomain: nil
+            brandDomain: nil, authenticity: authenticity
         )
     }
 

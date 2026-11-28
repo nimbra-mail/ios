@@ -47,7 +47,10 @@ struct ThreadView: View {
                     }
                 }
                 SubjectTitle(subject: thread.shownSubject)
-                Participants(people: thread.participants, messageCount: max(thread.messageCount, thread.messages.count))
+                Participants(
+                    people: thread.participants, messageCount: max(thread.messageCount, thread.messages.count),
+                    authenticity: thread.senderAuthenticity(of:)
+                )
                 messages(thread)
             }
             .padding(.horizontal, 20)

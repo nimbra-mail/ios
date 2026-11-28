@@ -27,7 +27,7 @@ struct PrivacySettingsView: View {
                 .buttonStyle(.plain)
                 .disabled(app.isClearingKeptMail)
             }
-            GroupFootnote("Your mail stays on the server and downloads again as needed. Snoozes, reminders, blocked senders, address suggestions and messages waiting to send on this iPhone are cleared too. Accounts, signatures and settings are kept.")
+            GroupFootnote("Your mail stays on the server and downloads again as needed. Snoozes, reminders, blocked senders, address suggestions, profile pictures and messages waiting to send on this iPhone are cleared too. Accounts, signatures and settings are kept.")
         }
         .alert("Clear mail kept on this iPhone?", isPresented: $confirmsClear) {
             Button("Cancel", role: .cancel) {}
@@ -35,7 +35,7 @@ struct PrivacySettingsView: View {
                 Task { await app.clearKeptMail() }
             }
         } message: {
-            Text("Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Snoozes and reminders, blocked senders, address suggestions and messages waiting to send from this iPhone are deleted too.")
+            Text("Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Snoozes and reminders, blocked senders, address suggestions, profile pictures and messages waiting to send from this iPhone are deleted too.")
         }
     }
 }

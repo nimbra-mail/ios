@@ -37,7 +37,7 @@ struct MessageView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            AvatarView(person: message.from, size: 36)
+            SenderAvatar(person: message.from, authenticity: message.authenticity, size: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: app.shownFrom(message, in: thread))
                     .nimbraText(.sender)

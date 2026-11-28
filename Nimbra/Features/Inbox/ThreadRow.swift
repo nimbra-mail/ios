@@ -23,8 +23,10 @@ struct ThreadRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            if let sender = namedSender ?? placeholder {
-                AvatarView(person: sender, size: 40)
+            if let sender = namedSender {
+                SenderAvatar(person: sender, authenticity: thread.authenticity, size: 40)
+            } else if let placeholder {
+                AvatarView(person: placeholder, size: 40)
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {

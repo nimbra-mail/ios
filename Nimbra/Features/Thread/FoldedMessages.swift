@@ -22,7 +22,7 @@ struct FoldedMessages: View {
 
     private func row(_ message: Message) -> some View {
         HStack(spacing: 10) {
-            AvatarView(person: message.from, size: 28)
+            SenderAvatar(person: message.from, authenticity: message.authenticity, size: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: app.shownFrom(message, in: thread))
                     .nimbraText(.subheadMedium)

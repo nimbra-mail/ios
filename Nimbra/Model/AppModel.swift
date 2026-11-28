@@ -152,6 +152,13 @@ final class AppModel {
     @ObservationIgnored var photosAsked: Set<Account.ID> = []
     /// The mail kept on this iPhone is being cleared (Settings › Privacy).
     var isClearingKeptMail = false
+    /// Where senders' pictures come from, in order, each on or off, as last read or set.
+    var avatarSources: [AvatarSource] = []
+    /// The sources' last write, so writes reach the engine in the order they were made.
+    @ObservationIgnored var avatarSourcesWrite: Task<Bool, Never>?
+    @ObservationIgnored var avatarSourcesEdits = 0
+    /// Senders' pictures for the avatars on screen.
+    let pictures = SenderPictures()
 
     // MARK: Connection
 
@@ -194,6 +201,7 @@ final class AppModel {
     init(host: EngineHost) {
         self.host = host
         makeHost = { host }
+        pictures.attach(host)
     }
 
     /// The sample mail, signed in or at Welcome: previews and the demo launch.
@@ -238,7 +246,11 @@ final class AppModel {
         let result = await task.value
         opening = nil
         switch result {
-        case .success(let opened): if host == nil { host = opened }
+        case .success(let opened):
+            if host == nil {
+                host = opened
+                pictures.attach(opened)
+            }
         case .failure(let error): throw error
         }
     }

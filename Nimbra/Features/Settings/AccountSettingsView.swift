@@ -43,7 +43,7 @@ struct AccountSettingsView: View {
 
     private func profile(_ account: Account) -> some View {
         VStack(spacing: 4) {
-            AvatarView(person: account.person, size: 64)
+            AccountAvatar(account: account, size: 64)
                 .padding(.bottom, 6)
             Text(verbatim: account.person.name)
                 .nimbraText(.headline)

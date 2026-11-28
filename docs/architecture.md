@@ -61,6 +61,8 @@ its own file:
 | `AppModel+MailboxList.swift`  | Mailboxes' sections and counts, snooze times, the mailbox lists              |
 | `AppModel+Refresh.swift`      | `refreshAll`, `stayCurrent` (watch or interval), `flush`                     |
 | `AppModel+Presentation.swift` | The add-account sheet and alerts                                             |
+| `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
+| `SenderPictures.swift`        | Senders' pictures on screen: kept ones first, then the network, 4 at a time  |
 | `ImapSetup.swift`             | 10 · IMAP setup's steps (its own `@Observable`, owned by the screen)         |
 
 **Listings.** `listings[ListingKey(account:mailbox:)]` holds a mailbox's threads as far as they are listed. `show(key)`
@@ -75,6 +77,12 @@ Promotions and Social (`split.mailbox`), each with its unread count; any other a
 **Errors.** `engine(for: account, report: …) { … }` returns nil on failure and hands the error to `handle`: offline sets
 `isOffline` (never an alert), a gone sign-in adds the account to `signedOut`, and `report: true` (what a person did)
 sets `alert`. `reached(account)` clears both when a call got through to the server.
+
+**Senders' pictures.** `SenderAvatar` draws `AvatarView`'s initials at once and tells `app.pictures` (`SenderPictures`)
+while it is on screen, keyed by address, the mail's authenticity (passed on from the row or message as it is) and the
+pixel size. One `cachedSenderPictures` read covers every avatar of a frame; the misses go to `senderPicture`, at most
+four at a time, and are dropped once their avatar has gone. Each picture is decoded at its size on an engine thread,
+then fades in. A source changed in Settings looks up again what is on screen; Privacy's clear forgets them.
 
 **Staying current.** `RootView` runs `stayCurrent()` in a `.task` keyed on the scene being active and the account
 shown: it refreshes everything, then waits on the account's `ChangeWatch` (or the interval when it cannot watch) and

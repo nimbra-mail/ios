@@ -1,16 +1,19 @@
+import NimbraCore
 import SwiftUI
 
 /// Overlapping faces and "Mira, Jonah and you · 3 messages".
 struct Participants: View {
     let people: [Person]
     let messageCount: Int
+    /// What each person's mail here says about them, for their picture.
+    let authenticity: (Person) -> Authenticity
     @Environment(AppModel.self) private var app
 
     var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: -5) {
                 ForEach(people.prefix(3), id: \.email) { person in
-                    AvatarView(person: person, size: 24)
+                    SenderAvatar(person: person, authenticity: authenticity(person), size: 24)
                         .padding(2)
                         .background(Color.bgList, in: .circle)
                 }
