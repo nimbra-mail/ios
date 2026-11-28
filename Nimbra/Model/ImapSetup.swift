@@ -48,7 +48,7 @@ final class ImapSetup {
         case .form:
             do throws(MailError) {
                 switch try await app.discoverServers(email: email) {
-                case .servers(let servers):
+                case .servers(let servers), .google(let servers):
                     fill(servers)
                     await add(servers, with: app)
                 case .needsOAuth(let provider):
@@ -123,7 +123,6 @@ final class ImapSetup {
 
     private static func needsOAuth(_ provider: String) -> String {
         switch provider {
-        case "Google": String(localized: "This address signs in with Google. Go back and choose Continue with Google.")
         case "Microsoft": String(localized: "This address signs in with Microsoft. Go back and choose Continue with Microsoft.")
         default: String(localized: "\(provider) only lets mail apps in through its own sign-in, which Nimbra does not have yet.")
         }

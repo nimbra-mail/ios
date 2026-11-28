@@ -32,11 +32,11 @@ struct CoreTests {
     }
 
     @Test func findsWellKnownProvidersOffline() throws {
-        guard case .needsOAuth(let provider) = try #require(knownServers(email: "someone@gmail.com")) else {
-            Issue.record("Gmail should need Google's sign-in")
+        guard case .google(let servers) = try #require(knownServers(email: "someone@gmail.com")) else {
+            Issue.record("Gmail should be Google's")
             return
         }
-        #expect(provider == "Google")
+        #expect(servers.imap.host == "imap.gmail.com")
         #expect(knownServers(email: "someone@example.invalid") == nil)
     }
 

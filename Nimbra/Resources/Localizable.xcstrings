@@ -973,6 +973,9 @@
     "Wake up and don’t check anything for an hour." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Use an app password from your Google Account, not your Google password." : {
+      "comment" : "Adding or signing in to Gmail with a password: Gmail refused the Google account's own password and takes only an app password."
+    },
     "Walk around the block between tasks." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },

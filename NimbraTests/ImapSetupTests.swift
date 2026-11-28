@@ -77,15 +77,26 @@ struct ImapSetupTests {
         #expect(setup.notice == .failed(String(localized: "The server did not take that password. Check it, or use an app password.")))
     }
 
-    @Test func gmailGoesBackToGoogle() async {
+    @Test func gmailIsAddedWithAnAppPasswordAndSaysWhenItIsNotOne() async {
         let engine = FakeEngine()
-        engine.state.withLock { $0.discovery = .needsOAuth(provider: "Google") }
+        engine.state.withLock { $0.discovery = .google(servers: MailServers(
+            username: "ana@gmail.com",
+            imap: MailServer(host: "imap.gmail.com", port: 993, security: .tls),
+            smtp: MailServer(host: "smtp.gmail.com", port: 465, security: .tls)
+        )) }
+        engine.fail("addImapAccount", with: .NeedsAppPassword(accountId: nil))
         let app = Fixture.app(engine)
         await app.start()
         let setup = filled()
+        setup.email = "ana@gmail.com"
         await setup.submit(with: app)
-        #expect(setup.notice == .failed(String(localized: "This address signs in with Google. Go back and choose Continue with Google.")))
-        #expect(!engine.calls.contains { $0.hasPrefix("addImap") })
+        #expect(!setup.isDone)
+        #expect(setup.notice == .failed(String(localized: "Use an app password from your Google Account, not your Google password.")))
+        #expect(app.alert == nil)
+
+        await setup.submit(with: app)
+        #expect(setup.isDone)
+        #expect(engine.calls.contains("addImap ana@gmail.com imap.gmail.com:993 smtp.gmail.com:465 ana@gmail.com"))
     }
 
     @Test func securityMovesTheUsualPortAlong() {

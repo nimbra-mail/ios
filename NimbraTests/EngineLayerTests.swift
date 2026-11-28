@@ -7,6 +7,7 @@ struct MailErrorTests {
     @Test(arguments: [
         (NimbraError.SignedOut(accountId: "a1"), MailError.signedOut(accountID: "a1")),
         (NimbraError.SignedOut(accountId: nil), MailError.signedOut(accountID: nil)),
+        (.NeedsAppPassword(accountId: "i1"), .needsAppPassword(accountID: "i1")),
         (.Offline, .offline),
         (.NotFound, .notFound),
         (.HistoryExpired, .historyExpired),
