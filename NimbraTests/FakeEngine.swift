@@ -90,6 +90,9 @@ nonisolated final class FakeEngine: MailEngine {
         var pictureStarted: AsyncStream<String>.Continuation?
         var picturesAsking = 0
         var mostPicturesAsking = 0
+        // MARK: Apple contacts
+        /// The cards last handed over.
+        var systemContacts: [SystemContact] = []
     }
 
     let state = Mutex(State())
@@ -508,6 +511,23 @@ nonisolated final class FakeEngine: MailEngine {
         state.withLock { $0.keptPictures = [:] }
     }
 
+    // MARK: Apple contacts
+
+    func setSystemContacts(contacts: [SystemContact]) throws -> UInt32 {
+        try record("setSystemContacts \(contacts.count)", "setSystemContacts")
+        state.withLock { $0.systemContacts = contacts }
+        return UInt32(contacts.count)
+    }
+
+    func clearSystemContacts() throws {
+        try record("clearSystemContacts", "clearSystemContacts")
+        state.withLock { $0.systemContacts = [] }
+    }
+
+    func systemContactsCount() throws -> UInt32 {
+        UInt32(state.withLock { $0.systemContacts.count })
+    }
+
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {
         try record("schedule \(atMs)", "scheduleSend")
         let item = ScheduledSend(draftId: draftId ?? "d-later", atMs: atMs, subject: message.subject)
@@ -689,8 +709,9 @@ nonisolated enum Fixture {
     )
 
     @MainActor
-    static func app(_ engine: FakeEngine, oauth: OAuthConfig = oauth) -> AppModel {
-        let app = AppModel(host: EngineHost(engine: engine, oauth: oauth))
+    static func app(_ engine: FakeEngine, oauth: OAuthConfig = oauth, contacts: any ContactSource = FakeContactSource()) -> AppModel {
+        // Never the iPhone's contacts.
+        let app = AppModel(host: EngineHost(engine: engine, oauth: oauth), contacts: contacts)
         // MARK: Notifications
         // Never the real notification center, background scheduler or defaults.
         app.notifier = FakeNotifier()

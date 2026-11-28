@@ -64,6 +64,8 @@ struct RootView: View {
         .onChange(of: app.isOffline) { wasOffline, isOffline in
             if wasOffline, !isOffline { app.pictures.retry() }
         }
+        // MARK: Apple contacts
+        .keepsSystemContactsCurrent()
         // MARK: Settings
         .sheet(isPresented: $app.showsSettings, onDismiss: app.settingsClosed) {
             SettingsSheet()

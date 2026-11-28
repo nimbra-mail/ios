@@ -36,6 +36,9 @@ NimbraCore.Engine (Rust, UniFFI)    + KeychainSecretStore, SystemDNSResolver, En
 - **`SystemDNSResolver`**: MX lookups through `DNSServiceQueryRecord` with a five-second timeout. No DNS-over-HTTPS.
 - **`EngineFolders`**: `Application Support/Nimbra` (file protection `completeUntilFirstUserAuthentication`, excluded
   from backup) and `Caches/Nimbra`.
+- **`DeviceContacts`**: Apple Contacts, read on an engine thread with a `CNContactStore` made for each read, each
+  card's thumbnail made a JPEG of at most 128 KB when it is not a small PNG or JPEG already (`ContactThumbnail`).
+  Behind `ContactSource`, so previews, the demo and tests never read the iPhone's contacts.
 - **`OAuthConfig`**: the client ids from Info.plist (`Config/OAuth.xcconfig`), checked for shape, and each provider's
   redirect.
 
@@ -63,6 +66,7 @@ its own file:
 | `AppModel+Presentation.swift` | The add-account sheet and alerts                                             |
 | `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
 | `SenderPictures.swift`        | Senders' pictures on screen: kept ones first, then the network, 4 at a time  |
+| `SystemContacts.swift`        | Apple Contacts handed to the engine: at launch, back in front, after a change (`AppModel+SystemContacts`) |
 | `ImapSetup.swift`             | 10 · IMAP setup's steps (its own `@Observable`, owned by the screen)         |
 
 **Listings.** `listings[ListingKey(account:mailbox:)]` holds a mailbox's threads as far as they are listed. `show(key)`

@@ -115,6 +115,16 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Forgets every picture kept (Settings › Privacy). Disk.
     func clearAvatarCache() throws
 
+    // MARK: Apple contacts
+
+    /// Takes every card read from Contacts in place of those handed over before (the first
+    /// 50,000 with an address); how many are kept. Disk.
+    func setSystemContacts(contacts: [SystemContact]) throws -> UInt32
+    /// Forgets every card and its picture: Contacts access is gone. Disk.
+    func clearSystemContacts() throws
+    /// Disk (and the Keychain the first time).
+    func systemContactsCount() throws -> UInt32
+
     // MARK: Reading
 
     /// Disk.

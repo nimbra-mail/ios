@@ -159,6 +159,8 @@ final class AppModel {
     @ObservationIgnored var avatarSourcesEdits = 0
     /// Senders' pictures for the avatars on screen.
     let pictures = SenderPictures()
+    /// Apple Contacts, handed to the engine (`AppModel+SystemContacts`).
+    let systemContacts: SystemContacts
 
     // MARK: Connection
 
@@ -195,13 +197,19 @@ final class AppModel {
     /// An app on the real engine, opened by `start`.
     init() {
         makeHost = { () async throws(MailError) -> EngineHost in try await EngineHost.start() }
+        systemContacts = SystemContacts(source: DeviceContacts())
+        followSystemContacts()
     }
 
-    /// An app on an engine already made (`SampleEngine`, a test's fake).
-    init(host: EngineHost) {
+    /// An app on an engine already made (`SampleEngine`, a test's fake), with the demo's
+    /// contacts unless a test hands its own.
+    init(host: EngineHost, contacts: any ContactSource = SampleContactSource()) {
         self.host = host
         makeHost = { host }
+        systemContacts = SystemContacts(source: contacts)
         pictures.attach(host)
+        systemContacts.attach(host)
+        followSystemContacts()
     }
 
     /// The sample mail, signed in or at Welcome: previews and the demo launch.
@@ -250,6 +258,7 @@ final class AppModel {
             if host == nil {
                 host = opened
                 pictures.attach(opened)
+                systemContacts.attach(opened)
             }
         case .failure(let error): throw error
         }
