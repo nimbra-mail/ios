@@ -27,6 +27,7 @@ struct SettingsSheet: View {
         .presentationBackground(Color.surfaceRaised)
         .presentationDragIndicator(.visible)
         .task {
+            app.systemContacts.refreshAccess()
             await app.loadPreferences()
             await app.loadAvatarSources()
             await app.loadAllBlocked()

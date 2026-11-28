@@ -6,10 +6,14 @@ import Observation
 /// Apple Contacts, handed to the engine for suggestions, search and pictures: what iOS
 /// allows, and the cards read again at launch, when the app is back in front and once the
 /// store has settled after a change. Access is asked for only when the person asks
-/// (`requestAccess`); taken away, the engine forgets the cards.
+/// (`requestAccess`); taken away, or turned off in Settings › Contacts, the engine forgets
+/// the cards.
 @Observable
 final class SystemContacts {
     private(set) var access: ContactsAccess
+    /// Settings › Contacts' switch, kept on this iPhone: off, nothing is read and the engine
+    /// forgets the cards.
+    private(set) var isOn: Bool
     /// A read or a write to the engine is under way.
     private(set) var isSyncing = false
     /// How many cards the engine kept after the last sync this run.
@@ -17,9 +21,13 @@ final class SystemContacts {
 
     /// How long the store stays quiet after a change before it is read: changes come in bursts.
     static let settleTime: Duration = .seconds(2)
+    /// The switch's key in the app's defaults.
+    static let isOnKey = "Contacts.Apple"
 
     @ObservationIgnored private let source: any ContactSource
     @ObservationIgnored private let clock: AppClock
+    /// Where the switch is kept; nil keeps it in memory (the sample mail, previews, tests).
+    @ObservationIgnored private let defaults: UserDefaults?
     @ObservationIgnored private var host: EngineHost?
     @ObservationIgnored private var myAddresses: Set<String> = []
     @ObservationIgnored private var syncing: Task<Void, Never>?
@@ -30,13 +38,20 @@ final class SystemContacts {
     @ObservationIgnored private var isCleared = false
     /// The last set handed over, to tell whether a sync changed anything.
     @ObservationIgnored private var lastHanded: Int?
-    /// After a sync that changed the cards the engine keeps.
-    @ObservationIgnored var changed: () -> Void = {}
+    /// After a sync that changed the cards the engine keeps; `forgotten` when it has none now.
+    @ObservationIgnored var changed: (_ forgotten: Bool) -> Void = { _ in }
 
-    init(source: any ContactSource, clock: AppClock = .system) {
+    init(source: any ContactSource, clock: AppClock = .system, defaults: UserDefaults? = nil) {
         self.source = source
         self.clock = clock
+        self.defaults = defaults
         access = ContactsAccess(source.status())
+        isOn = defaults?.object(forKey: Self.isOnKey) as? Bool ?? true
+    }
+
+    /// The cards are read and handed to the engine: allowed, and switched on.
+    var isReading: Bool {
+        access.canRead && isOn
     }
 
     /// The engine the cards go to, once it is open.
@@ -59,6 +74,21 @@ final class SystemContacts {
     func requestAccess() async {
         _ = try? await source.requestAccess()
         await sync()
+    }
+
+    /// Settings › Contacts' switch: off forgets the cards in the engine, on reads them again.
+    func setOn(_ on: Bool) async {
+        guard on != isOn else { return }
+        isOn = on
+        defaults?.set(on, forKey: Self.isOnKey)
+        await sync()
+    }
+
+    /// How many cards the engine keeps, when no sync this run has said yet. Disk.
+    func loadKept() async {
+        guard kept == nil, let host else { return }
+        guard let count = try? await host.call({ try $0.systemContactsCount() }), kept == nil else { return }
+        kept = Int(count)
     }
 
     /// The person picked more cards (`contactAccessPicker`), which only reports the ones
@@ -128,14 +158,14 @@ final class SystemContacts {
     private func syncOnce() async {
         refreshAccess()
         guard let host else { return }
-        guard access.canRead else {
+        guard isReading else {
             await forget(on: host)
             return
         }
         guard let cards = try? await source.cards(myAddresses: myAddresses) else { return }
-        // Taken away during the read: these cards are no longer the app's to keep.
+        // Taken away or switched off during the read: these cards are no longer the app's to keep.
         refreshAccess()
-        guard access.canRead else {
+        guard isReading else {
             await forget(on: host)
             return
         }
@@ -145,7 +175,7 @@ final class SystemContacts {
         let handed = cards.hashValue
         if handed != lastHanded {
             lastHanded = handed
-            changed()
+            changed(false)
         }
     }
 
@@ -155,7 +185,7 @@ final class SystemContacts {
         isCleared = true
         kept = 0
         lastHanded = nil
-        changed()
+        changed(true)
     }
 
     private func watchChanges() async {

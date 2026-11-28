@@ -92,6 +92,12 @@ final class SenderPictures {
         lookAgain { $0 != .accounts }
     }
 
+    /// Apple Contacts were forgotten (access gone, switched off): a picture from them goes
+    /// at once, and every picture on screen is looked up again.
+    func systemContactsForgotten() {
+        lookAgain { $0 != .apple }
+    }
+
     /// The pictures kept were cleared (Settings › Privacy): none is shown until found again.
     func clear() {
         lookAgain { _ in false }

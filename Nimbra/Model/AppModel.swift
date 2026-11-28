@@ -1,3 +1,4 @@
+import Contacts
 import Foundation
 import NimbraCore
 import Observation
@@ -210,7 +211,7 @@ final class AppModel {
     /// An app on the real engine, opened by `start`.
     init() {
         makeHost = { () async throws(MailError) -> EngineHost in try await EngineHost.start() }
-        systemContacts = SystemContacts(source: DeviceContacts())
+        systemContacts = SystemContacts(source: DeviceContacts(), defaults: .standard)
         followSystemContacts()
     }
 
@@ -226,14 +227,16 @@ final class AppModel {
     }
 
     /// The sample mail, signed in or at Welcome: previews and the demo launch.
-    /// `contactsState`: the account with its own servers' contacts (Settings › Contacts).
+    /// `contactsState`: the account with its own servers' contacts, and `appleContacts`
+    /// what iOS allows of the demo's Apple Contacts (Settings › Contacts).
     static func sample(
-        signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], contactsState: ContactsState? = nil
+        signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], contactsState: ContactsState? = nil,
+        appleContacts: CNAuthorizationStatus = .authorized
     ) -> AppModel {
         let engine = SampleEngine(
             accounts: signedIn ? SampleData.accounts : [], offline: offline, signedOut: signedOut, contactsState: contactsState
         )
-        let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled))
+        let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled), contacts: SampleContactSource(access: appleContacts))
         app.placeStore = .nowhere
         app.phase = signedIn ? .signedIn : .welcome
         if signedIn { app.accountID = SampleData.work.id }

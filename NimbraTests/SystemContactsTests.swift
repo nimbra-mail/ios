@@ -211,7 +211,7 @@ struct SystemContactsTests {
         let source = FakeContactSource(status: .authorized, cards: [Self.card("1", "ben@example.com")])
         let (contacts, _) = Self.contacts(source)
         var changes = 0
-        contacts.changed = { changes += 1 }
+        contacts.changed = { _ in changes += 1 }
 
         await contacts.sync()
         await contacts.sync()

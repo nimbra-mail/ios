@@ -47,7 +47,7 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **Search, labels and blocking.** Search any account, file threads under labels, and send a sender's mail straight to Blocked.
 - **Every account in one place.** Accounts, the split inbox and the mailboxes in Mailboxes, with their counts.
 - **Inbox zero.** The aurora and a line for the day when a category is empty.
-- **Your contacts.** Each account's Google, Microsoft or CardDAV contacts fill in names and photos in suggestions, in People as you search, and beside their mail.
+- **Your contacts.** Apple Contacts and each account's Google, Microsoft or CardDAV contacts fill in names and photos in suggestions, in People as you search, and beside their mail.
 - **Senders' pictures.** Contacts' photos, business logos, Gravatar and website icons beside the initials, in the order you choose, each one switchable off.
 - **Liquid Glass and Dynamic Type.** The tab bar, the actions and the formatting bar are the system's glass; text follows the size you set; light and dark throughout.
 
@@ -68,7 +68,7 @@ Run the `Nimbra` scheme on an iOS 26 simulator. Any address with an IMAP passwor
 - **Your mail stays on your iPhone.** Nimbra talks straight to your mail provider, with no server of its own in between.
 - **Secrets in the Keychain.** Sign-ins and passwords live only in the Keychain (after first unlock, this device only, never synced), and mail in the engine's encrypted store, excluded from backups: never in `UserDefaults`, logs or the repo.
 - **Your own resolver.** Finding an address's servers asks the system's DNS, never a DNS-over-HTTPS service.
-- **Contacts, kept here.** An account's contacts are read from its own provider, kept encrypted on the iPhone and forgotten when you turn them off or remove the account. Settings › Contacts.
+- **Contacts, kept here.** Apple Contacts are read only after you connect them, and an account's contacts from its own provider; both are kept encrypted on the iPhone and forgotten when you turn them off, take away access or remove the account. Settings › Contacts.
 - **Senders' pictures, on your terms.** A picture is asked of the sender's own domain (its logo or website icon) or of Gravatar (by a hash of the address), never for mail that failed its sender checks, and kept encrypted on the iPhone. Turn any source off in Settings › Appearance › Profile pictures.
 
 ## Documentation

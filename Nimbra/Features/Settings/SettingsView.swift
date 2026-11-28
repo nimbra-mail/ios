@@ -51,8 +51,8 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 NavigationLink(value: SettingsRoute.contacts) {
                     ListRow(Text("Contacts"), icon: .users) {
-                        if !app.contactsStatuses.isEmpty {
-                            ListRowValue(app.hasContactsOn ? Text("On") : Text("Off"))
+                        if let isOn = app.contactsAreOn {
+                            ListRowValue(isOn ? Text("On") : Text("Off"))
                         }
                         ListRowChevron()
                     }

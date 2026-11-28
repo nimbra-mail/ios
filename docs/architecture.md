@@ -103,6 +103,12 @@ mail from, to or copied to them, on every account.
 Account photos are decoded once, on an engine thread (`AccountPhotoImage`), and asked for again once contacts are
 allowed.
 
+**Apple Contacts.** `SystemContacts` hands the cards iOS allows to the engine (`setSystemContacts`), which merges them
+into suggestions, People and the Apple Contacts picture source. `AppleContactsRow` turns what iOS allows, the switch
+and the count kept into the first row of Settings › Contacts: Connect Apple Contacts (the only place access is asked
+for), the switch, Choose contacts for limited access (`contactAccessPicker`, then every card is read again), or Open
+Settings when it is off there. The switch is kept in the app's defaults (`Contacts.Apple`, this iPhone only); off, the
+engine forgets the cards and their photos and People go at once.
 
 **Staying current.** `RootView` runs `stayCurrent()` in a `.task` keyed on the scene being active and the account
 shown: it refreshes everything, then waits on the account's `ChangeWatch` (or the interval when it cannot watch) and

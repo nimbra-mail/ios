@@ -10,6 +10,9 @@
     "App password" : {
       "comment" : "Settings › Contacts: the field for the app password a contacts server asks for, apart from the mail's password."
     },
+    "Apple Contacts" : {
+      "comment" : "Settings › Contacts: the row for the iPhone's own contacts, and in Profile pictures, the source that uses their photos. Apple's name for the Contacts app's cards."
+    },
     "Ask a child what they’d invent." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -100,6 +103,9 @@
     "Checking…" : {
       "comment" : "Settings › Contacts: while the app password is being checked with the server."
     },
+    "Choose contacts" : {
+      "comment" : "Settings › Contacts: opens iOS's picker of the contacts Nimbra may read, when only some are allowed."
+    },
     "Clean one window and enjoy the view." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -120,6 +126,9 @@
     },
     "Connect %@ Contacts" : {
       "comment" : "Settings › Contacts: the button that connects an account's contacts. The argument is the service's name, not translated: Google, Microsoft, iCloud, Fastmail, GMX…"
+    },
+    "Connect Apple Contacts" : {
+      "comment" : "Settings › Contacts: the button that asks iOS for access to the iPhone's contacts."
     },
     "Connect Contacts" : {
       "comment" : "Settings › Contacts: the button that connects an account's contacts, for a server Nimbra does not know by name."
@@ -637,6 +646,9 @@
     "No content" : {
       "comment" : "Shown in place of a message with nothing in it."
     },
+    "Not allowed on this iPhone" : {
+      "comment" : "Settings › Contacts: under Apple Contacts, when Screen Time or a device profile does not allow access to contacts."
+    },
     "Not available for this account" : {
       "comment" : "Settings › Contacts: under an account's address, when its server has no contacts Nimbra can reach (Yahoo, a server without CardDAV)."
     },
@@ -658,8 +670,14 @@
     "Notice what you’re grateful for, out loud." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Off in Settings" : {
+      "comment" : "Settings › Contacts: under Apple Contacts, when access to contacts is off for Nimbra in iOS Settings."
+    },
     "One more permission" : {
       "comment" : "The alert when Gmail needs its full mail access to delete for good."
+    },
+    "Open Settings" : {
+      "comment" : "Settings › Contacts: opens Nimbra's page in iOS Settings, where access to contacts was turned off."
     },
     "Open a window and do nothing for a minute." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -887,7 +905,7 @@
       "comment" : "Settings › Contacts: under an account's address, while its contacts sync, with how many have been read so far."
     },
     "Syncing…" : {
-      "comment" : "Settings › Contacts: under an account's address, while its contacts sync."
+      "comment" : "Settings › Contacts: under Apple Contacts or an account's address, while the contacts sync."
     },
     "Syncs again at %@" : {
       "comment" : "Settings › Contacts: under an account's address, when the provider asked to be left alone for a while. The argument is a time (3:40 PM)."
@@ -1172,7 +1190,7 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "^[%lld contact](inflect: true)" : {
-      "comment" : "Settings › Contacts: under an account's address, how many of its contacts are kept on the iPhone."
+      "comment" : "Settings › Contacts: under Apple Contacts or an account's address, how many of the contacts are kept on the iPhone."
     },
     "“A journey of a thousand miles begins beneath one’s feet.” Laozi" : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
