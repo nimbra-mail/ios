@@ -49,7 +49,7 @@ nonisolated extension SampleData {
         for source in sources where source.enabled {
             let found: SamplePicture? = switch source.id {
             // Only the cards handed over, so nothing until Apple Contacts is on.
-            case .apple: authenticity == .pass && systemAddresses.contains(address) ? systemContactPhotos[address] : nil
+            case .apple: authenticity != .fail && systemAddresses.contains(address) ? systemContactPhotos[address] : nil
             case .business: authenticity == .pass ? businessLogos[address] : nil
             case .gravatar: gravatars[address]
             case .website: websiteIcons[domain]

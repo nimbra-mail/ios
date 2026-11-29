@@ -18,10 +18,22 @@ extension AppModel {
         await saveAvatarSources()
     }
 
-    /// Moves the sources at `source` before `destination`, as a list's reorder hands them over.
+    /// The sources Profile Pictures lists: Apple Contacts only while it can give photos.
+    var shownAvatarSources: [AvatarSource] {
+        avatarSources.filter { $0.id != .apple || appleContactsAreOn }
+    }
+
+    /// Moves the sources at `source` before `destination` among those shown
+    /// (`shownAvatarSources`), as a list's reorder hands them over. One not shown keeps its
+    /// place in the order.
     func moveAvatarSources(from source: IndexSet, to destination: Int) async {
         let before = avatarSources
-        avatarSources.move(fromOffsets: source, toOffset: destination)
+        var moved = shownAvatarSources
+        moved.move(fromOffsets: source, toOffset: destination)
+        for (index, hidden) in before.enumerated() where !moved.contains(where: { $0.id == hidden.id }) {
+            moved.insert(hidden, at: min(index, moved.count))
+        }
+        avatarSources = moved
         guard avatarSources != before else { return }
         await saveAvatarSources()
     }

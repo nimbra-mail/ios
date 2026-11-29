@@ -192,13 +192,16 @@ struct SenderPicturesTests {
         let app = await app(engine)
         await app.loadAvatarSources()
 
-        await app.moveAvatarSources(from: [3], to: 0)
-        #expect(app.avatarSources.map(\.id) == [.website, .apple, .business, .gravatar])
-        #expect(engine.avatarSources().map(\.id) == [.website, .apple, .business, .gravatar])
+        // Apple Contacts is off: not listed, and it keeps its place through a move.
+        #expect(app.shownAvatarSources.map(\.id) == [.business, .gravatar, .website])
+        await app.moveAvatarSources(from: [2], to: 0)
+        #expect(app.shownAvatarSources.map(\.id) == [.website, .business, .gravatar])
+        #expect(app.avatarSources.map(\.id) == [.apple, .website, .business, .gravatar])
+        #expect(engine.avatarSources().map(\.id) == [.apple, .website, .business, .gravatar])
 
         engine.fail("setAvatarSources", with: .Failed(message: "Disk full"))
-        await app.moveAvatarSources(from: [0], to: 4)
-        #expect(app.avatarSources.map(\.id) == [.website, .apple, .business, .gravatar])
+        await app.moveAvatarSources(from: [0], to: 3)
+        #expect(app.avatarSources.map(\.id) == [.apple, .website, .business, .gravatar])
         #expect(app.alert == .failed("Disk full"))
 
         await app.moveAvatarSources(from: [1], to: 1)

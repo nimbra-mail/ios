@@ -11,7 +11,7 @@ struct ProfilePicturesView: View {
     var body: some View {
         List {
             Section {
-                ForEach(app.avatarSources, id: \.id) { source in
+                ForEach(app.shownAvatarSources, id: \.id) { source in
                     row(source)
                 }
                 .onMove { source, destination in
@@ -57,7 +57,7 @@ struct ProfilePicturesView: View {
                 Text(source.id.title)
                     .nimbraText(.body)
                     .foregroundStyle(Color.textPrimary)
-                detail(source.id)
+                Text(source.id.detail)
                     .nimbraText(.footnote)
                     .foregroundStyle(Color.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -70,14 +70,8 @@ struct ProfilePicturesView: View {
         .padding(.vertical, 5)
         .accessibilityRepresentation {
             Toggle(isOn: isOn) { Text(source.id.title) }
-                .accessibilityHint(detail(source.id))
+                .accessibilityHint(Text(source.id.detail))
         }
-    }
-
-    /// What the source shows and reveals; Apple Contacts says how to make it show anything.
-    private func detail(_ id: AvatarSourceId) -> Text {
-        guard id == .apple, !app.appleContactsAreOn else { return Text(id.detail) }
-        return Text(id.detail) + Text(verbatim: " ") + Text("Turn on Apple Contacts in Settings › Privacy & Security to use it.")
     }
 }
 
