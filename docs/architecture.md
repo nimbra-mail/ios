@@ -109,7 +109,8 @@ What each upcoming area starts from:
 
 - **Reading** (done): HTML in a locked-down `WKWebView` (`Features/Thread/Web/`: a Content-Security-Policy that
   blocks everything remote, the page's JavaScript off, a content rule list, no navigation, a non-persistent store;
-  remote images only through the `nimbra-image:` scheme, which the engine's `fetchRemoteImage` answers, once allowed;
+  remote images only through the `nimbra-image:` scheme, which the engine's `fetchRemoteImage` answers: they load by
+  default, as on the Mac (`loadImages`, Settings › Appearance), or once allowed for a message;
   the Mac's `dark_mail.js` in a content world of its own), the reader (`blocks`) otherwise, attachments in protected
   temporary files for Quick Look and sharing, and `markReadAfterMs`.
 - **Compose and sending** (done): the composer (`Composer`, `Features/Compose/`) opens from the tab bar, an answer
@@ -121,5 +122,8 @@ What each upcoming area starts from:
   `cachedAllInboxes` and `allInboxes` for All inboxes.
 - **Snooze and notifications**: `snooze` and `snoozedThreads` are wired; `wakeDue`, `pendingWork`, `checkForChanges`,
   `badgeCount`, and background tasks.
+- **Senders' pictures** (done): `cachedSenderPictures`, then `senderPicture` for the misses (`SenderPictures`), with
+  the row's or message's `authenticity`; `avatarSources`/`setAvatarSources` behind Settings › Appearance › Profile
+  Pictures; `clearAvatarCache` with Privacy's Clear.
 - **Settings**: `preferences`/`setPreferences`, signatures, `makeDefault`, `removeAccount`, signing in again
   (`signIn(with:again:)` for Google and Microsoft).
