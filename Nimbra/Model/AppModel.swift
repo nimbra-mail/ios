@@ -1,3 +1,4 @@
+import Contacts
 import Foundation
 import NimbraCore
 import Observation
@@ -205,22 +206,36 @@ final class AppModel {
     /// Makes the engine at launch: the real one, or the sample one for the demo.
     @ObservationIgnored private let makeHost: @Sendable () async throws(MailError) -> EngineHost
 
+    /// Apple Contacts, handed to the engine while the user has it on (`AppModel+SystemContacts`).
+    let systemContacts: SystemContacts
+
     /// An app on the real engine, opened by `start`.
     init() {
         makeHost = { () async throws(MailError) -> EngineHost in try await EngineHost.start() }
+        systemContacts = SystemContacts(source: DeviceContacts(), defaults: .standard)
+        followSystemContacts()
     }
 
-    /// An app on an engine already made (`SampleEngine`, a test's fake).
-    init(host: EngineHost) {
+    /// An app on an engine already made (`SampleEngine`, a test's fake), with the demo's
+    /// contacts unless a test hands its own: never the iPhone's.
+    init(host: EngineHost, contacts: SystemContacts = SystemContacts(source: SampleContactSource())) {
         self.host = host
         makeHost = { host }
+        systemContacts = contacts
         pictures.attach(host)
+        systemContacts.attach(host)
+        followSystemContacts()
     }
 
     /// The sample mail, signed in or at Welcome: previews and the demo launch.
-    static func sample(signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = []) -> AppModel {
+    /// `appleContacts`: the demo's Apple Contacts (`-AppleContacts on|denied|failed`), off
+    /// by default as for everyone.
+    static func sample(
+        signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], appleContacts: SampleContactSource.Demo = .off
+    ) -> AppModel {
         let engine = SampleEngine(accounts: signedIn ? SampleData.accounts : [], offline: offline, signedOut: signedOut)
-        let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled))
+        let contacts = SystemContacts(source: SampleContactSource(demo: appleContacts), isOn: appleContacts.isOn)
+        let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled), contacts: contacts)
         app.placeStore = .nowhere
         app.phase = signedIn ? .signedIn : .welcome
         if signedIn { app.accountID = SampleData.work.id }
@@ -263,6 +278,7 @@ final class AppModel {
             if host == nil {
                 host = opened
                 pictures.attach(opened)
+                systemContacts.attach(opened)
             }
         case .failure(let error): throw error
         }

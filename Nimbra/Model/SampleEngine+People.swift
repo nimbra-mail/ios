@@ -4,10 +4,17 @@ import NimbraCore
 /// The sample engine's People in Search: the people the sample mail writes with, found by
 /// a word of their name, their address or their company.
 nonisolated extension SampleEngine {
+    /// Apple Contacts first, while they are handed over, then the people the mail writes
+    /// with; each address once, never the user's own.
     func searchPeople(query: String, limit: UInt32) -> [FoundPerson] {
-        [SampleData.mira, SampleData.jonah, SampleData.ana, SampleData.elena]
+        let cards = systemContacts.withLock { $0 }
+            .filter { !$0.isMe }
+            .flatMap { card in card.emails.map { FoundPerson(name: card.name, address: $0.address, organization: card.organization, saved: true) } }
+        let learnt = [SampleData.mira, SampleData.jonah, SampleData.ana, SampleData.elena]
             .map { FoundPerson(name: $0.name, address: $0.email, organization: "", saved: false) }
-            .filter { Self.matches($0.name, $0.address, query: query) }
+        var seen: Set<String> = []
+        return (cards + learnt)
+            .filter { Self.matches($0.name, $0.address, query: query) && seen.insert($0.address.lowercased()).inserted }
             .prefix(Int(min(limit, 50)))
             .map(\.self)
     }

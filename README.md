@@ -69,10 +69,12 @@ Run the `Nimbra` scheme on an iOS 26 simulator. Any address with an IMAP passwor
 - **Secrets in the Keychain.** Sign-ins and passwords live only in the Keychain (after first unlock, this device only, never synced), and mail in the engine's encrypted store, excluded from backups: never in `UserDefaults`, logs or the repo.
 - **Your own resolver.** Finding an address's servers asks the system's DNS, never a DNS-over-HTTPS service.
 - **Senders' pictures, on your terms.** Pictures show only on mail proven to come from its sender (DMARC), and are kept encrypted on the iPhone. Each source says what it reveals, in Settings › Appearance › Profile Pictures:
+  - **Apple Contacts** (on, once Apple Contacts is): the photo on a person's card, read on the iPhone and never sent anywhere.
   - **Business Logos** (on): a company's own logo (BIMI), from its domain.
   - **Gravatar** (off until you turn it on): Gravatar gets a hash of the sender's address, which can be matched to it, and your IP address.
   - **Website Icons** (off until you turn it on): the sender's company website sees your IP address. Never asked of personal mail providers.
 - **Account pictures stay here.** A picture you choose for an account is kept encrypted on the iPhone and never sent anywhere.
+- **Apple Contacts, only if you want it.** Off until you turn it on in Settings › Privacy & Security, which is when iOS asks. Your contacts are read on the iPhone, kept encrypted there and never sent anywhere; turning it off forgets them. Contact photos show only on mail that passed DMARC.
 
 ## Documentation
 

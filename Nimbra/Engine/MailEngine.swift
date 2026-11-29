@@ -129,6 +129,16 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// shows it with no check, `received` only on `pass`. Nil for anyone else. Disk.
     func ownPicture(address: String, held: MailHeld) -> OwnPicture?
 
+    // MARK: Apple Contacts
+
+    /// Takes every card read from Contacts in place of those handed over before (the first
+    /// 50,000 with an address); how many are kept. Disk, never the network.
+    func setSystemContacts(contacts: [SystemContact]) throws -> UInt32
+    /// Forgets every card and its picture: Apple Contacts is off or access is gone. Disk.
+    func clearSystemContacts() throws
+    /// How many cards are kept. Disk (and the Keychain the first time).
+    func systemContactsCount() throws -> UInt32
+
     // MARK: People
 
     /// The people a search field offers for what is typed, best first (at most 50). Disk.
