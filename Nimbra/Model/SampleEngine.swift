@@ -579,9 +579,17 @@ nonisolated final class SampleEngine: MailEngine {
         )
     }
 
+    /// A demo draft saved again updates its row in Drafts, as Gmail's preview does: the
+    /// text with its quote run onto one line.
     func saveDraft(accountId: String, draftId: String?, message: OutgoingMessage) throws -> String {
         let id = draftId ?? "sample-draft-\(UUID().uuidString)"
-        state.withLock { $0.drafts[id] = message }
+        state.withLock { state in
+            state.drafts[id] = message
+            if let index = state.filed.firstIndex(where: { $0.mailbox == .drafts && $0.thread.id.thread == id }) {
+                state.filed[index].thread.snippet = message.body.split(whereSeparator: \.isNewline).joined(separator: " ")
+                state.filed[index].thread.date = .now
+            }
+        }
         return id
     }
 
@@ -589,11 +597,17 @@ nonisolated final class SampleEngine: MailEngine {
         state.withLock { _ = $0.drafts.removeValue(forKey: draftId) }
     }
 
+    /// A demo draft as saved here, or as the demo starts it (`SampleData.draft`); its quote
+    /// as text stays the demo's.
     func draftForThread(accountId: String, threadId: String) throws -> DraftMessage {
-        guard let message = state.withLock({ $0.drafts[threadId] }) else { throw NimbraError.NotFound }
+        let start = SampleData.draft(threadId)
+        guard let message = state.withLock({ $0.drafts[threadId] }) else {
+            guard let start else { throw NimbraError.NotFound }
+            return start
+        }
         return DraftMessage(
             id: threadId, to: message.to, cc: message.cc, bcc: message.bcc, subject: message.subject, body: message.body,
-            quoted: nil, html: message.html, attachments: message.kept, reply: message.reply
+            quoted: start?.quoted, html: message.html, attachments: message.kept, reply: message.reply
         )
     }
 

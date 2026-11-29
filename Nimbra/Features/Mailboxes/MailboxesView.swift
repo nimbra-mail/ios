@@ -83,6 +83,24 @@ struct MailboxesView: View {
         .sheet(isPresented: $showsBlocked) {
             NavigationStack { BlockedSendersView() }
         }
+        // The demo launch's `-Mailbox drafts` (with `-Tab mailboxes`): the work account's
+        // Drafts, for screenshots; `-DraftEdit draft-launch` then edits that draft and
+        // closes it, as a person would.
+        .task {
+            guard UserDefaults.standard.string(forKey: "Mailbox") == "drafts", path.isEmpty else { return }
+            path.append(ListingKey(account: SampleData.work.id, mailbox: .drafts))
+            guard let thread = UserDefaults.standard.string(forKey: "DraftEdit") else { return }
+            try? await Task.sleep(for: .seconds(1))
+            await app.openDraft(thread: MailThread.ID(account: SampleData.work.id, thread: thread))
+            guard let composer = app.composer else { return }
+            try? await Task.sleep(for: .seconds(1))
+            // The text part as the editor would have it, before the line typed.
+            if composer.text.isEmpty, let start = SampleData.draft(thread) { composer.text = DraftPreview.ownPart(start.body) }
+            composer.written += "<div>Sending the final numbers tonight.</div>"
+            composer.text += "\nSending the final numbers tonight."
+            composer.changed()
+            app.close(composer)
+        }
         #endif
     }
 

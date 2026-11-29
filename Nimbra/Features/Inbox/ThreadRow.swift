@@ -89,7 +89,8 @@ struct ThreadRow: View {
             .lineLimit(1)
     }
 
-    /// In Drafts, the draft shows only what was written, not the message it quotes.
+    /// In Drafts, a draft (always the user's own: the row names who it is to) shows only
+    /// what was written, not the message it quotes.
     private var snippet: some View {
         Text(verbatim: inDrafts ? DraftPreview.ownPart(thread.snippet) : thread.snippet)
             .nimbraText(.subhead)

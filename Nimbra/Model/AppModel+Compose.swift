@@ -39,12 +39,27 @@ extension AppModel {
         }
     }
 
-    /// Closes the composer; what was written is still saved to Drafts.
+    /// Closes the composer; what was written is still saved to Drafts, and Drafts shows it
+    /// at once (also when it was saved in the background while typing).
     func close(_ composer: Composer) {
         if self.composer?.id == composer.id { self.composer = nil }
         draftSaves.removeValue(forKey: composer.id)?.cancel()
-        guard composer.isDirty, composer.hasContent, !composer.isSending else { return }
-        Task { await saveDraft(composer) }
+        guard !composer.isSending else { return }
+        Task {
+            if composer.isDirty, composer.hasContent { await saveDraft(composer) }
+            // A save still out finishes first, so Drafts lists what it saved.
+            while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
+            guard composer.draftID != nil else { return }
+            await refreshDrafts(composer.from)
+        }
+    }
+
+    /// Lists the account's Drafts again where it is shown, so a draft's row has what was
+    /// last saved. Network.
+    func refreshDrafts(_ account: Account.ID) async {
+        for key in listings.keys where key.account == account && key.mailbox == .drafts {
+            await refresh(key)
+        }
     }
 
     /// Closes the composer and deletes its draft.

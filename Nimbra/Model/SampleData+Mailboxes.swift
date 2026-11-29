@@ -41,7 +41,7 @@ nonisolated extension SampleData {
         // In Sent and Drafts the row names who it is to, as the engine's rows do.
         return [
             Filed(thread: thread(work, "draft-launch", "Re: Q4 launch plan", mira,
-                                 "Looks great, signing off now. One note on slide 14: let’s keep the annual discount at 20%.", at(0, 9, 52)), mailbox: .drafts),
+                                 "Looks great, signing off now. One note on slide 14: let’s keep the annual discount at 20%. On Thu, 26 Nov 2026 at 09:41, Mira Kovač <mira@northwind.studio> wrote: > Final deck is attached with the updated timeline.", at(0, 9, 52)), mailbox: .drafts),
             Filed(thread: thread(work, "draft-audit", "Re: Component audit", jonah,
                                  "Both fixed. The focus ring now follows the accent in dark mode.", at(1, 17, 20)), mailbox: .drafts),
             Filed(thread: thread(work, "draft-holiday", "Holiday plans", nil,
@@ -87,5 +87,36 @@ nonisolated extension SampleData.Filed {
         var filed = self
         filed.thread.labels.append(name)
         return filed
+    }
+}
+
+nonisolated extension SampleData {
+    /// The demo's drafts as Drafts opens them: the reply to Mira as Gmail's web app saves
+    /// one (its own wrapper, then the quote with its "On … wrote:" line), the others plain.
+    static func draft(_ threadId: String) -> DraftMessage? {
+        switch threadId {
+        case "draft-launch":
+            let quoted = "On Thu, 26 Nov 2026 at 09:41, Mira Kovač <\(mira.email)> wrote:\n> Final deck is attached with the updated timeline."
+            let quote = "<div class=\"gmail_quote gmail_quote_container\"><div dir=\"ltr\" class=\"gmail_attr\">On Thu, 26 Nov 2026 at 09:41, Mira Kovač &lt;\(mira.email)&gt; wrote:<br></div><blockquote class=\"gmail_quote\"><div>Final deck is attached with the <b>updated timeline</b>.</div></blockquote></div>"
+            let written = "Looks great, signing off now. One note on slide 14: let’s keep the annual discount at 20%."
+            return DraftMessage(
+                id: threadId, to: mira.email, cc: "", bcc: "", subject: "Re: Q4 launch plan", body: written + "\n\n" + quoted,
+                quoted: quoted, html: "<div dir=\"ltr\"><div>\(written)</div></div><br>" + quote, attachments: [], reply: nil
+            )
+        case "draft-audit":
+            let written = "Both fixed. The focus ring now follows the accent in dark mode."
+            return DraftMessage(
+                id: threadId, to: jonah.email, cc: "", bcc: "", subject: "Re: Component audit", body: written,
+                quoted: nil, html: "<div dir=\"ltr\"><div>\(written)</div></div>", attachments: [], reply: nil
+            )
+        case "draft-holiday":
+            let written = "Thinking about the last week of December, somewhere warm."
+            return DraftMessage(
+                id: threadId, to: "", cc: "", bcc: "", subject: "Holiday plans", body: written,
+                quoted: nil, html: "<div dir=\"ltr\"><div>\(written)</div></div>", attachments: [], reply: nil
+            )
+        default:
+            return nil
+        }
     }
 }

@@ -40,12 +40,28 @@ extension AppModel {
         present(composer)
     }
 
-    /// Opens the draft in a Drafts thread to go on writing it.
+    /// Opens the draft in a Drafts thread to go on writing it, from the server (never a
+    /// kept copy, so it is what was last saved). A draft that is gone (sent, discarded or
+    /// trashed elsewhere) takes its row out of Drafts, which is listed again, rather than
+    /// leaving a row that opens nothing.
     func openDraft(thread: MailThread.ID) async {
-        let draft = await engine(for: thread.account, report: true) {
-            try $0.draftForThread(accountId: thread.account, threadId: thread.thread)
+        guard let host else { return }
+        let draft: DraftMessage
+        do throws(MailError) {
+            draft = try await host.call { try $0.draftForThread(accountId: thread.account, threadId: thread.thread) }
+        } catch {
+            guard Self.isDraftGone(error) else {
+                handle(error, account: thread.account, report: true)
+                return
+            }
+            reached(thread.account)
+            for key in listings.keys where key.account == thread.account && key.mailbox == .drafts {
+                listings[key]?.threads.removeAll { $0.id == thread }
+            }
+            show(Toast(icon: .alert, text: String(localized: "That draft is no longer in Gmail.")))
+            await refreshDrafts(thread.account)
+            return
         }
-        guard let draft else { return }
         reached(thread.account)
         let composer = Composer(draft: draft, from: thread.account)
         composer.isKeptDraft = true
@@ -55,6 +71,16 @@ extension AppModel {
             composer.signature?.id = known.first { $0.html == signature.html }?.id
         }
         present(composer)
+    }
+
+    /// The engine found no draft for the thread: core's `DraftGone`, which reaches Swift
+    /// as `NotFound` or as its own words.
+    nonisolated static func isDraftGone(_ error: MailError) -> Bool {
+        switch error {
+        case .notFound: true
+        case .failed(let message): message.contains("That draft is no longer in Gmail.")
+        default: false
+        }
     }
 
     /// A `mailto:` link as a new message. False when it is not one, or there is no account

@@ -50,6 +50,10 @@ final class Composer: Identifiable {
     var signatureText = ""
     /// The earlier message, as text, folded under what is written; added when sent.
     var quoted: String?
+    /// A saved draft's own quote block, exactly as it was in its HTML (`draftParts`): saved
+    /// and sent as it is under what was written, so it is never rebuilt from `quoted`, and
+    /// goes out once however many times the draft is saved. Nil for a new message.
+    var quoteHtml: String?
     /// Files already on the message (a forward's, a draft's).
     var kept: [AttachmentInfo] = []
     var files: [File] = []
@@ -176,7 +180,8 @@ final class Composer: Identifiable {
             bcc: Recipients.field(bcc, typing: typingBcc),
             subject: subject,
             body: body,
-            html: messageHtml(written: written, signature: signature?.html, quoted: quoted),
+            html: quoteHtml.map { messageHtmlQuoting(written: written, signature: signature?.html, quote: $0) }
+                ?? messageHtml(written: written, signature: signature?.html, quoted: quoted),
             files: files.map { OutgoingFile(name: $0.name, mime: $0.mime, bytes: $0.bytes) },
             kept: kept,
             reply: reply
@@ -186,7 +191,8 @@ final class Composer: Identifiable {
 
 extension Composer {
     /// A draft's parts back in a composer: its fields, what was written without the quote,
-    /// and the signature it was saved with, kept apart.
+    /// and the signature it was saved with, kept apart. A draft with a quote keeps that
+    /// quote's HTML as it was (`draftParts`), as the Mac does.
     convenience init(draft: DraftMessage, from: Account.ID) {
         self.init(kind: .draft, from: from)
         to = Recipients.chips(draft.to)
@@ -194,8 +200,17 @@ extension Composer {
         bcc = Recipients.chips(draft.bcc)
         showsCcBcc = !cc.isEmpty || !bcc.isEmpty
         subject = draft.subject
-        let parts = splitDraftHtml(html: draft.html ?? textToHtml(text: draft.body))
-        written = Self.unwrapped(parts.written)
+        let html = draft.html ?? textToHtml(text: draft.body)
+        let parts: DraftParts
+        if draft.quoted != nil, let quote = draftParts(html: html) {
+            // `written` comes without the wrapper and line breaks around it.
+            quoteHtml = quote.quote
+            parts = splitDraftHtml(html: quote.written)
+            written = parts.written
+        } else {
+            parts = splitDraftHtml(html: html)
+            written = Self.unwrapped(parts.written)
+        }
         signature = parts.signature.map { Signature(id: nil, html: $0) }
         quoted = draft.quoted
         kept = draft.attachments
@@ -204,8 +219,8 @@ extension Composer {
     }
 
     /// What was written without what `message_html` put around it: its `<div dir="ltr">`
-    /// and, before a quote, the line break. `split_draft_html` (core 0.1.0) leaves both, so
-    /// each save and reopen would nest another wrapper and add an empty line.
+    /// and a trailing line break. For a draft with no quote, where `draftParts` has nothing
+    /// to split: `split_draft_html` leaves the wrapper, so each save would nest another.
     nonisolated static func unwrapped(_ html: String) -> String {
         var html = html
         if html.hasSuffix("</div><br>") { html.removeLast("<br>".count) }
