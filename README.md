@@ -40,7 +40,7 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 
 - **Your accounts.** Gmail and Google Workspace, Outlook.com and Microsoft 365 through their own sign-in pages, and any other address with its IMAP and SMTP servers, found for you or typed in. Several at once.
 - **Split inbox.** A Gmail account's Primary, Updates, Promotions and Social as chips, each with its unread count, and threads under Today and Earlier. Other accounts have one inbox.
-- **Threads that read well.** The subject in a serif title, earlier messages folded into one line each, the latest in full with its attachments.
+- **Threads that read well.** The subject in Geist, its lines balanced as on the Mac, earlier messages folded into one line each, the latest in full with its attachments.
 - **One tap for the usual.** Done, Snooze, Reply and Forward float at the bottom of every thread.
 - **Snooze and reminders.** Later today, tomorrow, this weekend or next week, each with the time it comes back, or any date and time; **Only if nobody replies** makes it a reminder.
 - **Writing.** From any account, recipients as chips, the signature under what you write, and a formatting bar.
