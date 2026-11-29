@@ -113,7 +113,10 @@ struct MailboxesView: View {
                         app.showsEveryAccount = true
                         path.append(ListingKey.allInboxes)
                     } label: {
-                        MailboxRow(icon: .mail, iconColor: .accentColor, title: Text("All inboxes"), count: app.allInboxesUnread, divider: false)
+                        MailboxRow(
+                            icon: .mail, iconColor: .accentColor, title: Text("All inboxes"), count: app.allInboxesUnread, divider: false,
+                            iconSlot: 28
+                        )
                             .background {
                                 if app.showsEveryAccount { Rectangle().fill(Color.surfaceSelected) }
                             }

@@ -9,12 +9,16 @@ struct ListRow<Trailing: View>: View {
     let titleColor: Color
     let iconColor: Color
     let divider: Bool
+    /// The icon's slot, when the row sits among account rows (Add account): the avatars'
+    /// width, so the glyph shares their centre line and the title starts with their names.
+    let iconSlot: CGFloat?
     let trailing: Trailing
 
     init(
         _ title: Text, icon: NimbraIcon? = nil, titleColor: Color = .textPrimary, iconColor: Color = .accentColor,
-        divider: Bool = true, @ViewBuilder trailing: () -> Trailing = { EmptyView() }
+        divider: Bool = true, iconSlot: CGFloat? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
+        self.iconSlot = iconSlot
         self.title = title
         self.icon = icon
         self.titleColor = titleColor
@@ -27,6 +31,7 @@ struct ListRow<Trailing: View>: View {
         HStack(spacing: 12) {
             if let icon {
                 Icon(icon).foregroundStyle(iconColor)
+                    .frame(width: iconSlot)
             }
             title
                 .nimbraText(.body)
