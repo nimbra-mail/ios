@@ -131,6 +131,8 @@ What each upcoming area starts from:
   `chosenAccountPicture`; `keptAccountPhoto` is what shows (chosen, provider's, own contact card, Gravatar) and
   `accountPhoto` asks the provider (`notAllowed`: Sign in again). The user's own mail asks `ownPicture(address:held:)`
   first: `.ownCopy` for Sent, Drafts and messages whose `ownCopy` is true, `.received(authenticity:)` otherwise.
+- **Kept mail**: iOS keeps the engine's listing cache only, not the Mac's offline mail store and its background
+  fill, so it has no "Keep mail on this iPhone for" window. Privacy & Security's "Mail on this iPhone" holds Clear.
 - **Apple Contacts** (done): `SystemContacts` (off until turned on in Settings › Privacy & Security, the only time
   iOS is asked) reads the cards off the main actor (`DeviceContacts`) and hands them over with `setSystemContacts`
   at launch, back in front and after `CNContactStoreDidChange`; `clearSystemContacts` when switched off or access
