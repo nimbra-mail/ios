@@ -68,7 +68,8 @@ struct CoreTests {
     @Test func offersSnoozeAndSendLaterTimesAhead() {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         let snooze = snoozeTimes()
-        #expect(snooze.count >= 6)
+        // A Sunday offers one fewer: next week is tomorrow morning, so the two merge.
+        #expect(snooze.count >= 5)
         #expect(snooze.allSatisfy { $0.untilMs > now })
         #expect(snooze.filter(\.onlyIfNoReply).count == 2)
         #expect(sendLaterTimes().first?.kind == .inAnHour)
