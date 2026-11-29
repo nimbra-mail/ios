@@ -17,7 +17,7 @@ xcodegen
 open Nimbra.xcodeproj
 ```
 
-Run the `Nimbra` scheme on an iOS 26 simulator. To sign in with Google or Microsoft, fill in the OAuth client ids first (see [Sign-in](#sign-in)); another address works without them. In a debug build the launch argument `-SignedIn YES` starts on built-in sample mail instead (for screenshots), and `-Present add-account` or `-Present other-address` opens that sheet at launch.
+Run the `Nimbra` scheme on an iOS 26 simulator. To sign in with Google or Microsoft, fill in the OAuth client ids first (see [Sign-in](#sign-in)); another address works without them. In a debug build the launch argument `-SignedIn YES` starts on built-in sample mail instead (for screenshots), and `-Present add-account` or `-Present other-address` opens that sheet at launch. `-Present settings -SettingsScreen profile-pictures` (or `account`, `privacy`, and the others in `SettingsRoute.atLaunch`) opens a screen of Settings, `-AccountPicture chosen` gives the work account a chosen picture, and `-Present search -SearchQuery mi` opens Search with People.
 
 Run `xcodegen` again after adding, moving or removing files: `Nimbra.xcodeproj` is generated from `project.yml` and not committed.
 

@@ -62,6 +62,8 @@ its own file:
 | `AppModel+Refresh.swift`      | `refreshAll`, `stayCurrent` (watch or interval), `flush`                     |
 | `AppModel+Presentation.swift` | The add-account sheet and alerts                                             |
 | `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
+| `AppModel+AccountPictures.swift` | Account pictures: chosen, removed, as kept; Microsoft's Sign in again     |
+| `AppModel+People.swift`       | People in Search (`searchPeople`) and the `with:` search a person runs       |
 | `SenderPictures.swift`        | Senders' pictures on screen: kept ones first, then the network, 4 at a time  |
 | `ImapSetup.swift`             | 10 · IMAP setup's steps (its own `@Observable`, owned by the screen)         |
 
@@ -125,5 +127,11 @@ What each upcoming area starts from:
 - **Senders' pictures** (done): `cachedSenderPictures`, then `senderPicture` for the misses (`SenderPictures`), with
   the row's or message's `authenticity`; `avatarSources`/`setAvatarSources` behind Settings › Appearance › Profile
   Pictures; `clearAvatarCache` with Privacy's Clear.
-- **Settings**: `preferences`/`setPreferences`, signatures, `makeDefault`, `removeAccount`, signing in again
+- **Account pictures** (done): `setAccountPicture` (scaled first by `AccountPicture`), `clearAccountPicture`,
+  `chosenAccountPicture`; `keptAccountPhoto` is what shows (chosen, provider's, own contact card, Gravatar) and
+  `accountPhoto` asks the provider (`notAllowed`: Sign in again). The user's own mail asks `ownPicture(address:held:)`
+  first: `.ownCopy` for Sent, Drafts and messages whose `ownCopy` is true, `.received(authenticity:)` otherwise.
+- **People in Search** (done): `searchPeople` (at most three) while typing; picking one searches
+  `peopleSearchQuery(address:)`, `with:` and the address, on every kind of account.
+- **Settings**: `preferences`/`setPreferences`, signatures, Send new messages from (`setDefaultAccount`), `removeAccount`, signing in again
   (`signIn(with:again:)` for Google and Microsoft).
