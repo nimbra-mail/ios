@@ -24,11 +24,14 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
     var html: String?
     /// Where to unsubscribe (`https:` or `mailto:`), from List-Unsubscribe.
     var unsubscribe: String?
+    /// Whether the receiving server vouched for the sender, for their picture.
+    var authenticity: Authenticity = .unknown
 
     init(
         id: String = UUID().uuidString, from: Person, to: [Person], cc: [Person] = [], bcc: [Person] = [],
         replyTo: Person? = nil, date: Date, body: String,
-        attachments: [Attachment] = [], blocks: [TextBlock] = [], html: String? = nil, unsubscribe: String? = nil
+        attachments: [Attachment] = [], blocks: [TextBlock] = [], html: String? = nil, unsubscribe: String? = nil,
+        authenticity: Authenticity = .unknown
     ) {
         self.id = id
         self.from = from
@@ -42,6 +45,7 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
         self.blocks = blocks
         self.html = html
         self.unsubscribe = unsubscribe
+        self.authenticity = authenticity
     }
 
     /// A message as the engine parsed it: its plain text, and its files.
@@ -58,7 +62,8 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
             attachments: message.attachments.map(Attachment.init),
             blocks: message.blocks,
             html: message.html,
-            unsubscribe: message.unsubscribe
+            unsubscribe: message.unsubscribe,
+            authenticity: message.authenticity
         )
     }
 

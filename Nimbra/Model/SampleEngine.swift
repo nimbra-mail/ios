@@ -685,7 +685,7 @@ nonisolated final class SampleEngine: MailEngine {
             snippet: thread.snippet, timestampMs: thread.date.milliseconds, messageCount: UInt32(thread.messageCount),
             unread: thread.isUnread, starred: thread.isStarred, labels: labels,
             participants: thread.participants.map(\.firstName).joined(separator: ", "), loaded: true,
-            brandDomain: nil
+            brandDomain: nil, authenticity: SampleData.authenticity(of: thread.sender)
         )
     }
 
@@ -701,7 +701,10 @@ nonisolated final class SampleEngine: MailEngine {
                 AttachmentInfo(messageId: message.id, attachmentId: $0.name, name: $0.name, mime: $0.mime,
                                size: UInt64($0.size.converted(to: .bytes).value))
             },
-            unsubscribe: message.unsubscribe
+            unsubscribe: message.unsubscribe,
+            authenticity: SampleData.authenticity(of: message.from),
+            // What the user wrote is the account's own copy (its Sent or Drafts).
+            ownCopy: SampleData.accounts.contains { $0.email.lowercased() == message.from.email.lowercased() }
         )
     }
 }

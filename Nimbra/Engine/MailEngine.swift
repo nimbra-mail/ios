@@ -76,7 +76,8 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Every account's `mailbox`, as `allInboxes` lists the inbox (not for a label). Network.
     func everyMailbox(mailbox: Mailbox, perAccount: UInt32) throws -> AllInboxesPage
     /// A domain's brand logo (BIMI), an SVG from the brand's server. Never drawn in a web
-    /// view. DNS and network on a miss, else disk.
+    /// view. DNS and network on a miss, else disk. Deprecated in the engine:
+    /// `senderPicture` gives the same logo as a bitmap.
     func brandLogo(domain: String) throws -> Data?
     /// Network.
     func labels(accountId: String) throws -> [NimbraCore.Label]
@@ -98,6 +99,21 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func blockedSenders(accountId: String) throws -> [String]
     /// Network; queued when offline.
     func moveToInbox(accountId: String, threadId: String, from: Mailbox) throws -> ActionOutcome
+
+    // MARK: Sender pictures
+
+    /// Where senders' pictures come from, in order, each on or off. Memory.
+    func avatarSources() -> [AvatarSource]
+    /// Disk.
+    func setAvatarSources(sources: [AvatarSource]) throws
+    /// The sender's picture from the first enabled source that has one; nil for none and
+    /// for mail whose authentication failed. Network on a miss, else disk.
+    func senderPicture(address: String, authenticity: Authenticity, pixels: UInt32) throws -> SenderPicture?
+    /// What `senderPicture` would give from what is kept alone, in order (at most 1000).
+    /// Disk, no network.
+    func cachedSenderPictures(requests: [SenderPictureRequest]) -> [SenderPicture?]
+    /// Forgets every picture kept (Settings › Privacy). Disk.
+    func clearAvatarCache() throws
 
     // MARK: Reading
 

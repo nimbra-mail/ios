@@ -3,8 +3,8 @@ import SwiftUI
 
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app),
 /// the layout (the size of mail text, the order of a conversation, the subject's line in a
-/// list) and how mail is shown: its original formatting, dark emails, remote images, and
-/// when a thread counts as read.
+/// list, senders' pictures) and how mail is shown: its original formatting, dark emails,
+/// remote images, and when a thread counts as read.
 struct AppearanceSettingsView: View {
     @Environment(AppModel.self) private var app
     @AppStorage(Appearance.key) private var appearance = Appearance.system
@@ -23,6 +23,15 @@ struct AppearanceSettingsView: View {
                 ) { Text($0.label) }
                 SettingsToggleRow(title: Text("Newest message first"), icon: .sort, isOn: app.preference(\.newestFirst))
                 SettingsToggleRow(title: Text("Subject on its own line"), icon: .list, isOn: app.preference(\.subjectOwnLine))
+                NavigationLink(value: SettingsRoute.profilePictures) {
+                    ListRow(Text("Profile Pictures"), icon: .user) {
+                        if !app.avatarSources.isEmpty {
+                            ListRowValue(app.avatarSources.contains(where: \.enabled) ? Text("On") : Text("Off"))
+                        }
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
             }
             // The size applies to the text of emails only: the rest of the app follows
             // Dynamic Type.

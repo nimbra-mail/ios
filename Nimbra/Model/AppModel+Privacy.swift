@@ -5,14 +5,18 @@ import NimbraCore
 extension AppModel {
     /// Clears what every account keeps on this iPhone, as the Mac's Privacy does: the
     /// lists and threads, the snoozes and reminders kept here, what waits for the
-    /// connection, the blocked senders and the learnt addresses. The server's mail, the
-    /// sign-ins and the settings stay. What the app shows of them goes too, and the inbox
-    /// downloads again.
+    /// connection, the blocked senders, the learnt addresses and senders' pictures. The
+    /// server's mail, the sign-ins and the settings stay. What the app shows of them goes
+    /// too, and the inbox downloads again.
     func clearKeptMail() async {
         guard !isClearingKeptMail else { return }
         isClearingKeptMail = true
         defer { isClearingKeptMail = false }
-        await engine { $0.clearKeptMail() }
+        await engine { engine in
+            engine.clearKeptMail()
+            try engine.clearAvatarCache()
+        }
+        pictures.clear()
         listings = [:]
         opened = [:]
         snoozedThreads = [:]

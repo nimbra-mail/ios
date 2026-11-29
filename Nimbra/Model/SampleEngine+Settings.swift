@@ -15,6 +15,7 @@ nonisolated struct SampleSettings {
         SignatureInfo(id: "sample-signature-short", accountId: SampleData.work.id, name: "Short", html: "<div>Luan</div>", isDefault: false),
     ]
     var nextID = 1
+    var avatarSources = SampleData.avatarSources
 }
 
 nonisolated extension Preferences {

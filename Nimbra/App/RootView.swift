@@ -56,6 +56,14 @@ struct RootView: View {
             NotifiedThreadView(id: notified.id)
         }
         .notificationsDemo()
+        // MARK: Senders' pictures
+        // What could not be asked for is asked again once the app is back in front or online.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { app.pictures.retry() }
+        }
+        .onChange(of: app.isOffline) { wasOffline, isOffline in
+            if wasOffline, !isOffline { app.pictures.retry() }
+        }
         // MARK: Settings
         .sheet(isPresented: $app.showsSettings, onDismiss: app.settingsClosed) {
             SettingsSheet()

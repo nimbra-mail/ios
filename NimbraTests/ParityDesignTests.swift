@@ -127,14 +127,15 @@ struct ParityDesignTests {
         #expect(Folding.runs(shown, expanded: Folding.open(messages, expanded: [], latestFolded: false)).map { $0.map(\.id) } == [["c"], ["b", "a"]])
     }
 
-    @Test func aMessageKeepsCcBccAndReplyToApartFromTo() {
+    @Test func aMessageKeepsCcBccReplyToAndAuthenticityApartFromTo() {
         let person = { (address: String) in NimbraCore.Person(name: "", address: address) }
         let message = Message(MailMessage(
             from: person("mira@example.com"), to: [person("luan@example.com")], cc: [person("ana@example.com")],
             bcc: [person("ben@example.com")], replyTo: person("launch@example.com"),
             sender: "Mira", address: "mira@example.com", others: [], messageId: "<m@x>", timestampMs: 0,
-            snippet: "", blocks: [], text: "", html: nil, attachments: [], unsubscribe: nil
+            snippet: "", blocks: [], text: "", html: nil, attachments: [], unsubscribe: nil, authenticity: .pass, ownCopy: false
         ))
+        #expect(message.authenticity == .pass)
         #expect(message.to.map(\.email) == ["luan@example.com"])
         #expect(message.cc.map(\.email) == ["ana@example.com"])
         #expect(message.bcc.map(\.email) == ["ben@example.com"])

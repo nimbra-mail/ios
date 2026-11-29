@@ -10,10 +10,16 @@ struct PersonRow: View {
     var isChecked = false
     var isHighlighted = false
     var divider = false
+    /// The account the row is, for its own photo.
+    var account: Account?
 
     var body: some View {
         HStack(spacing: 12) {
-            AvatarView(person: person, size: 28)
+            if let account {
+                AccountAvatar(account: account, size: 28)
+            } else {
+                SenderAvatar(person: person, size: 28)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 title
                     .nimbraText(.body)

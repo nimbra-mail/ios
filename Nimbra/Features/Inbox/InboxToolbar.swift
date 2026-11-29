@@ -24,10 +24,11 @@ struct InboxToolbar: ToolbarContent {
             } label: {
                 // As large as the glass buttons beside it, centred with them; the initials
                 // keep the size they had at 36 pt.
-                AvatarView(
-                    person: app.account?.person ?? Person(name: "", email: ""),
-                    size: GlassIconButton.size, initialsSize: Self.initialsSize
-                )
+                if let account = app.account {
+                    AccountAvatar(account: account, size: GlassIconButton.size, initialsSize: Self.initialsSize)
+                } else {
+                    AvatarView(person: Person(name: "", email: ""), size: GlassIconButton.size, initialsSize: Self.initialsSize)
+                }
             }
             .accessibilityLabel(Text("Accounts"))
         }

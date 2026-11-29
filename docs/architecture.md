@@ -61,6 +61,8 @@ its own file:
 | `AppModel+MailboxList.swift`  | Mailboxes' sections and counts, snooze times, the mailbox lists              |
 | `AppModel+Refresh.swift`      | `refreshAll`, `stayCurrent` (watch or interval), `flush`                     |
 | `AppModel+Presentation.swift` | The add-account sheet and alerts                                             |
+| `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
+| `SenderPictures.swift`        | Senders' pictures on screen: kept ones first, then the network, 4 at a time  |
 | `ImapSetup.swift`             | 10 · IMAP setup's steps (its own `@Observable`, owned by the screen)         |
 
 **Listings.** `listings[ListingKey(account:mailbox:)]` holds a mailbox's threads as far as they are listed. `show(key)`
@@ -75,6 +77,15 @@ Promotions and Social (`split.mailbox`), each with its unread count; any other a
 **Errors.** `engine(for: account, report: …) { … }` returns nil on failure and hands the error to `handle`: offline sets
 `isOffline` (never an alert), a gone sign-in adds the account to `signedOut`, and `report: true` (what a person did)
 sets `alert`. `reached(account)` clears both when a call got through to the server.
+
+**Senders' pictures.** `SenderAvatar` draws `AvatarView`'s initials at once and tells `app.pictures` (`SenderPictures`)
+while it is on screen, keyed by address, the mail's authenticity (passed on from the row or message as it is) and the
+pixel size, with a `SenderPictureSlot` of its own: a picture is set in the slots of the avatars that show it, so no
+other avatar redraws. One `cachedSenderPictures` read covers every avatar of a frame; the misses go to `senderPicture`,
+at most four at a time, and are dropped once their avatar has gone. Each picture is decoded at its size on an engine
+thread, then fades in. One that could not be asked for is asked again when the app is back in front or online. A
+source changed in Settings looks up again what is on screen (a picture from a source turned off goes at once);
+Privacy's clear forgets them.
 
 **Staying current.** `RootView` runs `stayCurrent()` in a `.task` keyed on the scene being active and the account
 shown: it refreshes everything, then waits on the account's `ChangeWatch` (or the interval when it cannot watch) and
@@ -98,7 +109,8 @@ What each upcoming area starts from:
 
 - **Reading** (done): HTML in a locked-down `WKWebView` (`Features/Thread/Web/`: a Content-Security-Policy that
   blocks everything remote, the page's JavaScript off, a content rule list, no navigation, a non-persistent store;
-  remote images only through the `nimbra-image:` scheme, which the engine's `fetchRemoteImage` answers, once allowed;
+  remote images only through the `nimbra-image:` scheme, which the engine's `fetchRemoteImage` answers: they load by
+  default, as on the Mac (`loadImages`, Settings › Appearance), or once allowed for a message;
   the Mac's `dark_mail.js` in a content world of its own), the reader (`blocks`) otherwise, attachments in protected
   temporary files for Quick Look and sharing, and `markReadAfterMs`.
 - **Compose and sending** (done): the composer (`Composer`, `Features/Compose/`) opens from the tab bar, an answer
@@ -110,5 +122,8 @@ What each upcoming area starts from:
   `cachedAllInboxes` and `allInboxes` for All inboxes.
 - **Snooze and notifications**: `snooze` and `snoozedThreads` are wired; `wakeDue`, `pendingWork`, `checkForChanges`,
   `badgeCount`, and background tasks.
+- **Senders' pictures** (done): `cachedSenderPictures`, then `senderPicture` for the misses (`SenderPictures`), with
+  the row's or message's `authenticity`; `avatarSources`/`setAvatarSources` behind Settings › Appearance › Profile
+  Pictures; `clearAvatarCache` with Privacy's Clear.
 - **Settings**: `preferences`/`setPreferences`, signatures, `makeDefault`, `removeAccount`, signing in again
   (`signIn(with:again:)` for Google and Microsoft).
