@@ -105,7 +105,10 @@ struct ComposeView: View {
         .onAppear(perform: setUp)
         .onChange(of: composer.signature) { editor.showSignature(composer.signature?.html) }
         .confirmationDialog("Save this draft?", isPresented: $isClosing, titleVisibility: .visible) {
-            Button("Save draft") { app.close(composer) }
+            Button("Save draft") {
+                composer.isKeptDraft = true
+                app.close(composer)
+            }
             Button("Delete draft", role: .destructive) { app.discard(composer) }
             Button("Keep writing", role: .cancel) {}
         }
@@ -155,7 +158,8 @@ struct ComposeView: View {
     private var header: some View {
         HStack(spacing: 8) {
             GlassIconButton(icon: .x, label: "Close") {
-                if composer.hasContent { isClosing = true } else { app.close(composer) }
+                // A draft the user chose to keep is saved as it closes; a new message asks.
+                if composer.hasContent, !composer.isKeptDraft { isClosing = true } else { app.close(composer) }
             }
             Text(title)
                 .nimbraText(.headline)

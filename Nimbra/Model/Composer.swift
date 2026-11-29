@@ -60,6 +60,9 @@ final class Composer: Identifiable {
     var replyHome: (account: Account.ID, thread: String)?
     /// Its draft in the account's Drafts, once saved.
     var draftID: String?
+    /// The user chose to keep it as a draft: opened from Drafts, or saved with Save draft.
+    /// Closing it then saves it without asking again, as on the Mac.
+    var isKeptDraft = false
     /// Something to say under the fields: why it was not sent, a file too large.
     var notice: String?
     var isSending = false
