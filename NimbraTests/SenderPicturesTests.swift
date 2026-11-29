@@ -192,13 +192,13 @@ struct SenderPicturesTests {
         let app = await app(engine)
         await app.loadAvatarSources()
 
-        await app.moveAvatarSources(from: [2], to: 0)
-        #expect(app.avatarSources.map(\.id) == [.website, .business, .gravatar])
-        #expect(engine.avatarSources().map(\.id) == [.website, .business, .gravatar])
+        await app.moveAvatarSources(from: [3], to: 0)
+        #expect(app.avatarSources.map(\.id) == [.website, .apple, .business, .gravatar])
+        #expect(engine.avatarSources().map(\.id) == [.website, .apple, .business, .gravatar])
 
         engine.fail("setAvatarSources", with: .Failed(message: "Disk full"))
-        await app.moveAvatarSources(from: [0], to: 3)
-        #expect(app.avatarSources.map(\.id) == [.website, .business, .gravatar])
+        await app.moveAvatarSources(from: [0], to: 4)
+        #expect(app.avatarSources.map(\.id) == [.website, .apple, .business, .gravatar])
         #expect(app.alert == .failed("Disk full"))
 
         await app.moveAvatarSources(from: [1], to: 1)
@@ -214,8 +214,8 @@ struct SenderPicturesTests {
         #expect(engine.avatarSources().first { $0.id == .website }?.enabled == true)
 
         engine.fail("setAvatarSources", with: .Failed(message: "Disk full"))
-        await app.setAvatarSource(.gravatar, enabled: false)
-        #expect(app.avatarSources.first { $0.id == .gravatar }?.enabled == true)
+        await app.setAvatarSource(.gravatar, enabled: true)
+        #expect(app.avatarSources.first { $0.id == .gravatar }?.enabled == false)
         #expect(app.alert == .failed("Disk full"))
     }
 
@@ -245,6 +245,8 @@ struct SenderPicturesTests {
         engine.state.withLock { $0.keptPictures["ana@example.com"] = Self.picture(.gravatar) }
         let app = await app(engine)
         await app.loadAvatarSources()
+        // Gravatar is off until the user turns it on.
+        await app.setAvatarSource(.gravatar, enabled: true)
         let ana = show(Self.key("ana@example.com"), in: app)
         await app.pictures.settled()
         #expect(ana.image != nil)
@@ -283,8 +285,10 @@ struct SenderPicturesTests {
         let requests = [SampleData.stripe, SampleData.mira, SampleData.ana].map {
             SenderPictureRequest(address: $0.email, authenticity: .pass, pixels: 64)
         }
-        let found = engine.cachedSenderPictures(requests: requests)
-        #expect(found.map { $0?.source } == [.business, .gravatar, nil])
+        // The engine's defaults: logos only until Gravatar is turned on.
+        #expect(engine.cachedSenderPictures(requests: requests).map { $0?.source } == [.business, nil, nil])
+        try? engine.setAvatarSources(sources: engine.avatarSources().map { AvatarSource(id: $0.id, enabled: $0.id != .website) })
+        #expect(engine.cachedSenderPictures(requests: requests).map { $0?.source } == [.business, .gravatar, nil])
         #expect(engine.cachedSenderPictures(requests: [SenderPictureRequest(address: SampleData.stripe.email, authenticity: .fail, pixels: 64)]) == [nil])
     }
 }

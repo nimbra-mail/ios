@@ -23,10 +23,11 @@ nonisolated extension SampleData {
         "pike.dev": SamplePicture(color: 0xB45309, mark: .square),
     ]
 
-    /// The engine's defaults: Website icons start off.
+    /// The engine's defaults: Apple Contacts and Business Logos on, Gravatar and Website Icons off.
     static let avatarSources = [
+        AvatarSource(id: .apple, enabled: true),
         AvatarSource(id: .business, enabled: true),
-        AvatarSource(id: .gravatar, enabled: true),
+        AvatarSource(id: .gravatar, enabled: false),
         AvatarSource(id: .website, enabled: false),
     ]
 
