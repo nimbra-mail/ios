@@ -94,6 +94,9 @@ nonisolated final class FakeEngine: MailEngine {
         var pictureStarted: AsyncStream<String>.Continuation?
         var picturesAsking = 0
         var mostPicturesAsking = 0
+        // MARK: Apple Contacts
+        /// The cards last handed over.
+        var systemContacts: [SystemContact] = []
         // MARK: People
         var people: [FoundPerson] = []
     }
@@ -544,6 +547,23 @@ nonisolated final class FakeEngine: MailEngine {
         }
     }
 
+    // MARK: Apple Contacts
+
+    func setSystemContacts(contacts: [SystemContact]) throws -> UInt32 {
+        try record("setSystemContacts \(contacts.count)", "setSystemContacts")
+        state.withLock { $0.systemContacts = contacts }
+        return UInt32(contacts.count)
+    }
+
+    func clearSystemContacts() throws {
+        try record("clearSystemContacts", "clearSystemContacts")
+        state.withLock { $0.systemContacts = [] }
+    }
+
+    func systemContactsCount() throws -> UInt32 {
+        UInt32(state.withLock { $0.systemContacts.count })
+    }
+
     // MARK: People
 
     func searchPeople(query: String, limit: UInt32) -> [FoundPerson] {
@@ -739,8 +759,14 @@ nonisolated enum Fixture {
     )
 
     @MainActor
-    static func app(_ engine: FakeEngine, oauth: OAuthConfig = oauth) -> AppModel {
-        let app = AppModel(host: EngineHost(engine: engine, oauth: oauth))
+    /// `contacts`: the Apple Contacts the test sets up, never the iPhone's; `appleContactsOn`
+    /// starts their switch (off, as for everyone at first).
+    static func app(
+        _ engine: FakeEngine, oauth: OAuthConfig = oauth, contacts: FakeContactSource = FakeContactSource(), appleContactsOn: Bool = false
+    ) -> AppModel {
+        let app = AppModel(
+            host: EngineHost(engine: engine, oauth: oauth), contacts: SystemContacts(source: contacts, isOn: appleContactsOn)
+        )
         // MARK: Notifications
         // Never the real notification center, background scheduler or defaults.
         app.notifier = FakeNotifier()

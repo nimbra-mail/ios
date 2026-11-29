@@ -39,14 +39,17 @@ nonisolated extension SampleData {
 
     /// The picture the engine would find for `address` in `sources`' order, as the
     /// engine decides: none for mail that failed its checks, logos only for mail that passed.
-    static func picture(address: String, authenticity: Authenticity, sources: [AvatarSource]) -> (picture: SamplePicture, source: AvatarSourceId)? {
+    /// `systemAddresses`: the addresses on the Apple Contacts cards the engine keeps.
+    static func picture(
+        address: String, authenticity: Authenticity, sources: [AvatarSource], systemAddresses: Set<String> = []
+    ) -> (picture: SamplePicture, source: AvatarSourceId)? {
         guard authenticity != .fail else { return nil }
         let address = address.lowercased()
         let domain = address.split(separator: "@").last.map(String.init) ?? ""
         for source in sources where source.enabled {
             let found: SamplePicture? = switch source.id {
-            // Apple Contacts gives nothing until it is turned on.
-            case .apple: nil
+            // Only the cards handed over, so nothing until Apple Contacts is on.
+            case .apple: authenticity == .pass && systemAddresses.contains(address) ? systemContactPhotos[address] : nil
             case .business: authenticity == .pass ? businessLogos[address] : nil
             case .gravatar: gravatars[address]
             case .website: websiteIcons[domain]

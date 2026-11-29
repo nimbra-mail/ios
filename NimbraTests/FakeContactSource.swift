@@ -21,6 +21,8 @@ nonisolated final class FakeContactSource: ContactSource {
         var readStarted: AsyncStream<Int>.Continuation?
         /// Status becomes this while a read runs (access taken away mid-read).
         var statusDuringRead: CNAuthorizationStatus?
+        /// Reads fail, as when the store cannot be opened.
+        var failsReading = false
     }
 
     let state: Mutex<State>
@@ -63,6 +65,7 @@ nonisolated final class FakeContactSource: ContactSource {
     }
 
     func cards(myAddresses: Set<String>) async throws -> [SystemContact] {
+        if state.withLock({ $0.failsReading }) { throw CNError(.communicationError) }
         let (count, started) = state.withLock { state in
             state.reads += 1
             state.myAddresses.append(myAddresses)

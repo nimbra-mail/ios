@@ -1,12 +1,14 @@
 import Foundation
 import NimbraCore
 
-/// Apple Contacts (`SystemContacts`): kept current while the app is in front, asked for
-/// only when the person asks, switched on and off in Settings › Contacts.
+/// Apple Contacts (`SystemContacts`), as on the Mac: one switch in Settings › Privacy &
+/// Security, off until turned on, read on this iPhone only and never sent anywhere. Kept
+/// current while the app is in front; Clear and signing out of the last account forget the
+/// cards and turn it off.
 extension AppModel {
     /// Reads the cards once the launch has shown the accounts, then again after each change
     /// to the store, until the task is cancelled (the app leaves the front). Never asks for
-    /// access.
+    /// access, and does nothing while the switch is off.
     func keepSystemContactsCurrent() async {
         guard phase != .launching else { return }
         systemContacts.use(myAddresses: accounts.map(\.email))
@@ -15,40 +17,22 @@ extension AppModel {
         await systemContacts.keepCurrent()
     }
 
-    /// Asks for access (Settings' Connect Apple Contacts), then reads what was allowed.
-    func connectSystemContacts() async {
-        systemContacts.use(myAddresses: accounts.map(\.email))
-        await systemContacts.requestAccess()
-    }
-
-    /// Settings › Contacts' Apple Contacts switch, shown at once: off forgets the cards in
-    /// the engine (their names in suggestions and People, their photos), on reads them again.
+    /// The switch: on asks iOS the first time, then reads the cards; off forgets them in
+    /// the engine (their names in suggestions and People, their photos).
     func setSystemContactsOn(_ isOn: Bool) async {
         systemContacts.use(myAddresses: accounts.map(\.email))
         await systemContacts.setOn(isOn)
     }
 
-    /// The person closed the picker of the cards Nimbra may read (limited access): it
-    /// reports only those added, so all of them are read again.
-    func systemContactsPickerClosed() async {
+    /// Try Again, after the cards could not be read.
+    func retrySystemContacts() async {
         systemContacts.use(myAddresses: accounts.map(\.email))
-        await systemContacts.pickerClosed()
+        await systemContacts.retry()
     }
 
-    /// Settings › Contacts' pull to refresh: Apple Contacts read again beside every
-    /// account's sync. Returns once they are done.
-    func syncEveryContacts() async {
-        systemContacts.use(myAddresses: accounts.map(\.email))
-        let apple = Task { await systemContacts.sync() }
-        await syncAllContacts(force: true)
-        await apple.value
-    }
-
-    /// Settings' Contacts row: on when Apple Contacts or some account's contacts are; nil
-    /// until every account's status is read and none of them is.
-    var contactsAreOn: Bool? {
-        if systemContacts.isReading || hasContactsOn { return true }
-        return accounts.allSatisfy { contactsStatuses[$0.id] != nil } ? false : nil
+    /// Apple Contacts is on and allowed, so its source can show pictures.
+    var appleContactsAreOn: Bool {
+        systemContacts.isReading
     }
 
     /// Has the pictures follow the cards the engine keeps. Once, from `init`.
@@ -64,17 +48,19 @@ extension AppModel {
     }
 
     /// The cards the engine keeps changed: the pictures on screen are looked up again, so
-    /// a new photo shows and a removed one goes.
+    /// a new photo shows and a removed one goes; the user's own card may give an account
+    /// its picture.
     func systemContactsChanged() async {
         await loadAvatarSources()
-        guard !avatarSources.isEmpty else { return }
-        pictures.sourcesChanged(avatarSources)
+        if !avatarSources.isEmpty { pictures.sourcesChanged(avatarSources) }
+        await reloadAccountPhotos()
     }
 
-    /// The engine forgot every card (access gone, switched off): their photos go at once,
-    /// and so do the people Search offers, which may be theirs.
+    /// The engine forgot every card (switched off, access gone, cleared): their photos go
+    /// at once, and so do the people Search offers, which may be theirs.
     func systemContactsForgotten() {
         people = []
         pictures.systemContactsForgotten()
+        Task { await reloadAccountPhotos() }
     }
 }

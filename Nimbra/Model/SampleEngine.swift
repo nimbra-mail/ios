@@ -31,6 +31,9 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Settings
     /// Preferences and signatures (`SampleEngine+Settings`).
     let settings = Mutex(SampleSettings())
+    // MARK: Apple Contacts
+    /// The cards handed over (`SampleEngine+SystemContacts`): none until Apple Contacts is on.
+    let systemContacts = Mutex<[SystemContact]>([])
 
     init(accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false, signedOut: Set<String> = []) {
         let ids = Set(accounts.map(\.id))

@@ -18,7 +18,7 @@ struct SystemContactsTests {
         _ source: FakeContactSource, clock: TestClock = TestClock()
     ) -> (contacts: SystemContacts, engine: FakeEngine) {
         let engine = FakeEngine(accounts: [Fixture.gmail])
-        let contacts = SystemContacts(source: source, clock: clock.clock)
+        let contacts = SystemContacts(source: source, clock: clock.clock, isOn: true)
         contacts.attach(EngineHost(engine: engine, oauth: Fixture.oauth))
         return (contacts, engine)
     }
@@ -41,7 +41,7 @@ struct SystemContactsTests {
     func theLaunchNeverAsksForAccessAndForgetsCardsNotAllowed() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         let source = FakeContactSource(status: .notDetermined, cards: [Self.card("1", "ben@example.com")])
-        let app = Fixture.app(engine, contacts: source)
+        let app = Fixture.app(engine, contacts: source, appleContactsOn: true)
         await app.start()
 
         let keeping = Task { await app.keepSystemContactsCurrent() }
@@ -54,14 +54,17 @@ struct SystemContactsTests {
         #expect(app.systemContacts.access == .notDetermined)
     }
 
-    @Test func askingIsWhatThePersonDoesAndReadsWhatTheyAllowed() async {
+    @Test func turningItOnAsksIOSOnceAndReadsWhatWasAllowed() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         let source = FakeContactSource(status: .notDetermined, cards: [Self.card("1", "ben@example.com")])
         source.state.withLock { $0.answer = .limited }
         let app = Fixture.app(engine, contacts: source)
         await app.start()
+        #expect(!app.systemContacts.isOn)
 
-        await app.connectSystemContacts()
+        await app.setSystemContactsOn(true)
+
+        #expect(app.systemContacts.isOn)
 
         #expect(source.requests == 1)
         #expect(app.systemContacts.access == .limited)
@@ -69,16 +72,26 @@ struct SystemContactsTests {
         #expect(app.systemContacts.kept == 1)
     }
 
-    @Test func refusedAccessReadsNothing() async {
+    @Test func refusedAccessLeavesItOffAndReadsNothing() async {
         let source = FakeContactSource(status: .notDetermined, cards: [Self.card("1", "ben@example.com")])
         source.state.withLock { $0.answer = .denied }
-        let (contacts, engine) = Self.contacts(source)
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let contacts = SystemContacts(source: source)
+        contacts.attach(EngineHost(engine: engine, oauth: Fixture.oauth))
 
-        await contacts.requestAccess()
+        await contacts.setOn(true)
 
+        #expect(source.requests == 1)
         #expect(contacts.access == .denied)
+        #expect(!contacts.isOn)
+        #expect(contacts.problem == .notAllowed)
         #expect(source.reads == 0)
-        #expect(engine.calls == ["clearSystemContacts"])
+        #expect(!engine.calls.contains("setSystemContacts"))
+
+        // Refused, it cannot be turned on, and iOS is not asked again.
+        await contacts.setOn(true)
+        #expect(!contacts.isOn)
+        #expect(source.requests == 1)
     }
 
     // MARK: Syncing
@@ -90,7 +103,7 @@ struct SystemContactsTests {
             status: .authorized,
             cards: [Self.card("me", " ANA@gmail.com ", "ana@home.example"), Self.card("ben", "ben@example.com")]
         )
-        let app = Fixture.app(engine, contacts: source)
+        let app = Fixture.app(engine, contacts: source, appleContactsOn: true)
         await app.start()
 
         let keeping = Task { await app.keepSystemContactsCurrent() }

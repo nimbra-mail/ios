@@ -3,17 +3,21 @@ import Foundation
 import NimbraCore
 import Observation
 
-/// Apple Contacts, handed to the engine for suggestions, search and pictures: what iOS
-/// allows, and the cards read again at launch, when the app is back in front and once the
-/// store has settled after a change. Access is asked for only when the person asks
-/// (`requestAccess`); taken away, or turned off in Settings › Contacts, the engine forgets
-/// the cards.
+/// Apple Contacts, handed to the engine for suggestions, search and pictures, as on the
+/// Mac: off until the user turns it on in Settings › Privacy & Security, which is the only
+/// time iOS is asked for access. While it is on and allowed, the cards are read at launch,
+/// when the app is back in front and once the store has settled after a change. Turned
+/// off, or access taken away, the engine forgets them. Nothing is sent anywhere.
 @Observable
 final class SystemContacts {
     private(set) var access: ContactsAccess
-    /// Settings › Contacts' switch, kept on this iPhone: off, nothing is read and the engine
-    /// forgets the cards.
+    /// Settings › Privacy & Security's switch, kept on this iPhone, off until turned on:
+    /// off, nothing is read and the engine forgets the cards.
     private(set) var isOn: Bool
+    /// The last read of the cards failed: Settings offers Try Again.
+    private(set) var readFailed = false
+    /// iOS is showing its question.
+    private(set) var isAsking = false
     /// A read or a write to the engine is under way.
     private(set) var isSyncing = false
     /// How many cards the engine kept after the last sync this run.
@@ -41,12 +45,37 @@ final class SystemContacts {
     /// After a sync that changed the cards the engine keeps; `forgotten` when it has none now.
     @ObservationIgnored var changed: @MainActor (_ forgotten: Bool) -> Void = { _ in }
 
-    init(source: any ContactSource, clock: AppClock = .system, defaults: UserDefaults? = nil) {
+    /// `isOn` starts the switch where a demo or a test wants it; otherwise it is what
+    /// `defaults` keep, off for someone who never turned it on.
+    init(source: any ContactSource, clock: AppClock = .system, defaults: UserDefaults? = nil, isOn: Bool? = nil) {
         self.source = source
         self.clock = clock
         self.defaults = defaults
         access = ContactsAccess(source.status())
-        isOn = defaults?.object(forKey: Self.isOnKey) as? Bool ?? true
+        self.isOn = isOn ?? defaults?.object(forKey: Self.isOnKey) as? Bool ?? false
+    }
+
+    /// What Settings says under Apple Contacts, with the way to fix it, as on the Mac.
+    nonisolated enum Problem: Equatable, Sendable {
+        /// Refused in iOS Settings: Open Settings.
+        case notAllowed
+        /// Not the person's to give (Screen Time, a device profile).
+        case unavailable
+        /// The cards could not be read: Try Again.
+        case readFailed
+    }
+
+    var problem: Problem? {
+        switch access {
+        case .denied: .notAllowed
+        case .restricted: .unavailable
+        case .notDetermined, .authorized, .limited: isOn && readFailed ? .readFailed : nil
+        }
+    }
+
+    /// The switch can be turned on: iOS has not refused. It can always be turned off.
+    var canTurnOn: Bool {
+        access != .denied && access != .restricted
     }
 
     /// The cards are read and handed to the engine: allowed, and switched on.
@@ -69,18 +98,40 @@ final class SystemContacts {
         access = ContactsAccess(source.status())
     }
 
-    /// Asks the person for access, then reads the cards they allowed. Only for something
-    /// the person did: iOS asks once, and later gives the answer kept.
-    func requestAccess() async {
-        _ = try? await source.requestAccess()
+    /// The switch. On asks iOS for access the first time (its question, nothing before),
+    /// and stays off when access is refused; off forgets the cards in the engine.
+    func setOn(_ on: Bool) async {
+        guard on != isOn else { return }
+        refreshAccess()
+        if on {
+            guard canTurnOn else { return }
+            if access == .notDetermined {
+                isAsking = true
+                _ = try? await source.requestAccess()
+                isAsking = false
+                refreshAccess()
+                guard access.canRead else { return }
+            }
+        }
+        isOn = on
+        readFailed = false
+        defaults?.set(on, forKey: Self.isOnKey)
         await sync()
     }
 
-    /// Settings › Contacts' switch: off forgets the cards in the engine, on reads them again.
-    func setOn(_ on: Bool) async {
-        guard on != isOn else { return }
-        isOn = on
-        defaults?.set(on, forKey: Self.isOnKey)
+    /// Try Again, after a read that failed.
+    func retry() async {
+        readFailed = false
+        await sync()
+    }
+
+    /// Clear in Privacy & Security, or signing out of the last account: the engine forgets
+    /// the cards and the switch goes off, as on the Mac.
+    func reset() async {
+        isOn = false
+        readFailed = false
+        defaults?.set(false, forKey: Self.isOnKey)
+        isCleared = false
         await sync()
     }
 
@@ -120,6 +171,9 @@ final class SystemContacts {
 
     /// Syncs, then follows the store's changes until the task is cancelled.
     func keepCurrent() async {
+        // Off, nothing is read and nothing is written, as on the Mac. On, the cards are read
+        // (or forgotten, when access was taken away in iOS Settings).
+        guard isOn else { return }
         await withDiscardingTaskGroup { group in
             group.addTask { await self.watchChanges() }
             await sync()
@@ -163,7 +217,14 @@ final class SystemContacts {
             await forget(on: host)
             return
         }
-        guard let cards = try? await source.cards(myAddresses: myAddresses) else { return }
+        let cards: [SystemContact]
+        do {
+            cards = try await source.cards(myAddresses: myAddresses)
+            readFailed = false
+        } catch {
+            readFailed = true
+            return
+        }
         // Taken away or switched off during the read: these cards are no longer the app's to keep.
         refreshAccess()
         guard isReading else {

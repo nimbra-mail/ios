@@ -14,7 +14,6 @@ nonisolated enum NimbraIcon: String {
     case bullets
     case calendar
     case check
-    case circleUser = "circle-user"
     case clip
     case clock
     case compose
@@ -48,6 +47,7 @@ nonisolated enum NimbraIcon: String {
     case replyAll = "reply-all"
     case reply
     case search
+    case settings
     case send
     case sidebar
     case sort

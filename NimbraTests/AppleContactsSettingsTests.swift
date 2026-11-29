@@ -4,9 +4,10 @@ import NimbraCore
 import Testing
 @testable import Nimbra
 
-/// Settings › Contacts' Apple Contacts row: what it offers for each state iOS allows, its
-/// switch (off forgets the cards and reads nothing, on reads them again, kept on the
-/// iPhone), the picker of limited access, and Settings' Contacts row.
+/// Settings › Privacy & Security's Apple Contacts, as on the Mac: off until turned on (the
+/// only time iOS is asked), what keeps it from working with the way to fix it, its switch
+/// (off forgets the cards, on reads them again, kept on the iPhone), and Clear and the
+/// last sign-out turning it off.
 @MainActor
 struct AppleContactsSettingsTests {
     private static func card(_ identifier: String, _ address: String) -> SystemContact {
@@ -20,47 +21,13 @@ struct AppleContactsSettingsTests {
         _ source: FakeContactSource, defaults: UserDefaults? = nil
     ) -> (contacts: SystemContacts, engine: FakeEngine) {
         let engine = FakeEngine(accounts: [Fixture.gmail])
-        let contacts = SystemContacts(source: source, defaults: defaults)
+        let contacts = SystemContacts(source: source, defaults: defaults, isOn: defaults == nil ? true : nil)
         contacts.attach(EngineHost(engine: engine, oauth: Fixture.oauth))
         return (contacts, engine)
     }
 
     private static func defaults() -> UserDefaults {
         UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
-    }
-
-    // MARK: The row
-
-    @Test(arguments: [
-        (ContactsAccess.notDetermined, AppleContactsRow.Control.connect, nil, false),
-        (.authorized, .toggle(isOn: true), .contacts(12), false),
-        (.limited, .toggle(isOn: true), .contacts(12), true),
-        (.denied, .openSettings, .offInSettings, false),
-        (.restricted, .unavailable, .notAllowed, false),
-    ] as [(ContactsAccess, AppleContactsRow.Control, AppleContactsRow.Status?, Bool)])
-    func theRowOffersWhatEachStateAllows(access: ContactsAccess, control: AppleContactsRow.Control, status: AppleContactsRow.Status?, chooses: Bool) {
-        let row = AppleContactsRow(access: access, isOn: true, kept: 12, isSyncing: false)
-        #expect(row.control == control)
-        #expect(row.status == status)
-        #expect(row.choosesContacts == chooses)
-    }
-
-    @Test(arguments: [ContactsAccess.authorized, .limited])
-    func switchedOffTheRowSaysNothingMoreAndOffersNoPicker(access: ContactsAccess) {
-        let row = AppleContactsRow(access: access, isOn: false, kept: 0, isSyncing: false)
-        #expect(row.control == .toggle(isOn: false))
-        #expect(row.status == nil)
-        #expect(!row.choosesContacts)
-    }
-
-    @Test func theFirstReadSaysSyncingUntilThereIsACount() {
-        #expect(AppleContactsRow(access: .authorized, isOn: true, kept: nil, isSyncing: true).status == .syncing)
-        // Switched on again: the zero from when it was off is not a count.
-        #expect(AppleContactsRow(access: .authorized, isOn: true, kept: 0, isSyncing: true).status == .syncing)
-        #expect(AppleContactsRow(access: .authorized, isOn: true, kept: 3, isSyncing: true).status == .contacts(3))
-        #expect(AppleContactsRow(access: .authorized, isOn: true, kept: 0, isSyncing: false).status == .contacts(0))
-        // A read that failed with nothing kept yet says nothing.
-        #expect(AppleContactsRow(access: .authorized, isOn: true, kept: nil, isSyncing: false).status == nil)
     }
 
     // MARK: The switch
@@ -118,49 +85,74 @@ struct AppleContactsSettingsTests {
         #expect(engine.calls == ["clearSystemContacts"])
     }
 
-    @Test func theSwitchIsKeptOnTheIPhone() async {
+    @Test func itIsOffUntilTurnedOnAndTheSwitchIsKeptOnTheIPhone() async {
         let defaults = Self.defaults()
         let source = FakeContactSource(status: .authorized)
-        #expect(SystemContacts(source: source, defaults: defaults).isOn)
+        #expect(!SystemContacts(source: source, defaults: defaults).isOn)
+        #expect(!SystemContacts(source: source).isOn)
 
         let (contacts, _) = Self.contacts(source, defaults: defaults)
-        await contacts.setOn(false)
-
-        #expect(defaults.object(forKey: SystemContacts.isOnKey) as? Bool == false)
-        #expect(!SystemContacts(source: source, defaults: defaults).isOn)
-        // Without a place to keep it (the sample mail, previews), it starts on.
-        #expect(SystemContacts(source: source).isOn)
-    }
-
-    @Test func offWhileNeverAskedAsksNothing() async {
-        let source = FakeContactSource(status: .notDetermined, cards: [Self.card("1", "ben@example.com")])
-        let (contacts, _) = Self.contacts(source)
-
-        await contacts.setOn(false)
         await contacts.setOn(true)
+        #expect(defaults.object(forKey: SystemContacts.isOnKey) as? Bool == true)
+        #expect(SystemContacts(source: source, defaults: defaults).isOn)
 
-        #expect(source.requests == 0)
-        #expect(source.reads == 0)
+        await contacts.setOn(false)
+        #expect(!SystemContacts(source: source, defaults: defaults).isOn)
     }
 
-    // MARK: Limited access
-
-    @Test func closingThePickerReadsEveryCardAgain() async {
+    @Test func whileOffTheLaunchReadsAndWritesNothing() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
-        let source = FakeContactSource(status: .limited, cards: [Self.card("1", "ben@example.com")])
+        let source = FakeContactSource(status: .authorized, cards: [Self.card("1", "ben@example.com")])
         let app = Fixture.app(engine, contacts: source)
         await app.start()
-        await app.systemContacts.sync()
-        #expect(app.systemContacts.kept == 1)
 
-        // The picker reports only the cards added.
-        source.state.withLock { $0.cards.append(Self.card("2", "cleo@example.com")) }
-        await app.systemContactsPickerClosed()
+        await app.keepSystemContactsCurrent()
 
-        #expect(source.reads == 2)
-        #expect(engine.state.withLock { $0.systemContacts.map(\.identifier) } == ["1", "2"])
-        #expect(app.systemContacts.kept == 2)
+        #expect(source.reads == 0)
         #expect(source.requests == 0)
+        #expect(!engine.calls.contains { $0.contains("SystemContacts") })
+    }
+
+    // MARK: Problems
+
+    @Test func deniedSaysSoAndCanOnlyBeTurnedOff() async {
+        let source = FakeContactSource(status: .authorized, cards: [Self.card("1", "ben@example.com")])
+        let (contacts, engine) = Self.contacts(source)
+        await contacts.sync()
+        #expect(contacts.problem == nil)
+
+        // Taken away in iOS Settings: the cards go, the switch can still go off.
+        source.set(.denied)
+        await contacts.sync()
+        #expect(contacts.problem == .notAllowed)
+        #expect(!contacts.canTurnOn)
+        #expect(engine.state.withLock { $0.systemContacts }.isEmpty)
+        await contacts.setOn(false)
+        #expect(!contacts.isOn)
+        await contacts.setOn(true)
+        #expect(!contacts.isOn)
+        #expect(source.requests == 0)
+    }
+
+    @Test func restrictedIsNotAvailable() {
+        let contacts = SystemContacts(source: FakeContactSource(status: .restricted))
+        #expect(contacts.problem == .unavailable)
+        #expect(!contacts.canTurnOn)
+    }
+
+    @Test func aReadThatFailedOffersTryAgain() async {
+        let source = FakeContactSource(status: .authorized, cards: [Self.card("1", "ben@example.com")])
+        source.state.withLock { $0.failsReading = true }
+        let (contacts, engine) = Self.contacts(source)
+
+        await contacts.sync()
+        #expect(contacts.problem == .readFailed)
+        #expect(!engine.calls.contains("setSystemContacts 1"))
+
+        source.state.withLock { $0.failsReading = false }
+        await contacts.retry()
+        #expect(contacts.problem == nil)
+        #expect(contacts.kept == 1)
     }
 
     // MARK: The app
@@ -170,7 +162,7 @@ struct AppleContactsSettingsTests {
         let photo = SamplePicture(color: 0x336699, mark: .person).png(pixels: 64)!
         engine.state.withLock { $0.keptPictures["ben@example.com"] = SenderPicture(bytes: photo, kind: .png, source: .apple) }
         let source = FakeContactSource(status: .authorized, cards: [Self.card("1", "ben@example.com")])
-        let app = Fixture.app(engine, contacts: source)
+        let app = Fixture.app(engine, contacts: source, appleContactsOn: true)
         await app.start()
         await app.systemContacts.sync()
         let slot = SenderPictureSlot()
@@ -190,35 +182,40 @@ struct AppleContactsSettingsTests {
         #expect(slot.image == nil)
     }
 
-    @Test func settingsContactsRowIsOnWithAppleContactsAlone() async {
+    @Test func clearingKeptMailForgetsTheCardsAndTurnsItOff() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
-        engine.state.withLock {
-            $0.contactsStatuses["g1"] = ContactsStatus(
-                accountId: "g1", enabled: false, provider: .google, state: .off, contacts: 0, lastSyncedMs: nil
-            )
-        }
-        let app = Fixture.app(engine, contacts: FakeContactSource(status: .authorized))
+        let source = FakeContactSource(status: .authorized, cards: [Self.card("1", "ben@example.com")])
+        let app = Fixture.app(engine, contacts: source, appleContactsOn: true)
         await app.start()
-        // Apple Contacts are read: on before the accounts' statuses are.
-        #expect(app.contactsAreOn == true)
+        await app.systemContacts.sync()
+        #expect(app.appleContactsAreOn)
 
-        await app.setSystemContactsOn(false)
-        #expect(app.contactsAreOn == nil)
-        await app.loadContactsStatuses()
-        #expect(app.contactsAreOn == false)
+        await app.clearKeptMail()
+
+        #expect(!app.systemContacts.isOn)
+        #expect(!app.appleContactsAreOn)
+        #expect(engine.state.withLock { $0.systemContacts }.isEmpty)
     }
 
-    @Test(arguments: [CNAuthorizationStatus.notDetermined, .denied, .restricted])
-    func settingsContactsRowIsOffWhenAppleContactsCannotBeRead(status: CNAuthorizationStatus) async {
-        let app = Fixture.app(FakeEngine(accounts: []), contacts: FakeContactSource(status: status))
+    @Test func signingOutOfTheLastAccountTurnsItOff() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let source = FakeContactSource(status: .authorized, cards: [Self.card("1", "ben@example.com")])
+        let app = Fixture.app(engine, contacts: source, appleContactsOn: true)
         await app.start()
-        #expect(app.contactsAreOn == false)
+        await app.systemContacts.sync()
+
+        await app.removeAccount("g1")
+
+        #expect(app.phase == .welcome)
+        #expect(!app.systemContacts.isOn)
+        #expect(engine.calls.contains("clearSystemContacts"))
     }
 
     // MARK: The sample
 
     @Test func theSampleOffersApplesCardsInSearch() throws {
         let engine = SampleEngine()
+        _ = try engine.setSystemContacts(contacts: SampleData.systemContacts(myAddresses: [SampleData.work.email]))
         let ana = engine.searchPeople(query: "ana", limit: 4).first { $0.address == SampleData.ana.email }
         #expect(ana?.saved == true)
         #expect(ana?.organization == "Northwind Studio")

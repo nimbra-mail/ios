@@ -29,6 +29,11 @@ extension AppModel {
         contactsLearnt = []
         accountPhotos = [:]
         everyPerAccount = [:]
+        people = []
+        // What came from Apple Contacts goes too, and the switch goes off, as on the Mac.
+        await systemContacts.reset()
+        // A chosen picture is kept; the others come back as the engine has them.
+        await reloadAccountPhotos()
         await showInbox()
     }
 }

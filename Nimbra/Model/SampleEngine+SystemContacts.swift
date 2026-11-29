@@ -1,8 +1,8 @@
 import Foundation
 import NimbraCore
 
-/// The sample engine's Apple Contacts: kept in memory as the engine keeps them, the
-/// demo's cards from the start, as if read in an earlier run.
+/// The sample engine's Apple Contacts: kept in memory as the engine keeps them, once the
+/// app hands them over.
 nonisolated extension SampleEngine {
     func setSystemContacts(contacts: [SystemContact]) throws -> UInt32 {
         var seen: Set<String> = []
