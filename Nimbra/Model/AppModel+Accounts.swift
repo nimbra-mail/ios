@@ -36,8 +36,9 @@ extension AppModel {
         await showInbox()
     }
 
-    /// New messages are from this account unless another is picked.
-    func makeDefault(_ id: Account.ID) async {
+    /// Settings › Composing › Send new messages from: the account a new message is from
+    /// where no single account is shown (All inboxes, links from other apps), as on the Mac.
+    func sendNewMessagesFrom(_ id: Account.ID) async {
         await engine(for: id, report: true) { try $0.setDefaultAccount(accountId: id) }
         await reloadAccounts()
     }
@@ -46,6 +47,9 @@ extension AppModel {
     /// Nothing changes on the server. Back to Welcome after the last one.
     func removeAccount(_ id: Account.ID) async {
         guard await engine(for: id, report: true, work: { try $0.removeAccount(accountId: id) }) != nil else { return }
+        accountPhotos[id] = nil
+        chosenPictures.remove(id)
+        photosNotAllowed.remove(id)
         mailboxes[id] = nil
         unread[id] = nil
         snoozedThreads[id] = nil
@@ -54,6 +58,8 @@ extension AppModel {
         notificationStore.forget(id)
         await reloadAccounts()
         if accounts.isEmpty {
+            // The engine forgot the cards with the last account: the switch goes off too.
+            await systemContacts.reset()
             phase = .welcome
         } else {
             await showInbox()

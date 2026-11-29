@@ -17,6 +17,7 @@ struct SettingsSheet: View {
                     case .notifications: NotificationSettingsView()
                     case .blockedSenders: BlockedSendersView()
                     case .appearance: AppearanceSettingsView()
+                    case .profilePictures: ProfilePicturesView()
                     case .privacy: PrivacySettingsView()
                     case .about: AboutView()
                     }
@@ -25,7 +26,9 @@ struct SettingsSheet: View {
         .presentationBackground(Color.surfaceRaised)
         .presentationDragIndicator(.visible)
         .task {
+            app.systemContacts.refreshAccess()
             await app.loadPreferences()
+            await app.loadAvatarSources()
             await app.loadAllBlocked()
         }
         .alert(app.alert?.title ?? "", isPresented: $app.showsAlert, presenting: app.alert) { _ in

@@ -12,7 +12,7 @@ struct FromField: View {
             Button(action: pick) {
                 HStack(spacing: isPicking ? 6 : 4) {
                     if isPicking, let account {
-                        AvatarView(person: account.person, size: 20)
+                        AccountAvatar(account: account, size: 20)
                     }
                     Text(verbatim: account?.email ?? "")
                         .nimbraText(.subhead)
@@ -48,7 +48,8 @@ struct FromMenu: View {
                         title: Text(verbatim: account.shortName),
                         subtitle: account.email,
                         isChecked: account.id == selected,
-                        divider: index > 0
+                        divider: index > 0,
+                        account: account
                     )
                     .padding(.horizontal, 16)
                 }

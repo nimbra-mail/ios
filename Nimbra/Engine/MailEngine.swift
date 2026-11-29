@@ -43,10 +43,21 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Moves an account to another place in every list of accounts (`to` is its place after
     /// the move; past the end is last). The default account stays the default. Disk.
     func moveAccount(accountId: String, to: UInt32) throws
-    /// The account's profile photo as last fetched, to show at once. Disk.
+    /// The account's picture as shown, to show at once: the one the user chose, else the
+    /// provider's photo, else the photo on the user's own card in Apple Contacts, else its
+    /// Gravatar while that source is on. Disk.
     func keptAccountPhoto(accountId: String) throws -> Data?
-    /// Asks the provider for the account's profile photo and keeps the answer. Network.
+    /// Asks the provider for the account's profile photo and keeps the answer (Gravatar
+    /// when the provider and the card have none and the source is on). Network.
     func accountPhoto(accountId: String) throws -> AccountPhoto
+    /// Keeps a picture the user chose for the account, in its encrypted store, never sent
+    /// anywhere: a PNG, JPEG, GIF or WebP of 32 to 2048 pixels a side and at most 1 MB
+    /// (anything else is `Invalid`). Disk.
+    func setAccountPicture(accountId: String, bytes: Data) throws -> ImageKind
+    /// Forgets the picture the user chose. Disk.
+    func clearAccountPicture(accountId: String) throws
+    /// The picture the user chose, nil when there is none. Disk.
+    func chosenAccountPicture(accountId: String) throws -> Data?
 
     // MARK: Mailboxes
 
@@ -76,7 +87,8 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Every account's `mailbox`, as `allInboxes` lists the inbox (not for a label). Network.
     func everyMailbox(mailbox: Mailbox, perAccount: UInt32) throws -> AllInboxesPage
     /// A domain's brand logo (BIMI), an SVG from the brand's server. Never drawn in a web
-    /// view. DNS and network on a miss, else disk.
+    /// view. DNS and network on a miss, else disk. Deprecated in the engine:
+    /// `senderPicture` gives the same logo as a bitmap.
     func brandLogo(domain: String) throws -> Data?
     /// Network.
     func labels(accountId: String) throws -> [NimbraCore.Label]
@@ -98,6 +110,43 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func blockedSenders(accountId: String) throws -> [String]
     /// Network; queued when offline.
     func moveToInbox(accountId: String, threadId: String, from: Mailbox) throws -> ActionOutcome
+
+    // MARK: Sender pictures
+
+    /// Where senders' pictures come from, in order, each on or off. Memory.
+    func avatarSources() -> [AvatarSource]
+    /// Disk.
+    func setAvatarSources(sources: [AvatarSource]) throws
+    /// The sender's picture from the first enabled source that has one; nil for none and
+    /// for mail whose authentication failed. Network on a miss, else disk.
+    func senderPicture(address: String, authenticity: Authenticity, pixels: UInt32) throws -> SenderPicture?
+    /// What `senderPicture` would give from what is kept alone, in order (at most 1000).
+    /// Disk, no network.
+    func cachedSenderPictures(requests: [SenderPictureRequest]) -> [SenderPicture?]
+    /// Forgets every picture kept (Settings › Privacy). Disk.
+    func clearAvatarCache() throws
+    /// The account's picture for mail from one of the user's own addresses: `ownCopy`
+    /// shows it with no check, `received` only on `pass`. Nil for anyone else. Disk.
+    func ownPicture(address: String, held: MailHeld) -> OwnPicture?
+
+    // MARK: Apple Contacts
+
+    /// Takes every card read from Contacts in place of those handed over before (the first
+    /// 50,000 with an address); how many are kept. Disk, never the network.
+    func setSystemContacts(contacts: [SystemContact]) throws -> UInt32
+    /// Forgets every card and its picture: Apple Contacts is off or access is gone. Disk.
+    func clearSystemContacts() throws
+    /// How many cards are kept. Disk (and the Keychain the first time).
+    func systemContactsCount() throws -> UInt32
+
+    // MARK: People
+
+    /// The people a search field offers for what is typed, best first (at most 50). Disk.
+    func searchPeople(query: String, limit: UInt32) -> [FoundPerson]
+    /// The search for mail from, to or copied to a person `searchPeople` found (`with:`
+    /// and the address), the same on every kind of account; nil when it is not one address.
+    /// Memory. (`Engine` answers with the free function.)
+    func peopleSearchQuery(address: String) -> String?
 
     // MARK: Reading
 
@@ -218,5 +267,12 @@ nonisolated extension Engine: MailEngine {
     /// The engine's free function, as a method fakes can answer.
     func contactScanPauseSeconds() -> UInt32 {
         NimbraCore.contactScanPauseSeconds()
+    }
+
+    // MARK: People
+
+    /// The engine's free function, as a method fakes can answer.
+    func peopleSearchQuery(address: String) -> String? {
+        NimbraCore.peopleSearchQuery(address: address)
     }
 }

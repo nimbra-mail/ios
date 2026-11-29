@@ -15,6 +15,12 @@ nonisolated struct SampleSettings {
         SignatureInfo(id: "sample-signature-short", accountId: SampleData.work.id, name: "Short", html: "<div>Luan</div>", isDefault: false),
     ]
     var nextID = 1
+    var avatarSources = SampleData.avatarSources
+    /// The pictures chosen for the sample accounts (Settings › Accounts). Debug builds
+    /// start with one chosen for the work account: `-AccountPicture chosen`.
+    var chosenPictures: [String: Data] = DemoLaunch.string("AccountPicture") == "chosen"
+        ? [SampleData.work.id: SamplePicture(color: 0x16A979, mark: .person).png(pixels: 256) ?? Data()]
+        : [:]
 }
 
 nonisolated extension Preferences {

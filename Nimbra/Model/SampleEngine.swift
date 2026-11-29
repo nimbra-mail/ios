@@ -31,6 +31,9 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Settings
     /// Preferences and signatures (`SampleEngine+Settings`).
     let settings = Mutex(SampleSettings())
+    // MARK: Apple Contacts
+    /// The cards handed over (`SampleEngine+SystemContacts`): none until Apple Contacts is on.
+    let systemContacts = Mutex<[SystemContact]>([])
 
     init(accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false, signedOut: Set<String> = []) {
         let ids = Set(accounts.map(\.id))
@@ -117,12 +120,40 @@ nonisolated final class SampleEngine: MailEngine {
     /// The sample accounts have no photo: their initials show.
     func keptAccountPhoto(accountId: String) throws -> Data? {
         _ = try account(accountId)
-        return nil
+        return settings.withLock { $0.chosenPictures[accountId] } ?? SampleData.providerPhoto(accountId)
     }
 
     func accountPhoto(accountId: String) throws -> AccountPhoto {
         _ = try account(accountId)
-        return .noPhoto
+        return SampleData.providerPhoto(accountId).map { .image(bytes: $0) } ?? .noPhoto
+    }
+
+    func setAccountPicture(accountId: String, bytes: Data) throws -> ImageKind {
+        _ = try account(accountId)
+        guard bytes.count <= 1_000_000, AvatarImage.decoded(bytes, pixels: 32) != nil else {
+            throw NimbraError.Invalid(message: "That picture cannot be used. Choose a PNG, JPEG, GIF or WebP image.")
+        }
+        settings.withLock { $0.chosenPictures[accountId] = bytes }
+        return .jpeg
+    }
+
+    func clearAccountPicture(accountId: String) throws {
+        _ = try account(accountId)
+        settings.withLock { $0.chosenPictures[accountId] = nil }
+    }
+
+    func chosenAccountPicture(accountId: String) throws -> Data? {
+        _ = try account(accountId)
+        return settings.withLock { $0.chosenPictures[accountId] }
+    }
+
+    /// As the engine decides: the user's own copy always, received mail only on `pass`.
+    func ownPicture(address: String, held: MailHeld) -> OwnPicture? {
+        let address = address.lowercased()
+        guard let account = state.withLock({ $0.accounts.first { $0.email.lowercased() == address } }) else { return nil }
+        if case .received(let authenticity) = held, authenticity != .pass { return nil }
+        guard let bytes = try? keptAccountPhoto(accountId: account.id) else { return nil }
+        return OwnPicture(accountId: account.id, bytes: bytes, kind: .png)
     }
 
     // MARK: Mailboxes
@@ -216,20 +247,31 @@ nonisolated final class SampleEngine: MailEngine {
         try cachedCounts(accountId: accountId).filter { labelIds.contains($0.labelId) }
     }
 
+    /// Every word in the sender, subject or text; a `with:` word, the address among who the
+    /// mail is from, to or copied to.
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
-        let words = query.split(whereSeparator: \.isWhitespace)
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        let people = words.compactMap(Self.withAddress)
+        let others = words.filter { Self.withAddress($0) == nil }
         let rows = state.withLock { state in
             state.items.filter { item in
                 guard item.thread.id.account == accountId, !words.isEmpty else { return false }
                 let thread = item.thread
+                let exchanged = Set(thread.messages.flatMap { [$0.from] + $0.to + $0.cc }.map { $0.email.lowercased() })
                 let text = ([thread.subject] + thread.messages.flatMap { [$0.from.name, $0.from.email, $0.body] })
                     .joined(separator: " ")
-                return words.allSatisfy { text.localizedStandardContains($0) }
+                return people.allSatisfy(exchanged.contains) && others.allSatisfy { text.localizedStandardContains($0) }
             }
             .sorted { $0.thread.date > $1.thread.date }
             .map(Self.row)
         }
         return ThreadPage(threads: rows, nextPage: nil)
+    }
+
+    /// The address of a `with:` word, as the engine reads one: any case, quoted or not.
+    private static func withAddress(_ word: String) -> String? {
+        guard let colon = word.firstIndex(of: ":"), word[..<colon].lowercased() == "with" else { return nil }
+        return word[word.index(after: colon)...].trimmingCharacters(in: CharacterSet(charactersIn: "\"")).lowercased()
     }
 
     // MARK: Mailboxes · labels, blocking, All inboxes
@@ -560,10 +602,7 @@ nonisolated final class SampleEngine: MailEngine {
         let own = Set(state.withLock { $0.accounts.map(\.email) })
         return people
             .filter { !own.contains($0.email) && !present.contains($0.email) }
-            .filter { person in
-                person.email.lowercased().hasPrefix(query.lowercased())
-                    || person.name.split(separator: " ").contains { $0.lowercased().hasPrefix(query.lowercased()) }
-            }
+            .filter { Self.matches($0.name, $0.email, query: query) }
             .map { NimbraCore.Person(name: $0.name, address: $0.email) }
     }
 
@@ -685,7 +724,7 @@ nonisolated final class SampleEngine: MailEngine {
             snippet: thread.snippet, timestampMs: thread.date.milliseconds, messageCount: UInt32(thread.messageCount),
             unread: thread.isUnread, starred: thread.isStarred, labels: labels,
             participants: thread.participants.map(\.firstName).joined(separator: ", "), loaded: true,
-            brandDomain: nil
+            brandDomain: nil, authenticity: SampleData.authenticity(of: thread.sender)
         )
     }
 
@@ -701,7 +740,10 @@ nonisolated final class SampleEngine: MailEngine {
                 AttachmentInfo(messageId: message.id, attachmentId: $0.name, name: $0.name, mime: $0.mime,
                                size: UInt64($0.size.converted(to: .bytes).value))
             },
-            unsubscribe: message.unsubscribe
+            unsubscribe: message.unsubscribe,
+            authenticity: SampleData.authenticity(of: message.from),
+            // What the user wrote is the account's own copy (its Sent or Drafts).
+            ownCopy: SampleData.accounts.contains { $0.email.lowercased() == message.from.email.lowercased() }
         )
     }
 }

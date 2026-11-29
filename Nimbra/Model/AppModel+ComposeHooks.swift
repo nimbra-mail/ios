@@ -48,6 +48,7 @@ extension AppModel {
         guard let draft else { return }
         reached(thread.account)
         let composer = Composer(draft: draft, from: thread.account)
+        composer.isKeptDraft = true
         if let signature = composer.signature {
             // Its id, when it is one of the account's signatures as they are now.
             let known = await signatures(for: thread.account)

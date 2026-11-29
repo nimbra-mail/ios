@@ -1,8 +1,9 @@
 import NimbraCore
 import SwiftUI
 
-/// 08 · Settings: the accounts, how mail is checked and sent, notifications, blocked
-/// senders, appearance, privacy and About.
+/// 08 · Settings: the accounts, how mail is checked, notifications and blocked senders,
+/// composing (the account new messages come from, undo send, quoting), appearance, privacy
+/// and security, and About.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -14,7 +15,7 @@ struct SettingsView: View {
             GroupCard {
                 ForEach(Array(app.accounts.enumerated()), id: \.element.id) { index, account in
                     NavigationLink(value: SettingsRoute.account(account.id)) {
-                        SettingsAccountRow(account: account, showsDefault: account.isDefault && app.accounts.count > 1, divider: index > 0)
+                        SettingsAccountRow(account: account, divider: index > 0)
                     }
                     .buttonStyle(.plain)
                 }
@@ -30,11 +31,6 @@ struct SettingsView: View {
                     title: Text("Check for mail"), icon: .reload, divider: false,
                     options: CheckInterval.allCases, selection: app.preference(\.checkEverySeconds, CheckInterval.init, \.rawValue)
                 ) { Text($0.label) }
-                SettingsMenuRow(
-                    title: Text("Undo send"), icon: .undo,
-                    options: UndoSendDelay.allCases, selection: app.preference(\.undoSendSeconds, UndoSendDelay.init, \.rawValue)
-                ) { Text($0.label) }
-                SettingsToggleRow(title: Text("Quote in replies"), icon: .quote, isOn: app.preference(\.quoteReplies))
                 NavigationLink(value: SettingsRoute.notifications) {
                     ListRow(Text("Notifications"), icon: .bell) {
                         ListRowValue(app.preferences.notifications ? Text("On") : Text("Off"))
@@ -52,6 +48,21 @@ struct SettingsView: View {
             }
             GroupFootnote("Nimbra checks this often while it’s open. When it’s closed, iOS decides when to check.")
 
+            // MARK: Composing, as on the Mac
+            SectionHeader("COMPOSING")
+            GroupCard {
+                let choosesFrom = app.accounts.count > 1
+                if choosesFrom { SendFromRow() }
+                SettingsMenuRow(
+                    title: Text("Undo send"), icon: .undo, divider: choosesFrom,
+                    options: UndoSendDelay.allCases, selection: app.preference(\.undoSendSeconds, UndoSendDelay.init, \.rawValue)
+                ) { Text($0.label) }
+                SettingsToggleRow(title: Text("Quote in replies"), icon: .quote, isOn: app.preference(\.quoteReplies))
+            }
+            if app.accounts.count > 1 {
+                GroupFootnote("Used on All inboxes and for links from other apps. On a single account, its own address is used.")
+            }
+
             SectionHeader("APP")
             GroupCard {
                 NavigationLink(value: SettingsRoute.appearance) {
@@ -62,7 +73,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 NavigationLink(value: SettingsRoute.privacy) {
-                    ListRow(Text("Privacy"), icon: .lock) {
+                    ListRow(Text("Privacy & Security"), icon: .lock) {
                         ListRowChevron()
                     }
                 }

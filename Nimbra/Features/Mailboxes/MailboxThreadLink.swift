@@ -35,7 +35,8 @@ struct MailboxThreadLink: View {
             showsLabel: !isLabelList,
             time: wakeTime,
             placeholder: app.account(thread.id.account)?.person,
-            inDrafts: mailbox == .drafts
+            inDrafts: mailbox == .drafts,
+            ownCopies: mailbox == .drafts || mailbox == .sent
         )
     }
 

@@ -1,0 +1,18 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSContactsUsageDescription" : {
+      "comment" : "Privacy - Contacts Usage Description: why Nimbra reads Apple Contacts, shown when it asks for them.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nimbra reads your contacts on this iPhone to suggest addresses, find people in search and show their photos. Your contacts stay on this iPhone and are never sent anywhere."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

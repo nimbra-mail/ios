@@ -20,11 +20,15 @@ struct ThreadRow: View {
     var placeholder: Person?
     /// In Drafts, a row that names no one says "Draft"; elsewhere "Unknown sender".
     var inDrafts = false
+    /// Listed in Sent or Drafts: the account's own copies, which show the user's picture.
+    var ownCopies = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            if let sender = namedSender ?? placeholder {
-                AvatarView(person: sender, size: 40)
+            if let sender = namedSender {
+                SenderAvatar(person: sender, authenticity: thread.authenticity, ownCopy: ownCopies, size: 40)
+            } else if let placeholder {
+                AvatarView(person: placeholder, size: 40)
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -85,8 +89,9 @@ struct ThreadRow: View {
             .lineLimit(1)
     }
 
+    /// In Drafts, the draft shows only what was written, not the message it quotes.
     private var snippet: some View {
-        Text(verbatim: thread.snippet)
+        Text(verbatim: inDrafts ? DraftPreview.ownPart(thread.snippet) : thread.snippet)
             .nimbraText(.subhead)
             .foregroundStyle(Color.textTertiary)
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -43,6 +43,12 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             await app.learnContacts()
         }
+        // MARK: Account pictures
+        // As kept at once, then the provider asked once a run, when the accounts change.
+        .task(id: app.phase == .signedIn ? app.accounts.map(\.id) : []) {
+            guard app.phase == .signedIn else { return }
+            await app.loadAccountPhotos()
+        }
         // MARK: Notifications
         // Starts over when the snoozes change, to wait for the soonest.
         .task(id: OnTime(isActive: scenePhase == .active, phase: app.phase, snoozed: app.snoozedThreads)) {
@@ -56,6 +62,16 @@ struct RootView: View {
             NotifiedThreadView(id: notified.id)
         }
         .notificationsDemo()
+        // MARK: Senders' pictures
+        // What could not be asked for is asked again once the app is back in front or online.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { app.pictures.retry() }
+        }
+        .onChange(of: app.isOffline) { wasOffline, isOffline in
+            if wasOffline, !isOffline { app.pictures.retry() }
+        }
+        // MARK: Apple contacts
+        .keepsSystemContactsCurrent()
         // MARK: Settings
         .sheet(isPresented: $app.showsSettings, onDismiss: app.settingsClosed) {
             SettingsSheet()

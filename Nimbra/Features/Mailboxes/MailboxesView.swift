@@ -77,7 +77,6 @@ struct MailboxesView: View {
                     await app.showMailboxes(account.id)
                 }
             }
-            .task { await app.loadAccountPhotos() }
             .labelEditing($labelEdit)
         }
         #if DEBUG

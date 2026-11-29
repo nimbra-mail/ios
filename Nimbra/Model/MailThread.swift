@@ -21,6 +21,8 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
     var labels: [String]
     var isUnread: Bool
     var isStarred: Bool
+    /// Whether the receiving server vouched for the sender, for their picture.
+    var authenticity: Authenticity
     /// Set while snoozed: the thread is out of the inbox until then.
     var snoozedUntil: Date?
     /// Its messages, oldest first, once read. Empty in a listing.
@@ -29,7 +31,7 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
     init(
         id: ID, subject: String, sender: Person?, snippet: String, date: Date, messageCount: Int,
         labels: [String] = [], isUnread: Bool = false, isStarred: Bool = false,
-        snoozedUntil: Date? = nil, messages: [Message] = []
+        authenticity: Authenticity = .unknown, snoozedUntil: Date? = nil, messages: [Message] = []
     ) {
         self.id = id
         self.subject = subject
@@ -40,6 +42,7 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
         self.labels = labels
         self.isUnread = isUnread
         self.isStarred = isStarred
+        self.authenticity = authenticity
         self.snoozedUntil = snoozedUntil
         self.messages = messages
     }
@@ -50,7 +53,7 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
         self.init(
             id: id, subject: subject, sender: latest?.from, snippet: latest?.summary ?? "",
             date: latest?.date ?? .distantPast, messageCount: messages.count, labels: labels,
-            isUnread: isUnread, messages: messages
+            isUnread: isUnread, authenticity: latest?.authenticity ?? .unknown, messages: messages
         )
     }
 
@@ -66,11 +69,27 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
             messageCount: Int(row.messageCount),
             labels: row.labels.compactMap { labelNames[$0] },
             isUnread: row.unread,
-            isStarred: row.starred
+            isStarred: row.starred,
+            authenticity: row.authenticity
         )
     }
 
     var latest: Message? { messages.last }
+
+    /// Whether `person`'s latest message here was vouched for: what their picture may be.
+    /// Someone it was only sent to is `unknown`.
+    func senderAuthenticity(of person: Person) -> Authenticity {
+        guard !messages.isEmpty else { return person.email == sender?.email ? authenticity : .unknown }
+        let address = person.email.lowercased()
+        return messages.last { $0.from.email.lowercased() == address }?.authenticity ?? .unknown
+    }
+
+    /// Whether `person` wrote one of the account's own copies here (the user's replies),
+    /// which show their picture with no check.
+    func wroteOwnCopy(_ person: Person) -> Bool {
+        let address = person.email.lowercased()
+        return messages.contains { $0.ownCopy && $0.from.email.lowercased() == address }
+    }
 
     /// Everyone on the thread, senders first, once each; the sender alone until it is read.
     var participants: [Person] {

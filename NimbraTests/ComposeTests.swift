@@ -259,6 +259,14 @@ struct ComposeTests {
         await app.openDraft(thread: MailThread.ID(account: "g1", thread: "t5"))
         #expect(app.composer?.draftID == "d5")
         #expect(app.composer?.kind == .draft)
+        // Opened from Drafts, it is kept: closing it saves without asking again.
+        #expect(app.composer?.isKeptDraft == true)
+    }
+
+    @Test func aNewMessageIsNotKeptUntilTheUserSaysSo() async {
+        let (app, _, _) = await started()
+        await app.compose()
+        #expect(app.composer?.isKeptDraft == false)
     }
 
     @Test func aMailtoLinkOpensANewMessage() async {

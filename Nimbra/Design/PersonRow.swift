@@ -1,3 +1,4 @@
+import NimbraCore
 import SwiftUI
 
 /// The kit's Account Row: a photo (Avatar, 28), a name in Body and an address in Footnote,
@@ -10,10 +11,18 @@ struct PersonRow: View {
     var isChecked = false
     var isHighlighted = false
     var divider = false
+    /// The account the row is, for its own photo.
+    var account: Account?
+    /// What the person's own mail on this iPhone earned for their picture (`AppModel.vouched`).
+    var authenticity: Authenticity = .unknown
 
     var body: some View {
         HStack(spacing: 12) {
-            AvatarView(person: person, size: 28)
+            if let account {
+                AccountAvatar(account: account, size: 28)
+            } else {
+                SenderAvatar(person: person, authenticity: authenticity, size: 28)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 title
                     .nimbraText(.body)

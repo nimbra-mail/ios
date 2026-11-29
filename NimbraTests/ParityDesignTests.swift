@@ -1,6 +1,7 @@
 import Foundation
 import NimbraCore
 import Testing
+import UIKit
 @testable import Nimbra
 
 /// The parity designs on core 0.1.8: the Unread filter, reply-all keeping Cc and Bcc, the
@@ -127,14 +128,15 @@ struct ParityDesignTests {
         #expect(Folding.runs(shown, expanded: Folding.open(messages, expanded: [], latestFolded: false)).map { $0.map(\.id) } == [["c"], ["b", "a"]])
     }
 
-    @Test func aMessageKeepsCcBccAndReplyToApartFromTo() {
+    @Test func aMessageKeepsCcBccReplyToAndAuthenticityApartFromTo() {
         let person = { (address: String) in NimbraCore.Person(name: "", address: address) }
         let message = Message(MailMessage(
             from: person("mira@example.com"), to: [person("luan@example.com")], cc: [person("ana@example.com")],
             bcc: [person("ben@example.com")], replyTo: person("launch@example.com"),
             sender: "Mira", address: "mira@example.com", others: [], messageId: "<m@x>", timestampMs: 0,
-            snippet: "", blocks: [], text: "", html: nil, attachments: [], unsubscribe: nil
+            snippet: "", blocks: [], text: "", html: nil, attachments: [], unsubscribe: nil, authenticity: .pass, ownCopy: false
         ))
+        #expect(message.authenticity == .pass)
         #expect(message.to.map(\.email) == ["luan@example.com"])
         #expect(message.cc.map(\.email) == ["ana@example.com"])
         #expect(message.bcc.map(\.email) == ["ben@example.com"])
@@ -173,20 +175,28 @@ struct ParityDesignTests {
         #expect(app.alert != nil)
     }
 
-    @Test func photosShowAsKeptThenAsTheProviderHasThem() async {
+    private func pixels(_ image: UIImage?) -> CGFloat? {
+        image.map { $0.size.width * $0.scale }
+    }
+
+    @Test func photosShowAsKeptThenAsTheProviderHasThem() async throws {
         let engine = FakeEngine(accounts: [Fixture.gmail, second])
+        // Told apart by their size: each is decoded once, at its own size up to 192 px.
+        let kept = try #require(SamplePicture(color: 0x336699, mark: .person).png(pixels: 8))
+        let fresh = try #require(SamplePicture(color: 0x993366, mark: .person).png(pixels: 16))
+        let large = try #require(SamplePicture(color: 0x669933, mark: .person).png(pixels: 400))
         engine.state.withLock {
-            $0.keptPhotos["g1"] = Data([1])
-            $0.photos["g1"] = .image(bytes: Data([2]))
-            $0.keptPhotos["g2"] = Data([3])
+            $0.keptPhotos["g1"] = kept
+            $0.photos["g1"] = .image(bytes: fresh)
+            $0.keptPhotos["g2"] = large
             $0.photos["g2"] = .notAllowed
         }
         let app = Fixture.app(engine)
         await app.start()
         await app.loadAccountPhotos()
-        #expect(app.accountPhotos["g1"] == Data([2]))
-        // Not allowed to see the profile: the kept one stays.
-        #expect(app.accountPhotos["g2"] == Data([3]))
+        #expect(pixels(app.accountPhotos["g1"]) == 16)
+        // Not allowed to see the profile: the kept one stays, made small enough to draw.
+        #expect(pixels(app.accountPhotos["g2"]) == 192)
         // Asked once a run.
         await app.loadAccountPhotos()
         #expect(engine.calls.filter { $0.hasPrefix("accountPhoto") }.count == 2)
@@ -246,7 +256,7 @@ struct ParityDesignTests {
         let app = Fixture.app(engine)
         await app.start()
         app.blockedSenders["i1"] = ["spam@example.com"]
-        app.accountPhotos["i1"] = Data([1])
+        app.accountPhotos["i1"] = UIImage()
         #expect(!app.inboxThreads.isEmpty)
         await app.clearKeptMail()
         #expect(engine.state.withLock { $0.cleared })

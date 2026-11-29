@@ -47,6 +47,7 @@ nonisolated enum NimbraIcon: String {
     case replyAll = "reply-all"
     case reply
     case search
+    case settings
     case send
     case sidebar
     case sort
