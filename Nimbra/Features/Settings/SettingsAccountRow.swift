@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// The kit's Account Row in Settings: the photo (28), name and address, "Default" for the
-/// default when there are several, and the chevron.
+/// The kit's Account Row in Settings: the photo (28), name and address, and the chevron.
+/// The account new messages come from is set in Composing, as on the Mac.
 struct SettingsAccountRow: View {
     let account: Account
-    let showsDefault: Bool
     let divider: Bool
 
     var body: some View {
@@ -20,9 +19,6 @@ struct SettingsAccountRow: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if showsDefault {
-                ListRowValue(Text("Default"))
-            }
             ListRowChevron()
         }
         .padding(.horizontal, 16)

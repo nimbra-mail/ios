@@ -36,8 +36,9 @@ extension AppModel {
         await showInbox()
     }
 
-    /// New messages are from this account unless another is picked.
-    func makeDefault(_ id: Account.ID) async {
+    /// Settings › Composing › Send new messages from: the account a new message is from
+    /// where no single account is shown (All inboxes, links from other apps), as on the Mac.
+    func sendNewMessagesFrom(_ id: Account.ID) async {
         await engine(for: id, report: true) { try $0.setDefaultAccount(accountId: id) }
         await reloadAccounts()
     }
