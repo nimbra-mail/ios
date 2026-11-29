@@ -1,9 +1,11 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A company's own logo, only on mail proven to come from it." : {},
     "A duck somewhere is having a lovely day. Join it." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Apple Contacts" : {},
     "Ask a child what they’d invent." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -64,9 +66,7 @@
     "Breathe in for four, out for six. Twice." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
-    "Business logos" : {
-      "comment" : "Profile pictures: a source, the logo a company publishes (BIMI) for mail that passed its checks."
-    },
+    "Business Logos" : {},
     "Buy a notebook you’re not afraid to ruin." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -607,6 +607,7 @@
     "Name a cloud. Don’t tell anyone which one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Nimbra" : {},
     "Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Snoozes and reminders, blocked senders, address suggestions, profile pictures and messages waiting to send from this iPhone are deleted too." : {
       "comment" : "Settings › Privacy: the alert before clearing the mail kept on this iPhone."
     },
@@ -628,6 +629,8 @@
     "Notice what you’re grateful for, out loud." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Off" : {},
+    "On" : {},
     "One more permission" : {
       "comment" : "The alert when Gmail needs its full mail access to delete for good."
     },
@@ -670,9 +673,7 @@
     "Pretend the fridge light is applause." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
-    "Profile pictures" : {
-      "comment" : "Settings › Appearance: the row, and the title of the screen it opens, choosing where senders' pictures come from."
-    },
+    "Profile Pictures" : {},
     "Put a note in a book for the next reader." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -910,6 +911,9 @@
     "The best ideas rarely arrive by email." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "The icon of the sender's company website. That website sees your IP address." : {},
+    "The photo on a person's card in your contacts. Read on this iPhone and never sent anywhere." : {},
+    "The picture people set on Gravatar. Gravatar gets a hash of their address, which can be matched to it, and your IP address." : {},
     "Think about a teacher who mattered." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -952,6 +956,7 @@
     "Turn off the screen ten minutes earlier." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Turn on Apple Contacts in Settings › Privacy & Security to use it." : {},
     "Turn the page. Tomorrow’s a fresh one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1018,9 +1023,7 @@
     "Wave at a pigeon. Pigeons love that." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
-    "Website icons" : {
-      "comment" : "Profile pictures: a source, the icon of the sender's company website."
-    },
+    "Website Icons" : {},
     "With attachments" : {
       "comment" : "Search tip: what has:attachment finds."
     },
@@ -1108,6 +1111,7 @@
     "Write your to-do list in pencil." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "You" : {},
     "Your chair would like a few minutes off." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
