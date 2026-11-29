@@ -119,7 +119,8 @@ struct PrivacySettingsView: View {
 }
 
 /// The kit's Source Row for Apple Contacts: what it does, or how many cards it reads, and
-/// its switch. The switch can always be turned off, and on only while iOS has not refused.
+/// its switch, as on the Mac: it can always be turned off, and on only while iOS has not
+/// refused (the message under it says how to allow it). Only "not available" is greyed out.
 private struct AppleContactsRow: View {
     @Environment(AppModel.self) private var app
 
@@ -145,7 +146,7 @@ private struct AppleContactsRow: View {
             Toggle(isOn: isOn) { Text("Apple Contacts") }
                 .labelsHidden()
                 .tint(Color.accentColor)
-                .disabled(contacts.isAsking || (!contacts.isOn && !contacts.canTurnOn))
+                .disabled(contacts.isAsking || contacts.problem == .unavailable)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
