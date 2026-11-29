@@ -702,7 +702,9 @@ nonisolated final class SampleEngine: MailEngine {
                                size: UInt64($0.size.converted(to: .bytes).value))
             },
             unsubscribe: message.unsubscribe,
-            authenticity: SampleData.authenticity(of: message.from)
+            authenticity: SampleData.authenticity(of: message.from),
+            // What the user wrote is the account's own copy (its Sent or Drafts).
+            ownCopy: SampleData.accounts.contains { $0.email.lowercased() == message.from.email.lowercased() }
         )
     }
 }

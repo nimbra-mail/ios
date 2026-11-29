@@ -274,7 +274,7 @@ nonisolated final class FakeEngine: MailEngine {
             from: NimbraCore.Person(name: "Ana Lima", address: "ana@example.com"), to: [], cc: [], bcc: [], replyTo: nil,
             sender: "Ana Lima", address: "ana@example.com", others: [], messageId: "<m1@example.com>",
             timestampMs: 1_800_000_000_000, snippet: "Friday?", blocks: [], text: "Friday at noon?", html: nil,
-            attachments: [], unsubscribe: nil, authenticity: .unknown
+            attachments: [], unsubscribe: nil, authenticity: .unknown, ownCopy: false
         )
         return NimbraCore.MailThread(id: threadId, messages: [message])
     }

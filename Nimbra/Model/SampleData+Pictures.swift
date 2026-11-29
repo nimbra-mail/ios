@@ -44,6 +44,8 @@ nonisolated extension SampleData {
         let domain = address.split(separator: "@").last.map(String.init) ?? ""
         for source in sources where source.enabled {
             let found: SamplePicture? = switch source.id {
+            // Apple Contacts gives nothing until it is turned on.
+            case .apple: nil
             case .business: authenticity == .pass ? businessLogos[address] : nil
             case .gravatar: gravatars[address]
             case .website: websiteIcons[domain]
