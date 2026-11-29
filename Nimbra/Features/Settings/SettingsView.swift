@@ -54,10 +54,12 @@ struct SettingsView: View {
                 let choosesFrom = app.accounts.count > 1
                 if choosesFrom { SendFromRow() }
                 SettingsMenuRow(
-                    title: Text("Undo send"), icon: .undo, divider: choosesFrom,
+                    title: Text("Undo send"), icon: .undo, divider: choosesFrom, iconSlot: choosesFrom ? 28 : nil,
                     options: UndoSendDelay.allCases, selection: app.preference(\.undoSendSeconds, UndoSendDelay.init, \.rawValue)
                 ) { Text($0.label) }
-                SettingsToggleRow(title: Text("Quote in replies"), icon: .quote, isOn: app.preference(\.quoteReplies))
+                SettingsToggleRow(
+                    title: Text("Quote in replies"), icon: .quote, iconSlot: choosesFrom ? 28 : nil, isOn: app.preference(\.quoteReplies)
+                )
             }
             if app.accounts.count > 1 {
                 GroupFootnote("Used on All inboxes and for links from other apps. On a single account, its own address is used.")

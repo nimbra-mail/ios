@@ -6,10 +6,12 @@ struct SettingsToggleRow: View {
     let title: Text
     var icon: NimbraIcon?
     var divider = true
+    /// The icon's slot among account rows (`ListRow.iconSlot`).
+    var iconSlot: CGFloat?
     @Binding var isOn: Bool
 
     var body: some View {
-        ListRow(title, icon: icon, divider: divider) {
+        ListRow(title, icon: icon, divider: divider, iconSlot: iconSlot) {
             Toggle(isOn: $isOn) { title }
                 .labelsHidden()
                 .tint(Color.accentColor)
