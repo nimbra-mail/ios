@@ -60,6 +60,9 @@ struct NimbraApp: App {
             app.startComposeDemo()
             // MARK: Settings: `-Present settings` (and `-SettingsScreen …`, see `SettingsRoute`).
             app.showsSettings = UserDefaults.standard.string(forKey: "Present") == "settings"
+            // MARK: Search
+            // `-Present search -SearchQuery mi`: People and the conversations for what is typed.
+            app.isSearching = UserDefaults.standard.string(forKey: "Present") == "search"
             app.signedOut = signedOut
             app.startParityDemo()
             return app

@@ -9,7 +9,8 @@ import SwiftUI
 struct SearchView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
+    /// Debug builds can open with something typed: `-SearchQuery mi`.
+    @State private var query = DemoLaunch.string("SearchQuery") ?? ""
 
     var body: some View {
         NavigationStack {

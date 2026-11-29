@@ -12,7 +12,7 @@ struct SearchPeople: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(people, id: \.address) { found in
+            ForEach(Array(people.enumerated()), id: \.element.address) { index, found in
                 Button {
                     pick(found)
                 } label: {
@@ -20,7 +20,7 @@ struct SearchPeople: View {
                         person: Person(name: found.name, email: found.address),
                         title: .matching(found.name.isEmpty ? found.address : found.name, typed: typed),
                         subtitle: found.address,
-                        divider: true,
+                        divider: index > 0,
                         authenticity: app.vouched(found.address)
                     )
                     .padding(.horizontal, 20)
