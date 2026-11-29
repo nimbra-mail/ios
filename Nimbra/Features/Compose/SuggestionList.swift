@@ -3,6 +3,7 @@ import SwiftUI
 /// Who to send to, for what is typed (13 · Compose · Suggestions): the best first,
 /// highlighted, the typed part of each name in Medium.
 struct SuggestionList: View {
+    @Environment(AppModel.self) private var app
     let people: [Person]
     let typed: String
     let pick: (Person) -> Void
@@ -17,7 +18,8 @@ struct SuggestionList: View {
                         person: person,
                         title: .matching(person.name.isEmpty ? person.email : person.name, typed: typed),
                         subtitle: person.email,
-                        divider: true
+                        divider: true,
+                        authenticity: app.vouched(person.email)
                     )
                     .padding(.horizontal, 20)
                     .background(index == 0 ? Color.surfaceSelected : .clear)

@@ -162,15 +162,9 @@ final class AppModel {
     /// Senders' pictures for the avatars on screen.
     let pictures = SenderPictures()
 
-    // MARK: Account contacts
+    // MARK: People
 
-    /// Where each account's own contacts stand, as last read or changed
-    /// (`AppModel+AccountContacts`).
-    var contactsStatuses: [Account.ID: ContactsStatus] = [:]
-    /// The contacts sync running for each account, one at a time, with its own id so an
-    /// answer that comes after it was stopped is not shown.
-    @ObservationIgnored var contactsSyncs: [Account.ID: (id: UUID, task: Task<Void, Never>)] = [:]
-    /// The people Search offers for what is typed.
+    /// The people Search offers for what is typed (`AppModel+People`).
     var people: [FoundPerson] = []
 
     // MARK: Connection
@@ -218,13 +212,8 @@ final class AppModel {
     }
 
     /// The sample mail, signed in or at Welcome: previews and the demo launch.
-    /// `contactsState`: the account with its own servers' contacts (Settings › Contacts).
-    static func sample(
-        signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], contactsState: ContactsState? = nil
-    ) -> AppModel {
-        let engine = SampleEngine(
-            accounts: signedIn ? SampleData.accounts : [], offline: offline, signedOut: signedOut, contactsState: contactsState
-        )
+    static func sample(signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = []) -> AppModel {
+        let engine = SampleEngine(accounts: signedIn ? SampleData.accounts : [], offline: offline, signedOut: signedOut)
         let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled))
         app.placeStore = .nowhere
         app.phase = signedIn ? .signedIn : .welcome

@@ -23,6 +23,9 @@ extension AppModel {
 
     // MARK: Photos
 
+    /// Account photos are decoded once at this size: the largest account avatar (64 pt) at 3x.
+    nonisolated static let accountPhotoPixels: UInt32 = 192
+
     /// Each account's photo: as kept at once, then as the provider has it now, once per run.
     /// No photo (or none Nimbra may see) leaves the initials. Each is decoded once, on an
     /// engine thread. Disk, then network.
@@ -30,7 +33,7 @@ extension AppModel {
         for account in accounts where accountPhotos[account.id] == nil {
             let id = account.id
             let kept = await engine(for: id) { engine -> UIImage? in
-                try engine.keptAccountPhoto(accountId: id).flatMap(AccountPhotoImage.decoded)
+                try engine.keptAccountPhoto(accountId: id).flatMap { AvatarImage.decoded($0, pixels: Self.accountPhotoPixels) }
             }
             if let kept = kept ?? nil { accountPhotos[id] = kept }
         }
@@ -39,14 +42,14 @@ extension AppModel {
         }
     }
 
-    /// Asks the provider for the account's photo now: once a run, and again once its
-    /// contacts are allowed (the photo may come from them). Network.
+    /// Asks the provider for the account's photo now: once a run, and again when what it
+    /// is made from changes. Network.
     func askAccountPhoto(_ id: Account.ID) async {
         photosAsked.insert(id)
         let answer = await engine(for: id) { engine -> (photo: AccountPhoto, image: UIImage?) in
             let photo = try engine.accountPhoto(accountId: id)
             let image: UIImage? = switch photo {
-            case .image(let bytes), .unchecked(let bytes): AccountPhotoImage.decoded(bytes)
+            case .image(let bytes), .unchecked(let bytes): AvatarImage.decoded(bytes, pixels: Self.accountPhotoPixels)
             case .noPhoto, .notAllowed: nil
             }
             return (photo, image)
