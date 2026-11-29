@@ -22,7 +22,7 @@ jobs:
     steps:
       # The mail engine (NimbraCore) comes from its GitHub release: Xcode resolves the
       # package and downloads the prebuilt NimbraFFI.xcframework, so no Rust here.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: ios
       - uses: maxim-lobanov/setup-xcode@v1
