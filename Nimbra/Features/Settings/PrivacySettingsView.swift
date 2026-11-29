@@ -1,3 +1,4 @@
+import ContactsUI
 import SwiftUI
 import UIKit
 
@@ -11,6 +12,8 @@ struct PrivacySettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// Debug builds ask at launch, for screenshots: `-ClearAlert YES`.
     @State private var confirmsClear = DemoLaunch.bool("ClearAlert")
+    /// The system's picker of the cards Nimbra may read, with limited access.
+    @State private var picksContacts = false
 
     var body: some View {
         SettingsScreen(title: Text("Privacy & Security")) {
@@ -27,6 +30,15 @@ struct PrivacySettingsView: View {
             SectionHeader("CONTACTS")
             GroupCard {
                 AppleContactsRow()
+                if app.systemContacts.choosesContacts {
+                    Button { picksContacts = true } label: {
+                        ListRow(Text("Choose contacts"), icon: .users, titleColor: .accentColor)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if app.systemContacts.choosesContacts {
+                GroupFootnote("Nimbra reads only the contacts you chose. Choose more, or allow all of them in Settings.")
             }
             if let problem = app.systemContacts.problem {
                 problemCard(problem)
@@ -47,6 +59,10 @@ struct PrivacySettingsView: View {
             }
         }
         .task { await app.systemContacts.loadKept() }
+        // It reports only the cards added: every card is read again once it closes.
+        .contactAccessPicker(isPresented: $picksContacts) { [app] _ in
+            Task { @MainActor in await app.systemContactsPickerClosed() }
+        }
         // Access may have changed in iOS Settings while the app was away.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { app.systemContacts.refreshAccess() }

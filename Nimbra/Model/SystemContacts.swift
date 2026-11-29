@@ -73,6 +73,12 @@ final class SystemContacts {
         }
     }
 
+    /// On with the cards the person chose (iOS's limited access): Settings offers to choose
+    /// more with the system's picker.
+    var choosesContacts: Bool {
+        isOn && access == .limited
+    }
+
     /// The switch can be turned on: iOS has not refused. It can always be turned off.
     var canTurnOn: Bool {
         access != .denied && access != .restricted

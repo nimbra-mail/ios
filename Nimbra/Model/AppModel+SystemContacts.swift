@@ -30,6 +30,13 @@ extension AppModel {
         await systemContacts.retry()
     }
 
+    /// The person closed the picker of the cards Nimbra may read (limited access): it
+    /// reports only those added, so all of them are read again.
+    func systemContactsPickerClosed() async {
+        systemContacts.use(myAddresses: accounts.map(\.email))
+        await systemContacts.pickerClosed()
+    }
+
     /// Apple Contacts is on and allowed, so its source can show pictures.
     var appleContactsAreOn: Bool {
         systemContacts.isReading

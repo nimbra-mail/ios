@@ -101,6 +101,7 @@
       "comment" : "Settings › Contacts: while the app password is being checked with the server."
     },
     "Choose a picture" : {},
+    "Choose contacts" : {},
     "Clean one window and enjoy the view." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -630,6 +631,7 @@
     },
     "Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Snoozes and reminders, blocked senders, address suggestions, profile pictures and messages waiting to send from this iPhone are deleted too. What Nimbra keeps from Apple Contacts is deleted too, and Apple Contacts is turned off." : {},
     "Nimbra is not allowed to read your contacts. You can allow it in Settings." : {},
+    "Nimbra reads only the contacts you chose. Choose more, or allow all of them in Settings." : {},
     "No contacts with an email address on this iPhone." : {},
     "No content" : {
       "comment" : "Shown in place of a message with nothing in it."

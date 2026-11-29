@@ -15,15 +15,18 @@ nonisolated final class SampleContactSource: ContactSource {
         case denied
         /// On, but the cards could not be read.
         case failed
+        /// On with the cards the person chose.
+        case limited
 
         /// The switch as the demo starts it.
-        var isOn: Bool { self == .on || self == .failed }
+        var isOn: Bool { self != .off && self != .denied }
 
         var access: CNAuthorizationStatus {
             switch self {
             case .off: .notDetermined
             case .on, .failed: .authorized
             case .denied: .denied
+            case .limited: .limited
             }
         }
     }

@@ -155,6 +155,29 @@ struct AppleContactsSettingsTests {
         #expect(contacts.kept == 1)
     }
 
+    // MARK: Limited access
+
+    @Test func limitedAccessOffersTheChoiceAndReadsEveryCardAgainWhenItCloses() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let source = FakeContactSource(status: .limited, cards: [Self.card("1", "ben@example.com")])
+        let app = Fixture.app(engine, contacts: source, appleContactsOn: true)
+        await app.start()
+        await app.systemContacts.sync()
+        #expect(app.systemContacts.choosesContacts)
+        #expect(app.systemContacts.kept == 1)
+
+        // The picker reports only the cards added.
+        source.state.withLock { $0.cards.append(Self.card("2", "cleo@example.com")) }
+        await app.systemContactsPickerClosed()
+
+        #expect(source.reads == 2)
+        #expect(engine.state.withLock { $0.systemContacts.map(\.identifier) } == ["1", "2"])
+        #expect(source.requests == 0)
+
+        await app.setSystemContactsOn(false)
+        #expect(!app.systemContacts.choosesContacts)
+    }
+
     // MARK: The app
 
     @Test func offTakesTheirPhotosAndPeopleAtOnce() async {
