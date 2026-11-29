@@ -31,19 +31,9 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Settings
     /// Preferences and signatures (`SampleEngine+Settings`).
     let settings = Mutex(SampleSettings())
-    // MARK: Apple contacts
-    /// The cards handed over (`SampleEngine+SystemContacts`).
-    let systemContacts = Mutex(SampleData.systemContacts(myAddresses: Set(SampleData.accounts.map { SystemContact.normalized($0.email) })))
-    // MARK: Account contacts
-    /// Each account's contacts (`SampleEngine+Contacts`).
-    let contacts: Mutex<[String: ContactsStatus]>
 
-    init(
-        accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false,
-        signedOut: Set<String> = [], contactsState: ContactsState? = nil
-    ) {
+    init(accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false, signedOut: Set<String> = []) {
         let ids = Set(accounts.map(\.id))
-        contacts = Mutex(SampleData.contactsStatuses(other: contactsState).filter { ids.contains($0.key) })
         state = Mutex(State(
             accounts: accounts, items: items,
             snoozed: SampleData.reminders().filter { ids.contains($0.accountId ?? "") },
@@ -81,7 +71,6 @@ nonisolated final class SampleEngine: MailEngine {
             state.accounts.removeAll { $0.id == accountId }
             state.items.removeAll { $0.thread.id.account == accountId }
         }
-        contacts.withLock { _ = $0.removeValue(forKey: accountId) }
     }
 
     func beginGoogleSignIn(redirectUri: String, accountId: String?, fullAccess: Bool) throws -> SignInRequest {
@@ -108,6 +97,8 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func addImapAccount(email: String, servers: MailServers, password: String) throws -> NimbraCore.Account {
+        // What Gmail says to a Google account's own password, for the demo's Google address.
+        if case .google? = knownServers(email: email) { throw NimbraError.NeedsAppPassword(accountId: nil) }
         throw Self.noSignIn
     }
 
@@ -126,12 +117,40 @@ nonisolated final class SampleEngine: MailEngine {
     /// The sample accounts have no photo: their initials show.
     func keptAccountPhoto(accountId: String) throws -> Data? {
         _ = try account(accountId)
-        return nil
+        return settings.withLock { $0.chosenPictures[accountId] } ?? SampleData.providerPhoto(accountId)
     }
 
     func accountPhoto(accountId: String) throws -> AccountPhoto {
         _ = try account(accountId)
-        return .noPhoto
+        return SampleData.providerPhoto(accountId).map { .image(bytes: $0) } ?? .noPhoto
+    }
+
+    func setAccountPicture(accountId: String, bytes: Data) throws -> ImageKind {
+        _ = try account(accountId)
+        guard bytes.count <= 1_000_000, AvatarImage.decoded(bytes, pixels: 32) != nil else {
+            throw NimbraError.Invalid(message: "That picture cannot be used. Choose a PNG, JPEG, GIF or WebP image.")
+        }
+        settings.withLock { $0.chosenPictures[accountId] = bytes }
+        return .jpeg
+    }
+
+    func clearAccountPicture(accountId: String) throws {
+        _ = try account(accountId)
+        settings.withLock { $0.chosenPictures[accountId] = nil }
+    }
+
+    func chosenAccountPicture(accountId: String) throws -> Data? {
+        _ = try account(accountId)
+        return settings.withLock { $0.chosenPictures[accountId] }
+    }
+
+    /// As the engine decides: the user's own copy always, received mail only on `pass`.
+    func ownPicture(address: String, held: MailHeld) -> OwnPicture? {
+        let address = address.lowercased()
+        guard let account = state.withLock({ $0.accounts.first { $0.email.lowercased() == address } }) else { return nil }
+        if case .received(let authenticity) = held, authenticity != .pass { return nil }
+        guard let bytes = try? keptAccountPhoto(accountId: account.id) else { return nil }
+        return OwnPicture(accountId: account.id, bytes: bytes, kind: .png)
     }
 
     // MARK: Mailboxes
@@ -575,15 +594,12 @@ nonisolated final class SampleEngine: MailEngine {
         )
     }
 
-    /// As the engine ranks them: saved contacts first, with their saved name.
     func suggestContacts(accountId: String, query: String, present: [String]) throws -> [NimbraCore.Person] {
         let people = [SampleData.jonah, SampleData.joana, SampleData.jordan, SampleData.mira, SampleData.ana, SampleData.elena]
-        let saved = Set(savedContacts().map(\.address))
         let own = Set(state.withLock { $0.accounts.map(\.email) })
         return people
             .filter { !own.contains($0.email) && !present.contains($0.email) }
             .filter { Self.matches($0.name, $0.email, query: query) }
-            .sorted { saved.contains($0.email) && !saved.contains($1.email) }
             .map { NimbraCore.Person(name: $0.name, address: $0.email) }
     }
 
@@ -722,7 +738,9 @@ nonisolated final class SampleEngine: MailEngine {
                                size: UInt64($0.size.converted(to: .bytes).value))
             },
             unsubscribe: message.unsubscribe,
-            authenticity: SampleData.authenticity(of: message.from)
+            authenticity: SampleData.authenticity(of: message.from),
+            // What the user wrote is the account's own copy (its Sent or Drafts).
+            ownCopy: SampleData.accounts.contains { $0.email.lowercased() == message.from.email.lowercased() }
         )
     }
 }

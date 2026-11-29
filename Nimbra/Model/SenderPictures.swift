@@ -11,10 +11,11 @@ import UIKit
 /// A missing picture is not asked for again for a day; a failure (offline, a server error)
 /// is asked for again the next time its avatar shows, or on `retry`.
 final class SenderPictures {
-    /// A picture ready to draw, and the source it came from.
+    /// A picture ready to draw, and the source it came from: nil for the user's own
+    /// account picture (`ownPicture`).
     private nonisolated struct Found: Sendable {
         let image: UIImage
-        let source: AvatarSourceId
+        let source: AvatarSourceId?
     }
 
     private var host: EngineHost?
@@ -77,19 +78,13 @@ final class SenderPictures {
     /// from a source now off goes at once; the others stay until their new answer comes.
     func sourcesChanged(_ sources: [AvatarSource]) {
         let enabled = Set(sources.filter(\.enabled).map(\.id))
-        lookAgain { enabled.contains($0) }
+        lookAgain { $0.map(enabled.contains) ?? true }
     }
 
-    /// An account's contacts synced: every picture on screen is looked up again, as a
-    /// contact's photo may have come or gone. The ones shown stay until their answer comes.
-    func contactsSynced() {
-        lookAgain { _ in true }
-    }
-
-    /// An account's contacts were forgotten (turned off, the account removed): a picture
-    /// from the accounts' contacts goes at once, and every picture on screen is looked up again.
-    func contactsForgotten() {
-        lookAgain { $0 != .accounts }
+    /// An account's picture was chosen, removed or found again: the user's own pictures on
+    /// screen are looked up again, the others stay as they are.
+    func accountPicturesChanged() {
+        lookAgain { $0 != nil }
     }
 
     /// Apple Contacts were forgotten (access gone, switched off): a picture from them goes
@@ -138,7 +133,7 @@ final class SenderPictures {
         return true
     }
 
-    private func lookAgain(keeping keeps: (AvatarSourceId) -> Bool) {
+    private func lookAgain(keeping keeps: (AvatarSourceId?) -> Bool) {
         generation += 1
         missing = [:]
         failed = []
@@ -168,16 +163,16 @@ final class SenderPictures {
         toRead = []
         if let host, !keys.isEmpty {
             let generation = generation
-            let requests = keys.map(\.request)
             let limit = Self.readLimit
             let answers = (try? await host.call { engine -> [Found?] in
-                var answers: [Found?] = []
-                answers.reserveCapacity(requests.count)
-                for start in stride(from: 0, to: requests.count, by: limit) {
-                    let chunk = Array(requests[start..<min(start + limit, requests.count)])
-                    let pictures = engine.cachedSenderPictures(requests: chunk)
-                    for (offset, request) in chunk.enumerated() {
-                        answers.append(offset < pictures.count ? SenderPictures.decoded(pictures[offset], pixels: request.pixels) : nil)
+                // The user's own pictures first, then what is kept for the others.
+                var answers = keys.map { SenderPictures.own(engine, for: $0) }
+                let others = keys.indices.filter { answers[$0] == nil }
+                for start in stride(from: 0, to: others.count, by: limit) {
+                    let chunk = Array(others[start..<min(start + limit, others.count)])
+                    let pictures = engine.cachedSenderPictures(requests: chunk.map { keys[$0].request })
+                    for (offset, index) in chunk.enumerated() where offset < pictures.count {
+                        answers[index] = SenderPictures.decoded(pictures[offset], pixels: keys[index].pixels)
                     }
                 }
                 return answers
@@ -238,12 +233,12 @@ final class SenderPictures {
         asking.insert(key)
         defer { asking.remove(key) }
         let generation = generation
-        let request = key.request
         let result: Result<Found?, MailError>
         do throws(MailError) {
             let answer = try await host.call { engine -> Found? in
-                try engine.senderPicture(address: request.address, authenticity: request.authenticity, pixels: request.pixels)
-                    .flatMap { SenderPictures.decoded($0, pixels: request.pixels) }
+                if let own = SenderPictures.own(engine, for: key) { return own }
+                return try engine.senderPicture(address: key.address, authenticity: key.authenticity, pixels: key.pixels)
+                    .flatMap { SenderPictures.decoded($0, pixels: key.pixels) }
             }
             result = .success(answer)
         } catch {
@@ -297,15 +292,19 @@ final class SenderPictures {
         if failed.count > Self.keptAtMost { failed = failed.filter { isShown($0) } }
     }
 
-    /// The picture as an image that fills `pixels` square, keeping its proportions,
-    /// decoded now so drawing it costs nothing. Nil for bytes that are not an image.
+    /// The account's picture when `key` is one of the user's own addresses and how the mail
+    /// is held allows it. Disk, no network.
+    private nonisolated static func own(_ engine: any MailEngine, for key: SenderPictureKey) -> Found? {
+        guard let own = engine.ownPicture(address: key.address, held: key.held),
+              let image = AvatarImage.decoded(own.bytes, pixels: key.pixels)
+        else { return nil }
+        return Found(image: image, source: nil)
+    }
+
+    /// The picture as an image that fills `pixels` square (`AvatarImage`). Nil for bytes
+    /// that are not an image.
     private nonisolated static func decoded(_ picture: SenderPicture?, pixels: UInt32) -> Found? {
-        guard let picture, let image = UIImage(data: picture.bytes, scale: 1) else { return nil }
-        let shortest = min(image.size.width, image.size.height)
-        guard shortest > 0 else { return nil }
-        let scale = CGFloat(pixels) / shortest
-        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
-        guard let drawn = image.preparingThumbnail(of: size) ?? image.preparingForDisplay() else { return nil }
-        return Found(image: drawn, source: picture.source)
+        guard let picture, let image = AvatarImage.decoded(picture.bytes, pixels: pixels) else { return nil }
+        return Found(image: image, source: picture.source)
     }
 }

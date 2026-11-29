@@ -7,13 +7,15 @@ struct Participants: View {
     let messageCount: Int
     /// What each person's mail here says about them, for their picture.
     let authenticity: (Person) -> Authenticity
+    /// Whether the person wrote one of the account's own copies here.
+    var ownCopy: (Person) -> Bool = { _ in false }
     @Environment(AppModel.self) private var app
 
     var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: -5) {
                 ForEach(people.prefix(3), id: \.email) { person in
-                    SenderAvatar(person: person, authenticity: authenticity(person), size: 24)
+                    SenderAvatar(person: person, authenticity: authenticity(person), ownCopy: ownCopy(person), size: 24)
                         .padding(2)
                         .background(Color.bgList, in: .circle)
                 }

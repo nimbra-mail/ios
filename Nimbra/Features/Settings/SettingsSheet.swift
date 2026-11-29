@@ -16,7 +16,6 @@ struct SettingsSheet: View {
                     case .signature(let account, let id): SignatureEditorView(accountID: account, signatureID: id)
                     case .notifications: NotificationSettingsView()
                     case .blockedSenders: BlockedSendersView()
-                    case .contacts: ContactsSettingsView()
                     case .appearance: AppearanceSettingsView()
                     case .profilePictures: ProfilePicturesView()
                     case .privacy: PrivacySettingsView()
@@ -31,7 +30,6 @@ struct SettingsSheet: View {
             await app.loadPreferences()
             await app.loadAvatarSources()
             await app.loadAllBlocked()
-            await app.loadContactsStatuses()
         }
         .alert(app.alert?.title ?? "", isPresented: $app.showsAlert, presenting: app.alert) { _ in
             Button("OK", role: .cancel) {}

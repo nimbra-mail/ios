@@ -134,7 +134,7 @@ struct ParityDesignTests {
             from: person("mira@example.com"), to: [person("luan@example.com")], cc: [person("ana@example.com")],
             bcc: [person("ben@example.com")], replyTo: person("launch@example.com"),
             sender: "Mira", address: "mira@example.com", others: [], messageId: "<m@x>", timestampMs: 0,
-            snippet: "", blocks: [], text: "", html: nil, attachments: [], unsubscribe: nil, authenticity: .pass
+            snippet: "", blocks: [], text: "", html: nil, attachments: [], unsubscribe: nil, authenticity: .pass, ownCopy: false
         ))
         #expect(message.authenticity == .pass)
         #expect(message.to.map(\.email) == ["luan@example.com"])

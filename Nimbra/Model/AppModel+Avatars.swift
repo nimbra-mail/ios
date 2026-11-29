@@ -6,6 +6,10 @@ import NimbraCore
 /// and the pictures on screen are looked up again; refused, the engine's own order comes
 /// back and the alert says why.
 extension AppModel {
+    /// Apple Contacts is on, so its source can show anything. Not yet on iOS: Apple
+    /// Contacts comes with its switch in Settings › Privacy & Security.
+    var appleContactsAreOn: Bool { false }
+
     /// Reads the sources the engine keeps. Memory.
     func loadAvatarSources() async {
         if let read = await engine(work: { $0.avatarSources() }) { avatarSources = read }

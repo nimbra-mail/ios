@@ -84,6 +84,13 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
         return messages.last { $0.from.email.lowercased() == address }?.authenticity ?? .unknown
     }
 
+    /// Whether `person` wrote one of the account's own copies here (the user's replies),
+    /// which show their picture with no check.
+    func wroteOwnCopy(_ person: Person) -> Bool {
+        let address = person.email.lowercased()
+        return messages.contains { $0.ownCopy && $0.from.email.lowercased() == address }
+    }
+
     /// Everyone on the thread, senders first, once each; the sender alone until it is read.
     var participants: [Person] {
         guard !messages.isEmpty else { return sender.map { [$0] } ?? [] }

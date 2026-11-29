@@ -33,13 +33,9 @@ NimbraCore.Engine (Rust, UniFFI)    + KeychainSecretStore, SystemDNSResolver, En
 - **`KeychainSecretStore`**: generic passwords under one service (`com.riangle.nimbra`), the engine's service and
   account as the item's account, after first unlock, this device only, never synchronized. `NotFound` and real errors
   stay apart; errors carry a status code only, and nothing is logged.
-- **`SystemDNSResolver`**: MX, TXT and SRV lookups through `DNSServiceQueryRecord` with a five-second timeout. No
-  DNS-over-HTTPS.
+- **`SystemDNSResolver`**: MX lookups through `DNSServiceQueryRecord` with a five-second timeout. No DNS-over-HTTPS.
 - **`EngineFolders`**: `Application Support/Nimbra` (file protection `completeUntilFirstUserAuthentication`, excluded
   from backup) and `Caches/Nimbra`.
-- **`DeviceContacts`**: Apple Contacts, read on an engine thread with a `CNContactStore` made for each read, each
-  card's thumbnail made a JPEG of at most 128 KB when it is not a small PNG or JPEG already (`ContactThumbnail`).
-  Behind `ContactSource`, so previews, the demo and tests never read the iPhone's contacts.
 - **`OAuthConfig`**: the client ids from Info.plist (`Config/OAuth.xcconfig`), checked for shape, and each provider's
   redirect.
 
@@ -66,9 +62,9 @@ its own file:
 | `AppModel+Refresh.swift`      | `refreshAll`, `stayCurrent` (watch or interval), `flush`                     |
 | `AppModel+Presentation.swift` | The add-account sheet and alerts                                             |
 | `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
+| `AppModel+AccountPictures.swift` | Account pictures: chosen, removed, as kept; Microsoft's Sign in again     |
+| `AppModel+People.swift`       | People in Search (`searchPeople`) and the `with:` search a person runs       |
 | `SenderPictures.swift`        | Senders' pictures on screen: kept ones first, then the network, 4 at a time  |
-| `SystemContacts.swift`        | Apple Contacts handed to the engine: at launch, back in front, after a change (`AppModel+SystemContacts`) |
-| `AppModel+AccountContacts.swift` | Each account's own contacts: status, the switch, connecting, syncing, People in Search |
 | `ImapSetup.swift`             | 10 · IMAP setup's steps (its own `@Observable`, owned by the screen)         |
 
 **Listings.** `listings[ListingKey(account:mailbox:)]` holds a mailbox's threads as far as they are listed. `show(key)`
@@ -93,23 +89,6 @@ thread, then fades in. One that could not be asked for is asked again when the a
 source changed in Settings looks up again what is on screen (a picture from a source turned off goes at once);
 Privacy's clear forgets them.
 
-**Account contacts.** `contactsStatuses[account]` is the engine's `ContactsStatus`; `ContactsRow` turns it into what
-Settings › Contacts shows (Connect until they are connected, then the switch and a status line). A sync runs on an
-engine thread, one per account (`contactsSyncs`, each with an id so an answer that comes after it was stopped is not
-shown): forced after a sign-in, a permission, the switch turned on, Retry and a pull to refresh; unforced when the app
-comes to the front. Turning them off or removing the account stops the sync and drops the pictures that came from
-them. Search's People come from `searchPeople`; picking one searches `with:` that address (`peopleSearchQuery`):
-mail from, to or copied to them, on every account.
-Account photos are decoded once, on an engine thread (`AccountPhotoImage`), and asked for again once contacts are
-allowed.
-
-**Apple Contacts.** `SystemContacts` hands the cards iOS allows to the engine (`setSystemContacts`), which merges them
-into suggestions, People and the Apple Contacts picture source. `AppleContactsRow` turns what iOS allows, the switch
-and the count kept into the first row of Settings › Contacts: Connect Apple Contacts (the only place access is asked
-for), the switch, Choose contacts for limited access (`contactAccessPicker`, then every card is read again), or Open
-Settings when it is off there. The switch is kept in the app's defaults (`Contacts.Apple`, this iPhone only); off, the
-engine forgets the cards and their photos and People go at once.
-
 **Staying current.** `RootView` runs `stayCurrent()` in a `.task` keyed on the scene being active and the account
 shown: it refreshes everything, then waits on the account's `ChangeWatch` (or the interval when it cannot watch) and
 refreshes again, until the task is cancelled. Going to the background flushes the engine inside a background task.
@@ -132,7 +111,8 @@ What each upcoming area starts from:
 
 - **Reading** (done): HTML in a locked-down `WKWebView` (`Features/Thread/Web/`: a Content-Security-Policy that
   blocks everything remote, the page's JavaScript off, a content rule list, no navigation, a non-persistent store;
-  remote images only through the `nimbra-image:` scheme, which the engine's `fetchRemoteImage` answers, once allowed;
+  remote images only through the `nimbra-image:` scheme, which the engine's `fetchRemoteImage` answers: they load by
+  default, as on the Mac (`loadImages`, Settings › Appearance), or once allowed for a message;
   the Mac's `dark_mail.js` in a content world of its own), the reader (`blocks`) otherwise, attachments in protected
   temporary files for Quick Look and sharing, and `markReadAfterMs`.
 - **Compose and sending** (done): the composer (`Composer`, `Features/Compose/`) opens from the tab bar, an answer
@@ -144,5 +124,14 @@ What each upcoming area starts from:
   `cachedAllInboxes` and `allInboxes` for All inboxes.
 - **Snooze and notifications**: `snooze` and `snoozedThreads` are wired; `wakeDue`, `pendingWork`, `checkForChanges`,
   `badgeCount`, and background tasks.
-- **Settings**: `preferences`/`setPreferences`, signatures, `makeDefault`, `removeAccount`, signing in again
+- **Senders' pictures** (done): `cachedSenderPictures`, then `senderPicture` for the misses (`SenderPictures`), with
+  the row's or message's `authenticity`; `avatarSources`/`setAvatarSources` behind Settings › Appearance › Profile
+  Pictures; `clearAvatarCache` with Privacy's Clear.
+- **Account pictures** (done): `setAccountPicture` (scaled first by `AccountPicture`), `clearAccountPicture`,
+  `chosenAccountPicture`; `keptAccountPhoto` is what shows (chosen, provider's, own contact card, Gravatar) and
+  `accountPhoto` asks the provider (`notAllowed`: Sign in again). The user's own mail asks `ownPicture(address:held:)`
+  first: `.ownCopy` for Sent, Drafts and messages whose `ownCopy` is true, `.received(authenticity:)` otherwise.
+- **People in Search** (done): `searchPeople` (at most three) while typing; picking one searches
+  `peopleSearchQuery(address:)`, `with:` and the address, on every kind of account.
+- **Settings**: `preferences`/`setPreferences`, signatures, Send new messages from (`setDefaultAccount`), `removeAccount`, signing in again
   (`signIn(with:again:)` for Google and Microsoft).

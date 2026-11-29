@@ -3,8 +3,7 @@ import Foundation
 import NimbraCore
 
 /// The engine's lookups through the system's resolver (`DNSServiceQueryRecord`): MX records
-/// for server discovery, TXT records for brand logos and SRV records for finding an
-/// account's contacts server. The question goes where every
+/// for server discovery and TXT records for brand logos. The question goes where every
 /// other lookup on the device goes (the network's resolver, or the one the person set),
 /// never to a DNS-over-HTTPS service or anyone else. The engine checks what comes back.
 nonisolated final class SystemDNSResolver: DnsResolver {
@@ -23,12 +22,6 @@ nonisolated final class SystemDNSResolver: DnsResolver {
     /// them. Throwing only means no brand logos.
     func txt(name: String) throws -> [String] {
         try query(name, type: kDNSServiceType_TXT).compactMap(TXTRecordData.parse)
-    }
-
-    /// A service's SRV records (`_carddavs._tcp.example.com`). Throwing only means the
-    /// contacts server is looked for without them.
-    func srv(name: String) throws -> [SrvRecord] {
-        try query(name, type: kDNSServiceType_SRV).compactMap(SRVRecordData.parse)
     }
 
     /// The records of one type a name has (none for no such name or record), each as its

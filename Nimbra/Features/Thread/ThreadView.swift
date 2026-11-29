@@ -49,7 +49,7 @@ struct ThreadView: View {
                 SubjectTitle(subject: thread.shownSubject)
                 Participants(
                     people: thread.participants, messageCount: max(thread.messageCount, thread.messages.count),
-                    authenticity: thread.senderAuthenticity(of:)
+                    authenticity: thread.senderAuthenticity(of:), ownCopy: thread.wroteOwnCopy
                 )
                 messages(thread)
             }

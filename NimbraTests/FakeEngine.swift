@@ -18,6 +18,8 @@ nonisolated final class FakeEngine: MailEngine {
         var failures: [String: NimbraError] = [:]
         var calls: [String] = []
         var added: NimbraCore.Account?
+        /// The password `addImapAccount` or `updateImapPassword` was last given.
+        var password: String?
         // MARK: Compose
         /// Preferences' undo time, which `queueSend` holds for.
         var undoSendSeconds: UInt32 {
@@ -74,6 +76,8 @@ nonisolated final class FakeEngine: MailEngine {
         /// Each account's kept profile photo, and what `accountPhoto` answers.
         var keptPhotos: [String: Data] = [:]
         var photos: [String: AccountPhoto] = [:]
+        /// The pictures the user chose, which come before the provider's.
+        var chosenPictures: [String: Data] = [:]
         /// Brand logos by domain.
         var logos: [String: Data] = [:]
         /// `clearKeptMail` ran.
@@ -90,22 +94,7 @@ nonisolated final class FakeEngine: MailEngine {
         var pictureStarted: AsyncStream<String>.Continuation?
         var picturesAsking = 0
         var mostPicturesAsking = 0
-        // MARK: Apple contacts
-        /// The cards last handed over.
-        var systemContacts: [SystemContact] = []
-        // MARK: Account contacts
-        /// Each account's contacts; an account not set here is on and waiting.
-        var contactsStatuses: [String: ContactsStatus] = [:]
-        /// The state `syncContacts` leaves an account in (else synced, with `syncedCount`).
-        var syncStates: [String: ContactsState] = [:]
-        var syncedCount: UInt32 = 12
-        /// The account `beginContactsPermission` started for, and the state
-        /// `finishContactsPermission` leaves it in.
-        var permissionAccount: String?
-        var permissionState: ContactsState = .waiting
-        /// The app password a CardDAV server takes; `setCarddavPassword` keeps what it is given.
-        var acceptedPassword: String?
-        var carddavPasswords: [String: String] = [:]
+        // MARK: People
         var people: [FoundPerson] = []
     }
 
@@ -164,7 +153,24 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func keptAccountPhoto(accountId: String) throws -> Data? {
-        state.withLock { $0.keptPhotos[accountId] }
+        state.withLock { $0.chosenPictures[accountId] ?? $0.keptPhotos[accountId] }
+    }
+
+    /// As the engine: at most 1 MB, else `Invalid`.
+    func setAccountPicture(accountId: String, bytes: Data) throws -> ImageKind {
+        try record("setAccountPicture \(accountId) \(bytes.count)", "setAccountPicture")
+        guard bytes.count <= 1_000_000 else { throw NimbraError.Invalid(message: "That picture is too large. Choose one under 1 MB.") }
+        state.withLock { $0.chosenPictures[accountId] = bytes }
+        return .jpeg
+    }
+
+    func clearAccountPicture(accountId: String) throws {
+        try record("clearAccountPicture \(accountId)", "clearAccountPicture")
+        state.withLock { $0.chosenPictures[accountId] = nil }
+    }
+
+    func chosenAccountPicture(accountId: String) throws -> Data? {
+        state.withLock { $0.chosenPictures[accountId] }
     }
 
     func accountPhoto(accountId: String) throws -> AccountPhoto {
@@ -212,11 +218,13 @@ nonisolated final class FakeEngine: MailEngine {
 
     func addImapAccount(email: String, servers: MailServers, password: String) throws -> NimbraCore.Account {
         try record("addImap \(email) \(servers.imap.host):\(servers.imap.port) \(servers.smtp.host):\(servers.smtp.port) \(servers.username)", "addImapAccount")
+        state.withLock { $0.password = password }
         return keepAdded(kind: .imap, email: email)
     }
 
     func updateImapPassword(accountId: String, password: String) throws -> NimbraCore.Account {
         try record("updateImapPassword \(accountId)", "updateImapPassword")
+        state.withLock { $0.password = password }
         guard let account = state.withLock({ $0.accounts.first { $0.id == accountId } }) else { throw NimbraError.NotFound }
         return account
     }
@@ -287,7 +295,7 @@ nonisolated final class FakeEngine: MailEngine {
             from: NimbraCore.Person(name: "Ana Lima", address: "ana@example.com"), to: [], cc: [], bcc: [], replyTo: nil,
             sender: "Ana Lima", address: "ana@example.com", others: [], messageId: "<m1@example.com>",
             timestampMs: 1_800_000_000_000, snippet: "Friday?", blocks: [], text: "Friday at noon?", html: nil,
-            attachments: [], unsubscribe: nil, authenticity: .unknown
+            attachments: [], unsubscribe: nil, authenticity: .unknown, ownCopy: false
         )
         return NimbraCore.MailThread(id: threadId, messages: [message])
     }
@@ -525,85 +533,18 @@ nonisolated final class FakeEngine: MailEngine {
         state.withLock { $0.keptPictures = [:] }
     }
 
-    // MARK: Apple contacts
-
-    func setSystemContacts(contacts: [SystemContact]) throws -> UInt32 {
-        try record("setSystemContacts \(contacts.count)", "setSystemContacts")
-        state.withLock { $0.systemContacts = contacts }
-        return UInt32(contacts.count)
-    }
-
-    func clearSystemContacts() throws {
-        try record("clearSystemContacts", "clearSystemContacts")
-        state.withLock { $0.systemContacts = [] }
-    }
-
-    func systemContactsCount() throws -> UInt32 {
-        UInt32(state.withLock { $0.systemContacts.count })
-    }
-
-    // MARK: Account contacts
-
-    func contactsStatus(accountId: String) throws -> ContactsStatus {
-        try state.withLock { state in
-            try Self.contacts(of: accountId, in: &state)
+    /// As the engine: an account's picture for its own address, received mail only on `pass`.
+    func ownPicture(address: String, held: MailHeld) -> OwnPicture? {
+        state.withLock { state in
+            state.calls.append("ownPicture \(address)")
+            guard let account = state.accounts.first(where: { $0.email.lowercased() == address.lowercased() }) else { return nil }
+            if case .received(let authenticity) = held, authenticity != .pass { return nil }
+            guard let bytes = state.chosenPictures[account.id] ?? state.keptPhotos[account.id] else { return nil }
+            return OwnPicture(accountId: account.id, bytes: bytes, kind: .png)
         }
     }
 
-    func setContactsEnabled(accountId: String, enabled: Bool) throws -> ContactsStatus {
-        try record("setContactsEnabled \(accountId) \(enabled)", "setContactsEnabled")
-        return try changeContacts(accountId) { status, _ in
-            status.enabled = enabled
-            status.state = enabled ? .waiting : .off
-            if !enabled {
-                status.contacts = 0
-                status.lastSyncedMs = nil
-            }
-        }
-    }
-
-    /// An app password is checked by the sync, as the engine checks it.
-    func syncContacts(accountId: String, force: Bool) throws -> ContactsStatus {
-        try record("syncContacts \(accountId) \(force)", "syncContacts")
-        return try changeContacts(accountId) { status, state in
-            let next: ContactsState = if status.state == .needsAppPassword {
-                state.carddavPasswords[accountId] != nil && state.carddavPasswords[accountId] == state.acceptedPassword ? .synced : .needsAppPassword
-            } else {
-                state.syncStates[accountId] ?? .synced
-            }
-            status.state = next
-            if next == .synced {
-                status.contacts = state.syncedCount
-                status.lastSyncedMs = state.now
-            }
-        }
-    }
-
-    func cancelContactsSync(accountId: String) {
-        state.withLock { $0.calls.append("cancelContactsSync \(accountId)") }
-    }
-
-    func beginContactsPermission(accountId: String, redirectUri: String) throws -> SignInRequest {
-        try record("beginContacts \(accountId) \(redirectUri)", "beginContactsPermission")
-        state.withLock { $0.permissionAccount = accountId }
-        return SignInRequest(id: "request-3", url: "https://accounts.google.com/o/oauth2/v2/auth?state=c")
-    }
-
-    func finishContactsPermission(requestId: String, callbackUrl: String) throws -> ContactsStatus {
-        try record("finishContacts \(requestId)", "finishContactsPermission")
-        guard let account = state.withLock({ $0.permissionAccount }) else { throw NimbraError.Invalid(message: "No such sign-in.") }
-        return try changeContacts(account) { status, state in
-            status.enabled = true
-            status.state = state.permissionState
-        }
-    }
-
-    func setCarddavPassword(accountId: String, password: String?) throws -> ContactsStatus {
-        try record("setCarddavPassword \(accountId)", "setCarddavPassword")
-        return try changeContacts(accountId) { _, state in
-            state.carddavPasswords[accountId] = password
-        }
-    }
+    // MARK: People
 
     func searchPeople(query: String, limit: UInt32) -> [FoundPerson] {
         state.withLock { state in
@@ -615,28 +556,6 @@ nonisolated final class FakeEngine: MailEngine {
     /// The engine's own answer: it is memory only.
     func peopleSearchQuery(address: String) -> String? {
         NimbraCore.peopleSearchQuery(address: address)
-    }
-
-    private func changeContacts(_ accountId: String, _ change: (inout ContactsStatus, inout State) -> Void) throws -> ContactsStatus {
-        try state.withLock { state in
-            var status = try Self.contacts(of: accountId, in: &state)
-            change(&status, &state)
-            state.contactsStatuses[accountId] = status
-            return status
-        }
-    }
-
-    private static func contacts(of accountId: String, in state: inout State) throws -> ContactsStatus {
-        if let status = state.contactsStatuses[accountId] { return status }
-        guard let account = state.accounts.first(where: { $0.id == accountId }) else {
-            throw NimbraError.Invalid(message: "There is no such account.")
-        }
-        let provider: ContactsProvider = switch account.kind {
-        case .gmail: .google
-        case .microsoft: .microsoft
-        case .imap: .cardDav
-        }
-        return ContactsStatus(accountId: accountId, enabled: true, provider: provider, state: .waiting, contacts: 0, lastSyncedMs: nil)
     }
 
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {
@@ -820,9 +739,8 @@ nonisolated enum Fixture {
     )
 
     @MainActor
-    static func app(_ engine: FakeEngine, oauth: OAuthConfig = oauth, contacts: any ContactSource = FakeContactSource()) -> AppModel {
-        // Never the iPhone's contacts.
-        let app = AppModel(host: EngineHost(engine: engine, oauth: oauth), contacts: contacts)
+    static func app(_ engine: FakeEngine, oauth: OAuthConfig = oauth) -> AppModel {
+        let app = AppModel(host: EngineHost(engine: engine, oauth: oauth))
         // MARK: Notifications
         // Never the real notification center, background scheduler or defaults.
         app.notifier = FakeNotifier()

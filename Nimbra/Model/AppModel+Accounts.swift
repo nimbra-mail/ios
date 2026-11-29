@@ -36,21 +36,17 @@ extension AppModel {
         await showInbox()
     }
 
-    /// New messages are from this account unless another is picked.
-    func makeDefault(_ id: Account.ID) async {
+    /// Settings › Composing › Send new messages from: the account a new message is from
+    /// where no single account is shown (All inboxes, links from other apps), as on the Mac.
+    func sendNewMessagesFrom(_ id: Account.ID) async {
         await engine(for: id, report: true) { try $0.setDefaultAccount(accountId: id) }
         await reloadAccounts()
     }
 
-    /// Removes an account from this device: its sign-in, its stored mail, signatures and
-    /// contacts (its sync stopped first).
+    /// Removes an account from this device: its sign-in, its stored mail and signatures.
     /// Nothing changes on the server. Back to Welcome after the last one.
     func removeAccount(_ id: Account.ID) async {
-        // MARK: Account contacts
-        await removeContacts(id)
         guard await engine(for: id, report: true, work: { try $0.removeAccount(accountId: id) }) != nil else { return }
-        pictures.contactsForgotten()
-        accountPhotos[id] = nil
         mailboxes[id] = nil
         unread[id] = nil
         snoozedThreads[id] = nil
@@ -150,8 +146,6 @@ extension AppModel {
     private func accountAdded(_ added: Account) async {
         signedOut.remove(added.id)
         await reloadAccounts()
-        // MARK: Account contacts
-        startContactsSync(added.id, force: true)
         accountID = added.id
         phase = .signedIn
         await showInbox()

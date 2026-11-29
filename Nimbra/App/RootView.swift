@@ -43,11 +43,11 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             await app.learnContacts()
         }
-        // MARK: Account contacts
-        // Each account's own contacts, when the engine's 15 minutes between syncs are up.
-        .task(id: Foreground(isActive: scenePhase == .active, phase: app.phase, account: nil)) {
-            guard scenePhase == .active else { return }
-            await app.syncAllContacts(force: false)
+        // MARK: Account pictures
+        // As kept at once, then the provider asked once a run, when the accounts change.
+        .task(id: app.phase == .signedIn ? app.accounts.map(\.id) : []) {
+            guard app.phase == .signedIn else { return }
+            await app.loadAccountPhotos()
         }
         // MARK: Notifications
         // Starts over when the snoozes change, to wait for the soonest.
