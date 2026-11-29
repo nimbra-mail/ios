@@ -43,6 +43,12 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             await app.learnContacts()
         }
+        // MARK: Account pictures
+        // As kept at once, then the provider asked once a run, when the accounts change.
+        .task(id: app.phase == .signedIn ? app.accounts.map(\.id) : []) {
+            guard app.phase == .signedIn else { return }
+            await app.loadAccountPhotos()
+        }
         // MARK: Notifications
         // Starts over when the snoozes change, to wait for the soonest.
         .task(id: OnTime(isActive: scenePhase == .active, phase: app.phase, snoozed: app.snoozedThreads)) {

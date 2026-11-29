@@ -1,21 +1,24 @@
 import AuthenticationServices
 import NimbraCore
+import PhotosUI
 import SwiftUI
 
-/// 08 · Settings · Account: who it is, whether it is the default, its signatures, signing
-/// in again when its sign-in is gone, and removing it from this iPhone.
+/// 08 · Settings · Account: who it is and its picture (one to choose, kept on this iPhone),
+/// its signatures, signing in again when its sign-in is gone or its Microsoft photo needs
+/// it, and removing it from this iPhone.
 struct AccountSettingsView: View {
     let accountID: Account.ID
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var confirmsRemove = false
+    /// The picture picked in the photo picker, made into the account's.
+    @State private var picked: PhotosPickerItem?
 
     var body: some View {
         if let account = app.accounts.first(where: { $0.id == accountID }) {
             SettingsScreen(title: Text(verbatim: account.name)) {
                 profile(account)
-                defaultGroup(account)
                 signatureGroup(account)
                 if app.signedOut.contains(account.id) {
                     if let provider = account.provider {
@@ -23,11 +26,22 @@ struct AccountSettingsView: View {
                     } else if account.kind == .imap {
                         ImapSignInAgain(accountID: account.id)
                     }
+                } else if app.photosNotAllowed.contains(account.id), !app.chosenPictures.contains(account.id) {
+                    microsoftPhotoGroup
                 }
                 Color.clear.frame(height: 8)
                 removeGroup(account)
             }
             .task { await app.loadSignatures(accountID) }
+            .task(id: picked) {
+                guard let item = picked else { return }
+                picked = nil
+                guard let data = try? await item.loadTransferable(type: Data.self) else {
+                    app.alert = .invalid(String(localized: "Nimbra could not open that file. Choose another picture."))
+                    return
+                }
+                await app.chooseAccountPicture(accountID, data: data)
+            }
             .alert(Text("Remove \(account.email)?"), isPresented: $confirmsRemove) {
                 Button("Cancel", role: .cancel) {}
                 Button("Remove", role: .destructive) {
@@ -43,35 +57,26 @@ struct AccountSettingsView: View {
 
     private func profile(_ account: Account) -> some View {
         VStack(spacing: 4) {
-            AccountAvatar(account: account, size: 64)
+            AccountPictureButton(account: account, picked: $picked)
                 .padding(.bottom, 6)
-            Text(verbatim: account.person.name)
-                .nimbraText(.headline)
-                .foregroundStyle(Color.textPrimary)
-            Text("\(account.email) · \(Text(account.kind.label))")
-                .nimbraText(.footnote)
-                .foregroundStyle(Color.textTertiary)
+            VStack(spacing: 4) {
+                Text(verbatim: account.person.name)
+                    .nimbraText(.headline)
+                    .foregroundStyle(Color.textPrimary)
+                Text("\(account.email) · \(Text(account.kind.label))")
+                    .nimbraText(.footnote)
+                    .foregroundStyle(Color.textTertiary)
+            }
+            .accessibilityElement(children: .combine)
+            PhotosPicker(selection: $picked, matching: .images, preferredItemEncoding: .compatible) {
+                ChoosePictureLabel()
+            }
+            .buttonStyle(.plain)
+            .disabled(app.isChangingPicture)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity)
         .padding(.bottom, 10)
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private func defaultGroup(_ account: Account) -> some View {
-        GroupCard {
-            SettingsToggleRow(
-                title: Text("Default account"), icon: .star, divider: false,
-                isOn: Binding {
-                    account.isDefault
-                } set: { isOn in
-                    // The default changes by picking another: this one cannot be turned off.
-                    if isOn { Task { await app.makeDefault(account.id) } }
-                }
-            )
-        }
-        GroupFootnote("New messages are from this account, and its photo shows in Inbox.")
     }
 
     @ViewBuilder
@@ -112,6 +117,26 @@ struct AccountSettingsView: View {
             : "Microsoft ended this account’s sign-in. Nimbra opens Microsoft to sign in again.")
     }
 
+    /// A Microsoft sign-in from before Nimbra asked for the photo: signing in again shares it.
+    private var microsoftPhotoGroup: some View {
+        GroupCard {
+            FactRow(
+                icon: .user, title: Text("Show your Microsoft photo"),
+                detail: Text("Sign in again so Microsoft shares it. Until then, you can choose a picture of your own."), divider: false
+            )
+            Button {
+                Task {
+                    await app.signIn(with: .microsoft, again: accountID, authenticate: webAuthenticationSession.authenticator)
+                    await app.askAccountPhoto(accountID)
+                }
+            } label: {
+                ListRow(Text("Sign in again"), icon: .reload, titleColor: .accentColor)
+            }
+            .buttonStyle(.plain)
+            .disabled(app.isSigningIn)
+        }
+    }
+
     @ViewBuilder
     private func removeGroup(_ account: Account) -> some View {
         GroupCard {
@@ -121,5 +146,14 @@ struct AccountSettingsView: View {
             .buttonStyle(.plain)
         }
         GroupFootnote("Mail kept on this iPhone for this account is deleted. It stays on the server.")
+    }
+}
+
+/// "Choose a picture", in the accent, under the account's address.
+private struct ChoosePictureLabel: View {
+    var body: some View {
+        Text("Choose a picture")
+            .nimbraText(.subhead)
+            .foregroundStyle(Color.accentColor)
     }
 }
