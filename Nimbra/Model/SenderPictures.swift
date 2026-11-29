@@ -291,15 +291,10 @@ final class SenderPictures {
         if failed.count > Self.keptAtMost { failed = failed.filter { isShown($0) } }
     }
 
-    /// The picture as an image that fills `pixels` square, keeping its proportions,
-    /// decoded now so drawing it costs nothing. Nil for bytes that are not an image.
+    /// The picture as an image that fills `pixels` square (`AvatarImage`). Nil for bytes
+    /// that are not an image.
     private nonisolated static func decoded(_ picture: SenderPicture?, pixels: UInt32) -> Found? {
-        guard let picture, let image = UIImage(data: picture.bytes, scale: 1) else { return nil }
-        let shortest = min(image.size.width, image.size.height)
-        guard shortest > 0 else { return nil }
-        let scale = CGFloat(pixels) / shortest
-        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
-        guard let drawn = image.preparingThumbnail(of: size) ?? image.preparingForDisplay() else { return nil }
-        return Found(image: drawn, source: picture.source)
+        guard let picture, let image = AvatarImage.decoded(picture.bytes, pixels: pixels) else { return nil }
+        return Found(image: image, source: picture.source)
     }
 }

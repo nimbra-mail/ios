@@ -13,6 +13,8 @@ struct AvatarView: View {
     /// avatar keeps the 13.5 pt of a 36 pt one).
     var initialsSize: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The kit's Avatar ring: white at 18%.
+    static let ringOpacity = 0.18
 
     var body: some View {
         Circle()
@@ -21,7 +23,7 @@ struct AvatarView: View {
             .overlay {
                 Text(verbatim: person.initials)
                     .font(.custom("Geist-SemiBold", fixedSize: initialsSize ?? size * 0.36))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onAccent)
             }
             .overlay {
                 if let image {
@@ -30,10 +32,14 @@ struct AvatarView: View {
                         .scaledToFill()
                         .frame(width: size, height: size)
                         // A logo with clear parts sits on white, as it was drawn to.
-                        .background(.white)
+                        .background(Color.onAccent)
                         .clipShape(.circle)
                         .transition(.opacity)
                 }
+            }
+            // The kit's hairline ring, over the initials and the picture alike: 1.43 pt on 40.
+            .overlay {
+                Circle().strokeBorder(Color.onAccent.opacity(Self.ringOpacity), lineWidth: size / 28)
             }
             // On whether there is a picture, not on the image: images compare by their data.
             .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: image != nil)

@@ -7,8 +7,8 @@ nonisolated enum MailError: Error, Equatable, Sendable {
     /// The account's sign-in is gone (revoked, expired, a password changed): sign in again.
     /// Nil when it is the address being added that did not take the password or sign-in.
     case signedOut(accountID: String?)
-    /// As `signedOut`, and the password was the Google account's own: Gmail takes only an
-    /// app password there.
+    /// As `signedOut`, for a Google account's own password: Gmail takes only an app password
+    /// once 2-Step Verification is on.
     case needsAppPassword(accountID: String?)
     /// No connection to the server.
     case offline
@@ -53,10 +53,8 @@ nonisolated enum MailError: Error, Equatable, Sendable {
     /// One or two sentences for an alert or a notice row.
     var message: String {
         switch self {
-        case .signedOut:
+        case .signedOut, .needsAppPassword:
             String(localized: "This account was signed out. Sign in again to keep getting mail.")
-        case .needsAppPassword:
-            String(localized: "Use an app password from your Google Account, not your Google password.")
         case .offline:
             String(localized: "You’re offline. Nimbra shows what is on this iPhone and catches up when you’re back.")
         case .notFound:

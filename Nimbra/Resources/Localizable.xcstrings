@@ -1022,7 +1022,7 @@
       "comment" : "Shown for a thread or draft without a subject."
     },
     "Use an app password from your Google Account, not your Google password." : {
-      "comment" : "Adding or signing in to Gmail with a password: Gmail refused the Google account's own password and takes only an app password."
+      "comment" : "Shown when Gmail refuses a Google account's own password: it takes only an app password once 2-Step Verification is on."
     },
     "Visit a bookshop and buy the cover you like most." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1077,6 +1077,9 @@
     },
     "With attachments" : {
       "comment" : "Search tip: what has:attachment finds."
+    },
+    "With two-step sign-in on, use an app password. It is kept in the Keychain on this iPhone." : {
+      "comment" : "Add an account with its own servers: the hint under the password field."
     },
     "Write a card for someone’s birthday early." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
