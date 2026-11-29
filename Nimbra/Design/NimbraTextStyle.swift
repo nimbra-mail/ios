@@ -8,10 +8,12 @@ nonisolated enum NimbraTextStyle {
     case largeTitle
     /// iOS/Large Title Italic: the italic word in a large title.
     case largeTitleItalic
-    /// iOS/Title: a thread's subject, a sheet's title.
+    /// iOS/Title: a sheet's serif title.
     case title
     /// iOS/Title Italic: the italic words in a title.
     case titleItalic
+    /// iOS/Subject: an open thread's subject, in Geist as on the Mac (22/28).
+    case subject
     /// The Inbox zero headline (64/66).
     case display
     case displayItalic
@@ -38,7 +40,7 @@ nonisolated enum NimbraTextStyle {
         switch self {
         case .largeTitle, .title, .display: "InstrumentSerif-Regular"
         case .largeTitleItalic, .titleItalic, .displayItalic, .quote: "InstrumentSerif-Italic"
-        case .headline, .sender: "Geist-SemiBold"
+        case .headline, .sender, .subject: "Geist-SemiBold"
         case .bodyMedium, .subheadMedium, .caption, .tab: "Geist-Medium"
         case .body, .reading, .subhead, .footnote: "Geist-Regular"
         case .mono, .overline: "GeistMono-Medium"
@@ -50,6 +52,7 @@ nonisolated enum NimbraTextStyle {
         case .display, .displayItalic: 64
         case .largeTitle, .largeTitleItalic: 36
         case .title, .titleItalic: 30
+        case .subject: 22
         case .quote: 20
         case .headline, .body, .bodyMedium, .reading: 17
         case .sender: 16
@@ -66,6 +69,7 @@ nonisolated enum NimbraTextStyle {
         case .display, .displayItalic: 66
         case .largeTitle, .largeTitleItalic: 40
         case .title, .titleItalic: 36
+        case .subject: 28
         case .reading: 27
         case .quote: 26
         case .body, .bodyMedium: 24
@@ -89,7 +93,7 @@ nonisolated enum NimbraTextStyle {
         case .sender: -0.8
         case .subhead, .subheadMedium: -0.4
         case .footnote, .caption: -0.2
-        case .quote, .tab, .mono: 0
+        case .quote, .tab, .mono, .subject: 0
         case .overline: 8
         }
         return size * percent / 100
@@ -99,6 +103,7 @@ nonisolated enum NimbraTextStyle {
         switch self {
         case .display, .displayItalic, .largeTitle, .largeTitleItalic: .largeTitle
         case .title, .titleItalic: .title
+        case .subject: .title2
         case .quote: .title3
         case .headline: .headline
         case .body, .bodyMedium, .reading: .body

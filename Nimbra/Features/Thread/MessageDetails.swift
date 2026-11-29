@@ -2,14 +2,21 @@ import SwiftUI
 import UIKit
 
 /// The details card under an open message's header (03 · Thread · Details): From, To, Cc,
-/// Bcc (on the account's own messages), Reply-To and the date, each label in a 64 pt column.
-/// Long-pressing an address offers to copy it.
+/// Bcc (on the account's own messages), Reply-To and the date. Each label sits in a 64 pt
+/// column beside its value, and each person is a name over an address, so long addresses
+/// never run into each other. Long-pressing an address offers to copy it.
 struct MessageDetails: View {
     let message: Message
     @Environment(AppModel.self) private var app
 
+    /// The kit's spacing: between fields, between people in one field, label to value.
+    private static let fieldSpacing: CGFloat = 14
+    private static let personSpacing: CGFloat = 8
+    private static let labelWidth: CGFloat = 64
+    private static let labelGap: CGFloat = 12
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Self.fieldSpacing) {
             row(Text("From")) { person(message.from) }
             if !message.to.isEmpty {
                 row(Text("To")) { people(message.to) }
@@ -27,24 +34,23 @@ struct MessageDetails: View {
                 Text(message.date, format: .dateTime.weekday(.wide).month(.abbreviated).day().year().hour().minute())
                     .nimbraText(.subhead)
                     .foregroundStyle(Color.textPrimary)
-                    .frame(minHeight: 22)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.surfaceHover, in: .rect(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.borderSubtle))
+        .background(Color.surfaceHover, in: .rect(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.borderSubtle))
     }
 
+    /// A label on the first line of its value (Subhead's 20 pt), then the value.
     private func row<Value: View>(_ label: Text, @ViewBuilder value: () -> Value) -> some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: Self.labelGap) {
             label
                 .nimbraText(.footnote)
                 .foregroundStyle(Color.textTertiary)
                 .lineLimit(1)
-                .frame(width: 64, height: 22, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) { value() }
+                .frame(width: Self.labelWidth, height: 20, alignment: .leading)
+            VStack(alignment: .leading, spacing: Self.personSpacing) { value() }
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -55,30 +61,31 @@ struct MessageDetails: View {
         }
     }
 
-    /// A name with its address after it, or the address alone; "You" after the account's own.
+    /// A name over its address, or the address alone in the name's place; "(you)" after
+    /// the account's own.
     private func person(_ person: Person) -> some View {
         let isMine = app.accounts.contains { $0.email.caseInsensitiveCompare(person.email) == .orderedSame }
         let named = !person.name.isEmpty && person.name != person.email
-        return HStack(spacing: 6) {
-            if named {
-                Text(verbatim: person.name)
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(verbatim: named ? person.name : person.email)
                     .nimbraText(.subheadMedium)
                     .foregroundStyle(Color.textPrimary)
-                    .layoutPriority(1)
-                Text(verbatim: person.email)
-                    .nimbraText(.subhead)
-                    .foregroundStyle(Color.textTertiary)
-            } else {
-                Text(verbatim: person.email)
-                    .nimbraText(.subhead)
-                    .foregroundStyle(Color.textPrimary)
+                    .lineLimit(1)
+                if isMine {
+                    Text("(you)")
+                        .nimbraText(.subhead)
+                        .foregroundStyle(Color.textTertiary)
+                        .fixedSize()
+                }
             }
-            if isMine {
-                LabelPill(name: String(localized: "You"))
+            if named {
+                Text(verbatim: person.email)
+                    .nimbraText(.footnote)
+                    .foregroundStyle(Color.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .lineLimit(1)
-        .frame(minHeight: 22)
         .contentShape(.rect)
         .contextMenu {
             Button {

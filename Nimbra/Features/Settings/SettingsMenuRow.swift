@@ -6,6 +6,8 @@ struct SettingsMenuRow<Value: Hashable & Identifiable>: View {
     let title: Text
     let icon: NimbraIcon
     var divider = true
+    /// The icon's slot among account rows (`ListRow.iconSlot`).
+    var iconSlot: CGFloat?
     let options: [Value]
     @Binding var selection: Value
     let label: (Value) -> Text
@@ -20,7 +22,7 @@ struct SettingsMenuRow<Value: Hashable & Identifiable>: View {
                 title
             }
         } label: {
-            ListRow(title, icon: icon, divider: divider) {
+            ListRow(title, icon: icon, divider: divider, iconSlot: iconSlot) {
                 ListRowValue(label(selection))
                 Icon(.updown, size: 16).foregroundStyle(Color.textFaint)
             }
