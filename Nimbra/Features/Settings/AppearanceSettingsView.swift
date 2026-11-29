@@ -24,7 +24,7 @@ struct AppearanceSettingsView: View {
                 SettingsToggleRow(title: Text("Newest message first"), icon: .sort, isOn: app.preference(\.newestFirst))
                 SettingsToggleRow(title: Text("Subject on its own line"), icon: .list, isOn: app.preference(\.subjectOwnLine))
                 NavigationLink(value: SettingsRoute.profilePictures) {
-                    ListRow(Text("Profile pictures"), icon: .user) {
+                    ListRow(Text("Profile Pictures"), icon: .user) {
                         if !app.avatarSources.isEmpty {
                             ListRowValue(app.avatarSources.contains(where: \.enabled) ? Text("On") : Text("Off"))
                         }
