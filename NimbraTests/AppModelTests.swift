@@ -160,7 +160,7 @@ struct AppModelTests {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
         let app = Fixture.app(engine)
         await app.start()
-        await app.makeDefault("i1")
+        await app.sendNewMessagesFrom("i1")
         #expect(app.accounts.first { $0.id == "i1" }?.isDefault == true)
         #expect(app.accounts.first { $0.id == "g1" }?.isDefault == false)
     }

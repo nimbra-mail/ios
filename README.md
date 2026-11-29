@@ -47,7 +47,8 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **Search, labels and blocking.** Search any account, file threads under labels, and send a sender's mail straight to Blocked.
 - **Every account in one place.** Accounts, the split inbox and the mailboxes in Mailboxes, with their counts.
 - **Inbox zero.** The aurora and a line for the day when a category is empty.
-- **Senders' pictures.** Business logos, Gravatar and website icons over the initials, from the sources you turn on, in the order you choose.
+- **Senders' pictures.** Business logos, Gravatar and website icons over the initials, from the sources you turn on, in the order you choose. Your own mail shows your account's picture: one you choose, or your Gmail or Outlook photo.
+- **People in search.** The people you write with as you type; pick one for all the mail exchanged with them.
 - **Liquid Glass and Dynamic Type.** The tab bar, the actions and the formatting bar are the system's glass; text follows the size you set; light and dark throughout.
 
 ## Get it
@@ -71,6 +72,7 @@ Run the `Nimbra` scheme on an iOS 26 simulator. Any address with an IMAP passwor
   - **Business Logos** (on): a company's own logo (BIMI), from its domain.
   - **Gravatar** (off until you turn it on): Gravatar gets a hash of the sender's address, which can be matched to it, and your IP address.
   - **Website Icons** (off until you turn it on): the sender's company website sees your IP address. Never asked of personal mail providers.
+- **Account pictures stay here.** A picture you choose for an account is kept encrypted on the iPhone and never sent anywhere.
 
 ## Documentation
 

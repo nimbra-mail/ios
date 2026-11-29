@@ -55,4 +55,9 @@ nonisolated extension SampleData {
         }
         return nil
     }
+
+    /// The provider's photo of a sample account: the Gmail one has one, the other none.
+    static func providerPhoto(_ accountId: String) -> Data? {
+        accountId == work.id ? SamplePicture(color: 0x6B5BD6, mark: .person).png(pixels: 192) : nil
+    }
 }

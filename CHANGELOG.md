@@ -7,5 +7,10 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ### Added
 - Senders' pictures over the initials, from Business Logos (on), Gravatar and Website Icons (off until turned on), in the order chosen in Settings › Appearance › Profile Pictures, only on mail that passed DMARC. Each says what it reveals. Clearing the mail kept on the iPhone clears them too. Thanks, [slukedev](https://github.com/slukedev).
 
+- Account pictures: tap an account's picture in Settings to choose one, kept on this iPhone and never sent anywhere; × removes it. Otherwise the Gmail or Outlook photo shows (an Outlook account signed in before asks to sign in again for it). Your own mail wears your account's picture: Sent, Drafts and your replies always, received mail only when it passed DMARC. Thanks, [slukedev](https://github.com/slukedev).
+- People in Search: up to three people you write with, as you type; picking one finds all the mail exchanged with them (`with:`). A person's picture shows only when their own mail passed DMARC. Thanks, [slukedev](https://github.com/slukedev).
+- Settings › Composing, as on the Mac: Send new messages from (with more than one account), Undo send and Quote in replies.
+
 ### Changed
 - NimbraCore 0.1.12.
+- The default account is no longer marked in Settings › Accounts: it is Send new messages from, in Composing.

@@ -7,6 +7,9 @@ import SwiftUI
 struct SenderAvatar: View {
     let person: Person
     var authenticity: Authenticity = .unknown
+    /// The account's own copy of what the user wrote (Sent, Drafts, `Message.ownCopy`): the
+    /// user's picture with no check.
+    var ownCopy = false
     var size: CGFloat = 40
     /// Its own slot, so another sender's picture arriving does not redraw it.
     @State private var picture = SenderPictureSlot()
@@ -40,6 +43,6 @@ struct SenderAvatar: View {
     }
 
     private var key: SenderPictureKey? {
-        SenderPictureKey(person: person, authenticity: authenticity, points: size, scale: displayScale)
+        SenderPictureKey(person: person, authenticity: authenticity, ownCopy: ownCopy, points: size, scale: displayScale)
     }
 }
