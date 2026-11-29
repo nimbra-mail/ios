@@ -76,6 +76,8 @@ nonisolated final class FakeEngine: MailEngine {
         /// Each account's kept profile photo, and what `accountPhoto` answers.
         var keptPhotos: [String: Data] = [:]
         var photos: [String: AccountPhoto] = [:]
+        /// The pictures the user chose, which come before the provider's.
+        var chosenPictures: [String: Data] = [:]
         /// Brand logos by domain.
         var logos: [String: Data] = [:]
         /// `clearKeptMail` ran.
@@ -151,7 +153,24 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func keptAccountPhoto(accountId: String) throws -> Data? {
-        state.withLock { $0.keptPhotos[accountId] }
+        state.withLock { $0.chosenPictures[accountId] ?? $0.keptPhotos[accountId] }
+    }
+
+    /// As the engine: at most 1 MB, else `Invalid`.
+    func setAccountPicture(accountId: String, bytes: Data) throws -> ImageKind {
+        try record("setAccountPicture \(accountId) \(bytes.count)", "setAccountPicture")
+        guard bytes.count <= 1_000_000 else { throw NimbraError.Invalid(message: "That picture is too large. Choose one under 1 MB.") }
+        state.withLock { $0.chosenPictures[accountId] = bytes }
+        return .jpeg
+    }
+
+    func clearAccountPicture(accountId: String) throws {
+        try record("clearAccountPicture \(accountId)", "clearAccountPicture")
+        state.withLock { $0.chosenPictures[accountId] = nil }
+    }
+
+    func chosenAccountPicture(accountId: String) throws -> Data? {
+        state.withLock { $0.chosenPictures[accountId] }
     }
 
     func accountPhoto(accountId: String) throws -> AccountPhoto {
@@ -512,6 +531,17 @@ nonisolated final class FakeEngine: MailEngine {
     func clearAvatarCache() throws {
         try record("clearAvatarCache", "clearAvatarCache")
         state.withLock { $0.keptPictures = [:] }
+    }
+
+    /// As the engine: an account's picture for its own address, received mail only on `pass`.
+    func ownPicture(address: String, held: MailHeld) -> OwnPicture? {
+        state.withLock { state in
+            state.calls.append("ownPicture \(address)")
+            guard let account = state.accounts.first(where: { $0.email.lowercased() == address.lowercased() }) else { return nil }
+            if case .received(let authenticity) = held, authenticity != .pass { return nil }
+            guard let bytes = state.chosenPictures[account.id] ?? state.keptPhotos[account.id] else { return nil }
+            return OwnPicture(accountId: account.id, bytes: bytes, kind: .png)
+        }
     }
 
     // MARK: People

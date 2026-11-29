@@ -147,11 +147,17 @@ final class AppModel {
     var showsEveryAccount = false
     /// The inbox lists every thread, or only the unread ones (02 · Inbox · Unread).
     var inboxFilter: InboxFilter = .all
-    /// Each account's profile photo, as kept and then as the provider answered, decoded
-    /// once off the main actor (`AccountPhotoImage`).
+    /// Each account's picture as shown (`AppModel+AccountPictures`), decoded once off the
+    /// main actor.
     var accountPhotos: [Account.ID: UIImage] = [:]
     /// Accounts whose photo was asked of the provider in this run.
     @ObservationIgnored var photosAsked: Set<Account.ID> = []
+    /// Accounts with a picture the user chose (Settings › Accounts offers to remove it).
+    var chosenPictures: Set<Account.ID> = []
+    /// Microsoft accounts signed in before Nimbra asked for the photo: "Sign in again".
+    var photosNotAllowed: Set<Account.ID> = []
+    /// An account picture is being chosen or removed.
+    var isChangingPicture = false
     /// The mail kept on this iPhone is being cleared (Settings › Privacy).
     var isClearingKeptMail = false
     /// Where senders' pictures come from, in order, each on or off, as last read or set.

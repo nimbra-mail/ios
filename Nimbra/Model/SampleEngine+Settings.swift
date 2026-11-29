@@ -16,6 +16,8 @@ nonisolated struct SampleSettings {
     ]
     var nextID = 1
     var avatarSources = SampleData.avatarSources
+    /// The pictures chosen for the sample accounts (Settings › Accounts).
+    var chosenPictures: [String: Data] = [:]
 }
 
 nonisolated extension Preferences {

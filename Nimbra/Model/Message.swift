@@ -26,12 +26,15 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
     var unsubscribe: String?
     /// Whether the receiving server vouched for the sender, for their picture.
     var authenticity: Authenticity = .unknown
+    /// The account's own copy of what the user wrote (its Sent or Drafts): it shows the
+    /// account's picture with no check.
+    var ownCopy = false
 
     init(
         id: String = UUID().uuidString, from: Person, to: [Person], cc: [Person] = [], bcc: [Person] = [],
         replyTo: Person? = nil, date: Date, body: String,
         attachments: [Attachment] = [], blocks: [TextBlock] = [], html: String? = nil, unsubscribe: String? = nil,
-        authenticity: Authenticity = .unknown
+        authenticity: Authenticity = .unknown, ownCopy: Bool = false
     ) {
         self.id = id
         self.from = from
@@ -46,6 +49,7 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
         self.html = html
         self.unsubscribe = unsubscribe
         self.authenticity = authenticity
+        self.ownCopy = ownCopy
     }
 
     /// A message as the engine parsed it: its plain text, and its files.
@@ -63,7 +67,8 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
             blocks: message.blocks,
             html: message.html,
             unsubscribe: message.unsubscribe,
-            authenticity: message.authenticity
+            authenticity: message.authenticity,
+            ownCopy: message.ownCopy
         )
     }
 

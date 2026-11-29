@@ -117,12 +117,40 @@ nonisolated final class SampleEngine: MailEngine {
     /// The sample accounts have no photo: their initials show.
     func keptAccountPhoto(accountId: String) throws -> Data? {
         _ = try account(accountId)
-        return nil
+        return settings.withLock { $0.chosenPictures[accountId] } ?? SampleData.providerPhoto(accountId)
     }
 
     func accountPhoto(accountId: String) throws -> AccountPhoto {
         _ = try account(accountId)
-        return .noPhoto
+        return SampleData.providerPhoto(accountId).map { .image(bytes: $0) } ?? .noPhoto
+    }
+
+    func setAccountPicture(accountId: String, bytes: Data) throws -> ImageKind {
+        _ = try account(accountId)
+        guard bytes.count <= 1_000_000, AvatarImage.decoded(bytes, pixels: 32) != nil else {
+            throw NimbraError.Invalid(message: "That picture cannot be used. Choose a PNG, JPEG, GIF or WebP image.")
+        }
+        settings.withLock { $0.chosenPictures[accountId] = bytes }
+        return .jpeg
+    }
+
+    func clearAccountPicture(accountId: String) throws {
+        _ = try account(accountId)
+        settings.withLock { $0.chosenPictures[accountId] = nil }
+    }
+
+    func chosenAccountPicture(accountId: String) throws -> Data? {
+        _ = try account(accountId)
+        return settings.withLock { $0.chosenPictures[accountId] }
+    }
+
+    /// As the engine decides: the user's own copy always, received mail only on `pass`.
+    func ownPicture(address: String, held: MailHeld) -> OwnPicture? {
+        let address = address.lowercased()
+        guard let account = state.withLock({ $0.accounts.first { $0.email.lowercased() == address } }) else { return nil }
+        if case .received(let authenticity) = held, authenticity != .pass { return nil }
+        guard let bytes = try? keptAccountPhoto(accountId: account.id) else { return nil }
+        return OwnPicture(accountId: account.id, bytes: bytes, kind: .png)
     }
 
     // MARK: Mailboxes
