@@ -147,6 +147,35 @@ struct DraftEditingTests {
         #expect(app.savedDrafts.isEmpty)
     }
 
+    @Test func aDraftIsForgottenOnceSentDiscardedOrItsAccountRemoved() async {
+        let (app, engine) = await started()
+        engine.state.withLock { $0.undoSendSeconds = 0 }
+        let thread = MailThread.ID(account: "g1", thread: "t1")
+        func saved() async -> Composer {
+            let composer = Composer(kind: .new, from: "g1")
+            composer.to = ["ana@example.com"]
+            composer.text = "Hello"
+            composer.changed()
+            await app.saveDraft(composer)
+            return composer
+        }
+
+        let sent = await saved()
+        #expect(app.savedDrafts[thread] != nil)
+        await app.send(sent)
+        #expect(app.savedDrafts.isEmpty)
+
+        let discarded = await saved()
+        #expect(!app.savedDrafts.isEmpty)
+        app.discard(discarded)
+        #expect(await eventually { app.savedDrafts.isEmpty })
+
+        _ = await saved()
+        #expect(!app.savedDrafts.isEmpty)
+        await app.removeAccount("g1")
+        #expect(app.savedDrafts.isEmpty)
+    }
+
     @Test(arguments: [
         (MailError.notFound, true), (.failed("That draft is no longer in Gmail."), true), (.failed("No."), false), (.offline, false),
     ])
