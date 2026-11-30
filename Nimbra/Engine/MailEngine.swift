@@ -69,6 +69,9 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func refreshMailbox(accountId: String, mailbox: Mailbox) throws -> ThreadPage
     /// Network.
     func loadMore(accountId: String, mailbox: Mailbox, page: String) throws -> ThreadPage
+    /// Whether a run of `mailbox`'s rows (as listed, newest first) has files attached, one
+    /// answer per id, nil when not known. Network for Gmail; other accounts answer at once.
+    func attachmentFlags(accountId: String, mailbox: Mailbox, threadIds: [String], newestMs: Int64) throws -> [Bool?]
     /// Disk.
     func cachedCounts(accountId: String) throws -> [LabelCount]
     /// Network.

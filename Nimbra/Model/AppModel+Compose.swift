@@ -71,9 +71,16 @@ extension AppModel {
             // A save that is out finishes first, so its draft is the one deleted.
             while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
             guard let draft = composer.draftID else { return }
+            forgetDraft(draft)
             let account = composer.from
             await engine(for: account) { try $0.deleteDraft(accountId: account, draftId: draft) }
         }
+    }
+
+    /// Forgets a draft saved here (`followDraft`) once it is sent or discarded: no row
+    /// opens it by its id any more.
+    func forgetDraft(_ draft: String) {
+        savedDrafts = savedDrafts.filter { $0.value != draft }
     }
 
     // MARK: Drafts that save themselves
@@ -159,6 +166,7 @@ extension AppModel {
             // Its draft moves with it: out of the old account's Drafts.
             composer.draftID = nil
             composer.listedAs = nil
+            forgetDraft(draft)
             Task { await engine(for: old) { try $0.deleteDraft(accountId: old, draftId: draft) } }
         }
         composerChanged(composer)

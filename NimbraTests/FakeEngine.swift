@@ -17,6 +17,10 @@ nonisolated final class FakeEngine: MailEngine {
         /// A failure for the next call of a method, by its name ("apply", "refreshMailbox").
         var failures: [String: NimbraError] = [:]
         var calls: [String] = []
+        /// Thread ids with files attached, for `attachmentFlags` (others: none).
+        var withFiles: Set<String> = []
+        /// The runs `attachmentFlags` was asked, apart from `calls` (it runs in the background).
+        var filesAsked: [[String]] = []
         var added: NimbraCore.Account?
         /// The password `addImapAccount` or `updateImapPassword` was last given.
         var password: String?
@@ -270,6 +274,13 @@ nonisolated final class FakeEngine: MailEngine {
     func loadMore(accountId: String, mailbox: Mailbox, page: String) throws -> ThreadPage {
         try record("loadMore \(page)", "loadMore")
         return state.withLock { $0.more[ListingKey(account: accountId, mailbox: mailbox)] ?? ThreadPage(threads: [], nextPage: nil) }
+    }
+
+    func attachmentFlags(accountId: String, mailbox: Mailbox, threadIds: [String], newestMs: Int64) throws -> [Bool?] {
+        state.withLock { state in
+            state.filesAsked.append(threadIds)
+            return threadIds.map { state.withFiles.contains($0) }
+        }
     }
 
     func cachedCounts(accountId: String) throws -> [LabelCount] {

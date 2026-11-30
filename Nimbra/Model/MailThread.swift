@@ -25,13 +25,17 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
     var authenticity: Authenticity
     /// Set while snoozed: the thread is out of the inbox until then.
     var snoozedUntil: Date?
+    /// Whether any of its messages has files attached, for the row's paperclip. Nil while
+    /// not known: Gmail's rows do not say until asked (`AppModel+AttachmentFlags`).
+    var hasAttachments: Bool?
     /// Its messages, oldest first, once read. Empty in a listing.
     var messages: [Message]
 
     init(
         id: ID, subject: String, sender: Person?, snippet: String, date: Date, messageCount: Int,
         labels: [String] = [], isUnread: Bool = false, isStarred: Bool = false,
-        authenticity: Authenticity = .unknown, snoozedUntil: Date? = nil, messages: [Message] = []
+        authenticity: Authenticity = .unknown, snoozedUntil: Date? = nil, hasAttachments: Bool? = nil,
+        messages: [Message] = []
     ) {
         self.id = id
         self.subject = subject
@@ -44,6 +48,7 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
         self.isStarred = isStarred
         self.authenticity = authenticity
         self.snoozedUntil = snoozedUntil
+        self.hasAttachments = hasAttachments
         self.messages = messages
     }
 
@@ -53,7 +58,8 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
         self.init(
             id: id, subject: subject, sender: latest?.from, snippet: latest?.summary ?? "",
             date: latest?.date ?? .distantPast, messageCount: messages.count, labels: labels,
-            isUnread: isUnread, authenticity: latest?.authenticity ?? .unknown, messages: messages
+            isUnread: isUnread, authenticity: latest?.authenticity ?? .unknown,
+            hasAttachments: messages.contains { !$0.attachments.isEmpty }, messages: messages
         )
     }
 
@@ -70,7 +76,8 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
             labels: row.labels.compactMap { labelNames[$0] },
             isUnread: row.unread,
             isStarred: row.starred,
-            authenticity: row.authenticity
+            authenticity: row.authenticity,
+            hasAttachments: row.hasAttachments
         )
     }
 

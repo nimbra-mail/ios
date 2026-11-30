@@ -148,6 +148,16 @@ final class AppModel {
     /// How many of each account's threads an every-account mailbox lists (Starred, Sent…),
     /// growing a page at a time as All inboxes does.
     @ObservationIgnored var everyPerAccount: [Mailbox: UInt32] = [:]
+
+    // MARK: Mailboxes · paperclips (`AppModel+AttachmentFlags`)
+
+    /// The listing whose Gmail rows each account's paperclips are asked for next.
+    @ObservationIgnored var filesWanted: [Account.ID: ListingKey] = [:]
+    /// The asking under way, one per account.
+    @ObservationIgnored var filesAsking: [Account.ID: Task<Void, Never>] = [:]
+    /// What was asked, and what came back, by row at its date: a thread that changes is
+    /// asked about again, and a row listed again keeps its answer.
+    @ObservationIgnored var filesAsked: [FilesAsked: Bool?] = [:]
     /// Mailboxes shows every account's mailboxes: All inboxes is the one selected there.
     var showsEveryAccount = false
     /// The inbox lists every thread, or only the unread ones (02 · Inbox · Unread).

@@ -41,6 +41,8 @@ extension AppModel {
             return
         }
         if self.composer?.id == composer.id { self.composer = nil }
+        // Sending uses the draft up; after Undo send, its next save follows it again.
+        if let draftID { forgetDraft(draftID) }
         let item = OutboxItem(send: send, composer: composer)
         outbox.append(item)
         let wait = Double(send.deliverAtMs() - clock.now().milliseconds) / 1000

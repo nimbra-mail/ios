@@ -375,6 +375,9 @@
     "Gravatar" : {
       "comment" : "Profile pictures: a source, the Gravatar service. A product name: do not translate."
     },
+    "Has attachments" : {
+      "comment" : "VoiceOver: a thread row's paperclip, after its subject. The thread has files attached."
+    },
     "Have a slow breakfast tomorrow." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },

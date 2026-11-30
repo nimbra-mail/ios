@@ -10,11 +10,13 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - People in Search: up to three people you write with, as you type; picking one finds all the mail exchanged with them (`with:`). A person's picture shows only when their own mail passed DMARC. Thanks, [slukedev](https://github.com/slukedev).
 - Apple Contacts, off until turned on in Settings › Privacy & Security, when iOS asks for access. The contacts are read on the iPhone and never sent anywhere: they suggest addresses, find people in search and give their photos (only on mail that passed DMARC), and the user's own card can give an account its picture. A refusal or a failed read says so with Open Settings or Try Again. Clearing the mail kept on the iPhone, or signing out of the last account, forgets them and turns it off. Thanks, [slukedev](https://github.com/slukedev).
 - Settings › Composing, as on the Mac: Send new messages from (with more than one account), Undo send and Quote in replies.
+- A paperclip after the subject on threads with files attached, as on the Mac. Gmail's rows are asked in the background once they are listed (core's `attachmentFlags`, 50 rows at a time, one call at a time per account), so the list never waits for it; IMAP rows already say.
 
 ### Fixed
 - A draft opened from Drafts and saved again keeps its quote exactly as it was, once, however many times it is saved: a draft written in Gmail keeps its "On … wrote:" line and formatting, and saves no longer add a wrapper and an empty line each time (core's `draftParts` and `messageHtmlQuoting`).
 - Drafts shows what was last saved as soon as an edited draft is closed, also one saved in the background while typing, and a draft opens from the server's copy.
 - A new message saved as a draft in Gmail opens again from Drafts: Gmail gives such a draft a new thread at every save, so a draft saved on this iPhone is opened by its draft id (core 0.1.14's `SavedDraft` and `draft`), from its row as listed before the save and after.
+- Drafts saved on this iPhone are forgotten once sent, discarded or their account is removed, instead of being kept for the whole run.
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed

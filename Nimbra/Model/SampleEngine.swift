@@ -222,6 +222,11 @@ nonisolated final class SampleEngine: MailEngine {
         ThreadPage(threads: [], nextPage: nil)
     }
 
+    /// The sample rows already say.
+    func attachmentFlags(accountId: String, mailbox: Mailbox, threadIds: [String], newestMs: Int64) throws -> [Bool?] {
+        threadIds.map { _ in nil }
+    }
+
     func cachedCounts(accountId: String) throws -> [LabelCount] {
         _ = try account(accountId)
         return state.withLock { state in

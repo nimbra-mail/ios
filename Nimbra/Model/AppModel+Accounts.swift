@@ -54,6 +54,7 @@ extension AppModel {
         unread[id] = nil
         snoozedThreads[id] = nil
         opened = opened.filter { $0.key.account != id }
+        savedDrafts = savedDrafts.filter { $0.key.account != id }
         // MARK: Notifications
         notificationStore.forget(id)
         await reloadAccounts()

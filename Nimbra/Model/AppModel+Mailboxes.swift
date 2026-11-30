@@ -74,6 +74,7 @@ extension AppModel {
         var listing = listings[key] ?? Listing()
         listing.threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
         listings[key] = listing
+        askAttachmentFlags(key)
     }
 
     /// Brings a mailbox up to date with the server and lists it from the device again,
@@ -109,6 +110,7 @@ extension AppModel {
         if !listing.isFresh || listing.nextPage == nil { listing.nextPage = page.nextPage }
         listing.isFresh = true
         listings[key] = listing
+        askAttachmentFlags(key)
     }
 
     /// The next page of a mailbox, kept after what is listed. Network.
@@ -124,6 +126,7 @@ extension AppModel {
         threads += more.threads.map { MailThread(row: $0, account: key.account, labelNames: names) }.filter { !known.contains($0.id) }
         listings[key]?.threads = threads
         listings[key]?.nextPage = more.nextPage
+        askAttachmentFlags(key)
     }
 
     /// The inbox's next page.
