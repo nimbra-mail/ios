@@ -17,5 +17,5 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
-- NimbraCore 0.1.13.
+- NimbraCore 0.1.15.
 - The default account is no longer marked in Settings › Accounts: it is Send new messages from, in Composing.

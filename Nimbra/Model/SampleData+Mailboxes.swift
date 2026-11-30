@@ -100,19 +100,19 @@ nonisolated extension SampleData {
             let quote = "<div class=\"gmail_quote gmail_quote_container\"><div dir=\"ltr\" class=\"gmail_attr\">On Thu, 26 Nov 2026 at 09:41, Mira Kovač &lt;\(mira.email)&gt; wrote:<br></div><blockquote class=\"gmail_quote\"><div>Final deck is attached with the <b>updated timeline</b>.</div></blockquote></div>"
             let written = "Looks great, signing off now. One note on slide 14: let’s keep the annual discount at 20%."
             return DraftMessage(
-                id: threadId, to: mira.email, cc: "", bcc: "", subject: "Re: Q4 launch plan", body: written + "\n\n" + quoted,
+                id: threadId, threadId: threadId, to: mira.email, cc: "", bcc: "", subject: "Re: Q4 launch plan", body: written + "\n\n" + quoted,
                 quoted: quoted, html: "<div dir=\"ltr\"><div>\(written)</div></div><br>" + quote, attachments: [], reply: nil
             )
         case "draft-audit":
             let written = "Both fixed. The focus ring now follows the accent in dark mode."
             return DraftMessage(
-                id: threadId, to: jonah.email, cc: "", bcc: "", subject: "Re: Component audit", body: written,
+                id: threadId, threadId: threadId, to: jonah.email, cc: "", bcc: "", subject: "Re: Component audit", body: written,
                 quoted: nil, html: "<div dir=\"ltr\"><div>\(written)</div></div>", attachments: [], reply: nil
             )
         case "draft-holiday":
             let written = "Thinking about the last week of December, somewhere warm."
             return DraftMessage(
-                id: threadId, to: "", cc: "", bcc: "", subject: "Holiday plans", body: written,
+                id: threadId, threadId: threadId, to: "", cc: "", bcc: "", subject: "Holiday plans", body: written,
                 quoted: nil, html: "<div dir=\"ltr\"><div>\(written)</div></div>", attachments: [], reply: nil
             )
         default:

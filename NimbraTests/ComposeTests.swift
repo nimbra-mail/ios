@@ -18,7 +18,7 @@ struct ComposeTests {
         #expect(parts.signature == signature)
 
         let draft = DraftMessage(
-            id: "d1", to: "mira@northwind.studio, Jonah <jonah@northwind.studio>", cc: "", bcc: "ana@northwind.studio",
+            id: "d1", threadId: "", to: "mira@northwind.studio, Jonah <jonah@northwind.studio>", cc: "", bcc: "ana@northwind.studio",
             subject: "Re: Q4", body: "", quoted: "On Nov 26, Mira wrote:\n\nHi", html: html, attachments: [], reply: nil
         )
         let composer = Composer(draft: draft, from: "g1")
@@ -46,7 +46,7 @@ struct ComposeTests {
 
     @Test func aPlainDraftOpensAsTheEditorsLines() {
         let draft = DraftMessage(
-            id: "d2", to: "", cc: "", bcc: "", subject: "", body: "One\nTwo <3", quoted: nil, html: nil, attachments: [], reply: nil
+            id: "d2", threadId: "", to: "", cc: "", bcc: "", subject: "", body: "One\nTwo <3", quoted: nil, html: nil, attachments: [], reply: nil
         )
         let composer = Composer(draft: draft, from: "g1")
         #expect(composer.written == textToHtml(text: "One\nTwo <3"))
@@ -254,7 +254,7 @@ struct ComposeTests {
     @Test func aDraftFromDraftsReopens() async {
         let (app, engine, _) = await started()
         engine.state.withLock {
-            $0.draft = DraftMessage(id: "d5", to: "a@b.co", cc: "", bcc: "", subject: "Hi", body: "x", quoted: nil, html: "<div>x</div>", attachments: [], reply: nil)
+            $0.draft = DraftMessage(id: "d5", threadId: "", to: "a@b.co", cc: "", bcc: "", subject: "Hi", body: "x", quoted: nil, html: "<div>x</div>", attachments: [], reply: nil)
         }
         await app.openDraft(thread: MailThread.ID(account: "g1", thread: "t5"))
         #expect(app.composer?.draftID == "d5")
