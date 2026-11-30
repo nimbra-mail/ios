@@ -41,20 +41,26 @@ extension AppModel {
     }
 
     /// Opens the draft in a Drafts thread to go on writing it, from the server (never a
-    /// kept copy, so it is what was last saved). A draft that is gone (sent, discarded or
-    /// trashed elsewhere) takes its row out of Drafts, which is listed again, rather than
-    /// leaving a row that opens nothing.
+    /// kept copy, so it is what was last saved). One saved here is asked for by its draft
+    /// id, as its thread may have just changed (`followDraft`). A draft that is gone (sent,
+    /// discarded or trashed elsewhere) takes its row out of Drafts, which is listed again,
+    /// rather than leaving a row that opens nothing.
     func openDraft(thread: MailThread.ID) async {
         guard let host else { return }
         let draft: DraftMessage
+        let byID = savedDrafts[thread]
         do throws(MailError) {
-            draft = try await host.call { try $0.draftForThread(accountId: thread.account, threadId: thread.thread) }
+            draft = try await host.call {
+                if let byID { try $0.draft(accountId: thread.account, draftId: byID) }
+                else { try $0.draftForThread(accountId: thread.account, threadId: thread.thread) }
+            }
         } catch {
             guard Self.isDraftGone(error) else {
                 handle(error, account: thread.account, report: true)
                 return
             }
             reached(thread.account)
+            if let byID { savedDrafts = savedDrafts.filter { $0.value != byID } }
             for key in listings.keys where key.account == thread.account && key.mailbox == .drafts {
                 listings[key]?.threads.removeAll { $0.id == thread }
             }
@@ -65,6 +71,7 @@ extension AppModel {
         reached(thread.account)
         let composer = Composer(draft: draft, from: thread.account)
         composer.isKeptDraft = true
+        composer.listedAs = thread
         if let signature = composer.signature {
             // Its id, when it is one of the account's signatures as they are now.
             let known = await signatures(for: thread.account)

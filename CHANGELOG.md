@@ -14,8 +14,9 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ### Fixed
 - A draft opened from Drafts and saved again keeps its quote exactly as it was, once, however many times it is saved: a draft written in Gmail keeps its "On … wrote:" line and formatting, and saves no longer add a wrapper and an empty line each time (core's `draftParts` and `messageHtmlQuoting`).
 - Drafts shows what was last saved as soon as an edited draft is closed, also one saved in the background while typing, and a draft opens from the server's copy.
+- A new message saved as a draft in Gmail opens again from Drafts: Gmail gives such a draft a new thread at every save, so a draft saved on this iPhone is opened by its draft id (core 0.1.14's `SavedDraft` and `draft`), from its row as listed before the save and after.
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
-- NimbraCore 0.1.13.
+- NimbraCore 0.1.15.
 - The default account is no longer marked in Settings › Accounts: it is Send new messages from, in Composing.

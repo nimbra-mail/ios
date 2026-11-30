@@ -64,6 +64,8 @@ final class Composer: Identifiable {
     var replyHome: (account: Account.ID, thread: String)?
     /// Its draft in the account's Drafts, once saved.
     var draftID: String?
+    /// The Drafts thread it was opened from, and then the one its last save put it in.
+    var listedAs: MailThread.ID?
     /// The user chose to keep it as a draft: opened from Drafts, or saved with Save draft.
     /// Closing it then saves it without asking again, as on the Mac.
     var isKeptDraft = false

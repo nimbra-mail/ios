@@ -77,6 +77,10 @@ final class AppModel {
     @ObservationIgnored var toastUndos: [UUID: @MainActor () async -> Void] = [:]
     /// Pending draft saves, by composer (debounced; `AppModel+Compose`).
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
+    /// Drafts saved here, by every thread Drafts may list them under: Gmail puts a draft
+    /// that is not a reply in a new thread at every save, so its row opens it by its draft
+    /// id, which stays the same (`AppModel+ComposeHooks.openDraft`).
+    @ObservationIgnored var savedDrafts: [MailThread.ID: String] = [:]
     /// Accounts whose contacts were learnt this run (`learnContacts`), or that stopped.
     @ObservationIgnored var contactsLearnt: Set<Account.ID> = []
     /// The time, and waiting: the system's, or a test's.
