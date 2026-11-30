@@ -115,17 +115,31 @@ extension AppModel {
             if composer.from != account {
                 // From changed while it was saving: that draft is in the other account's
                 // Drafts. Delete it there; the next save is from the account picked.
-                Task { await engine(for: account) { try $0.deleteDraft(accountId: account, draftId: saved) } }
+                Task { await engine(for: account) { try $0.deleteDraft(accountId: account, draftId: saved.id) } }
                 composer.draftID = nil
                 composer.resave = true
             } else {
-                composer.draftID = saved
+                composer.draftID = saved.id
                 composer.savedEdits = max(composer.savedEdits, edits)
+                followDraft(saved, of: composer)
             }
         }
         if composer.resave, !composer.isSending {
             await saveDraft(composer)
         }
+    }
+
+    /// Where a save put the draft: Gmail gives a draft that is not a reply a new thread at
+    /// every save, so its row in Drafts (the one listed now, and the one listed once Drafts
+    /// is listed again) opens it by its draft id, as on the Mac.
+    func followDraft(_ saved: SavedDraft, of composer: Composer) {
+        guard !saved.threadId.isEmpty else { return }
+        let thread = MailThread.ID(account: composer.from, thread: saved.threadId)
+        if let listed = composer.listedAs, listed.account == composer.from {
+            savedDrafts[listed] = saved.id
+        }
+        savedDrafts[thread] = saved.id
+        composer.listedAs = thread
     }
 
     // MARK: From and the signature
@@ -144,6 +158,7 @@ extension AppModel {
         if let draft = composer.draftID, !composer.isSaving {
             // Its draft moves with it: out of the old account's Drafts.
             composer.draftID = nil
+            composer.listedAs = nil
             Task { await engine(for: old) { try $0.deleteDraft(accountId: old, draftId: draft) } }
         }
         composerChanged(composer)

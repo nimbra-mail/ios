@@ -116,7 +116,9 @@ What each upcoming area starts from:
   the Mac's `dark_mail.js` in a content world of its own), the reader (`blocks`) otherwise, attachments in protected
   temporary files for Quick Look and sharing, and `markReadAfterMs`.
 - **Compose and sending** (done): the composer (`Composer`, `Features/Compose/`) opens from the tab bar, an answer
-  (`startAnswer`), a draft (`draftForThread`) or a `mailto:` link, and saves itself (`saveDraft`). Send holds the
+  (`startAnswer`), a draft (`draftForThread`, or `draft` by its id for one saved here) or a `mailto:` link, and
+  saves itself (`saveDraft`, which answers the draft's id and thread: Gmail moves a draft that is not a reply to a
+  new thread at every save, so `savedDrafts` keeps every thread it was listed under). Send holds the
   message for the undo time (`queueSend`, `OutgoingSend`) with Undo in the toast; offline it waits and goes with
   `catchUp`, and an earlier run's mail comes back through `unsent`. Send later is `scheduleSend` and `sendDue`;
   `suggestContacts` fills the recipient fields.

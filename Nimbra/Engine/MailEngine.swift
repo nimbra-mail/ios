@@ -184,12 +184,15 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func signatures(accountId: String) -> [SignatureInfo]
     /// What a reply, reply-all or forward starts with. Disk, else network.
     func startAnswer(accountId: String, threadId: String, kind: AnswerKind, dateText: String) throws -> DraftStart
-    /// Network.
-    func saveDraft(accountId: String, draftId: String?, message: OutgoingMessage) throws -> String
+    /// Where the draft now is: its id (the same across saves) and its thread, which Gmail
+    /// changes at every save of a draft that is not a reply. Network.
+    func saveDraft(accountId: String, draftId: String?, message: OutgoingMessage) throws -> SavedDraft
     /// Network.
     func deleteDraft(accountId: String, draftId: String) throws
     /// The draft in a Drafts thread. Network.
     func draftForThread(accountId: String, threadId: String) throws -> DraftMessage
+    /// A draft by its id, which a save keeps (`NotFound` when Drafts no longer has it). Network.
+    func draft(accountId: String, draftId: String) throws -> DraftMessage
     /// Address suggestions, best first. Disk.
     func suggestContacts(accountId: String, query: String, present: [String]) throws -> [NimbraCore.Person]
     /// Learns a little more about who the account writes with, for the suggestions (one

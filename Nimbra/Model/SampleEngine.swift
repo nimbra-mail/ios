@@ -581,7 +581,7 @@ nonisolated final class SampleEngine: MailEngine {
 
     /// A demo draft saved again updates its row in Drafts, as Gmail's preview does: the
     /// text with its quote run onto one line.
-    func saveDraft(accountId: String, draftId: String?, message: OutgoingMessage) throws -> String {
+    func saveDraft(accountId: String, draftId: String?, message: OutgoingMessage) throws -> SavedDraft {
         let id = draftId ?? "sample-draft-\(UUID().uuidString)"
         state.withLock { state in
             state.drafts[id] = message
@@ -590,7 +590,8 @@ nonisolated final class SampleEngine: MailEngine {
                 state.filed[index].thread.date = .now
             }
         }
-        return id
+        // A demo draft's thread is its id, and stays so across saves.
+        return SavedDraft(id: id, messageId: id, threadId: id)
     }
 
     func deleteDraft(accountId: String, draftId: String) throws {
@@ -606,9 +607,14 @@ nonisolated final class SampleEngine: MailEngine {
             return start
         }
         return DraftMessage(
-            id: threadId, to: message.to, cc: message.cc, bcc: message.bcc, subject: message.subject, body: message.body,
+            id: threadId, threadId: threadId, to: message.to, cc: message.cc, bcc: message.bcc, subject: message.subject, body: message.body,
             quoted: start?.quoted, html: message.html, attachments: message.kept, reply: message.reply
         )
+    }
+
+    /// A demo draft's id is its thread's.
+    func draft(accountId: String, draftId: String) throws -> DraftMessage {
+        try draftForThread(accountId: accountId, threadId: draftId)
     }
 
     func suggestContacts(accountId: String, query: String, present: [String]) throws -> [NimbraCore.Person] {
@@ -660,7 +666,7 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {
-        let id = try saveDraft(accountId: accountId, draftId: draftId, message: message)
+        let id = try saveDraft(accountId: accountId, draftId: draftId, message: message).id
         let item = ScheduledSend(draftId: id, atMs: atMs, subject: message.subject)
         state.withLock { $0.scheduled[accountId, default: []].append(item) }
         return item
@@ -738,7 +744,8 @@ nonisolated final class SampleEngine: MailEngine {
             snippet: thread.snippet, timestampMs: thread.date.milliseconds, messageCount: UInt32(thread.messageCount),
             unread: thread.isUnread, starred: thread.isStarred, labels: labels,
             participants: thread.participants.map(\.firstName).joined(separator: ", "), loaded: true,
-            brandDomain: nil, authenticity: SampleData.authenticity(of: thread.sender)
+            brandDomain: nil, authenticity: SampleData.authenticity(of: thread.sender),
+            hasAttachments: thread.messages.contains { !$0.attachments.isEmpty }
         )
     }
 

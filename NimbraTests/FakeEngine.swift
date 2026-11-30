@@ -33,6 +33,7 @@ nonisolated final class FakeEngine: MailEngine {
         /// Steps `learnContacts` has left, by account (none: nothing to learn).
         var contactSteps: [String: Int] = [:]
         var savedDrafts: [OutgoingMessage] = []
+        var savedThread: String?
         // MARK: Sending
         /// What `deliver` says, in turn; `.sent` once they run out.
         var outcomes: [SendOutcome] = []
@@ -381,11 +382,14 @@ nonisolated final class FakeEngine: MailEngine {
         return start
     }
 
-    func saveDraft(accountId: String, draftId: String?, message: OutgoingMessage) throws -> String {
+    /// Answers in thread `t<n>` for the n-th save, as Gmail moves a draft that is not a
+    /// reply to a new thread at every save (`savedThread` overrides it; "" when not known).
+    func saveDraft(accountId: String, draftId: String?, message: OutgoingMessage) throws -> SavedDraft {
         try record("saveDraft \(accountId) \(draftId ?? "new")", "saveDraft")
         return state.withLock { state in
             state.savedDrafts.append(message)
-            return draftId ?? "d\(state.savedDrafts.count)"
+            let id = draftId ?? "d\(state.savedDrafts.count)"
+            return SavedDraft(id: id, messageId: "m\(state.savedDrafts.count)", threadId: state.savedThread ?? "t\(state.savedDrafts.count)")
         }
     }
 
@@ -395,6 +399,12 @@ nonisolated final class FakeEngine: MailEngine {
 
     func draftForThread(accountId: String, threadId: String) throws -> DraftMessage {
         try record("draft \(threadId)", "draftForThread")
+        guard let draft = state.withLock({ $0.draft }) else { throw NimbraError.NotFound }
+        return draft
+    }
+
+    func draft(accountId: String, draftId: String) throws -> DraftMessage {
+        try record("draftByID \(draftId)", "draft")
         guard let draft = state.withLock({ $0.draft }) else { throw NimbraError.NotFound }
         return draft
     }
@@ -738,7 +748,7 @@ nonisolated enum Fixture {
         NimbraCore.ThreadRow(
             id: id, accountId: nil, sender: "Ben", senderAddress: from, subject: "Subject \(id)", snippet: "Snippet", timestampMs: seconds * 1000,
             messageCount: 1, unread: unread, starred: false, labels: labels, participants: "", loaded: false,
-            brandDomain: nil, authenticity: authenticity
+            brandDomain: nil, authenticity: authenticity, hasAttachments: nil
         )
     }
 

@@ -14,7 +14,7 @@ struct DraftEditingTests {
 
     private static func draft(html: String) -> DraftMessage {
         DraftMessage(
-            id: "d1", to: "kristina@example.com", cc: "", bcc: "", subject: "Re: Order", body: "1x PLA\n16kg\n\n" + quotedText,
+            id: "d1", threadId: "", to: "kristina@example.com", cc: "", bcc: "", subject: "Re: Order", body: "1x PLA\n16kg\n\n" + quotedText,
             quoted: quotedText, html: html, attachments: [], reply: nil
         )
     }
@@ -91,6 +91,60 @@ struct DraftEditingTests {
         #expect(app.alert == nil)
         #expect(app.listings[drafts]?.threads.contains { $0.id == gone } != true)
         #expect(engine.calls.contains("refresh g1"))
+    }
+
+    @Test func aDraftSavedIntoANewThreadOpensByItsIDFromEitherRow() async throws {
+        let (app, engine) = await started()
+        engine.state.withLock { $0.draft = Self.draft(html: Self.gmail) }
+        let listed = MailThread.ID(account: "g1", thread: "t9")
+        await app.openDraft(thread: listed)
+        let composer = try #require(app.composer)
+        #expect(composer.listedAs == listed)
+        composer.text += "\nmore"
+        composer.changed()
+
+        // Gmail answers the save with a new thread (`t1`), as for a draft that is not a reply.
+        await app.saveDraft(composer)
+        let moved = MailThread.ID(account: "g1", thread: "t1")
+        #expect(composer.draftID == "d1")
+        #expect(composer.listedAs == moved)
+
+        // The row still listed under the old thread, and the one listed again, open it by id.
+        await app.openDraft(thread: listed)
+        await app.openDraft(thread: moved)
+        #expect(engine.calls.filter { $0 == "draftByID d1" }.count == 2)
+        #expect(engine.calls.filter { $0.hasPrefix("draft t") }.count == 1)
+    }
+
+    @Test func aNewMessageSavedThenReopenedFromDraftsOpensByItsID() async throws {
+        let (app, engine) = await started()
+        engine.state.withLock { $0.draft = Self.draft(html: Self.gmail) }
+        let composer = Composer(kind: .new, from: "g1")
+        composer.text = "Hello"
+        composer.changed()
+        await app.saveDraft(composer)
+        #expect(composer.draftID == "d1")
+
+        await app.openDraft(thread: MailThread.ID(account: "g1", thread: "t1"))
+        #expect(engine.calls.contains("draftByID d1"))
+        #expect(!engine.calls.contains { $0.hasPrefix("draft t") })
+    }
+
+    @Test func aSavedDraftGoneByItsIDIsForgotten() async {
+        let (app, engine) = await started()
+        let composer = Composer(kind: .new, from: "g1")
+        composer.text = "Hello"
+        composer.changed()
+        await app.saveDraft(composer)
+        let thread = MailThread.ID(account: "g1", thread: "t1")
+        #expect(app.savedDrafts[thread] == "d1")
+        engine.fail("draft", with: .NotFound)
+
+        await app.openDraft(thread: thread)
+
+        #expect(app.composer == nil)
+        #expect(app.alert == nil)
+        #expect(app.savedDrafts.isEmpty)
     }
 
     @Test(arguments: [
