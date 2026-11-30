@@ -165,7 +165,7 @@ private struct AppleContactsRow: View {
         switch contacts.kept {
         case nil: return Text("Reading your contacts.")
         case 0?: return Text("No contacts with an email address on this iPhone.")
-        case let count?: return Text("^[\(count) contact](inflect: true) on this iPhone.")
+        case let count?: return Text("^[\(count) contact](inflect: true) with an email address.")
         }
     }
 }
