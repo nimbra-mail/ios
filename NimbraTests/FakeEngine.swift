@@ -766,7 +766,7 @@ nonisolated enum Fixture {
     static let preferences = Preferences(
         notifications: true, originalView: true, loadImages: false, darkEmails: true, markRead: .open,
         checkEverySeconds: 60, undoSendSeconds: 10, quoteReplies: true, badge: true, notificationSound: true,
-        newestFirst: false, subjectOwnLine: true, textSize: .default
+        newestFirst: false, subjectOwnLine: true, textSize: .default, secureDns: true
     )
 
     static func snoozed(_ id: String, at ms: Int64, reminder: Bool = false) -> SnoozedThread {

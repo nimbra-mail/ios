@@ -28,7 +28,7 @@ nonisolated extension Preferences {
     static let standard = Preferences(
         notifications: true, originalView: true, loadImages: true, darkEmails: true, markRead: .open,
         checkEverySeconds: 30, undoSendSeconds: 6, quoteReplies: true, badge: true, notificationSound: true,
-        newestFirst: false, subjectOwnLine: true, textSize: .default
+        newestFirst: false, subjectOwnLine: true, textSize: .default, secureDns: true
     )
 }
 

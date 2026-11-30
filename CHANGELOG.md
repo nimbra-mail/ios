@@ -13,6 +13,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A paperclip after the subject on threads with files attached, as on the Mac. Gmail's rows are asked in the background once they are listed (core's `attachmentFlags`, 50 rows at a time, one call at a time per account), so the list never waits for it; IMAP rows already say.
 
 ### Fixed
+- Senders' pictures show for far more mail, from nimbra-core 0.1.16: iCloud and Yahoo mail now reads as verified, contact photos, Gravatar and website icons show unless a message failed DMARC (brand logos still need it to pass), and brands that publish their logo only on a subdomain get it. The names behind pictures are looked up at 1.1.1.1 over HTTPS (Encrypted DNS, on). Thanks, [slukedev](https://github.com/slukedev).
 - Settings › Appearance › Profile Pictures lists Apple Contacts only while it is on in Privacy & Security, and it keeps its place in the order when hidden. Its row there reads "N contacts with an email address". Thanks, [slukedev](https://github.com/slukedev).
 - A draft opened from Drafts and saved again keeps its quote exactly as it was, once, however many times it is saved: a draft written in Gmail keeps its "On … wrote:" line and formatting, and saves no longer add a wrapper and an empty line each time (core's `draftParts` and `messageHtmlQuoting`).
 - Drafts shows what was last saved as soon as an edited draft is closed, also one saved in the background while typing, and a draft opens from the server's copy.
