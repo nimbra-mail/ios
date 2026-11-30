@@ -56,6 +56,7 @@ its own file:
 | `AppModel+Sending.swift`      | Send (held for the undo time, Undo in the toast), waiting for the connection, Send later, the toast (`show(_:undo:)`) |
 | `AppModel+Search.swift`       | Search: the device's matches at once, then the server's, a page at a time    |
 | `AppModel+AllInboxes.swift`   | All inboxes: every account's inbox merged, a page more as it scrolls         |
+| `AppModel+AttachmentFlags.swift` | Paperclips on Gmail rows: asked in the background after a page lands, a run of 50 at a time, one call per account |
 | `AppModel+Labels.swift`       | Labels: list, create, rename, delete, put on or take off, Move to            |
 | `AppModel+Blocking.swift`     | Block and unblock senders, the blocked list                                  |
 | `AppModel+MailboxList.swift`  | Mailboxes' sections and counts, snooze times, the mailbox lists              |

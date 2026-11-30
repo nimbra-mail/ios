@@ -64,6 +64,7 @@ extension AppModel {
             // All inboxes is the engine's every inbox; its own call says so.
             if let rows = await engine(work: { try mailbox == .inbox ? $0.cachedAllInboxes() : $0.cachedEveryMailbox(mailbox: mailbox) }) {
                 listings[key] = Listing(threads: rows.map { Self.thread($0, names: names) })
+                askAttachmentFlags(key)
             }
         }
         if mailbox == .snoozed || mailbox == .reminders {
@@ -97,6 +98,7 @@ extension AppModel {
         listing.nextPage = byAccount.values.contains { $0.count >= Int(perAccount) } ? String(perAccount) : nil
         listing.isFresh = true
         listings[key] = listing
+        askAttachmentFlags(key)
         // `labelId` is the account here: each account's count of the mailbox.
         if mailbox == .inbox {
             for count in page.unread {

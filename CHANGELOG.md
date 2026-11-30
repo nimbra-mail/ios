@@ -10,6 +10,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - People in Search: up to three people you write with, as you type; picking one finds all the mail exchanged with them (`with:`). A person's picture shows only when their own mail passed DMARC. Thanks, [slukedev](https://github.com/slukedev).
 - Apple Contacts, off until turned on in Settings › Privacy & Security, when iOS asks for access. The contacts are read on the iPhone and never sent anywhere: they suggest addresses, find people in search and give their photos (only on mail that passed DMARC), and the user's own card can give an account its picture. A refusal or a failed read says so with Open Settings or Try Again. Clearing the mail kept on the iPhone, or signing out of the last account, forgets them and turns it off. Thanks, [slukedev](https://github.com/slukedev).
 - Settings › Composing, as on the Mac: Send new messages from (with more than one account), Undo send and Quote in replies.
+- A paperclip after the subject on threads with files attached, as on the Mac. Gmail's rows are asked in the background once they are listed (core's `attachmentFlags`, 50 rows at a time, one call at a time per account), so the list never waits for it; IMAP rows already say.
 
 ### Fixed
 - A draft opened from Drafts and saved again keeps its quote exactly as it was, once, however many times it is saved: a draft written in Gmail keeps its "On … wrote:" line and formatting, and saves no longer add a wrapper and an empty line each time (core's `draftParts` and `messageHtmlQuoting`).

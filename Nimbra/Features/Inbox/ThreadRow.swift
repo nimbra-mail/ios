@@ -53,7 +53,11 @@ struct ThreadRow: View {
                         .foregroundStyle(Color.textTertiary)
                 }
                 if app.preferences.subjectOwnLine {
-                    subject
+                    HStack(spacing: 6) {
+                        subject
+                        attachment
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     snippet.lineLimit(2)
                 } else {
                     HStack(spacing: 6) {
@@ -61,6 +65,7 @@ struct ThreadRow: View {
                             // At most 200 pt, so the start of the message shows after it.
                             .frame(maxWidth: 200, alignment: .leading)
                             .fixedSize(horizontal: true, vertical: false)
+                        attachment
                         snippet.lineLimit(1)
                     }
                 }
@@ -87,6 +92,13 @@ struct ThreadRow: View {
             .nimbraText(.subheadMedium)
             .foregroundStyle(Color.textPrimary)
             .lineLimit(1)
+    }
+
+    /// The paperclip right after the subject, when the thread has files attached.
+    @ViewBuilder private var attachment: some View {
+        if thread.hasAttachments == true {
+            AttachmentPill()
+        }
     }
 
     /// In Drafts, a draft (always the user's own: the row names who it is to) shows only

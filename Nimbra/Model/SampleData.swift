@@ -78,7 +78,10 @@ nonisolated enum SampleData {
             Item(thread: MailThread(
                 id: id(work, "offsite"),
                 subject: "Lisbon offsite",
-                messages: [Message(from: ana, to: [me], date: today(7, 38), body: "Flights booked. Everyone lands Thursday afternoon, dinner at eight.")],
+                messages: [Message(
+                    from: ana, to: [me], date: today(7, 38), body: "Flights booked. Everyone lands Thursday afternoon, dinner at eight.",
+                    attachments: [Attachment(name: "Lisbon-Itinerary.pdf", kind: "PDF", size: .init(value: 320, unit: .kilobytes))]
+                )],
                 labels: ["Travel"]
             ), category: .primary),
             Item(thread: MailThread(
