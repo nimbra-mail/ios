@@ -18,11 +18,12 @@ struct SuggestionList: View {
                         person: person,
                         title: .matching(person.name.isEmpty ? person.email : person.name, typed: typed),
                         subtitle: person.email,
-                        divider: true,
                         authenticity: app.vouched(person.email)
                     )
                     .padding(.horizontal, 20)
                     .background(index == 0 ? Color.surfaceSelected : .clear)
+                    // Edge to edge, as the field lines above and below.
+                    .overlay(alignment: .top) { Rectangle().fill(Color.borderSubtle).frame(height: 1) }
                 }
                 .buttonStyle(.plain)
             }
