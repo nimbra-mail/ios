@@ -1,9 +1,13 @@
 import SwiftUI
 
-/// Done, Snooze, Reply and Forward in one Liquid Glass capsule, as icons.
+/// Done, Snooze, Delete, Reply and Forward in one Liquid Glass capsule, as icons. Delete
+/// says what it does: Move to trash, or Delete forever for a thread already in Trash.
 struct ThreadActionBar: View {
     let done: () -> Void
     let snooze: () -> Void
+    /// What Delete is called: Move to trash, or Delete forever.
+    let trashTitle: LocalizedStringKey
+    let trash: () -> Void
     let reply: () -> Void
     let forward: () -> Void
 
@@ -11,6 +15,7 @@ struct ThreadActionBar: View {
         HStack(spacing: 0) {
             action("Done", .done, done)
             action("Snooze", .clock, snooze)
+            action(trashTitle, .trash, trash)
             action("Reply", .reply, reply)
             action("Forward", .forward, forward)
         }
