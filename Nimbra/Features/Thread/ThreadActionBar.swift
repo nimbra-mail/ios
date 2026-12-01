@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Done, Snooze, Delete, Reply and Forward in one Liquid Glass capsule, as icons. Delete
+/// Done, Snooze, Delete, Reply and Forward in the thread's bottom bar, whose Liquid Glass
+/// capsule is the system's (a `.bottomBar` toolbar item), as icons. Delete
 /// says what it does: Move to trash, or Delete forever for a thread already in Trash.
 struct ThreadActionBar: View {
     let done: () -> Void
@@ -19,11 +20,7 @@ struct ThreadActionBar: View {
             action("Reply", .reply, reply)
             action("Forward", .forward, forward)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .glassEffect(.regular.interactive(), in: .capsule)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity)
     }
 
     /// An icon only; its name is what VoiceOver says.

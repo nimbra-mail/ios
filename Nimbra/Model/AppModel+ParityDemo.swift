@@ -4,7 +4,8 @@ import NimbraCore
 #if DEBUG
 /// The demo launch's parity screens, for screenshots: `-InboxFilter unread` (02 · Inbox ·
 /// Unread), `-SubjectOwnLine NO` (02 · Inbox · Subject beside), `-EveryAccount YES`
-/// (06 · Mailboxes · Every account), `-NewestFirst YES` and `-TextSize large`.
+/// (06 · Mailboxes · Every account), `-NewestFirst YES`, `-TextSize large` and
+/// `-OpenThread first` (03 · Thread, opened from the Inbox).
 extension AppModel {
     func startParityDemo() {
         let defaults = UserDefaults.standard
@@ -17,6 +18,14 @@ extension AppModel {
         showsEveryAccount = defaults.bool(forKey: "EveryAccount")
         let shown = preferences
         Task { await engine { try $0.setPreferences(preferences: shown) } }
+        // `-OpenThread first`: the Inbox's first thread opens a moment after launch, as a
+        // tapped row would (the tab bar giving way to the thread's bar).
+        if defaults.string(forKey: "OpenThread") == "first" {
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                if let first = inboxThreads.first { notifiedThread = NotifiedThread(id: first.id) }
+            }
+        }
     }
 }
 #endif
