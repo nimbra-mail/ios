@@ -85,6 +85,8 @@ final class AppModel {
     @ObservationIgnored var contactsLearnt: Set<Account.ID> = []
     /// The time, and waiting: the system's, or a test's.
     @ObservationIgnored var clock: AppClock = .system
+    /// Returns once the device has a network (`NetworkPath`); the tests do not wait.
+    @ObservationIgnored var networkAvailable: @Sendable () async -> Void = { await NetworkPath.available() }
 
     // MARK: Sending
 
@@ -203,7 +205,7 @@ final class AppModel {
     var isAskingForNotifications = false
     /// Accounts whose new mail and snoozes do not notify (the per-account switches).
     var notificationsMuted: Set<Account.ID> = []
-    /// The thread a tapped notification opens.
+    /// The thread a tapped notification opens, until the Inbox has pushed it (`InboxView`).
     var notifiedThread: NotifiedThread?
     /// The notification center, iOS's background refresh, and what the app keeps about
     /// notifications. Tests set fakes.

@@ -273,4 +273,29 @@ struct NotificationsTests {
         await app.answerNotification(id: "acct:i1:a", action: "com.apple.UNNotificationDefaultActionIdentifier")
         #expect(app.notifiedThread?.id == MailThread.ID(account: "i1", thread: "a"))
     }
+
+    @Test func tappingOpensANewThreadNotListedYetFromTheServer() async {
+        // New mail in another split of the inbox, or the app just started by the tap:
+        // nothing lists the thread, so it is read from the server and named by the
+        // notification's subject.
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        let (app, _) = await signedIn(engine)
+        let id = MailThread.ID(account: "i1", thread: "new")
+        #expect(app.thread(id) == nil)
+        await app.answerNotification(
+            id: "acct:i1:new", action: "com.apple.UNNotificationDefaultActionIdentifier", subject: "Lunch on Friday?"
+        )
+        #expect(app.notifiedThread?.id == id)
+        #expect(app.thread(id)?.subject == "Lunch on Friday?")
+        #expect(app.thread(id)?.messages.isEmpty == false)
+        #expect(engine.calls.contains("read new"))
+    }
+
+    @Test func aThreadThatCannotBeReadOpensNothing() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        let (app, _) = await signedIn(engine)
+        engine.fail("readThread", with: .NotFound)
+        await app.answerNotification(id: "acct:i1:gone", action: "com.apple.UNNotificationDefaultActionIdentifier", subject: "Gone")
+        #expect(app.notifiedThread == nil)
+    }
 }

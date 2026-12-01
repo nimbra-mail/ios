@@ -3,8 +3,8 @@ import NimbraCore
 
 /// Staying current while the app is in front: everything at once on launch and on coming
 /// back, then again whenever the server says something changed (`ChangeWatch`: IMAP IDLE,
-/// Gmail's live updates) or the check interval from Preferences passes. Background
-/// refresh is not here yet.
+/// Gmail's live updates) or the check interval from Preferences passes, and soon after a
+/// check that found the app offline. In the background it is `BackgroundRefresh`.
 extension AppModel {
     /// Brings every account's inbox and counts up to date, side by side. Network.
     func refreshAll() async {
@@ -33,13 +33,31 @@ extension AppModel {
         if let account = accountID {
             watch = await engine(for: account, work: { try $0.changeWatch(accountId: account) })
         }
+        var offlineTries = 0
         while !Task.isCancelled {
-            await waitForChange(on: watch)
+            if isOffline {
+                // Back in front, iOS can take a moment to give the app its network again,
+                // and a check that fails then must not leave it "offline" for a whole
+                // interval: once the network is there, try again soon, then less often.
+                await networkAvailable()
+                try? await clock.sleep(Self.offlineWaits[min(offlineTries, Self.offlineWaits.count - 1)])
+                offlineTries += 1
+            } else {
+                offlineTries = 0
+                await waitForChange(on: watch)
+            }
             guard !Task.isCancelled else { break }
             await refreshAll()
+            // A watch that could not connect while offline connects once the app is back.
+            if watch == nil, !isOffline, let account = accountID {
+                watch = await engine(for: account, work: { try $0.changeWatch(accountId: account) })
+            }
         }
         watch?.cancel()
     }
+
+    /// The waits between tries while offline, once the network is there.
+    static let offlineWaits: [Duration] = [.seconds(2), .seconds(5), .seconds(10), .seconds(20), .seconds(30)]
 
     /// Waits for the server to say something changed, at most the check interval; without
     /// a watch (offline, or it could not connect), just the interval.

@@ -5,6 +5,24 @@ import Testing
 
 @MainActor
 struct AppModelTests {
+    @Test func anAppThatWentOfflineTriesAgainSoonAndComesBack() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        let app = Fixture.app(engine)
+        // No real waits: the network is there, and the retries come at once.
+        app.networkAvailable = {}
+        app.clock = AppClock(now: { .now }, sleep: { _ in })
+        await app.start()
+        engine.fail("refreshMailbox", with: .Offline)
+        let staying = Task { await app.stayCurrent() }
+        defer { staying.cancel() }
+        // The first check finds the app offline; the next, soon after, gets through.
+        for _ in 0..<200 where !(engine.calls.filter { $0.hasPrefix("refresh") }.count >= 2 && !app.isOffline) {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(engine.calls.filter { $0.hasPrefix("refresh") }.count >= 2)
+        #expect(!app.isOffline)
+    }
+
     @Test func noAccountIsWelcome() async {
         let app = Fixture.app(FakeEngine())
         await app.start()

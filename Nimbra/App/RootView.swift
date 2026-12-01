@@ -58,9 +58,6 @@ struct RootView: View {
         .sheet(isPresented: $app.isAskingForNotifications, onDismiss: app.notNowNotifications) {
             NotificationAskSheet()
         }
-        .sheet(item: $app.notifiedThread) { notified in
-            NotifiedThreadView(id: notified.id)
-        }
         .notificationsDemo()
         // MARK: Senders' pictures
         // What could not be asked for is asked again once the app is back in front or online.

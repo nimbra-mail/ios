@@ -24,6 +24,11 @@ struct MainTabView: View {
         }
         // The bar shrinks while a list scrolls down, as Apple's own apps' do.
         .tabBarMinimizeBehavior(.onScrollDown)
+        // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
+        // when the tap started the app and the tabs are only now on screen.
+        .onChange(of: app.notifiedThread, initial: true) { _, notified in
+            if notified != nil { choice = .tab(.inbox) }
+        }
         // Choosing Compose opens the composer and leaves the tab as it was.
         .onChange(of: choice) { previous, chosen in
             guard chosen == .compose else { return }

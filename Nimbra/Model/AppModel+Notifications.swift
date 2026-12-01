@@ -175,7 +175,8 @@ extension AppModel {
     /// Done or Mark as read on a notification, without opening the app (iOS gives it a few
     /// seconds in the background), or a tap that opens its thread. A snooze that is due is
     /// brought back first, so Done leaves it done rather than snoozed.
-    func answerNotification(id: String, action: String) async {
+    /// `subject` is the thread's as the notification showed it.
+    func answerNotification(id: String, action: String, subject: String = "") async {
         guard let about = MailNotification.parse(id) else { return }
         do throws(MailError) { try await openEngine() } catch { return }
         if accounts.isEmpty { await reloadAccounts() }
@@ -194,13 +195,15 @@ extension AppModel {
             await updateBadge()
             await flush()
         default:
-            await openNotified(threadID)
+            await openNotified(threadID, subject: subject)
         }
     }
 
     /// Opens a thread from its notification: found in what is listed, else the account's
-    /// inbox brought up to date first (a snooze that just came back, new mail).
-    private func openNotified(_ id: MailThread.ID) async {
+    /// inbox brought up to date first (a snooze that just came back, new mail), else read
+    /// from the server: new mail in another split of the inbox, or the app just started by
+    /// the tap with nothing listed yet. `subject` names it until it is listed.
+    private func openNotified(_ id: MailThread.ID, subject: String) async {
         if thread(id) == nil {
             await wakeDueSnoozes()
             if let key = shownInbox(of: id.account) { await show(key) }
@@ -208,6 +211,11 @@ extension AppModel {
         if thread(id) == nil, let rows = await engine(for: id.account, work: { try $0.cachedThreads(accountId: id.account, mailbox: .inbox) }),
            let row = rows.first(where: { $0.id == id.thread }) {
             opened[id] = MailThread(row: row, account: id.account, labelNames: labelNames(id.account))
+        }
+        if thread(id) == nil,
+           let read = await engine(for: id.account, work: { try $0.readThread(accountId: id.account, threadId: id.thread) }),
+           !read.messages.isEmpty {
+            opened[id] = MailThread(id: id, subject: subject, messages: read.messages.map(Message.init), isUnread: true)
         }
         guard thread(id) != nil else { return }
         notifiedThread = NotifiedThread(id: id)
