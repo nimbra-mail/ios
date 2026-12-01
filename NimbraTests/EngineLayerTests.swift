@@ -1,5 +1,6 @@
 import Foundation
 import NimbraCore
+import Synchronization
 import Testing
 @testable import Nimbra
 
@@ -13,6 +14,7 @@ struct MailErrorTests {
         (.NotFound, .notFound),
         (.HistoryExpired, .historyExpired),
         (.NeedsFullAccess, .needsFullAccess),
+        (.Busy, .busy),
         (.Keychain(message: "item locked"), .keychain),
         (.Invalid(message: "That is not an email address."), .invalid("That is not an email address.")),
         (.Failed(message: "The server closed the connection."), .failed("The server closed the connection.")),
@@ -31,6 +33,39 @@ struct MailErrorTests {
 
     @Test func theKeychainsWordsAreNeverShown() {
         #expect(!MailError(NimbraError.Keychain(message: "secret detail")).message.contains("secret detail"))
+    }
+}
+
+struct EngineHostTests {
+    @Test func waitsOutABusyServiceThenTellsWhatItSaid() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.fail("readThread", with: .Busy, times: 99)
+        let waited = Mutex<[Duration]>([])
+        let host = EngineHost(engine: engine, oauth: Fixture.oauth, sleep: { wait in waited.withLock { $0.append(wait) } })
+        await #expect(throws: MailError.busy) {
+            try await host.call { try $0.readThread(accountId: "i1", threadId: "t1") }
+        }
+        #expect(waited.withLock { $0 } == EngineHost.busyWaits)
+        #expect(engine.calls.count == EngineHost.busyWaits.count + 1)
+    }
+
+    @Test func aCallThatGetsThroughAfterABusyAnswerSucceeds() async throws {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.fail("readThread", with: .Busy, times: 2)
+        let host = EngineHost(engine: engine, oauth: Fixture.oauth, sleep: { _ in })
+        let thread = try await host.call { try $0.readThread(accountId: "i1", threadId: "t1") }
+        #expect(thread.messages.count == 1)
+        #expect(engine.calls == ["read t1", "read t1", "read t1"])
+    }
+
+    @Test func otherFailuresAreNotTriedAgain() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.fail("readThread", with: .Offline)
+        let host = EngineHost(engine: engine, oauth: Fixture.oauth, sleep: { _ in Issue.record("no wait when offline") })
+        await #expect(throws: MailError.offline) {
+            try await host.call { try $0.readThread(accountId: "i1", threadId: "t1") }
+        }
+        #expect(engine.calls == ["read t1"])
     }
 }
 
