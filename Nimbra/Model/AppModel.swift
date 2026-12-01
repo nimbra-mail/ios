@@ -85,6 +85,8 @@ final class AppModel {
     @ObservationIgnored var contactsLearnt: Set<Account.ID> = []
     /// The time, and waiting: the system's, or a test's.
     @ObservationIgnored var clock: AppClock = .system
+    /// Returns once the device has a network (`NetworkPath`); the tests do not wait.
+    @ObservationIgnored var networkAvailable: @Sendable () async -> Void = { await NetworkPath.available() }
 
     // MARK: Sending
 
