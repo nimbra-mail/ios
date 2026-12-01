@@ -66,18 +66,22 @@ struct ThreadView: View {
         .background(Color.bgList)
         .toolbarRole(.editor)
         .toolbar { toolbar(thread) }
-        .safeAreaInset(edge: .bottom) {
-            ThreadActionBar(
-                done: { Task { await app.markDoneFromThread(id) } },
-                snooze: { isSnoozing = true },
-                trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
-                trash: {
-                    // In Trash it is for good, so it asks first, as the menu does.
-                    if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
-                },
-                reply: { answer(.reply) },
-                forward: { answer(.forward) }
-            )
+        // The system's bottom bar, where the tab bar was: iOS puts it at the tab bar's place
+        // and morphs one glass into the other as the thread opens and closes.
+        .toolbar {
+            ToolbarItem(placement: .bottomBar) {
+                ThreadActionBar(
+                    done: { Task { await app.markDoneFromThread(id) } },
+                    snooze: { isSnoozing = true },
+                    trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
+                    trash: {
+                        // In Trash it is for good, so it asks first, as the menu does.
+                        if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
+                    },
+                    reply: { answer(.reply) },
+                    forward: { answer(.forward) }
+                )
+            }
         }
         .sheet(isPresented: $isSnoozing) {
             SnoozeSheet(subject: thread.shownSubject) { date, onlyIfNoReply in
