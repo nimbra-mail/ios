@@ -23,9 +23,10 @@ struct RecipientField: View {
                     }
                     TextField(
                         text: $composer[dynamicMember: Composer.typing(field)],
+                        // Never the field's own name again: the row already says To, Cc or Bcc.
                         prompt: composer.chips(field).isEmpty && field == .to
                             ? Text(verbatim: "name@example.com").foregroundStyle(Color.textFaint)
-                            : nil
+                            : Text(verbatim: "")
                     ) {
                         Text(label)
                     }
