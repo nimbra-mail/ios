@@ -19,6 +19,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ### Fixed
 - The thread's action bar spaces its five actions evenly on the iPhone, instead of squeezing them into a small pill.
+- Compose: Send's plane sits in the middle of its button, the signature menu comes up from the signature that was tapped, and address suggestions float over the fields below instead of pushing them down.
 - New mail is noticed while the iPhone is locked: a push or background check that found the network resting (iOS wakes Wi-Fi and the radio only for its own networking) wakes it toward the account's server and checks once more, instead of failing as offline until the app is opened. Coming back to the app after "Offline" wakes it the same way.
 - Compose's address suggestions have their lines edge to edge, as the fields above and below them.
 - Notices such as Moved to trash and Undo no longer touch the tab bar: they float above it with the same gap the bar keeps from the bottom of the screen.
