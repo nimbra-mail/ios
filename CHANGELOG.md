@@ -34,6 +34,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- The tab bar has Inbox and Mailboxes, with Compose beside them: Snoozed left the bar, as it is already a mailbox in Mailboxes.
 - The tab bar is iOS's own Liquid Glass bar: the selected tab is a glass lens that follows your finger, the bar shrinks as a list scrolls down, and Compose is the round glass button beside it.
 - The thread's bar of actions shows Done, Snooze, Reply and Forward as icons only (VoiceOver still says each one).
 - NimbraCore 0.1.15.

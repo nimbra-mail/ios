@@ -73,7 +73,7 @@ The tests (Swift Testing) are in `NimbraTests`: the app model on a fake engine (
 
 - `project.yml`: the XcodeGen spec (target, iOS 26, Swift 6, build settings)
 - `Nimbra/App/`: the app entry, the root view (Welcome or the tabs) and the tab bar
-- `Nimbra/Features/`: one folder per screen (Welcome, Add account and IMAP setup, Inbox, Thread, Compose, Snooze, Snoozed, Mailboxes, Inbox zero, Search)
+- `Nimbra/Features/`: one folder per screen (Welcome, Add account and IMAP setup, Inbox, Thread, Compose, Snooze, Mailboxes, Inbox zero, Search)
 - `Nimbra/Engine/`: the engine's host (its threads, folders, DNS resolver, OAuth config and errors)
 - `Nimbra/Background/`: notifications, the background refresh and push (the device, each account's registration, nothing shown twice)
 - `NotificationService/`: the Notification Service Extension that fills in a Microsoft push's notification
