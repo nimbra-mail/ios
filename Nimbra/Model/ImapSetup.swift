@@ -22,7 +22,7 @@ final class ImapSetup {
         case notFound
         case failed(String)
         /// The password was not taken: it is the one to type again.
-        case refused(String)
+        case refused(PasswordRefusal)
     }
 
     var step = Step.form
@@ -113,18 +113,22 @@ final class ImapSetup {
 
     private static func failure(_ error: MailError) -> Notice {
         switch error {
-        case .signedOut, .needsAppPassword: .refused(message(error))
+        case .signedOut, .needsAppPassword: .refused(PasswordRefusal(error))
         default: .failed(message(error))
         }
     }
 
     /// What a failure means here: a password the server refused is a password to check.
-    static func message(_ error: MailError) -> String {
+    nonisolated static func message(_ error: MailError) -> String {
         switch error {
         case .signedOut:
             String(localized: "The server did not take that password. Check it, or use an app password.")
-        case .needsAppPassword:
+        case .needsAppPassword(_, .google):
             String(localized: "Use an app password from your Google Account, not your Google password.")
+        case .needsAppPassword(_, .yahoo):
+            String(localized: "Yahoo takes only an app password here, not your Yahoo password. Make one in Yahoo’s Account security settings and paste it in.")
+        case .needsAppPassword(_, .aol):
+            String(localized: "AOL takes only an app password here, not your AOL password. Make one in AOL’s Account security settings and paste it in.")
         case .offline:
             String(localized: "Nimbra could not reach the server. Check your connection and the server’s name.")
         default:

@@ -143,7 +143,7 @@ struct AppModelTests {
         #expect(!app.isOffline)
     }
 
-    @Test(arguments: [NimbraError.SignedOut(accountId: "i1"), .NeedsAppPassword(accountId: "i1")])
+    @Test(arguments: [NimbraError.SignedOut(accountId: "i1"), .NeedsAppPassword(accountId: "i1", provider: .yahoo)])
     func aSignInThatIsGoneMarksTheAccount(_ error: NimbraError) async {
         let engine = FakeEngine(accounts: [Fixture.imap])
         engine.fail("refreshMailbox", with: error)

@@ -66,13 +66,14 @@ struct SettingsTests {
         app.signedOut.insert("i1")
         engine.fail("updateImapPassword", with: .SignedOut(accountId: "i1"))
         let refused = await app.updateImapPassword("i1", password: "old")
-        #expect(refused == String(localized: "The server did not take that password. Check it, or use an app password."))
+        #expect(refused == PasswordRefusal(String(localized: "The server did not take that password. Check it, or use an app password.")))
         #expect(app.signedOut.contains("i1"))
         #expect(app.alert == nil)
 
-        engine.fail("updateImapPassword", with: .NeedsAppPassword(accountId: "i1"))
-        let ownPassword = await app.updateImapPassword("i1", password: "google account password")
-        #expect(ownPassword == String(localized: "Use an app password from your Google Account, not your Google password."))
+        engine.fail("updateImapPassword", with: .NeedsAppPassword(accountId: "i1", provider: .yahoo))
+        let ownPassword = await app.updateImapPassword("i1", password: "yahoo account password")
+        #expect(ownPassword?.message == String(localized: "Yahoo takes only an app password here, not your Yahoo password. Make one in Yahoo’s Account security settings and paste it in."))
+        #expect(ownPassword?.help == URL(string: "https://nimbra.me/help/app-passwords#yahoo"))
         #expect(app.signedOut.contains("i1"))
         #expect(app.alert == nil)
 
