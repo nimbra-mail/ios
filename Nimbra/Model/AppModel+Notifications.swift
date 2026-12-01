@@ -86,7 +86,7 @@ extension AppModel {
         let store = notificationStore
         for account in accounts.map(\.id) {
             let cursor = store.cursor(account)
-            guard let result = await engine(for: account, work: { try $0.checkForChanges(accountId: account, cursor: cursor) }) else {
+            guard let result = await checkForChanges(account, cursor: cursor) else {
                 PushLog.logger.notice("check: an account failed")
                 continue
             }
@@ -113,6 +113,38 @@ extension AppModel {
             }
         }
         await showOverduePushMail(preferences)
+    }
+
+    /// What changed on `account`'s server since `cursor`. Offline, the network is woken
+    /// toward the account's server and it is asked once more: in the background (a push,
+    /// a refresh) the radio is often resting, and the engine's sockets do not wake it.
+    /// A read, so asking again changes nothing. Network.
+    private func checkForChanges(_ account: Account.ID, cursor: String?) async -> SyncResult? {
+        guard let host else { return nil }
+        let work: @Sendable (any MailEngine) throws -> SyncResult = { try $0.checkForChanges(accountId: account, cursor: cursor) }
+        do throws(MailError) {
+            return try await host.call(work)
+        } catch .offline {
+            PushLog.logger.notice("check: offline, waking the network")
+            await networkAvailable(serverHosts(of: [account]))
+            return await engine(for: account, work: work)
+        } catch {
+            handle(error, account: account, report: false)
+            return nil
+        }
+    }
+
+    /// The servers `ids` reach first (a sign-in's renewal, then its mail), to wake the
+    /// network toward. None for an IMAP account: its server is the engine's to know.
+    func serverHosts(of ids: [Account.ID]) -> [String] {
+        let hosts = accounts.filter { ids.contains($0.id) }.compactMap { account -> String? in
+            switch account.kind {
+            case .gmail: "gmail.googleapis.com"
+            case .microsoft: "login.microsoftonline.com"
+            case .imap: nil
+            }
+        }
+        return Array(Set(hosts)).sorted()
     }
 
     // MARK: Snoozes

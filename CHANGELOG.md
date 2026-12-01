@@ -18,6 +18,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A paperclip after the subject on threads with files attached, as on the Mac. Gmail's rows are asked in the background once they are listed (core's `attachmentFlags`, 50 rows at a time, one call at a time per account), so the list never waits for it; IMAP rows already say.
 
 ### Fixed
+- New mail is noticed while the iPhone is locked: a push or background check that found the network resting (iOS wakes Wi-Fi and the radio only for its own networking) wakes it toward the account's server and checks once more, instead of failing as offline until the app is opened. Coming back to the app after "Offline" wakes it the same way.
 - Notices such as Moved to trash and Undo no longer touch the tab bar: they float above it with the same gap the bar keeps from the bottom of the screen.
 - Compose no longer repeats To, Cc or Bcc inside the field: an empty Cc or Bcc, and To once it has an address, show no placeholder, as the row already names them.
 - Tapping a notification opens its thread in the Inbox, as a tap on its row does, also when the tap starts the app or the mail is in another split of the inbox or not listed yet (it is read from the server). Before, it could open nothing, or a sheet with two buttons to close it.
