@@ -70,6 +70,11 @@ struct ThreadView: View {
             ThreadActionBar(
                 done: { Task { await app.markDoneFromThread(id) } },
                 snooze: { isSnoozing = true },
+                trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
+                trash: {
+                    // In Trash it is for good, so it asks first, as the menu does.
+                    if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
+                },
                 reply: { answer(.reply) },
                 forward: { answer(.forward) }
             )

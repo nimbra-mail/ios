@@ -5,6 +5,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
+- Delete in a thread's action bar, between Snooze and Reply: Move to trash, with Undo, or Delete forever (asked first) for a thread already in Trash.
 - Yahoo and AOL addresses whose password is refused now say to use an app password, as Gmail addresses already did. The notice has a How? link to that provider's section of the help page on making one, in Another address and in Settings › Sign in again (core 0.1.20's `NimbraError.NeedsAppPassword`, which now names the provider).
 - Cc and Bcc can be hidden again, as on the Mac: an arrow on the line between them folds them away while both are empty, so no recipient is ever hidden.
 - Inbox zero's night moves, as on the Mac: now and then a star falls across it, and its stars glint one at a time. Both stay still with Reduce Motion.
