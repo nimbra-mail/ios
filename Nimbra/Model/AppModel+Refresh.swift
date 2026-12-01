@@ -39,7 +39,7 @@ extension AppModel {
                 // Back in front, iOS can take a moment to give the app its network again,
                 // and a check that fails then must not leave it "offline" for a whole
                 // interval: once the network is there, try again soon, then less often.
-                await networkAvailable()
+                await networkAvailable(serverHosts(of: accounts.map(\.id)))
                 try? await clock.sleep(Self.offlineWaits[min(offlineTries, Self.offlineWaits.count - 1)])
                 offlineTries += 1
             } else {

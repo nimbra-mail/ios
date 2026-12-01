@@ -85,8 +85,12 @@ final class AppModel {
     @ObservationIgnored var contactsLearnt: Set<Account.ID> = []
     /// The time, and waiting: the system's, or a test's.
     @ObservationIgnored var clock: AppClock = .system
-    /// Returns once the device has a network (`NetworkPath`); the tests do not wait.
-    @ObservationIgnored var networkAvailable: @Sendable () async -> Void = { await NetworkPath.available() }
+    /// Returns once the device has a network (`NetworkPath`), woken toward the given
+    /// servers (`NetworkPath.wake`); the tests do not wait.
+    @ObservationIgnored var networkAvailable: @Sendable ([String]) async -> Void = { hosts in
+        await NetworkPath.available()
+        await NetworkPath.wake(hosts)
+    }
 
     // MARK: Sending
 
@@ -349,6 +353,7 @@ final class AppModel {
 
     /// Takes a failure in: the connection, a sign-in that is gone, or an alert.
     func handle(_ error: MailError, account: Account.ID?, report: Bool) {
+        PushLog.logger.notice("engine error: \(error.logKind, privacy: .public)")
         switch error {
         case .offline:
             isOffline = true

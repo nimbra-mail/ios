@@ -9,7 +9,7 @@ struct AppModelTests {
         let engine = FakeEngine(accounts: [Fixture.imap])
         let app = Fixture.app(engine)
         // No real waits: the network is there, and the retries come at once.
-        app.networkAvailable = {}
+        app.networkAvailable = { _ in }
         app.clock = AppClock(now: { .now }, sleep: { _ in })
         await app.start()
         engine.fail("refreshMailbox", with: .Offline)

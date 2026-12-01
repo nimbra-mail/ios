@@ -17,6 +17,68 @@ nonisolated enum NetworkPath {
         }
     }
 
+    /// Brings the network up for the engine, whose plain sockets do not: while the iPhone
+    /// is locked, iOS lets Wi-Fi and the cellular radio rest, and only its own networking
+    /// (this framework, `URLSession`) wakes them; a socket opened before then fails at once.
+    /// Opens a TCP connection to each of `hosts` (port 443, no data sent) and returns once
+    /// one is up or `timeout` passes, closing them all. Whether one came up.
+    @discardableResult
+    static func wake(_ hosts: [String], timeout: Duration = .seconds(8)) async -> Bool {
+        guard !hosts.isEmpty else { return false }
+        let queue = DispatchQueue(label: "com.riangle.nimbra.network-wake")
+        let connections = hosts.map { NWConnection(host: NWEndpoint.Host($0), port: 443, using: .tcp) }
+        defer { connections.forEach { $0.cancel() } }
+        return await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                try? await Task.sleep(for: timeout)
+                return false
+            }
+            for connection in connections {
+                group.addTask { await ready(connection, on: queue) }
+            }
+            var up = false
+            for await result in group {
+                if result { up = true; break }
+            }
+            group.cancelAll()
+            connections.forEach { $0.cancel() }
+            return up
+        }
+    }
+
+    /// Whether `connection` gets ready: false when it fails or is cancelled.
+    private static func ready(_ connection: NWConnection, on queue: DispatchQueue) async -> Bool {
+        let once = Once()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+                connection.stateUpdateHandler = { state in
+                    let answer: Bool? = switch state {
+                    case .ready: true
+                    case .failed, .cancelled: false
+                    default: nil
+                    }
+                    guard let answer, once.first() else { return }
+                    continuation.resume(returning: answer)
+                }
+                connection.start(queue: queue)
+            }
+        } onCancel: {
+            connection.cancel()
+        }
+    }
+
+    /// True the first time only.
+    private final class Once: Sendable {
+        private let done = Mutex(false)
+
+        func first() -> Bool {
+            done.withLock { done in
+                defer { done = true }
+                return !done
+            }
+        }
+    }
+
     /// One wait: the monitor, and the continuation resumed exactly once (online, or
     /// cancelled).
     private final class Wait: Sendable {
