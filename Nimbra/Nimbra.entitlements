@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Push (Nimbra's push server, docs/push.md in nimbra-core). Xcode sets production
+	     when it exports for the App Store. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- Shared with the Notification Service Extension: the notification ledger and its lock. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.riangle.nimbra</string>
+	</array>
+	<!-- The app's own group, first, so its items stay where they always were; the extension
+	     reads the sign-ins from it. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.riangle.nimbra</string>
+	</array>
+</dict>
+</plist>

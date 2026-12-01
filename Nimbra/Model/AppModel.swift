@@ -214,6 +214,25 @@ final class AppModel {
     @ObservationIgnored var notificationStore = NotificationStore()
     /// A check for new mail is running: another one would notify twice.
     @ObservationIgnored var isCheckingMail = false
+
+    // MARK: Push
+
+    /// Accounts signed in before Nimbra asked for push: they stay on the background
+    /// refresh until signed in again (`AppModel+Push`).
+    var pushNeedsConsent: Set<Account.ID> = []
+    /// The push server's device, accounts and hints; iOS's token; the ledger of what the
+    /// extension showed. Tests set fakes.
+    @ObservationIgnored var pushStore = PushStore()
+    @ObservationIgnored var remoteRegistrar: any RemoteRegistrar = SystemRemoteRegistrar()
+    @ObservationIgnored var notificationLedger = NotificationLedger()
+    @ObservationIgnored var pushEnvironment: PushEnvironment = PushEnvironmentReader.current
+    @ObservationIgnored var gmailTopic: String? = PushConfig.bundledGmailTopic
+    /// The APNs token iOS gave this run, in hex.
+    @ObservationIgnored var apnsToken: String?
+    /// iOS was asked for the token this run.
+    @ObservationIgnored var pushRequested = false
+    /// A push sync is running: another one would register twice.
+    @ObservationIgnored var isSyncingPush = false
     /// The engine being opened, so the launch and a notification's action open it once.
     @ObservationIgnored private var opening: Task<Result<EngineHost, MailError>, Never>?
 
@@ -253,6 +272,9 @@ final class AppModel {
         let contacts = SystemContacts(source: SampleContactSource(demo: appleContacts), isOn: appleContacts.isOn)
         let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled), contacts: contacts)
         app.placeStore = .nowhere
+        // MARK: Push: the sample accounts are not pushed; nothing in the Keychain.
+        app.pushStore = PushStore(defaults: UserDefaults(suiteName: "sample.push") ?? .standard, secrets: MemorySecrets())
+        app.notificationLedger = NotificationLedger(defaults: UserDefaults(suiteName: "sample.push") ?? .standard)
         app.phase = signedIn ? .signedIn : .welcome
         if signedIn { app.accountID = SampleData.work.id }
         return app

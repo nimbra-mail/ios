@@ -835,6 +835,7 @@
     "Sign in" : {},
     "Sign in again" : {},
     "Sign in again so Microsoft shares it. Until then, you can choose a picture of your own." : {},
+    "Sign in to this account again to get its new mail the moment it arrives." : {},
     "Sing in the shower. Loudly." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -981,6 +982,7 @@
     "Think about a teacher who mattered." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "This account can’t do that." : {},
     "Tidy one drawer. Just one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },

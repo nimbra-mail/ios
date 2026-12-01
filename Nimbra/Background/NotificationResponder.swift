@@ -21,13 +21,15 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
-        let id = response.notification.request.identifier
+        let request = response.notification.request
         let action = response.actionIdentifier
+        // A push's notification carries its `acct:` id in userInfo; the app's own is its id.
+        let id = NotificationID.of(identifier: request.identifier, userInfo: request.content.userInfo)
         // The thread's subject as the notification showed it (new mail: the subtitle; a
         // snooze back: the body), for a thread opened before it is listed.
-        let content = response.notification.request.content
+        let content = request.content
         let subject = content.subtitle.isEmpty ? content.body : content.subtitle
-        await app.answerNotification(id: id, action: action, subject: subject)
+        await app.answerNotification(id: id, action: action, subject: subject, delivered: request.identifier)
     }
 
     /// In front: a snooze coming back brings its thread back now; new mail shows as a

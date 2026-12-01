@@ -30,6 +30,15 @@ nonisolated enum MailError: Error, Equatable, Sendable {
     case failed(String)
     /// This build has no client id for the provider (`Config/OAuth.xcconfig`).
     case notConfigured(OAuthProvider)
+    /// Push needs one more permission from the account's sign-in (made before Nimbra asked
+    /// for push): sign in again. The account itself still works.
+    case needsConsent(accountID: String?)
+    /// This kind of account cannot do it (push for an account with its own servers).
+    case unsupported
+    /// The push server does not know this device: register it again.
+    case unknownDevice
+    /// The push server refused this device's key: make a new device id and secret.
+    case deviceRejected
 
     /// Maps what an engine call threw. Engine messages never carry a secret.
     init(_ error: any Error) {
@@ -48,6 +57,10 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             case .Keychain: self = .keychain
             case .Invalid(let message): self = .invalid(message)
             case .Failed(let message): self = .failed(message)
+            case .NeedsConsent(let accountId): self = .needsConsent(accountID: accountId)
+            case .Unsupported: self = .unsupported
+            case .UnknownDevice: self = .unknownDevice
+            case .DeviceRejected: self = .deviceRejected
             }
         default:
             self = .failed(String(localized: "Something went wrong. Try again."))
@@ -79,6 +92,12 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             String(localized: "Nimbra could not read its Keychain. Unlock your iPhone and try again.")
         case .invalid(let message), .failed(let message):
             message
+        case .needsConsent:
+            String(localized: "Sign in to this account again to get its new mail the moment it arrives.")
+        case .unsupported:
+            String(localized: "This account can’t do that.")
+        case .unknownDevice, .deviceRejected:
+            String(localized: "Something went wrong. Try again.")
         case .notConfigured(let provider):
             switch provider {
             case .google: String(localized: "Sign-in with Google isn’t set up in this build of Nimbra.")

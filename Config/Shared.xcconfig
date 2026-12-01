@@ -9,4 +9,5 @@ GOOGLE_IOS_CLIENT_ID =
 GOOGLE_REVERSED_CLIENT_ID =
 MICROSOFT_CLIENT_ID =
 
+#include "Push.xcconfig"
 #include? "OAuth.xcconfig"

@@ -237,6 +237,20 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// The app icon's number (0 when the badge is off). Disk.
     func badgeCount() throws -> UInt32
 
+    // MARK: Push
+
+    /// Tells Nimbra's push server this device's APNs token, its environment and how Gmail
+    /// changes arrive. Only when one of them changed, or about once a day. Network.
+    func registerPushDevice(server: PushServer, apnsToken: String, environment: PushEnvironment, gmailMode: GmailPushMode) throws
+    /// Pushes the account's new inbox mail to this device; `existing`, the registration
+    /// kept for it, is ended first. Network.
+    func enablePush(accountId: String, target: PushTarget, existing: PushRegistration?) throws -> PushRegistration
+    /// Renews it before it ends, or when a renew push comes in. Network.
+    func renewPush(accountId: String, target: PushTarget, registration: PushRegistration) throws -> PushRegistration
+    /// Stops pushing the account to this device (before removing it; its notifications
+    /// turned off). Network.
+    func disablePush(accountId: String, server: PushServer, registration: PushRegistration) throws
+
     // MARK: Settings
 
     /// Disk.

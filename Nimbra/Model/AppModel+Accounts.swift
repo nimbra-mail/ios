@@ -46,6 +46,8 @@ extension AppModel {
     /// Removes an account from this device: its sign-in, its stored mail and signatures.
     /// Nothing changes on the server. Back to Welcome after the last one.
     func removeAccount(_ id: Account.ID) async {
+        // MARK: Push: stopped first, while the account's sign-in is still there.
+        await stopPushBeforeRemoving(id)
         guard await engine(for: id, report: true, work: { try $0.removeAccount(accountId: id) }) != nil else { return }
         accountPhotos[id] = nil
         chosenPictures.remove(id)
@@ -58,6 +60,7 @@ extension AppModel {
         // MARK: Notifications
         notificationStore.forget(id)
         await reloadAccounts()
+        await forgetPush(id)
         if accounts.isEmpty {
             // The engine forgot the cards with the last account: the switch goes off too.
             await systemContacts.reset()
@@ -155,6 +158,9 @@ extension AppModel {
         accountID = added.id
         phase = .signedIn
         await showInbox()
+        // MARK: Push: a new sign-in asks for push's permissions too.
+        pushNeedsConsent.remove(added.id)
+        await syncPush(reenabling: [added.id])
     }
 }
 

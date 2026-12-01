@@ -18,6 +18,7 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         static let muted = "Notifications.MutedAccounts"
         static let asked = "Notifications.Asked"
         static let scheduled = "Notifications.ScheduledReturns"
+        static let waiting = "Notifications.WaitingForPush"
         static func cursor(_ account: Account.ID) -> String { "Notifications.Cursor.\(account)" }
     }
 
@@ -40,6 +41,12 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         set { defaults.set(newValue.sorted(), forKey: Key.scheduled) }
     }
 
+    /// New threads held back for the push to show (`PushOwnership`): ids and times only.
+    var waitingForPush: [WaitingNote] {
+        get { defaults.data(forKey: Key.waiting).flatMap { try? JSONDecoder().decode([WaitingNote].self, from: $0) } ?? [] }
+        set { defaults.set(newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue), forKey: Key.waiting) }
+    }
+
     /// Where `check_for_changes` reads from next for an account.
     func cursor(_ account: Account.ID) -> String? {
         defaults.string(forKey: Key.cursor(account))
@@ -53,5 +60,6 @@ nonisolated final class NotificationStore: @unchecked Sendable {
     func forget(_ account: Account.ID) {
         setCursor(nil, for: account)
         muted.remove(account)
+        waitingForPush.removeAll { $0.account == account }
     }
 }

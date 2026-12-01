@@ -67,7 +67,7 @@ Run the `Nimbra` scheme on an iOS 26 simulator. Any address with an IMAP passwor
 
 ## Privacy
 
-- **Your mail stays on your iPhone.** Nimbra talks straight to your mail provider, with no server of its own in between.
+- **Your mail stays on your iPhone.** Nimbra talks straight to your mail provider, with no server of its own in between. For new mail the moment it arrives, Nimbra's push server is told this iPhone's push token and, per account, an opaque random id and a hash of the address (Gmail) or Microsoft's subscription id; it never sees your mail or keeps a token. The notification's words are read on the iPhone.
 - **Secrets in the Keychain.** Sign-ins and passwords live only in the Keychain (after first unlock, this device only, never synced), and mail in the engine's encrypted store, excluded from backups: never in `UserDefaults`, logs or the repo.
 - **Your own resolver.** Finding an address's servers asks the system's DNS, never a DNS-over-HTTPS service.
 - **Senders' pictures, on your terms.** Brand logos show only on mail proven to come from its sender (DMARC), the other pictures on any mail that did not fail it, and all are kept encrypted on the iPhone. Each source says what it reveals, in Settings › Appearance › Profile Pictures:

@@ -8,17 +8,22 @@ import Security
 /// leaves it.
 ///
 /// Every item is under one fixed service; the engine's own service and account names make
-/// up the item's account (`<service>/<account>`). Errors carry the Keychain's status code,
-/// never an item's contents, and nothing here is logged.
+/// up the item's account (`<service>/<account>`). They live in the app's own access group
+/// (`SharedKeychain.accessGroup`, `$(AppIdentifierPrefix)com.riangle.nimbra`, where they
+/// always were), named outright so the Notification Service Extension reads the same
+/// sign-ins. Errors carry the Keychain's status code, never an item's contents, and nothing
+/// here is logged.
 nonisolated final class KeychainSecretStore: SecretStore {
     /// The service of every Nimbra item.
     static let service = "com.riangle.nimbra"
 
     private let service: String
+    private let accessGroup: String?
 
     /// `service` is for tests, which keep their items apart from the app's.
-    init(service: String = KeychainSecretStore.service) {
+    init(service: String = KeychainSecretStore.service, accessGroup: String? = SharedKeychain.accessGroup) {
         self.service = service
+        self.accessGroup = accessGroup
     }
 
     func get(service: String, account: String) throws -> Data {
@@ -67,13 +72,7 @@ nonisolated final class KeychainSecretStore: SecretStore {
 
     /// The item for an engine service and account, never synchronized.
     private func baseQuery(service engineService: String, account: String) -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: "\(engineService)/\(account)",
-            kSecAttrSynchronizable as String: false,
-            kSecUseDataProtectionKeychain as String: true,
-        ]
+        SharedKeychain.query(service: service, account: "\(engineService)/\(account)", accessGroup: accessGroup)
     }
 
     /// The status code only: what `SecCopyErrorMessageString` says never names the item.
