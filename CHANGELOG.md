@@ -18,6 +18,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A paperclip after the subject on threads with files attached, as on the Mac. Gmail's rows are asked in the background once they are listed (core's `attachmentFlags`, 50 rows at a time, one call at a time per account), so the list never waits for it; IMAP rows already say.
 
 ### Fixed
+- The thread's action bar spaces its five actions evenly on the iPhone, instead of squeezing them into a small pill.
 - New mail is noticed while the iPhone is locked: a push or background check that found the network resting (iOS wakes Wi-Fi and the radio only for its own networking) wakes it toward the account's server and checks once more, instead of failing as offline until the app is opened. Coming back to the app after "Offline" wakes it the same way.
 - Compose's address suggestions have their lines edge to edge, as the fields above and below them.
 - Notices such as Moved to trash and Undo no longer touch the tab bar: they float above it with the same gap the bar keeps from the bottom of the screen.
