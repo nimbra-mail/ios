@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The three tabs in the system's Liquid Glass tab bar, and Compose beside it, the round
+/// Inbox and Mailboxes in the system's Liquid Glass tab bar (Snoozed is a mailbox), and Compose beside it, the round
 /// glass button iOS gives a bar's trailing tab. Compose opens the composer; it is never a
 /// tab of its own.
 struct MainTabView: View {
@@ -41,7 +41,6 @@ struct MainTabView: View {
         Group {
             switch tab {
             case .inbox: InboxView()
-            case .snoozed: SnoozedView()
             case .mailboxes: MailboxesView()
             }
         }
@@ -67,12 +66,11 @@ private enum TabChoice: Hashable {
 }
 
 extension MainTabView {
-    /// Debug builds open a tab at launch, for screenshots: `-Tab mailboxes|snoozed`.
+    /// Debug builds open a tab at launch, for screenshots: `-Tab mailboxes`.
     private static var tabAtLaunch: AppTab {
         #if DEBUG
         switch UserDefaults.standard.string(forKey: "Tab") {
         case "mailboxes": return .mailboxes
-        case "snoozed": return .snoozed
         default: return .inbox
         }
         #else
