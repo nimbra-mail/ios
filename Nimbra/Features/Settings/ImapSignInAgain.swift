@@ -11,7 +11,7 @@ struct ImapSignInAgain: View {
     @State private var password = ""
     @State private var showsPassword = false
     @State private var isChecking = false
-    @State private var refusal: String?
+    @State private var refusal: PasswordRefusal?
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -50,7 +50,7 @@ struct ImapSignInAgain: View {
 
         if let refusal {
             GroupCard {
-                NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text(verbatim: refusal))
+                NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text(verbatim: refusal.message), link: refusal.appPasswordLink)
             }
             .transition(.opacity)
         } else {
@@ -74,7 +74,7 @@ struct ImapSignInAgain: View {
                 password = ""
                 return
             }
-            AccessibilityNotification.Announcement(refused).post()
+            AccessibilityNotification.Announcement(refused.message).post()
             // VoiceOver reads the refusal instead, which moving the focus would cut off.
             if !voiceOver { isFocused = true }
         }

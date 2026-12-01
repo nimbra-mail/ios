@@ -6,6 +6,9 @@
     "A duck somewhere is having a lovely day. Join it." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "AOL takes only an app password here, not your AOL password. Make one in AOL’s Account security settings and paste it in." : {
+      "comment" : "Shown when AOL refuses a password: its mail servers take only an app password, made in AOL's Account security settings."
+    },
     "Account" : {},
     "All" : {},
     "All mail exchanged with them" : {},
@@ -380,6 +383,12 @@
     },
     "Have a slow breakfast tomorrow." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "How to make an app password" : {
+      "comment" : "VoiceOver label of the How? link under a refused password: it opens the help page on making an app password."
+    },
+    "How?" : {
+      "comment" : "Link under a refused password that wants an app password: opens the help page on making one."
     },
     "Hug someone who could use it." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1168,6 +1177,9 @@
     },
     "Write your to-do list in pencil." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "Yahoo takes only an app password here, not your Yahoo password. Make one in Yahoo’s Account security settings and paste it in." : {
+      "comment" : "Shown when Yahoo refuses a password: its mail servers take only an app password, made in Yahoo's Account security settings."
     },
     "You" : {},
     "Your chair would like a few minutes off." : {

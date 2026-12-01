@@ -192,8 +192,10 @@ struct ImapSetupView: View {
                           textColor: .textSecondary, spins: true)
             case .notFound:
                 NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text("Nimbra could not find this account’s servers. Check them below."))
-            case .failed(let message), .refused(let message):
+            case .failed(let message):
                 NoticeRow(icon: .alert, iconColor: .accentRose, text: Text(verbatim: message))
+            case .refused(let refusal):
+                NoticeRow(icon: .alert, iconColor: .accentRose, text: Text(verbatim: refusal.message), link: refusal.appPasswordLink)
             }
         }
         .transition(.opacity)
@@ -213,7 +215,8 @@ struct ImapSetupView: View {
         let words: String
         switch notice {
         case .notFound?: words = String(localized: "Nimbra could not find this account’s servers. Check them below.")
-        case .failed(let message)?, .refused(let message)?: words = message
+        case .failed(let message)?: words = message
+        case .refused(let refusal)?: words = refusal.message
         case .checking?, nil: return
         }
         AccessibilityNotification.Announcement(words).post()

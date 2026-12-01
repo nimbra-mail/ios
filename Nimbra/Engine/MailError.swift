@@ -7,9 +7,9 @@ nonisolated enum MailError: Error, Equatable, Sendable {
     /// The account's sign-in is gone (revoked, expired, a password changed): sign in again.
     /// Nil when it is the address being added that did not take the password or sign-in.
     case signedOut(accountID: String?)
-    /// As `signedOut`, for a Google account's own password: Gmail takes only an app password
-    /// once 2-Step Verification is on.
-    case needsAppPassword(accountID: String?)
+    /// As `signedOut`, for a password the provider takes only as an app password: a Google
+    /// account's own password once 2-Step Verification is on, and Yahoo's and AOL's always.
+    case needsAppPassword(accountID: String?, provider: AppPasswordProvider)
     /// No connection to the server.
     case offline
     /// The thread, message, draft or label is gone.
@@ -39,7 +39,7 @@ nonisolated enum MailError: Error, Equatable, Sendable {
         case let error as NimbraError:
             switch error {
             case .SignedOut(let accountId): self = .signedOut(accountID: accountId)
-            case .NeedsAppPassword(let accountId): self = .needsAppPassword(accountID: accountId)
+            case .NeedsAppPassword(let accountId, let provider): self = .needsAppPassword(accountID: accountId, provider: provider)
             case .Offline: self = .offline
             case .NotFound: self = .notFound
             case .HistoryExpired: self = .historyExpired
@@ -52,6 +52,12 @@ nonisolated enum MailError: Error, Equatable, Sendable {
         default:
             self = .failed(String(localized: "Something went wrong. Try again."))
         }
+    }
+
+    /// Where making an app password is explained, for the provider that asked for one.
+    var appPasswordHelp: URL? {
+        guard case .needsAppPassword(_, let provider) = self else { return nil }
+        return provider.helpURL
     }
 
     /// One or two sentences for an alert or a notice row.

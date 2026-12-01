@@ -74,7 +74,7 @@ struct ImapSetupTests {
         await setup.submit(with: app)
         #expect(!setup.isDone)
         #expect(setup.step == .form)
-        #expect(setup.notice == .refused(String(localized: "The server did not take that password. Check it, or use an app password.")))
+        #expect(setup.notice == .refused(PasswordRefusal(String(localized: "The server did not take that password. Check it, or use an app password."))))
     }
 
     @Test func aGoogleAddressTakesAnAppPassword() async {
@@ -84,7 +84,7 @@ struct ImapSetupTests {
             imap: MailServer(host: "imap.gmail.com", port: 993, security: .tls),
             smtp: MailServer(host: "smtp.gmail.com", port: 465, security: .tls)
         )) }
-        engine.fail("addImapAccount", with: .NeedsAppPassword(accountId: nil))
+        engine.fail("addImapAccount", with: .NeedsAppPassword(accountId: nil, provider: .google))
         let app = Fixture.app(engine)
         await app.start()
         let setup = ImapSetup()
@@ -93,7 +93,10 @@ struct ImapSetupTests {
         await setup.submit(with: app)
         #expect(!setup.isDone)
         #expect(setup.step == .form)
-        #expect(setup.notice == .refused(String(localized: "Use an app password from your Google Account, not your Google password.")))
+        #expect(setup.notice == .refused(PasswordRefusal(
+            String(localized: "Use an app password from your Google Account, not your Google password."),
+            help: URL(string: "https://nimbra.me/help/app-passwords#gmail")
+        )))
 
         // As Google shows it: the engine takes the spaces out, not the app.
         setup.password = "abcd efgh ijkl mnop"
@@ -125,5 +128,45 @@ struct ImapSetupTests {
         server.port = 1143
         server.security = .tls
         #expect(server.port == 1143)
+    }
+
+    @Test(arguments: [
+        (AppPasswordProvider.google, "Use an app password from your Google Account, not your Google password.", "gmail"),
+        (.yahoo, "Yahoo takes only an app password here, not your Yahoo password. Make one in Yahoo’s Account security settings and paste it in.", "yahoo"),
+        (.aol, "AOL takes only an app password here, not your AOL password. Make one in AOL’s Account security settings and paste it in.", "aol"),
+    ])
+    func anAppPasswordSaysHowPerProvider(provider: AppPasswordProvider, message: String, section: String) {
+        let refusal = PasswordRefusal(.needsAppPassword(accountID: nil, provider: provider))
+        #expect(refusal.message == String(localized: String.LocalizationValue(message)))
+        #expect(refusal.help == URL(string: "https://nimbra.me/help/app-passwords#\(section)"))
+        #expect(refusal.appPasswordLink?.url == refusal.help)
+    }
+
+    @Test func onlyAnAppPasswordHasTheLink() {
+        for error in [MailError.signedOut(accountID: nil), .offline, .failed("The server closed the connection.")] {
+            #expect(error.appPasswordHelp == nil)
+            #expect(PasswordRefusal(error).appPasswordLink == nil)
+        }
+    }
+
+    @Test func aYahooPasswordIsRefusedWithTheLink() async {
+        let engine = FakeEngine()
+        engine.state.withLock { $0.discovery = .servers(servers: MailServers(
+            username: "ana@yahoo.com",
+            imap: MailServer(host: "imap.mail.yahoo.com", port: 993, security: .tls),
+            smtp: MailServer(host: "smtp.mail.yahoo.com", port: 465, security: .tls)
+        )) }
+        engine.fail("addImapAccount", with: .NeedsAppPassword(accountId: nil, provider: .yahoo))
+        let app = Fixture.app(engine)
+        await app.start()
+        let setup = ImapSetup()
+        setup.email = "ana@yahoo.com"
+        setup.password = "yahoo account password"
+        await setup.submit(with: app)
+        #expect(!setup.isDone)
+        #expect(setup.notice == .refused(PasswordRefusal(
+            String(localized: "Yahoo takes only an app password here, not your Yahoo password. Make one in Yahoo’s Account security settings and paste it in."),
+            help: URL(string: "https://nimbra.me/help/app-passwords#yahoo")
+        )))
     }
 }

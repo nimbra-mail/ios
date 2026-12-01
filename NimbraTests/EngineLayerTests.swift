@@ -8,8 +8,9 @@ struct MailErrorTests {
     @Test(arguments: [
         (NimbraError.SignedOut(accountId: "a1"), MailError.signedOut(accountID: "a1")),
         (NimbraError.SignedOut(accountId: nil), MailError.signedOut(accountID: nil)),
-        (.NeedsAppPassword(accountId: "a1"), .needsAppPassword(accountID: "a1")),
-        (.NeedsAppPassword(accountId: nil), .needsAppPassword(accountID: nil)),
+        (.NeedsAppPassword(accountId: "a1", provider: .google), .needsAppPassword(accountID: "a1", provider: .google)),
+        (.NeedsAppPassword(accountId: nil, provider: .yahoo), .needsAppPassword(accountID: nil, provider: .yahoo)),
+        (.NeedsAppPassword(accountId: nil, provider: .aol), .needsAppPassword(accountID: nil, provider: .aol)),
         (.Offline, .offline),
         (.NotFound, .notFound),
         (.HistoryExpired, .historyExpired),

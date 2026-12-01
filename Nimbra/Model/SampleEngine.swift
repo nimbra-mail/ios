@@ -100,9 +100,26 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func addImapAccount(email: String, servers: MailServers, password: String) throws -> NimbraCore.Account {
-        // What Gmail says to a Google account's own password, for the demo's Google address.
-        if case .google? = knownServers(email: email) { throw NimbraError.NeedsAppPassword(accountId: nil) }
+        // What Gmail says to a Google account's own password, and Yahoo and AOL to any
+        // password, for the demo's Google, Yahoo and AOL addresses.
+        if let provider = Self.appPasswordProvider(knownServers(email: email)) {
+            throw NimbraError.NeedsAppPassword(accountId: nil, provider: provider)
+        }
         throw Self.noSignIn
+    }
+
+    /// The provider whose servers take only an app password, for a known address.
+    private static func appPasswordProvider(_ discovery: Discovery?) -> AppPasswordProvider? {
+        switch discovery {
+        case .google?: return .google
+        case .servers(let servers)?:
+            switch servers.imap.host {
+            case "imap.mail.yahoo.com": return .yahoo
+            case "imap.aol.com": return .aol
+            default: return nil
+            }
+        default: return nil
+        }
     }
 
     func updateImapPassword(accountId: String, password: String) throws -> NimbraCore.Account {
