@@ -5,6 +5,8 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
+- Cc and Bcc can be hidden again, as on the Mac: an arrow on the line between them folds them away while both are empty, so no recipient is ever hidden.
+- Inbox zero's night moves, as on the Mac: now and then a star falls across it, and its stars glint one at a time. Both stay still with Reduce Motion.
 - Senders' pictures over the initials, from Business Logos (on), Gravatar and Website Icons (off until turned on), in the order chosen in Settings › Appearance › Profile Pictures, only on mail that passed DMARC. Each says what it reveals. Clearing the mail kept on the iPhone clears them too. Thanks, [slukedev](https://github.com/slukedev).
 - Account pictures: tap an account's picture in Settings to choose one, kept on this iPhone and never sent anywhere; × removes it. Otherwise the Gmail or Outlook photo shows (an Outlook account signed in before asks to sign in again for it). Your own mail wears your account's picture: Sent, Drafts and your replies always, received mail only when it passed DMARC. Thanks, [slukedev](https://github.com/slukedev).
 - People in Search: up to three people you write with, as you type; picking one finds all the mail exchanged with them (`with:`). A person's picture shows only when their own mail passed DMARC. Thanks, [slukedev](https://github.com/slukedev).
@@ -14,6 +16,8 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ### Fixed
 - A busy mail service no longer shows as a failure: when Gmail asks to slow down (often right after signing in, while the first mail comes in), opening a thread, marking it read and the other actions wait and try again by themselves for about a minute (core 0.1.19's `NimbraError.Busy`), instead of "That didn't work" and "This message could not be loaded".
+- The composer's rows are all the same height: From, To, Cc, Bcc and Subject line up, with or without addresses in them.
+- Inbox zero no longer shows a thin line across the glow above the tab bar.
 - Senders' pictures show for far more mail, from nimbra-core 0.1.16: iCloud and Yahoo mail now reads as verified, contact photos, Gravatar and website icons show unless a message failed DMARC (brand logos still need it to pass), and brands that publish their logo only on a subdomain get it. The names behind pictures are looked up at 1.1.1.1 over HTTPS (Encrypted DNS, on). Thanks, [slukedev](https://github.com/slukedev).
 - Settings › Appearance › Profile Pictures lists Apple Contacts only while it is on in Privacy & Security, and it keeps its place in the order when hidden. Its row there reads "N contacts with an email address". Thanks, [slukedev](https://github.com/slukedev).
 - A draft opened from Drafts and saved again keeps its quote exactly as it was, once, however many times it is saved: a draft written in Gmail keeps its "On … wrote:" line and formatting, and saves no longer add a wrapper and an empty line each time (core's `draftParts` and `messageHtmlQuoting`).
@@ -23,5 +27,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- The tab bar is iOS's own Liquid Glass bar: the selected tab is a glass lens that follows your finger, the bar shrinks as a list scrolls down, and Compose is the round glass button beside it.
+- The thread's bar of actions shows Done, Snooze, Reply and Forward as icons only (VoiceOver still says each one).
 - NimbraCore 0.1.15.
 - The default account is no longer marked in Settings › Accounts: it is Send new messages from, in Composing.

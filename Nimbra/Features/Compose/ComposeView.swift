@@ -43,6 +43,9 @@ struct ComposeView: View {
                 if composer.showsCcBcc {
                     recipients(.cc)
                     recipients(.bcc)
+                        .overlay(alignment: .topTrailing) {
+                            if composer.ccAndBccAreEmpty { hideCcBcc }
+                        }
                 }
                 ComposeField(label: "Subject") {
                     TextField(text: $composer.subject, prompt: Text(verbatim: "")) { Text("Subject") }
@@ -189,6 +192,29 @@ struct ComposeView: View {
         .padding(.horizontal, 16)
         .padding(.top, 20)
         .padding(.bottom, 12)
+    }
+
+    /// An arrow on the line between Cc and Bcc hides the two again, as on the Mac; only
+    /// while both are empty, so no recipient is ever hidden.
+    private var hideCcBcc: some View {
+        Button {
+            withAnimation(.smooth(duration: 0.2)) { composer.showsCcBcc = false }
+            focus = .recipients(.to)
+        } label: {
+            Icon(.up, size: 12)
+                .foregroundStyle(Color.textTertiary)
+                .frame(width: 24, height: 24)
+                // Solid, so the line under it does not show through.
+                .background(Color.surfaceRaised, in: .circle)
+                .overlay(Circle().strokeBorder(Color.borderSubtle))
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        // Centered on the line, in line with the fields' trailing edge.
+        .offset(x: -8, y: -22)
+        .accessibilityLabel(Text("Hide Cc and Bcc"))
+        .transition(.opacity)
     }
 
     @ViewBuilder

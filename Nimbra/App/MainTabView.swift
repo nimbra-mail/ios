@@ -1,14 +1,38 @@
 import SwiftUI
 
-/// The three tabs under the floating glass tab bar, and the composer it opens.
+/// The three tabs in the system's Liquid Glass tab bar, and Compose beside it, the round
+/// glass button iOS gives a bar's trailing tab. Compose opens the composer; it is never a
+/// tab of its own.
 struct MainTabView: View {
     @Environment(AppModel.self) private var app
-    @State private var tab = MainTabView.tabAtLaunch
-    // MARK: Reading
-    /// A screen pushed over a tab (a thread) has its own bar at the bottom.
-    @State private var hidesTabBar = false
+    @State private var choice = TabChoice.tab(MainTabView.tabAtLaunch)
 
     var body: some View {
+        TabView(selection: $choice) {
+            ForEach(AppTab.allCases) { tab in
+                Tab(value: TabChoice.tab(tab)) {
+                    content(tab)
+                } label: {
+                    Label { Text(tab.title) } icon: { Image(tab.icon.rawValue) }
+                }
+            }
+            Tab(value: TabChoice.compose, role: .search) {
+                Color.clear
+            } label: {
+                Label { Text("Compose") } icon: { Image(NimbraIcon.compose.rawValue) }
+            }
+        }
+        // The bar shrinks while a list scrolls down, as Apple's own apps' do.
+        .tabBarMinimizeBehavior(.onScrollDown)
+        // Choosing Compose opens the composer and leaves the tab as it was.
+        .onChange(of: choice) { previous, chosen in
+            guard chosen == .compose else { return }
+            choice = previous
+            Task { await app.compose() }
+        }
+    }
+
+    private func content(_ tab: AppTab) -> some View {
         Group {
             switch tab {
             case .inbox: InboxView()
@@ -16,24 +40,25 @@ struct MainTabView: View {
             case .mailboxes: MailboxesView()
             }
         }
+        // MARK: Sending
+        // Notices (sending, undo) sit just above the tab bar.
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
-                // MARK: Sending
-                if let toast = app.toast {
-                    ToastView(toast: toast) { action in
-                        Task { await app.run(action) }
-                    }
-                    .id(toast.id)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            if let toast = app.toast {
+                ToastView(toast: toast) { action in
+                    Task { await app.run(action) }
                 }
-                if !hidesTabBar {
-                    TabBar(selection: $tab) { Task { await app.compose() } }
-                }
+                .id(toast.id)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            .animation(.smooth(duration: 0.25), value: app.toast)
         }
-        .onPreferenceChange(HidesTabBar.self) { hidesTabBar = $0 }
+        .animation(.smooth(duration: 0.25), value: app.toast)
     }
+}
+
+/// What the tab bar offers: a tab, or Compose.
+private enum TabChoice: Hashable {
+    case tab(AppTab)
+    case compose
 }
 
 extension MainTabView {

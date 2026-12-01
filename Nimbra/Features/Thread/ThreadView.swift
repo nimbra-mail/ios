@@ -96,7 +96,8 @@ struct ThreadView: View {
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
         .quickLookPreview($previewURL)
-        .preference(key: HidesTabBar.self, value: true)
+        // Its own bar of actions at the bottom (03 · Thread): the tab bar steps aside.
+        .toolbarVisibility(.hidden, for: .tabBar)
         .task(id: id) { await app.open(id) }
         .onDisappear { AttachmentFiles.remove(for: id) }
     }

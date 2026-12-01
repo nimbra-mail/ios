@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// 07 · Inbox zero: the serif headline, the aurora (the Figma frame's own artwork: its
-/// glows, stars and horizon) rising from the bottom, and the day's line over it. Laid out
+/// glows and stars) rising from the bottom, a falling star now and then and the stars
+/// glinting (`NightSky`), and the day's line over it. Laid out
 /// on the whole screen as in the 402 × 874 frame, and arriving as on the Mac: the glow
 /// comes up, then the words settle into place (still with Reduce Motion). The line is the
 /// day's, one of the Mac's 365.
@@ -24,6 +25,14 @@ struct InboxZeroView: View {
                     .position(x: width / 2 - 10, y: height - 475.6 + Self.aurora.height / 2)
                     .opacity(arrived ? 1 : 0)
                     .accessibilityHidden(true)
+                // Now and then a star falls, and the stars glint (`NightSky`), as on the Mac.
+                NightSky(artwork: CGRect(
+                    x: width / 2 - 10 - Self.aurora.width / 2,
+                    y: height - 475.6,
+                    width: Self.aurora.width,
+                    height: Self.aurora.height
+                ))
+                .opacity(arrived ? 1 : 0)
                 Text("Inbox \(Text("zero.").font(NimbraTextStyle.displayItalic.font))")
                     .nimbraText(.display)
                     .foregroundStyle(Color.textPrimary)
