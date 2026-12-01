@@ -7,6 +7,9 @@ struct NimbraApp: App {
     // MARK: Notifications
     /// Answers notifications; the center keeps its delegate weakly.
     @State private var responder: NotificationResponder
+    // MARK: Push
+    /// The APNs token and the silent pushes.
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     init() {
         let app = NimbraApp.makeModel()
@@ -14,6 +17,7 @@ struct NimbraApp: App {
         let responder = NotificationResponder(app: app)
         responder.start()
         _responder = State(initialValue: responder)
+        delegate.app = app
     }
 
     var body: some Scene {

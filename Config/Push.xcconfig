@@ -1,0 +1,7 @@
+// Push (committed: nothing here is a secret). See docs/development.md, "Push".
+//
+// Gmail's Pub/Sub topic, projects/<project id>/topics/gmail-push, that Gmail's watch
+// publishes to and Nimbra's push server listens on. Empty: Gmail accounts are not pushed
+// and stay on the background refresh (Microsoft accounts are pushed either way). Nimbra/Info.plist puts it
+// in NimbraGmailTopic, read by Nimbra/Background/PushStore.swift (PushConfig).
+NIMBRA_GMAIL_TOPIC = projects/nimbra-515321/topics/gmail-push

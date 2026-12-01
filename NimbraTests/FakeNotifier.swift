@@ -49,3 +49,8 @@ final class FakeRefreshScheduler: RefreshScheduler {
     private(set) var asked: [Date] = []
     func schedule(at date: Date) { asked.append(date) }
 }
+
+final class FakeRemoteRegistrar: RemoteRegistrar {
+    private(set) var asked = 0
+    func register() { asked += 1 }
+}

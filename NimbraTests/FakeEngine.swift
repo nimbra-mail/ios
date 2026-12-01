@@ -105,6 +105,14 @@ nonisolated final class FakeEngine: MailEngine {
         var systemContacts: [SystemContact] = []
         // MARK: People
         var people: [FoundPerson] = []
+        // MARK: Push
+        /// What `enablePush` and `renewPush` answer, by account (else a week from `now`).
+        var pushAnswers: [String: PushRegistration] = [:]
+        /// Every target `enablePush` and `renewPush` were given, and every device registered.
+        var pushTargets: [PushTarget] = []
+        var pushDevices: [(server: PushServer, token: String, environment: PushEnvironment)] = []
+        /// The `existing` registration each `enablePush` was given.
+        var pushReplaced: [PushRegistration?] = []
     }
 
     let state = Mutex(State())
@@ -748,12 +756,46 @@ nonisolated final class FakeEngine: MailEngine {
     func blockedSenders(accountId: String) throws -> [String] {
         state.withLock { $0.blocked[accountId] ?? [] }
     }
+
+    // MARK: Push
+
+    func registerPushDevice(server: PushServer, apnsToken: String, environment: PushEnvironment, gmailMode: GmailPushMode) throws {
+        try record("registerPushDevice \(apnsToken)", "registerPushDevice")
+        state.withLock { $0.pushDevices.append((server, apnsToken, environment)) }
+    }
+
+    func enablePush(accountId: String, target: PushTarget, existing: PushRegistration?) throws -> PushRegistration {
+        try record("enablePush \(accountId)", "enablePush")
+        state.withLock { $0.pushReplaced.append(existing) }
+        return pushAnswer(accountId, target)
+    }
+
+    func renewPush(accountId: String, target: PushTarget, registration: PushRegistration) throws -> PushRegistration {
+        try record("renewPush \(accountId)", "renewPush")
+        return pushAnswer(accountId, target)
+    }
+
+    func disablePush(accountId: String, server: PushServer, registration: PushRegistration) throws {
+        try record("disablePush \(accountId)", "disablePush")
+    }
+
+    private func pushAnswer(_ accountId: String, _ target: PushTarget) -> PushRegistration {
+        state.withLock { state in
+            state.pushTargets.append(target)
+            let graph = state.accounts.first { $0.id == accountId }?.kind == .microsoft
+            return state.pushAnswers[accountId] ?? PushRegistration(
+                provider: graph ? .graph : .gmail, expiresAtMs: state.now + 7 * 86_400_000,
+                cursor: graph ? nil : "h1", subscriptionId: graph ? "sub-\(accountId)" : nil
+            )
+        }
+    }
 }
 
 /// Rows and accounts for the tests.
 nonisolated enum Fixture {
     static let gmail = NimbraCore.Account(id: "g1", email: "ana@gmail.com", kind: .gmail, isDefault: true)
     static let imap = NimbraCore.Account(id: "i1", email: "ana@example.org", kind: .imap, isDefault: false)
+    static let microsoft = NimbraCore.Account(id: "o1", email: "ana@outlook.com", kind: .microsoft, isDefault: false)
 
     /// `from`: the row's `senderAddress` (nil, as rows kept by core 0.1.0).
     static func row(
@@ -799,6 +841,13 @@ nonisolated enum Fixture {
         app.refreshScheduler = FakeRefreshScheduler()
         app.notificationStore = NotificationStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.placeStore = PlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        // MARK: Push
+        // Never the Keychain, the App Group or iOS's APNs registration.
+        app.pushStore = PushStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!, secrets: MemorySecrets())
+        app.notificationLedger = NotificationLedger(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        app.remoteRegistrar = FakeRemoteRegistrar()
+        app.pushEnvironment = .sandbox
+        app.gmailTopic = "projects/nimbra-test/topics/gmail-push"
         return app
     }
 }

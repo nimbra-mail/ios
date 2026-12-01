@@ -27,7 +27,7 @@ protocol Notifier: AnyObject {
 
 /// The notification center, with the thread category's Done and Mark as read.
 final class SystemNotifier: Notifier {
-    nonisolated static let category = "thread"
+    nonisolated static let category = PushAlert.threadCategory
     nonisolated static let done = "done"
     nonisolated static let markRead = "read"
     /// Nimbra's chime, the Mac's (Resources/mail.caf).
@@ -71,6 +71,8 @@ final class SystemNotifier: Notifier {
         content.subtitle = notification.subtitle
         content.body = notification.body
         content.threadIdentifier = notification.group
+        // As a push's notification carries it (`NotificationID.of`).
+        content.userInfo = [NotificationID.userInfoKey: notification.id]
         if notification.hasActions { content.categoryIdentifier = Self.category }
         if notification.sound { content.sound = UNNotificationSound(named: Self.sound) }
         var trigger: UNNotificationTrigger?

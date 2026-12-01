@@ -3,6 +3,10 @@ import SwiftUI
 /// The kit's Toast, floating over the tab bar: an icon, a sentence in Subhead Medium and
 /// at most one action, a 44pt target in the accent (Undo).
 struct ToastView: View {
+    /// How far iOS floats the Liquid Glass tab bar above the screen's bottom edge. A toast
+    /// keeps the same gap above the bar, so it never touches it.
+    static let gapAboveBar: CGFloat = 21
+
     let toast: Toast
     let act: (Toast.Action) -> Void
 
@@ -39,6 +43,7 @@ struct ToastView: View {
         .glassEffect(.regular.tint(Color.surfaceRaised), in: .capsule)
         .overlay(Capsule().strokeBorder(Color.borderSubtle))
         .padding(.horizontal, 20)
+        .padding(.bottom, Self.gapAboveBar)
         .accessibilityElement(children: .contain)
     }
 }

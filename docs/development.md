@@ -36,6 +36,16 @@ cp Config/OAuth.example.xcconfig Config/OAuth.xcconfig   # gitignored
 
 Run `xcodegen` and build again after changing it. A value left empty (or a build without the file) keeps that button, which then says sign-in isn't set up in this build. The sign-in sheet is ephemeral: it neither reads nor leaves the browser's cookies, so each account is the one you sign in to on the page.
 
+## Push
+
+New mail arrives at once through Nimbra's push server (`https://push.nimbra.me`, the [push](https://github.com/nimbra-mail/push) repo; the engine's side is `docs/push.md` in nimbra-core). The app and its Notification Service Extension (`NotificationService/`, `com.riangle.nimbra.NotificationService`) are signed for team `62TSR9B3L6` with automatic signing; both need the App Group `group.com.riangle.nimbra` and the Keychain group `$(AppIdentifierPrefix)com.riangle.nimbra`, and the app the Push Notifications capability (`aps-environment`, development; an App Store export makes it production).
+
+- **Microsoft** accounts are pushed as an alert the extension fills in with the message (`PushPeek.peekGraph`), with nothing to set up.
+- **Gmail** accounts use Nimbra's Pub/Sub topic from `Config/Push.xcconfig` (`NIMBRA_GMAIL_TOPIC`, `projects/nimbra-515321/topics/gmail-push`, committed: it is not a secret). Empty, Gmail stays on the background refresh. A Gmail push is silent: it wakes the app, which checks as the background refresh does.
+- A sign-in made before Nimbra asked for push answers `needsConsent` and stays on the background refresh until it is signed in again.
+
+The simulator gets a sandbox token on Apple silicon; a device build needs the provisioning profile Xcode makes for the capabilities above.
+
 ## Working on the engine
 
 To build the app against your own copy of [nimbra-core](https://github.com/nimbra-mail/core) instead of the release, clone it next to this repo, build its XCFramework (this needs Rust, through rustup) and switch to it:
@@ -64,9 +74,12 @@ The tests (Swift Testing) are in `NimbraTests`: the app model on a fake engine (
 - `project.yml`: the XcodeGen spec (target, iOS 26, Swift 6, build settings)
 - `Nimbra/App/`: the app entry, the root view (Welcome or the tabs) and the tab bar
 - `Nimbra/Features/`: one folder per screen (Welcome, Add account and IMAP setup, Inbox, Thread, Compose, Snooze, Snoozed, Mailboxes, Inbox zero, Search)
-- `Nimbra/Engine/`: the engine's host (its threads, folders, Keychain, DNS resolver, OAuth config and errors)
+- `Nimbra/Engine/`: the engine's host (its threads, folders, DNS resolver, OAuth config and errors)
+- `Nimbra/Background/`: notifications, the background refresh and push (the device, each account's registration, nothing shown twice)
+- `NotificationService/`: the Notification Service Extension that fills in a Microsoft push's notification
+- `Shared/`: what the app and the extension share (the Keychain store, the push snapshot, the notification ledger and ids, a push's payload and words)
 - `Nimbra/Model/`: the app state (`AppModel` and its areas), threads, messages, people, accounts, and the sample mail with its engine
-- `Config/`: the build's xcconfig, and the OAuth client ids (`OAuth.xcconfig`, gitignored)
+- `Config/`: the build's xcconfig, push's Gmail topic (`Push.xcconfig`), and the OAuth client ids (`OAuth.xcconfig`, gitignored)
 - `docs/architecture.md`: the layers, and where a feature plugs in (see [Architecture](architecture.md))
 - `Nimbra/Design/`: text styles, icons, avatars, label pills, grouped cards and buttons
 - `Nimbra/Resources/`: the asset catalog (colors, icons), fonts, the app icon (`AppIcon.icon`, the same Icon Composer file as the Mac app) and the string catalog

@@ -45,8 +45,10 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
         )
     }
 
+    /// `push`: sign-ins also ask for what push needs (Google's address, Graph's Mail.Read);
+    /// iOS only, the Mac's sign-ins stay as they were.
     var engineConfig: EngineConfig {
-        EngineConfig(googleClientId: googleClientID, googleClientSecret: nil, microsoftClientId: microsoftClientID)
+        EngineConfig(googleClientId: googleClientID, googleClientSecret: nil, microsoftClientId: microsoftClientID, push: true)
     }
 
     /// Where the provider's page sends the browser back: a custom scheme the sign-in

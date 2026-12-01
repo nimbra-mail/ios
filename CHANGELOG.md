@@ -6,6 +6,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ### Added
 - Delete in a thread's action bar, between Snooze and Reply: Move to trash, with Undo, or Delete forever (asked first) for a thread already in Trash.
+- New mail the moment it arrives, through Nimbra's push server (core 0.1.21's push). Outlook and Microsoft 365 notifications show the sender, subject and first words, read on the iPhone by a Notification Service Extension, and open the thread when tapped; Gmail's push wakes the app to check at once (Gmail's topic is set in `Config/Push.xcconfig`). Accounts with their own servers, and those signed in before push, stay on the background refresh. Push stops for an account whose notifications are turned off and before it is removed, and nothing shows twice: the app holds back what a push shows, and shows what a push missed ten minutes later.
 - Yahoo and AOL addresses whose password is refused now say to use an app password, as Gmail addresses already did. The notice has a How? link to that provider's section of the help page on making one, in Another address and in Settings › Sign in again (core 0.1.20's `NimbraError.NeedsAppPassword`, which now names the provider).
 - Cc and Bcc can be hidden again, as on the Mac: an arrow on the line between them folds them away while both are empty, so no recipient is ever hidden.
 - Inbox zero's night moves, as on the Mac: now and then a star falls across it, and its stars glint one at a time. Both stay still with Reduce Motion.

@@ -38,6 +38,8 @@ extension AppModel {
         _ = await notifier.requestPermission()
         notificationPermission = await notifier.permission()
         await notificationPreferencesChanged()
+        // MARK: Push
+        await startPush()
     }
 
     /// "Not now": 16 · Ask does not come back by itself; Settings can still turn them on.
@@ -55,6 +57,8 @@ extension AppModel {
         if on { notificationsMuted.remove(account) } else { notificationsMuted.insert(account) }
         notificationStore.muted = notificationsMuted
         await scheduleSnoozeReturns()
+        // MARK: Push: on, the account is pushed; off, its push stops.
+        await syncPush()
     }
 
     /// Preferences changed (notifications, their sound, the badge): the badge and the
@@ -62,6 +66,8 @@ extension AppModel {
     func notificationPreferencesChanged() async {
         await updateBadge()
         await scheduleSnoozeReturns()
+        // MARK: Push: notifications off stops every account's push.
+        await syncPush()
     }
 
     // MARK: New mail
@@ -70,20 +76,32 @@ extension AppModel {
     /// `canAsk`: in front, the first new mail brings up 16 · Ask when Nimbra never asked.
     /// Network.
     func checkForNewMail(canAsk: Bool) async {
-        guard !isCheckingMail, !accounts.isEmpty else { return }
+        guard !isCheckingMail, !accounts.isEmpty else {
+            PushLog.logger.notice("check: skipped, already checking \(self.isCheckingMail, privacy: .public)")
+            return
+        }
         isCheckingMail = true
         defer { isCheckingMail = false }
         guard let preferences = await engine(work: { $0.preferences() }) else { return }
         let store = notificationStore
         for account in accounts.map(\.id) {
             let cursor = store.cursor(account)
-            guard let result = await engine(for: account, work: { try $0.checkForChanges(accountId: account, cursor: cursor) }) else { continue }
+            guard let result = await engine(for: account, work: { try $0.checkForChanges(accountId: account, cursor: cursor) }) else {
+                PushLog.logger.notice("check: an account failed")
+                continue
+            }
             reached(account)
             store.setCursor(result.cursor, for: account)
             if result.expired, let key = shownInbox(of: account) {
                 await refresh(key)
             }
-            let notes = MailNotification.newMail(result, account: account, muted: !notifies(account), sound: preferences.notificationSound)
+            var notes = MailNotification.newMail(result, account: account, muted: !notifies(account), sound: preferences.notificationSound)
+            // MARK: Push: a live Microsoft push shows this account's new mail itself.
+            if pushShows(account), !notes.isEmpty {
+                holdForPush(result.named, account: account)
+                notes = []
+            }
+            PushLog.logger.notice("check: \(notes.count, privacy: .public) to post, permission \(String(describing: self.notificationPermission), privacy: .public)")
             guard !notes.isEmpty else { continue }
             switch notificationPermission {
             case .allowed:
@@ -94,6 +112,7 @@ extension AppModel {
                 break
             }
         }
+        await showOverduePushMail(preferences)
     }
 
     // MARK: Snoozes
@@ -175,8 +194,9 @@ extension AppModel {
     /// Done or Mark as read on a notification, without opening the app (iOS gives it a few
     /// seconds in the background), or a tap that opens its thread. A snooze that is due is
     /// brought back first, so Done leaves it done rather than snoozed.
-    /// `subject` is the thread's as the notification showed it.
-    func answerNotification(id: String, action: String, subject: String = "") async {
+    /// `subject` is the thread's as the notification showed it; `delivered` the
+    /// notification's own id, when it is not `id` (a push's), to take it away.
+    func answerNotification(id: String, action: String, subject: String = "", delivered: String? = nil) async {
         guard let about = MailNotification.parse(id) else { return }
         do throws(MailError) { try await openEngine() } catch { return }
         if accounts.isEmpty { await reloadAccounts() }
@@ -191,7 +211,7 @@ extension AppModel {
             }
             guard outcome != nil else { return }
             if change == .done { remove(threadID) } else { update(threadID) { $0.isUnread = false } }
-            notifier.withdraw(pending: [], delivered: [id])
+            notifier.withdraw(pending: [], delivered: Array(Set([id, delivered ?? id])))
             await updateBadge()
             await flush()
         default:

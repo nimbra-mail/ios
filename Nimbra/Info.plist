@@ -46,11 +46,21 @@
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
 	<key>NimbraMicrosoftClientID</key>
 	<string>$(MICROSOFT_CLIENT_ID)</string>
+	<!-- Push: Gmail's Pub/Sub topic (Config/Push.xcconfig; empty: Gmail is not pushed), and
+	     the app's Keychain access group, shared with the Notification Service Extension
+	     (Shared/SharedKeychain.swift). -->
+	<key>NimbraGmailTopic</key>
+	<string>$(NIMBRA_GMAIL_TOPIC)</string>
+	<key>NimbraKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)com.riangle.nimbra</string>
 	<!-- Notifications: the background refresh that checks for mail, brings snoozes back and
-	     sends what is due (Nimbra/Background/BackgroundRefresh.swift). No push server. -->
+	     sends what is due (Nimbra/Background/BackgroundRefresh.swift), and the silent pushes
+	     from Nimbra's push server that wake the app for it (a Gmail change, a renew request;
+	     Nimbra/Model/AppModel+Push.swift). -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>remote-notification</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>

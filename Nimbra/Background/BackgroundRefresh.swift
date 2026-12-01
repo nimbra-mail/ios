@@ -2,8 +2,10 @@ import BackgroundTasks
 import Foundation
 
 /// Background refresh: iOS runs it when it sees fit, from the earliest time asked for.
-/// There is no push server, so this is how new mail notifies, snoozes come back and send
-/// later goes out while Nimbra is not in front. Registered in Info.plist
+/// This is how snoozes come back, send later goes out and new mail notifies while Nimbra
+/// is not in front, for every account a push does not cover (its own servers, a sign-in
+/// made before push, notifications off); a Gmail push runs the same work at once
+/// (`AppModel+Push`), and a Microsoft push shows its mail through the extension. Registered in Info.plist
 /// (`BGTaskSchedulerPermittedIdentifiers`, `UIBackgroundModes` fetch) and run by the
 /// scene's `.backgroundTask(.appRefresh(BackgroundRefresh.identifier))`.
 nonisolated enum BackgroundRefresh {

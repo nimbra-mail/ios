@@ -30,7 +30,7 @@ NimbraCore.Engine (Rust, UniFFI)    + KeychainSecretStore, SystemDNSResolver, En
   own). The app never names `Engine` elsewhere, so previews, the demo and tests run on `SampleEngine` or a test fake.
 - **`MailError`** is what the app shows: signed out, offline, not found, the Keychain, the engine's own words for the
   rest, and `notConfigured` for a sign-in this build has no client id for.
-- **`KeychainSecretStore`**: generic passwords under one service (`com.riangle.nimbra`), the engine's service and
+- **`KeychainSecretStore`** (`Shared/`, also the extension's): generic passwords under one service (`com.riangle.nimbra`) in the app's own access group, named outright, the engine's service and
   account as the item's account, after first unlock, this device only, never synchronized. `NotFound` and real errors
   stay apart; errors carry a status code only, and nothing is logged.
 - **`SystemDNSResolver`**: MX lookups through `DNSServiceQueryRecord` with a five-second timeout. No DNS-over-HTTPS.
@@ -61,6 +61,7 @@ its own file:
 | `AppModel+Blocking.swift`     | Block and unblock senders, the blocked list                                  |
 | `AppModel+MailboxList.swift`  | Mailboxes' sections and counts, snooze times, the mailbox lists              |
 | `AppModel+Refresh.swift`      | `refreshAll`, `stayCurrent` (watch or interval), `flush`                     |
+| `AppModel+Push.swift`         | Push: the device, each account's registration and renewal, the extension's snapshot, nothing shown twice |
 | `AppModel+Presentation.swift` | The add-account sheet and alerts                                             |
 | `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
 | `AppModel+AccountPictures.swift` | Account pictures: chosen, removed, as kept; Microsoft's Sign in again     |
@@ -93,6 +94,17 @@ Privacy's clear forgets them.
 **Staying current.** `RootView` runs `stayCurrent()` in a `.task` keyed on the scene being active and the account
 shown: it refreshes everything, then waits on the account's `ChangeWatch` (or the interval when it cannot watch) and
 refreshes again, until the task is cancelled. Going to the background flushes the engine inside a background task.
+
+**Push.** `AppModel+Push` keeps the push server in line with the notification settings: the device is registered when
+iOS gives its APNs token (`AppDelegate`) and it, the environment or the Gmail mode changed, or a day passed; each
+account whose notifications are on is pushed, renewed when less than three days are left or a renew push comes, and
+stopped when its switch or notifications go off and before it is removed. The device's id and secret, and each
+account's random hint and registration, are kept by `PushStore` (the secret in the Keychain). The Notification Service
+Extension opens no engine: it reads `PushSnapshot` (shared Keychain) and calls `PushPeek.peekGraph`, then words the
+notification as the app would (`PushAlert`: the same `acct:` id, in `userInfo`, so a tap opens the thread) and records
+it in the App Group's `NotificationLedger`. For an account whose Microsoft push is live, the app's own check holds back
+what it finds (`PushOwnership`) and shows only what the push has not shown ten minutes after the mail came. Gmail's push
+is silent and runs the background refresh's work.
 
 **Sample data.** `SampleEngine` serves `SampleData` as the engine would. It backs previews
 (`AppModel.sample()`), the unit tests' host app, and the debug-only `-SignedIn YES` demo launch for screenshots

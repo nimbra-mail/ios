@@ -23,22 +23,14 @@ nonisolated struct MailNotification: Equatable, Sendable {
     /// A thread's notification has Done and Mark as read; the summary has none.
     var hasActions: Bool { thread != nil }
     /// Grouped by account in Notification Center, as on the Mac.
-    var group: String { "acct:\(account)" }
+    var group: String { NotificationID.group(account: account) }
 
-    static func id(account: Account.ID, thread: String) -> String { "acct:\(account):\(thread)" }
+    static func id(account: Account.ID, thread: String) -> String { NotificationID.thread(account: account, thread: thread) }
 
     /// The account and thread an id is about; the thread is nil for the summary.
     static func parse(_ id: String) -> (account: Account.ID, thread: String?)? {
-        guard id.hasPrefix("acct:") else { return nil }
-        let rest = id.dropFirst(5)
-        guard let colon = rest.firstIndex(of: ":") else { return nil }
-        let account = String(rest[..<colon])
-        let thread = String(rest[rest.index(after: colon)...])
-        guard !account.isEmpty, !thread.isEmpty else { return nil }
-        return (account, thread == summaryThread ? nil : thread)
+        NotificationID.parse(id)
     }
-
-    private static let summaryThread = "more"
 
     // MARK: Rules
 
@@ -48,22 +40,25 @@ nonisolated struct MailNotification: Equatable, Sendable {
     /// counts the rest. Sender, subject and the snippet, as the lock screen in Figma shows.
     static func newMail(_ result: SyncResult, account: Account.ID, muted: Bool, sound: Bool) -> [MailNotification] {
         guard result.notify, !muted else { return [] }
-        var notes = result.named.map { row in
-            let owner = row.accountId ?? account
-            return MailNotification(
-                id: id(account: owner, thread: row.id), account: owner, thread: row.id,
-                title: row.sender, subtitle: row.subject, body: row.snippet, sound: sound
-            )
-        }
+        var notes = result.named.map { thread($0, account: account, sound: sound) }
         if result.moreNew > 0 {
             notes.append(MailNotification(
-                id: "acct:\(account):\(summaryThread)", account: account, thread: nil,
+                id: NotificationID.summary(account: account), account: account, thread: nil,
                 title: String(localized: "Nimbra"),
                 body: String(AttributedString(localized: "^[\(Int(result.moreNew)) more new message](inflect: true)").characters),
                 sound: sound
             ))
         }
         return notes
+    }
+
+    /// One new thread: sender, subject and the snippet, as the lock screen in Figma shows.
+    static func thread(_ row: NimbraCore.ThreadRow, account: Account.ID, sound: Bool) -> MailNotification {
+        let owner = row.accountId ?? account
+        return MailNotification(
+            id: id(account: owner, thread: row.id), account: owner, thread: row.id,
+            title: row.sender, subtitle: row.subject, body: row.snippet, sound: sound
+        )
     }
 
     /// A snooze or a reminder coming back: "Back from snooze", or "No reply yet" for a

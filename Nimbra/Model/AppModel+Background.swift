@@ -2,8 +2,8 @@ import Foundation
 import NimbraCore
 
 /// Keeping time: snoozes and send later due while Nimbra is in front, and the work a
-/// background refresh does while it is not (there is no push server; iOS decides when a
-/// refresh runs, from the earliest time asked for).
+/// background refresh does while it is not (iOS decides when a refresh runs, from the
+/// earliest time asked for; a Gmail push also runs one, `AppModel+Push`).
 extension AppModel {
     /// After every refresh in front: new mail notified, snoozes due brought back, the badge.
     func afterRefresh() async {
@@ -19,6 +19,8 @@ extension AppModel {
         guard phase == .signedIn else { return }
         await loadNotificationSettings()
         await scheduleSnoozeReturns()
+        // MARK: Push: registered at launch, renewed on coming back when due.
+        await startPush()
         while !Task.isCancelled {
             let deadline = await nextDeadline()
             let wait = min(max(deadline.map { $0.timeIntervalSince(clock.now()) } ?? 60, 1), 60)
@@ -44,14 +46,23 @@ extension AppModel {
     /// asked for. Whether the work finished in time.
     @discardableResult
     func runBackgroundRefresh(budget: Duration = BackgroundRefresh.budget) async -> Bool {
-        do throws(MailError) { try await openEngine() } catch { return false }
+        do throws(MailError) { try await openEngine() } catch {
+            PushLog.logger.notice("refresh: engine did not open")
+            return false
+        }
         if accounts.isEmpty { await reloadAccounts() }
-        guard !accounts.isEmpty else { return true }
+        guard !accounts.isEmpty else {
+            PushLog.logger.notice("refresh: no accounts")
+            return true
+        }
         await loadNotificationSettings()
+        PushLog.logger.notice("refresh: start, \(self.accounts.count, privacy: .public) accounts, checking already \(self.isCheckingMail, privacy: .public)")
         let work = Task {
             await wakeDueSnoozes()
             await checkForNewMail(canAsk: false)
             await catchUpOutbox()
+            // MARK: Push: renewed when due.
+            await syncPush()
         }
         let finished = await Self.finishes(work, within: budget)
         await updateBadge()

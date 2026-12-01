@@ -13,7 +13,7 @@ options:
 packages:
   NimbraCore:
     url: https://github.com/nimbra-mail/core
-    exactVersion: 0.1.20
+    exactVersion: 0.1.21
 # The OAuth client ids (Config/OAuth.xcconfig, gitignored) through Config/Shared.xcconfig.
 configFiles:
   Debug: Config/Shared.xcconfig
@@ -26,6 +26,9 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Signed by Xcode for the team (push, the App Group and the shared Keychain need it).
+    DEVELOPMENT_TEAM: 62TSR9B3L6
+    CODE_SIGN_STYLE: Automatic
 targets:
   Nimbra:
     type: application
@@ -35,14 +38,19 @@ targets:
       testTargets: [NimbraTests]
     sources:
       - path: Nimbra
-        excludes: [Info.plist]
+        excludes: [Info.plist, Nimbra.entitlements]
+      # What the app and its Notification Service Extension share.
+      - path: Shared
     dependencies:
       - package: NimbraCore
+      - target: NotificationService
     settings:
       base:
         PRODUCT_NAME: Nimbra
         PRODUCT_BUNDLE_IDENTIFIER: com.riangle.nimbra
         TARGETED_DEVICE_FAMILY: "1"
+        # Push (aps-environment), the App Group and the shared Keychain group.
+        CODE_SIGN_ENTITLEMENTS: Nimbra/Nimbra.entitlements
         GENERATE_INFOPLIST_FILE: YES
         # Holds what INFOPLIST_KEY_* cannot (UIAppFonts, UILaunchScreen).
         INFOPLIST_FILE: Nimbra/Info.plist
@@ -57,6 +65,29 @@ targets:
         ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: YES
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+  # Fills in a Microsoft push's notification with the message (sender, subject, first
+  # words): PushPeek over the sign-ins in the shared Keychain, no engine or store.
+  NotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NotificationService
+        excludes: [Info.plist, NotificationService.entitlements]
+      - path: Shared
+      - path: Nimbra/Engine/OAuthConfig.swift
+    dependencies:
+      - package: NimbraCore
+    settings:
+      base:
+        PRODUCT_NAME: NotificationService
+        PRODUCT_BUNDLE_IDENTIFIER: com.riangle.nimbra.NotificationService
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: NotificationService/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Nimbra
+        CODE_SIGN_ENTITLEMENTS: NotificationService/NotificationService.entitlements
+        SWIFT_EMIT_LOC_STRINGS: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
   # Unit tests for the app's logic (Swift Testing), hosted by the app.
   NimbraTests:
     type: bundle.unit-test
