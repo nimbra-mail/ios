@@ -36,6 +36,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- All and Unread moved from above the Inbox list into the More menu (the three dots), beside Mark all as read.
 - A thread's action bar sits where the tab bar is, and the tab bar's glass turns into it as the thread opens and back as it closes (the system's bottom toolbar).
 - The tab bar has Inbox and Mailboxes, with Compose beside them: Snoozed left the bar, as it is already a mailbox in Mailboxes.
 - The tab bar is iOS's own Liquid Glass bar: the selected tab is a glass lens that follows your finger, the bar shrinks as a list scrolls down, and Compose is the round glass button beside it.

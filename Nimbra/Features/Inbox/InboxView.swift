@@ -22,14 +22,8 @@ struct InboxView: View {
                             .padding(.bottom, 16)
                     }
                     if !threads.isEmpty {
-                        FilterControl(options: InboxFilter.allCases, selection: $app.inboxFilter) {
-                            Text($0.label)
-                        } count: { filter in
-                            filter == .unread ? app.unreadCount(app.split) : nil
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.top, app.hasSplitInbox(app.accountID) ? 2 : 12)
-                        .padding(.bottom, 6)
+                        // All or Unread is chosen under More (`InboxToolbar`).
+                        Color.clear.frame(height: app.hasSplitInbox(app.accountID) ? 0 : 12)
                         if shown.isEmpty {
                             Text("No unread mail")
                                 .nimbraText(.footnote)
