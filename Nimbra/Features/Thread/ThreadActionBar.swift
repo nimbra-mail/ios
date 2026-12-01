@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Done, Snooze, Reply and Forward in one Liquid Glass capsule.
+/// Done, Snooze, Reply and Forward in one Liquid Glass capsule, as icons.
 struct ThreadActionBar: View {
     let done: () -> Void
     let snooze: () -> Void
@@ -21,16 +21,15 @@ struct ThreadActionBar: View {
         .padding(.bottom, 8)
     }
 
+    /// An icon only; its name is what VoiceOver says.
     private func action(_ title: LocalizedStringKey, _ icon: NimbraIcon, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            HStack(spacing: 4) {
-                Icon(icon, size: 18)
-                Text(title).nimbraText(.subheadMedium)
-            }
-            .foregroundStyle(Color.textPrimary)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .contentShape(.capsule)
+            Icon(icon, size: 22)
+                .foregroundStyle(Color.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
     }
 }
