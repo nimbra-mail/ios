@@ -120,6 +120,13 @@ final class Composer: Identifiable {
         }
     }
 
+    /// Cc and Bcc have nothing in them, typed or as chips: hiding them again hides no one.
+    var ccAndBccAreEmpty: Bool {
+        [Field.cc, .bcc].allSatisfy { field in
+            chips(field).isEmpty && self[keyPath: Self.typing(field)].trimmingCharacters(in: .whitespaces).isEmpty
+        }
+    }
+
     /// Makes chips of the finished addresses typed in a field (`all`: the last one too).
     func chipify(_ field: Field, all: Bool) {
         let typed = self[keyPath: Self.typing(field)]

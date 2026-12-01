@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// A composer row: its label in Subhead, then what is in it, with a line above.
+/// A composer row: its label in Subhead, then what is in it, with a line above. Every row
+/// is the same height (46): its content gets a line as tall as an address chip, so From,
+/// To, Cc, Bcc and Subject line up whether or not chips are in them.
 struct ComposeField<Content: View>: View {
     let label: LocalizedStringKey
     var spacing: CGFloat = 12
@@ -13,11 +15,15 @@ struct ComposeField<Content: View>: View {
                 .foregroundStyle(Color.textTertiary)
                 .frame(width: 62, alignment: .leading)
             content
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: Self.line, alignment: .leading)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 13)
-        .frame(minHeight: 46)
+        .padding(.vertical, (Self.height - Self.line) / 2)
+        .frame(minHeight: Self.height)
         .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }
     }
+
+    /// A row's height, and the line its content is set on (an address chip's height).
+    static var height: CGFloat { 46 }
+    static var line: CGFloat { 28 }
 }

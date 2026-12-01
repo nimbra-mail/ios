@@ -38,7 +38,8 @@ struct RecipientField: View {
                         .focused(focus, equals: .recipients(field))
                         // Room to type beside the chips; less while another field is being typed in.
                         .frame(minWidth: focus.wrappedValue == .recipients(field) || composer.chips(field).isEmpty ? 24 : 8)
-                        .padding(.vertical, 4)
+                        // As tall as a chip, so a field with chips is as tall as one without.
+                        .frame(minHeight: ComposeField<EmptyView>.line)
                         .onSubmit(submit)
                         .accessibilityLabel(Text(label))
                 }

@@ -9,6 +9,18 @@ import Testing
 struct ComposeTests {
     // MARK: HTML
 
+    @Test func ccAndBccMayBeHiddenOnlyWhileBothAreEmpty() {
+        let composer = Composer(kind: .new, from: "g1")
+        #expect(composer.ccAndBccAreEmpty)
+        composer.typingBcc = "  "
+        #expect(composer.ccAndBccAreEmpty)
+        composer.typingCc = "ana@"
+        #expect(!composer.ccAndBccAreEmpty)
+        composer.typingCc = ""
+        composer.add("ben@example.com", to: .bcc)
+        #expect(!composer.ccAndBccAreEmpty)
+    }
+
     @Test func aDraftsHtmlComesBackAsItWasWritten() {
         let written = "<div>Looks <b>great</b>, signing off.</div><div><ul><li>Slide 14</li></ul></div>"
         let signature = "<div>Luan Gjokaj</div><div>nimbra.me</div>"
