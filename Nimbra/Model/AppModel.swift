@@ -203,7 +203,7 @@ final class AppModel {
     var isAskingForNotifications = false
     /// Accounts whose new mail and snoozes do not notify (the per-account switches).
     var notificationsMuted: Set<Account.ID> = []
-    /// The thread a tapped notification opens.
+    /// The thread a tapped notification opens, until the Inbox has pushed it (`InboxView`).
     var notifiedThread: NotifiedThread?
     /// The notification center, iOS's background refresh, and what the app keeps about
     /// notifications. Tests set fakes.

@@ -15,6 +15,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A paperclip after the subject on threads with files attached, as on the Mac. Gmail's rows are asked in the background once they are listed (core's `attachmentFlags`, 50 rows at a time, one call at a time per account), so the list never waits for it; IMAP rows already say.
 
 ### Fixed
+- Tapping a notification opens its thread in the Inbox, as a tap on its row does, also when the tap starts the app or the mail is in another split of the inbox or not listed yet (it is read from the server). Before, it could open nothing, or a sheet with two buttons to close it.
 - A busy mail service no longer shows as a failure: when Gmail asks to slow down (often right after signing in, while the first mail comes in), opening a thread, marking it read and the other actions wait and try again by themselves for about a minute (core 0.1.19's `NimbraError.Busy`), instead of "That didn't work" and "This message could not be loaded".
 - The composer's rows are all the same height: From, To, Cc, Bcc and Subject line up, with or without addresses in them.
 - Inbox zero no longer shows a thin line across the glow above the tab bar.

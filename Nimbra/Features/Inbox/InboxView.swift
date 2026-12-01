@@ -73,6 +73,12 @@ struct InboxView: View {
                 ThreadView(id: id)
             }
         }
+        // A tapped notification opens its thread here, as a tap on its row does.
+        .onChange(of: app.notifiedThread, initial: true) { _, notified in
+            guard let notified else { return }
+            path = [notified.id]
+            app.notifiedThread = nil
+        }
         .sheet(isPresented: $app.isSearching) { SearchView() }
     }
 }
