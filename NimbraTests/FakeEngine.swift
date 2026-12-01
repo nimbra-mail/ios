@@ -15,7 +15,8 @@ nonisolated final class FakeEngine: MailEngine {
         var counts: [String: [LabelCount]] = [:]
         var discovery: Discovery = .unknown
         /// A failure for the next call of a method, by its name ("apply", "refreshMailbox").
-        var failures: [String: NimbraError] = [:]
+        /// Errors to throw by method, each for as many calls as it says.
+        var failures: [String: (error: NimbraError, times: Int)] = [:]
         var calls: [String] = []
         /// Thread ids with files attached, for `attachmentFlags` (others: none).
         var withFiles: Set<String> = []
@@ -114,14 +115,17 @@ nonisolated final class FakeEngine: MailEngine {
 
     var calls: [String] { state.withLock { $0.calls } }
 
-    func fail(_ method: String, with error: NimbraError) {
-        state.withLock { $0.failures[method] = error }
+    /// The next call to `method` throws `error` (the next `times` calls).
+    func fail(_ method: String, with error: NimbraError, times: Int = 1) {
+        state.withLock { $0.failures[method] = (error, times) }
     }
 
     private func record(_ call: String, _ method: String) throws {
         try state.withLock { state in
             state.calls.append(call)
-            if let error = state.failures.removeValue(forKey: method) { throw error }
+            guard let (error, times) = state.failures[method] else { return }
+            state.failures[method] = times > 1 ? (error, times - 1) : nil
+            throw error
         }
     }
 
@@ -786,7 +790,8 @@ nonisolated enum Fixture {
         _ engine: FakeEngine, oauth: OAuthConfig = oauth, contacts: FakeContactSource = FakeContactSource(), appleContactsOn: Bool = false
     ) -> AppModel {
         let app = AppModel(
-            host: EngineHost(engine: engine, oauth: oauth), contacts: SystemContacts(source: contacts, isOn: appleContactsOn)
+            // A busy engine is tried again at once: the tests wait no real time.
+            host: EngineHost(engine: engine, oauth: oauth, sleep: { _ in }), contacts: SystemContacts(source: contacts, isOn: appleContactsOn)
         )
         // MARK: Notifications
         // Never the real notification center, background scheduler or defaults.

@@ -18,6 +18,9 @@ nonisolated enum MailError: Error, Equatable, Sendable {
     case historyExpired
     /// Deleting for good needs one more permission from Google.
     case needsFullAccess
+    /// The mail service asked to slow down (Gmail's rate limit). Nothing was changed: the
+    /// same call is tried again a little later (`AppModel.engine`).
+    case busy
     /// The Keychain could not be read (the device is still locked after a restart, most
     /// likely). Never "signed out".
     case keychain
@@ -41,6 +44,7 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             case .NotFound: self = .notFound
             case .HistoryExpired: self = .historyExpired
             case .NeedsFullAccess: self = .needsFullAccess
+            case .Busy: self = .busy
             case .Keychain: self = .keychain
             case .Invalid(let message): self = .invalid(message)
             case .Failed(let message): self = .failed(message)
@@ -63,6 +67,8 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             String(localized: "The mailbox is being listed again.")
         case .needsFullAccess:
             String(localized: "Deleting for good needs one more permission from Google.")
+        case .busy:
+            String(localized: "Your mail service is busy right now. Try again in a minute.")
         case .keychain:
             String(localized: "Nimbra could not read its Keychain. Unlock your iPhone and try again.")
         case .invalid(let message), .failed(let message):

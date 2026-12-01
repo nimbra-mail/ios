@@ -216,6 +216,44 @@ struct ReadingTests {
         #expect(app.opened[id]?.messages.count == 1)
     }
 
+    @Test func aBusyMailServiceIsWaitedOutNotShownAsAFailure() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1")] }
+        let app = Fixture.app(engine)
+        await app.start()
+        engine.fail("readThread", with: .Busy, times: 2)
+        let id = Nimbra.MailThread.ID(account: "i1", thread: "t1")
+        await app.loadMessages(id)
+        #expect(!app.unreadable.contains(id))
+        #expect(app.opened[id]?.messages.count == 1)
+        #expect(app.alert == nil)
+    }
+
+    @Test func anActionTheServiceWasBusyForIsMadeOnceItAnswers() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1")] }
+        let app = Fixture.app(engine)
+        await app.start()
+        let id = Nimbra.MailThread.ID(account: "i1", thread: "t1")
+        engine.fail("apply", with: .Busy)
+        await app.toggleStar(id)
+        #expect(app.alert == nil)
+        #expect(app.thread(id)?.isStarred == true)
+        #expect(engine.calls.filter { $0.hasPrefix("apply t1") }.count == 2)
+    }
+
+    @Test func anActionStillBusyAfterEveryWaitIsUndoneAndSaysSo() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1")] }
+        let app = Fixture.app(engine)
+        await app.start()
+        let id = Nimbra.MailThread.ID(account: "i1", thread: "t1")
+        engine.fail("apply", with: .Busy, times: 99)
+        await app.toggleStar(id)
+        #expect(app.alert == .busy)
+        #expect(app.thread(id)?.isStarred == false)
+    }
+
     @Test func remoteImagesFollowPreferencesInTheOriginalAndAskInTheReader() {
         let app = Fixture.app(FakeEngine())
         let html = Message(id: "h", from: SampleData.mira, to: [], date: .now, body: "", html: "<img src=https://a/x>")
