@@ -27,6 +27,9 @@ struct PullToRefresh: ViewModifier {
     @State private var pull: CGFloat = 0
     @State private var isDragging = false
     @State private var phase = Phase.idle
+    /// The space kept open above the list: all of `held` while checking, closing on its
+    /// own curve once done, so the list glides back up instead of jumping.
+    @State private var hold: CGFloat = 0
 
     enum Phase: Equatable {
         case idle
@@ -53,7 +56,7 @@ struct PullToRefresh: ViewModifier {
                     check()
                 }
             }
-            .contentMargins(.top, phase == .idle ? 0 : Self.held, for: .scrollContent)
+            .contentMargins(.top, hold, for: .scrollContent)
             .onChange(of: gap, initial: true) { _, gap in pulled?.wrappedValue = gap }
             .overlay(alignment: .top) {
                 indicator
@@ -75,12 +78,18 @@ struct PullToRefresh: ViewModifier {
 
     /// The space open above the list: pulled, plus what is held while checking.
     private var gap: CGFloat {
-        phase == .idle ? pull : Self.held + pull
+        hold + pull
     }
 
     /// How far toward letting go checks it, 0 to 1.
     private var progress: CGFloat {
         min(pull / Self.threshold, 1)
+    }
+
+    /// While checking 1, then down to 0 as the held space closes: the circle fades and
+    /// shrinks away with it.
+    private var closing: CGFloat {
+        min(1, hold / Self.held)
     }
 
     /// Pulled far enough, still held.
@@ -97,10 +106,10 @@ struct PullToRefresh: ViewModifier {
                 ring
                 glyph
             }
-            .scaleEffect(phase == .idle ? 0.7 + 0.3 * progress : 1)
+            .scaleEffect(phase == .idle ? 0.7 + 0.3 * progress : 0.7 + 0.3 * closing)
             label
         }
-        .opacity(phase == .idle ? min(1, pull / (Self.threshold * 0.55)) : 1)
+        .opacity(phase == .idle ? min(1, pull / (Self.threshold * 0.55)) : closing)
     }
 
     private var ring: some View {
@@ -173,6 +182,7 @@ struct PullToRefresh: ViewModifier {
     // MARK: Checking
 
     private func check() {
+        hold = Self.held
         withAnimation(.smooth(duration: 0.3)) { phase = .checking }
         Task {
             let began = Date.now
@@ -182,8 +192,24 @@ struct PullToRefresh: ViewModifier {
             if left > 0 { try? await Task.sleep(for: .seconds(left)) }
             withAnimation(.smooth(duration: 0.3)) { phase = .done(new) }
             try? await Task.sleep(for: .seconds(0.9))
-            withAnimation(.smooth(duration: 0.45)) { phase = .idle }
+            await close()
+            phase = .idle
         }
+    }
+
+    /// Closes the held space over a moment, easing out. Stepped frame by frame: a scroll
+    /// view's content margins change at once even inside an animation.
+    private func close() async {
+        let start = hold
+        let duration = reduceMotion ? 0.2 : 0.42
+        let began = Date.now
+        while true {
+            let t = min(1, Date.now.timeIntervalSince(began) / duration)
+            hold = start * pow(1 - t, 3)
+            if t >= 1 { break }
+            try? await Task.sleep(for: .milliseconds(8))
+        }
+        hold = 0
     }
 
     private static let circle: CGFloat = 44

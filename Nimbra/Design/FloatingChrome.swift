@@ -63,6 +63,8 @@ extension EnvironmentValues {
 @Observable
 final class BarSubject {
     fileprivate(set) var subject: String?
+    /// Where the bar's Star and More are on screen (their middle), for the row to line up.
+    fileprivate(set) var buttonsMidY: CGFloat?
     /// The thread that set it, so one popped late never clears the next one's.
     @ObservationIgnored fileprivate var owner: MailThread.ID?
 }
@@ -72,22 +74,38 @@ final class BarSubject {
 struct BarSubjectRow: View {
     let bar: BarSubject
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Where the row's top is on screen, to line it up with the bar's buttons.
+    @State private var top: CGFloat?
 
     var body: some View {
-        ZStack {
-            if let subject = bar.subject {
-                NavTitle(title: Text(verbatim: subject))
-                    .id(subject)
-                    .transition(reduceMotion ? .opacity : AnyTransition(.blurReplace(.upUp)))
+        ZStack(alignment: .top) {
+            // The row's top, measured where it is laid (the padding below never moves it).
+            Color.clear
+                .frame(height: 0)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top = $0 }
+            ZStack {
+                if let subject = bar.subject {
+                    NavTitle(title: Text(verbatim: subject))
+                        .id(subject)
+                        .transition(reduceMotion ? .opacity : AnyTransition(.blurReplace(.upUp)))
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: bar.subject)
+            // Clear of Back on the left and Star and More on the right, as in the Inbox's row.
+            .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
+            .frame(height: FloatingChrome.itemSize)
+            .padding(.horizontal, FloatingChrome.margin)
+            // Level with the bar's buttons, wherever the bar sets them (a sheet sets them
+            // lower than its safe area's top, by more on the iPhone than on the iPad).
+            .padding(.top, inset)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: bar.subject)
-        // Clear of Back on the left and Star and More on the right, as in the Inbox's row.
-        .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
-        .frame(height: FloatingChrome.itemSize)
-        .padding(.horizontal, FloatingChrome.margin)
         .allowsHitTesting(false)
+    }
+
+    private var inset: CGFloat {
+        guard let top, let buttons = bar.buttonsMidY else { return 0 }
+        return max(0, buttons - FloatingChrome.itemSize / 2 - top)
     }
 }
 
@@ -273,6 +291,9 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
                         HStack(spacing: FloatingChrome.itemGap) {
                             first.chromeGlass()
                             second.chromeGlass()
+                        }
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
+                            if barSubject?.buttonsMidY != midY { barSubject?.buttonsMidY = midY }
                         }
                     }
                     .sharedBackgroundVisibility(.hidden)

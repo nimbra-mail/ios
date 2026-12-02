@@ -10,7 +10,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - iPhone: the Inbox shows every account's mail together (All inboxes, picked at the top of the account menu), each thread tagged with its account; the split inbox's chips show a category from every Gmail account. Picking an account shows its Inbox alone.
 - iPhone: tapping the open tab again goes back to its first page, or scrolls its list up to the top.
 - Search: an opened thread's subject comes into the bar as it scrolls away, and leaves as it comes back, as in the Inbox.
-- Pull to refresh of Nimbra's own, in the Inbox, Mailboxes and every mailbox: a glass circle comes out under the bar as the list is pulled, a ring in the brand's colors drawing around it, with a tap when letting go would check; the ring spins while the mail is checked, then a check mark says "Up to date" or how many threads came in. VoiceOver has a Check for new mail action.
+- Pull to refresh of Nimbra's own, in the Inbox, Mailboxes and every mailbox: a glass circle comes out under the bar as the list is pulled, a ring in the brand's colors drawing around it, with a tap when letting go would check; the ring spins while the mail is checked, then a check mark says "Up to date" or how many threads came in, and the list glides back up as it fades away. VoiceOver has a Check for new mail action.
 - A thread's subject moves into the top bar once it has scrolled out of sight, on one line, cut short with "…" when it is too long. It rises into place out of a blur, and sinks away as the subject scrolls back.
 - iPad: the sidebar, the list and the thread side by side, as designed for the iPad, in landscape and portrait. In portrait the sidebar floats over the list; its button hides the sidebar, then the list, to read a thread on its own. Welcome, Compose, Snooze and Inbox zero have their iPad layouts too.
 - Foldable iPhones: open, the list and the thread sit on either side of the fold, with the tabs under them; closed, the cover screen keeps the iPhone's layout. Narrow Split View windows get a compact header and an icons-only tab bar. The layout follows the window's width, so a half-screen iPad window gets the two columns as well.
@@ -29,6 +29,9 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - New signature in Compose's signature menu, which opens Settings' signature editor; the signature made there signs the message.
 
 ### Fixed
+- Search: an open thread's subject sits level with Back, Star and More in the bar, on the iPhone and the iPad.
+- iPad: the sidebar names each account by its full address, cut short with "…" when it does not fit.
+- Compose: tapping a row's label (From, To, Cc, Bcc, Subject) does what tapping its field does: it focuses the field, or opens From's accounts.
 - Inbox zero: pulling to refresh brings the "Inbox zero." title down with the list, so the chips never run into it.
 - iPhone: in an open thread, a notice (Moved to trash, Undo) sits above the action bar instead of on it.
 - Zooming into a message's original formatting no longer snaps back: zoomed in, the message keeps its place in the thread and pans inside it, and zoomed back out it is still again.
@@ -60,6 +63,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- Add account is more inviting, on the iPhone and the iPad: Google, Microsoft and a mail tile fanned out over Welcome's glow, a serif "Add another inbox", and each provider as a card saying what it covers, with a spinner while it signs in. Its parts rise in one after another, and the iPad's sheet now says iPad.
 - iPad: the sidebar floats on its own glass beside the list whenever it shows in landscape, as it does over Inbox zero, rather than as a column of the split view.
 - iPad: in landscape, a sidebar button before Done in the thread's bar hides the sidebar and the list at once, leaving the thread on its own; the list's sidebar button now only shows the sidebar, rather than hiding one column at a time.
 - A list loading for the first time shows the shapes of its rows, breathing quietly, instead of a lone spinner, and the rows fade in over them; on the iPad the thread column shows a thread's shape meanwhile. A quick load shows neither.

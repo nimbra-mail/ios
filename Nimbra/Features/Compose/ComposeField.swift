@@ -6,6 +6,9 @@ import SwiftUI
 struct ComposeField<Content: View>: View {
     let label: LocalizedStringKey
     var spacing: CGFloat = 12
+    /// A tap anywhere on the row, its label included, does what a tap in it would: focus
+    /// its field (Subject, To), or open its menu (From). What is in it keeps its own taps.
+    var tap: (() -> Void)?
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -20,6 +23,8 @@ struct ComposeField<Content: View>: View {
         .padding(.horizontal, 20)
         .padding(.vertical, (Self.height - Self.line) / 2)
         .frame(minHeight: Self.height)
+        .contentShape(.rect)
+        .onTapGesture { tap?() }
         .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }
     }
 
