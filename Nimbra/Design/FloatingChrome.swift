@@ -340,12 +340,30 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             listTitle.transition(transition)
         case .thread(let id):
             // The subject, once it has scrolled under the row: one line, cut short with "…".
-            if let subject = header.bar(for: id)?.title {
-                NavTitle(title: Text(verbatim: subject))
-                    .id(subject)
-                    .transition(transition)
+            // It rises into place out of a blur as the subject goes under the row, and sinks
+            // away as it comes back, with its own animation (the scroll that brings it has
+            // none).
+            let subject = header.bar(for: id)?.title
+            ZStack {
+                if let subject {
+                    NavTitle(title: Text(verbatim: subject))
+                        .id(subject)
+                        .transition(titleTransition)
+                }
             }
+            .animation(Self.titleAnimation(reduceMotion: reduceMotion), value: subject)
+            .transition(transition)
         }
+    }
+
+    /// The subject's way in and out of the row: up out of a blur, or a crossfade with
+    /// Reduce Motion.
+    private var titleTransition: AnyTransition {
+        reduceMotion ? .opacity : AnyTransition(.blurReplace(.upUp))
+    }
+
+    private static func titleAnimation(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35)
     }
 
     @ViewBuilder private var first: some View {

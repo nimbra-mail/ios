@@ -127,7 +127,8 @@ struct ThreadView: View {
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > subjectBottom
         } action: { _, past in
-            withAnimation(.smooth(duration: 0.25)) { subjectInBar = past }
+            // The row animates the title itself (`InboxHeaderRow`).
+            subjectInBar = past
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(Color.bgList)
