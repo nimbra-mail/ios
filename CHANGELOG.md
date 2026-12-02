@@ -42,6 +42,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- Opening or folding a message in a conversation is one smooth motion: its line stays where it is, the body unrolls under it and the messages below slide down, rather than the line fading into a new page and the thread jumping.
 - A conversation's folded messages are single lines, as on the Mac: a line across, the avatar, the sender and the start of the message, its time and an arrow. Only a conversation of two or more folds; a message alone stays open. The details under a message's sender have an arrow of their own.
 - All and Unread moved from above the Inbox list into the More menu (the three dots), beside Mark all as read.
 - Opening a thread from the Inbox morphs the top bar's glass instead of swapping bars: the account turns into Back, Search into Star and More into the thread's More, while the title fades and the pages slide beneath; going back runs it in reverse, also with the edge swipe. The tab bar slides down out of the way as a thread opens (from the Inbox or Mailboxes) and springs back up as you return, and the thread's action bar sits exactly where the tab bar's pill was. With Reduce Motion both cross-fade.

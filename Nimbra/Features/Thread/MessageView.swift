@@ -4,7 +4,9 @@ import SwiftUI
 /// A message in full: who it is from and to (tapping "to …" shows the details card), its
 /// body (the original HTML in the mail view, else the reader, at the mail text size), a
 /// notice while its remote images are hidden, and its files. In a conversation, tapping the
-/// header folds it to one line (its arrow says so); a message alone does not fold.
+/// header folds it to one line (its arrow says so) and the line opens it again: the same
+/// view either way, so the sender stays put and the body unrolls under it. A message alone
+/// does not fold.
 struct MessageView: View {
     let message: Message
     let thread: MailThread.ID
@@ -12,8 +14,10 @@ struct MessageView: View {
     let open: (URL) -> Void
     /// Shows a downloaded attachment in Quick Look.
     let preview: (URL) -> Void
-    /// Folds the message to its line; nil for a message alone, which does not fold.
-    let fold: (() -> Void)?
+    /// Shown in full, or folded to its line (the iPhone's conversation).
+    var isOpen = true
+    /// Folds or opens it; nil for a message alone, which does not fold.
+    let toggle: (() -> Void)?
     @Environment(AppModel.self) private var app
     @Environment(\.threadLayout) private var threadLayout
     /// Debug builds show the details at launch, for screenshots: `-ThreadState details`.
@@ -22,58 +26,94 @@ struct MessageView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
-            if showsDetails {
-                MessageDetails(message: message)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-            if hidesImages {
-                RemoteImagesNotice { app.imagesAllowed.insert(message.id) }
-            }
-            content
-                .environment(\.mailTextScale, app.preferences.textSize.scale)
-            ForEach(message.attachments, id: \.self) { file in
-                AttachmentChip(attachment: file, thread: thread, preview: preview)
+            if isOpen {
+                VStack(alignment: .leading, spacing: 14) {
+                    if showsDetails {
+                        MessageDetails(message: message)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                    if hidesImages {
+                        RemoteImagesNotice { app.imagesAllowed.insert(message.id) }
+                    }
+                    content
+                        .environment(\.mailTextScale, app.preferences.textSize.scale)
+                    ForEach(message.attachments, id: \.self) { file in
+                        AttachmentChip(attachment: file, thread: thread, preview: preview)
+                    }
+                }
+                .transition(.opacity)
             }
         }
+        .padding(.vertical, isOpen ? 0 : 12)
     }
 
+    /// The sender and, open, who it went to under them; folded, the start of its text
+    /// beside them. Its time and the fold arrow at the end.
     private var header: some View {
         HStack(spacing: 10) {
             SenderAvatar(person: message.from, authenticity: message.authenticity, ownCopy: message.ownCopy, size: 36)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: app.shownFrom(message, in: thread))
-                    .nimbraText(.sender)
-                    .foregroundStyle(Color.textPrimary)
-                Button {
-                    withAnimation(.smooth(duration: 0.25)) { showsDetails.toggle() }
-                } label: {
-                    // Its own arrow: the details open here, apart from folding.
-                    HStack(spacing: 3) {
-                        Text(verbatim: recipients)
-                            .nimbraText(.footnote)
-                            .lineLimit(1)
-                        Icon(.down, size: 11)
-                            .rotationEffect(.degrees(showsDetails ? 180 : 0))
+                HStack(spacing: 8) {
+                    // One font, scaled to the line's size when folded: a change of font
+                    // would cross-fade two names, a scale moves the one.
+                    Text(verbatim: app.shownFrom(message, in: thread))
+                        .nimbraText(.sender)
+                        .foregroundStyle(isOpen ? Color.textPrimary : Color.textSecondary)
+                        .scaleEffect(isOpen ? 1 : Self.lineScale, anchor: .leading)
+                        .layoutPriority(1)
+                    if !isOpen {
+                        Text(verbatim: message.preview)
+                            .nimbraText(.subhead)
+                            .foregroundStyle(Color.textTertiary)
+                            .transition(.opacity)
                     }
-                    .foregroundStyle(Color.textTertiary)
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(showsDetails ? Text("Hides the details") : Text("Shows the details"))
+                .lineLimit(1)
+                if isOpen {
+                    recipientsButton
+                        .transition(.opacity)
+                }
             }
-            Spacer(minLength: 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
                 Text(verbatim: MailDate.short(message.date))
                     .nimbraText(.footnote)
-                    .foregroundStyle(Color.textTertiary)
+                    .foregroundStyle(isOpen ? Color.textTertiary : Color.textFaint)
+                    .scaleEffect(isOpen ? 1 : Self.lineTimeScale, anchor: .trailing)
                 // The iPad's frame has none: there the header folds it all the same.
-                if fold != nil, !threadLayout.foldsInCard { FoldMark(isOpen: true) }
+                if toggle != nil, !threadLayout.foldsInCard { FoldMark(isOpen: isOpen) }
             }
         }
         .contentShape(.rect)
-        .onTapGesture { fold?() }
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(named: Text("Fold")) { fold?() }
+        .onTapGesture { toggle?() }
+        .accessibilityElement(children: isOpen ? .contain : .combine)
+        .accessibilityAddTraits(isOpen ? [] : .isButton)
+        .accessibilityHint(isOpen ? Text(verbatim: "") : Text("Shows the whole message"))
+        .accessibilityAction(named: isOpen ? Text("Fold") : Text("Open")) { toggle?() }
+    }
+
+    /// The folded line's sender (iOS/Subhead, 15) over the open header's (iOS/Sender, 16).
+    private static let lineScale: CGFloat = 15 / 16
+    /// The folded line's time (iOS/Caption, 12) over the open header's (iOS/Footnote, 13).
+    private static let lineTimeScale: CGFloat = 12 / 13
+
+    /// "to …": shows or hides the details card, with its own arrow (apart from folding).
+    private var recipientsButton: some View {
+        Button {
+            withAnimation(.smooth(duration: 0.25)) { showsDetails.toggle() }
+        } label: {
+            HStack(spacing: 3) {
+                Text(verbatim: recipients)
+                    .nimbraText(.footnote)
+                    .lineLimit(1)
+                Icon(.down, size: 11)
+                    .rotationEffect(.degrees(showsDetails ? 180 : 0))
+            }
+            .foregroundStyle(Color.textTertiary)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(showsDetails ? Text("Hides the details") : Text("Shows the details"))
     }
 
     @ViewBuilder
