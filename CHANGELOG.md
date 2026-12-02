@@ -23,6 +23,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - New signature in Compose's signature menu, which opens Settings' signature editor; the signature made there signs the message.
 
 ### Fixed
+- iPad: the sidebar's list scrolls down to the line over Settings, and the lists' date headers line up with the list's title.
 - A thread's subject leaving the top bar no longer jumps aside before it fades.
 - The thread's action bar spaces its five actions evenly on the iPhone, instead of squeezing them into a small pill.
 - Compose: Send's plane sits in the middle of its button, the signature menu comes up from the signature that was tapped, and address suggestions float over the fields below instead of pushing them down.

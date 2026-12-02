@@ -15,19 +15,23 @@ struct SidebarView: View {
         VStack(alignment: .leading, spacing: 10) {
             header
             SidebarSearchField { app.isSearching = true }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
-                    accounts
-                    if app.showsEveryAccount {
-                        everyAccount
-                    } else if let account = app.account {
-                        sections(of: account)
+            // The list runs down to Settings' line, and scrolls its last row clear of it.
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 2) {
+                        accounts
+                        if app.showsEveryAccount {
+                            everyAccount
+                        } else if let account = app.account {
+                            sections(of: account)
+                        }
                     }
                 }
+                .contentMargins(.bottom, 8, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                .scrollEdgeEffectStyle(.soft, for: .all)
+                footer
             }
-            .scrollIndicators(.hidden)
-            .scrollEdgeEffectStyle(.soft, for: .all)
-            footer
         }
         .padding(12)
         .frame(maxHeight: .infinity, alignment: .top)

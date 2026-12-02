@@ -5,6 +5,8 @@ import SwiftUI
 struct ThreadSections: View {
     let threads: [MailThread]
     @Environment(AppModel.self) private var app
+    /// How far in the rows sit from the column's edges: the headers keep to the bar's title.
+    @Environment(\.listInset) private var listInset
     /// The row whose swipe buttons show.
     @State private var openRow: String?
     /// The thread a swipe is snoozing, its sheet up.
@@ -35,7 +37,7 @@ struct ThreadSections: View {
             Text(title)
                 .nimbraText(.overline)
                 .foregroundStyle(Color.textFaint)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 20 - listInset)
                 .padding(.top, 8)
                 .padding(.bottom, 6)
                 .accessibilityAddTraits(.isHeader)
