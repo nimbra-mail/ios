@@ -351,6 +351,9 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
                         .transition(titleTransition)
                 }
             }
+            // Its full place even while empty: collapsed, the leaving title was laid out
+            // from its corner and jumped aside before it blurred away.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isNarrow && titleLeads ? .leading : .center)
             .animation(Self.titleAnimation(reduceMotion: reduceMotion), value: subject)
             .transition(transition)
         }
