@@ -10,6 +10,8 @@ struct MainTabView: View {
     @State private var width: CGFloat?
     /// The whole window's, safe areas included: wider than any iPhone on the Duo's cover.
     @State private var windowWidth: CGFloat?
+    /// An open thread with its action bar where the tab bar was shows the toast over it.
+    @State private var toastHost = ThreadToastHost()
     /// How many times each tab was tapped while open (`tabReselections`).
     @State private var reselections: [AppTab: Int] = [:]
 
@@ -61,7 +63,8 @@ struct MainTabView: View {
         // MARK: Sending
         // Notices (sending, undo) sit just above the tab bar.
         .safeAreaInset(edge: .bottom) {
-            if let toast = app.toast {
+            // A thread shows it over its action bar instead (`ThreadToastHost`).
+            if let toast = app.toast, !toastHost.isShown {
                 ToastView(toast: toast) { action in
                     Task { await app.run(action) }
                 }
@@ -70,6 +73,7 @@ struct MainTabView: View {
             }
         }
         .animation(.smooth(duration: 0.25), value: app.toast)
+        .environment(\.threadToastHost, toastHost)
         // Duo/Tab Bar · Compact: the icons alone, on a 309 pt Split View half.
         .tabBarIconsOnly(isIconOnly)
         // Narrower than any iPhone: the Inbox's row and the thread's actions take less room.
@@ -103,7 +107,30 @@ struct MainTabView: View {
     private static let widestPhone: CGFloat = 440
 }
 
+/// Whether an open thread shows the tabs' toast, over its action bar where the tab bar
+/// was (the toast would sit on the bar otherwise).
+@Observable
+final class ThreadToastHost {
+    fileprivate(set) var isShown = false
+    /// The thread showing it, so one left late never takes it from the next one.
+    @ObservationIgnored private var owner: MailThread.ID?
+
+    func show(by thread: MailThread.ID) {
+        owner = thread
+        if !isShown { isShown = true }
+    }
+
+    func leave(by thread: MailThread.ID) {
+        guard owner == thread else { return }
+        owner = nil
+        isShown = false
+    }
+}
+
 extension EnvironmentValues {
+    /// Where an open thread takes over the tabs' toast (`ThreadToastHost`); nil outside the
+    /// tabs.
+    @Entry var threadToastHost: ThreadToastHost?
     /// Counts taps on the tab already open: its stack goes back to its first page, or that
     /// page scrolls up to the top, as Apple's apps do.
     @Entry var tabReselections = 0

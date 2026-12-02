@@ -10,6 +10,8 @@ struct ThreadView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    /// The tabs' toast, shown here over the action bar.
+    @Environment(\.threadToastHost) private var toastHost
     /// The iPhone's, or a column beside the list (iPad, Duo).
     @Environment(\.threadLayout) private var layout
     /// Debug builds open Snooze at once, for screenshots: `-Snoozing YES`.
@@ -138,17 +140,32 @@ struct ThreadView: View {
         // Where the tab bar was (it slides away): the page's own glass, coming in with it.
         // (Not in the iPad's thread column: its bar has the actions.)
         .safeAreaBar(edge: .bottom) {
-            if layout.hasActionBar { ThreadActionBar(
-                done: { Task { await app.markDoneFromThread(id) } },
-                snooze: { isSnoozing = true },
-                trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
-                trash: {
-                    // In Trash it is for good, so it asks first, as the menu does.
-                    if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
-                },
-                reply: { answer(.reply) },
-                forward: { answer(.forward) }
-            ) }
+            if layout.hasActionBar {
+                // The tabs' toast (Undo) over the bar rather than on it (`ThreadToastHost`).
+                VStack(spacing: 8) {
+                    if toastHost != nil, let toast = app.toast {
+                        ToastView(toast: toast, bottomGap: 0) { action in
+                            Task { await app.run(action) }
+                        }
+                        .id(toast.id)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    ThreadActionBar(
+                        done: { Task { await app.markDoneFromThread(id) } },
+                        snooze: { isSnoozing = true },
+                        trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
+                        trash: {
+                            // In Trash it is for good, so it asks first, as the menu does.
+                            if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
+                        },
+                        reply: { answer(.reply) },
+                        forward: { answer(.forward) }
+                    )
+                }
+                .animation(.smooth(duration: 0.25), value: app.toast)
+                .onAppear { toastHost?.show(by: id) }
+                .onDisappear { toastHost?.leave(by: id) }
+            }
         }
         .sheet(isPresented: $isSnoozing) {
             SnoozeSheet(subject: thread.shownSubject) { date, onlyIfNoReply in
