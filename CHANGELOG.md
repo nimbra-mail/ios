@@ -30,6 +30,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ### Fixed
 - Search: an open thread's subject sits level with Back, Star and More in the bar, on the iPhone and the iPad.
+- iPad: the sidebar names each account by its full address, cut short with "…" when it does not fit.
 - Compose: tapping a row's label (From, To, Cc, Bcc, Subject) does what tapping its field does: it focuses the field, or opens From's accounts.
 - Inbox zero: pulling to refresh brings the "Inbox zero." title down with the list, so the chips never run into it.
 - iPhone: in an open thread, a notice (Moved to trash, Undo) sits above the action bar instead of on it.

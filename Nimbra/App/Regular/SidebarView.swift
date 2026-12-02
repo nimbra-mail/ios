@@ -82,9 +82,10 @@ struct SidebarView: View {
             }
         }
         ForEach(app.accounts) { account in
-            // The account shown is picked too, unless every account's are (All inboxes).
+            // The account shown is picked too, unless every account's are (All inboxes). Its
+            // full address, cut short with "…" when the sidebar is too narrow for it.
             SidebarRow(
-                title: Text(verbatim: account.name), count: app.inboxUnread(account.id),
+                title: Text(verbatim: account.email), count: app.inboxUnread(account.id),
                 isSelected: !app.showsEveryAccount && account.id == app.accountID
             ) {
                 app.showsEveryAccount = false
