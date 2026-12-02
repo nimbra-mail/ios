@@ -213,6 +213,55 @@ extension AppModel {
         notificationStore.scheduledReturns = scheduled
     }
 
+    // MARK: Read
+
+    /// Takes the notifications of `threads` out of Notification Center (read, Done or moved
+    /// here), the pushes' as well as the app's own, and sets the badge again.
+    func withdrawNotifications(of threads: Set<MailThread.ID>) async {
+        let gone = await notifier.delivered().filter { note in
+            guard let about = MailNotification.parse(note.id), let thread = about.thread else { return false }
+            return threads.contains(MailThread.ID(account: about.account, thread: thread))
+        }
+        guard !gone.isEmpty else { return }
+        notifier.withdraw(pending: [], delivered: gone.map(\.identifier))
+        await updateBadge()
+    }
+
+    /// Takes away the new mail notifications of threads read elsewhere (another device,
+    /// the web), as the inbox kept on the device lists them: only those shown before the
+    /// inbox was last brought up to date, so a new reply to a thread read before is never
+    /// taken for read. A thread it does not list is left alone, as mail not listed yet
+    /// looks the same; snoozes' returns stay, a thread snoozed read comes back read. Disk.
+    func withdrawReadNotifications() async {
+        let delivered = await notifier.delivered().filter { !$0.isReturn }
+        var byAccount: [Account.ID: [(identifier: String, thread: String)]] = [:]
+        for note in delivered {
+            guard let about = MailNotification.parse(note.id), let thread = about.thread,
+                  let since = inboxCurrentSince[about.account], note.date < since else { continue }
+            byAccount[about.account, default: []].append((note.identifier, thread))
+        }
+        var gone: [String] = []
+        for (account, notes) in byAccount where accounts.contains(where: { $0.id == account }) {
+            guard let rows = await engine(for: account, work: { try $0.cachedThreads(accountId: account, mailbox: .inbox) }) else { continue }
+            let read = Set(rows.filter { !$0.unread }.map(\.id))
+            gone += notes.filter { read.contains($0.thread) }.map(\.identifier)
+        }
+        guard !gone.isEmpty else { return }
+        notifier.withdraw(pending: [], delivered: gone)
+    }
+
+    /// In the background (a refresh, Gmail's push): the inboxes of the accounts with new
+    /// mail notifications showing are brought up to date, and those read elsewhere go.
+    /// Network, only when something shows.
+    func withdrawReadNotificationsInBackground() async {
+        let showing = Set(await notifier.delivered().filter { !$0.isReturn }.compactMap { MailNotification.parse($0.id)?.account })
+        guard !showing.isEmpty else { return }
+        for account in showing {
+            if let key = shownInbox(of: account) { await refresh(key) }
+        }
+        await withdrawReadNotifications()
+    }
+
     // MARK: Badge
 
     /// The app icon's number from the engine: unread in every inbox, 0 when it is off.

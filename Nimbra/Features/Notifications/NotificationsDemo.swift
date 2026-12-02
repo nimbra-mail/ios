@@ -50,7 +50,7 @@ private struct NotificationsDemo: ViewModifier {
                     print("NimbraDemo pending:", await app.notifier.pendingIDs())
                     try? await Task.sleep(for: .seconds(25))
                     // Ids only: what iOS delivered, from the real notification center.
-                    print("NimbraDemo delivered:", await app.notifier.deliveredIDs().sorted())
+                    print("NimbraDemo delivered:", await app.notifier.delivered().map(\.identifier).sorted())
                     print("NimbraDemo pending:", await app.notifier.pendingIDs())
                 default: break
                 }

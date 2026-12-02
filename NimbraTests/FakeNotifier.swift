@@ -14,6 +14,12 @@ final class FakeNotifier: Notifier {
     var pending: [String: MailNotification] = [:]
     /// In Notification Center.
     var delivered: Set<String> = []
+    /// The `acct:` ids of delivered pushes, by their APNs identifier.
+    var pushed: [String: String] = [:]
+    /// Delivered snoozes' returns.
+    var returns: Set<String> = []
+    /// When each delivered one showed (the distant past when not set).
+    var shownAt: [String: Date] = [:]
     private(set) var badge: Int?
 
     func permission() async -> NotificationPermission { status }
@@ -35,7 +41,9 @@ final class FakeNotifier: Notifier {
     }
 
     func pendingIDs() async -> [String] { Array(pending.keys) }
-    func deliveredIDs() async -> [String] { Array(delivered) }
+    func delivered() async -> [DeliveredNotification] {
+        delivered.map { DeliveredNotification(identifier: $0, id: pushed[$0] ?? $0, date: shownAt[$0] ?? .distantPast, isReturn: returns.contains($0)) }
+    }
 
     func withdraw(pending ids: [String], delivered gone: [String]) {
         for id in ids { pending[id] = nil }

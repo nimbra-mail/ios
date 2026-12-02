@@ -19,10 +19,22 @@ protocol Notifier: AnyObject {
     func post(_ notification: MailNotification) async
     /// Ids of the notifications scheduled and not shown yet (the snoozes' returns).
     func pendingIDs() async -> [String]
-    /// Ids of the notifications shown and still in Notification Center.
-    func deliveredIDs() async -> [String]
+    /// The notifications shown and still in Notification Center.
+    func delivered() async -> [DeliveredNotification]
     func withdraw(pending: [String], delivered: [String])
     func setBadge(_ count: Int) async
+}
+
+/// A notification still in Notification Center.
+nonisolated struct DeliveredNotification: Equatable, Sendable {
+    /// Its request's own identifier, to take it away (a push's is APNs').
+    let identifier: String
+    /// The `acct:` id it is about (`NotificationID.of`).
+    let id: String
+    /// When it showed.
+    let date: Date
+    /// A snooze's return: it stays when its thread is read, as the thread was snoozed read.
+    let isReturn: Bool
 }
 
 /// The notification center, with the thread category's Done and Mark as read.
@@ -88,8 +100,16 @@ final class SystemNotifier: Notifier {
         await center.pendingNotificationRequests().map(\.identifier)
     }
 
-    func deliveredIDs() async -> [String] {
-        await center.deliveredNotifications().map(\.request.identifier)
+    func delivered() async -> [DeliveredNotification] {
+        await center.deliveredNotifications().map { note in
+            let request = note.request
+            return DeliveredNotification(
+                identifier: request.identifier,
+                id: NotificationID.of(identifier: request.identifier, userInfo: request.content.userInfo),
+                date: note.date,
+                isReturn: request.trigger is UNCalendarNotificationTrigger
+            )
+        }
     }
 
     func withdraw(pending: [String], delivered: [String]) {

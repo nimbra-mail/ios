@@ -61,6 +61,10 @@ extension AppModel {
         if outcome == .done, action == .markRead || action == .markUnread || removes {
             await loadCachedCounts(id.account)
         }
+        // MARK: Notifications: read or out of the inbox, its notification goes too.
+        if outcome != nil, action == .markRead || removes {
+            await withdrawNotifications(of: [id])
+        }
         return outcome
     }
 

@@ -118,6 +118,7 @@ extension AppModel {
         guard listings[key]?.isRefreshing != true else { return }
         listings[key, default: Listing()].isRefreshing = true
         defer { listings[key]?.isRefreshing = false }
+        let started = clock.now()
 
         let labelIDs = countedLabels(key.account)
         let fetched = await engine(for: key.account) { engine -> (ThreadPage, [NimbraCore.ThreadRow], [MailboxEntry], [LabelCount]) in
@@ -137,6 +138,7 @@ extension AppModel {
         }
         guard let (page, rows, boxes, counts) = fetched else { return }
         reached(key.account)
+        if key.mailbox == .inbox { inboxCurrentSince[key.account] = started }
         mailboxes[key.account] = boxes
         setCounts(counts, for: key.account)
         let names = labelNames(key.account)
