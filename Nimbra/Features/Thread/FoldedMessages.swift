@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Folded messages, one line each, in a card. Tapping one opens it in full.
+/// Folded messages, one line each, as on the Mac. Tapping one opens it in full.
 struct FoldedMessages: View {
     let messages: [Message]
     let thread: MailThread.ID
@@ -9,37 +9,40 @@ struct FoldedMessages: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(messages.enumerated()), id: \.element.id) { index, message in
-                if index > 0 { Divider().overlay(Color.borderSubtle) }
-                Button { expand(message) } label: { row(message) }
+            ForEach(messages, id: \.id) { message in
+                Button { expand(message) } label: { line(message) }
                     .buttonStyle(.plain)
                     .accessibilityHint(Text("Shows the whole message"))
             }
         }
-        .background(Color.surfaceHover, in: .rect(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.borderSubtle))
+        // The line after the last one closes the run, as each line's own opens it.
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.borderSubtle).frame(height: 1) }
     }
 
-    private func row(_ message: Message) -> some View {
+    /// A message folded to one line, as on the Mac: its avatar (as large as an open
+    /// message's, so the names line up), the sender and the start of its text side by
+    /// side, its time and the fold arrow, under a line the width of the conversation.
+    private func line(_ message: Message) -> some View {
         HStack(spacing: 10) {
-            SenderAvatar(person: message.from, authenticity: message.authenticity, ownCopy: message.ownCopy, size: 28)
-            VStack(alignment: .leading, spacing: 1) {
+            SenderAvatar(person: message.from, authenticity: message.authenticity, ownCopy: message.ownCopy, size: 36)
+            HStack(spacing: 8) {
                 Text(verbatim: app.shownFrom(message, in: thread))
                     .nimbraText(.subheadMedium)
-                    .foregroundStyle(Color.textPrimary)
+                    .foregroundStyle(Color.textSecondary)
+                    .layoutPriority(1)
                 Text(verbatim: message.preview)
-                    .nimbraText(.footnote)
+                    .nimbraText(.subhead)
                     .foregroundStyle(Color.textTertiary)
-                    .lineLimit(1)
             }
-            Spacer(minLength: 8)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: MailDate.short(message.date))
                 .nimbraText(.caption)
                 .foregroundStyle(Color.textFaint)
             FoldMark(isOpen: false)
         }
-        .padding(.horizontal, 14)
         .padding(.vertical, 12)
+        .overlay(alignment: .top) { Rectangle().fill(Color.borderSubtle).frame(height: 1) }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
