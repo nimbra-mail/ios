@@ -29,13 +29,17 @@ struct ThreadView: View {
     // MARK: Mailboxes
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
+    /// Where the subject ends, in the page's content.
+    @State private var subjectBottom: CGFloat = .infinity
+    /// The subject has scrolled under the top bar: the bar shows it instead.
+    @State private var subjectInBar = false
 
     var body: some View {
         if layout.hasActionBar {
             page
                 // From the first frame, so the push finds it: in the Inbox, the header row's Back,
                 // Star and More, morphing from the Inbox's; elsewhere, the system's bar.
-                .floatingChrome(thread: id) {
+                .floatingChrome(thread: id, title: barTitle) {
                     if let thread = app.thread(id) { star(thread) }
                 } second: {
                     if let thread = app.thread(id) { moreMenu(thread) }
@@ -44,8 +48,16 @@ struct ThreadView: View {
                 .slidesTabBarAway()
         } else {
             // A column beside the list (iPad): Star and More on one glass in the column's bar.
-            page.toolbar { columnItems }
+            page
+                .toolbar { columnItems }
+                .navigationTitle(Text(verbatim: barTitle ?? ""))
+                .navigationBarTitleDisplayMode(.inline)
         }
+    }
+
+    /// The subject, in the top bar once it has scrolled out of sight under it.
+    private var barTitle: String? {
+        subjectInBar ? app.thread(id)?.shownSubject : nil
     }
 
     private var page: some View {
@@ -90,6 +102,9 @@ struct ThreadView: View {
                     }
                 }
                 SubjectTitle(subject: thread.shownSubject)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.content)).maxY } action: {
+                        subjectBottom = $0
+                    }
                 Participants(
                     people: thread.participants, messageCount: max(thread.messageCount, thread.messages.count),
                     authenticity: thread.senderAuthenticity(of:), ownCopy: thread.wroteOwnCopy
@@ -106,6 +121,14 @@ struct ThreadView: View {
                 follow(url, in: thread)
                 return .handled
             })
+            .coordinateSpace(.named(Self.content))
+        }
+        // Scrolled past the subject's last line: it is under the top bar.
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > subjectBottom
+        } action: { _, past in
+            // The row animates the title itself (`InboxHeaderRow`).
+            subjectInBar = past
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(Color.bgList)
@@ -150,6 +173,9 @@ struct ThreadView: View {
         .onDisappear { AttachmentFiles.remove(for: id) }
     }
 
+    /// The page's content, where the subject's place is measured.
+    private static let content = "ThreadContent"
+
     // MARK: Messages
 
     @ViewBuilder
@@ -157,12 +183,16 @@ struct ThreadView: View {
         if thread.latest != nil {
             let open = Folding.open(thread.messages, expanded: expanded, latestFolded: latestFolded)
             let shown = Folding.ordered(thread.messages, newestFirst: app.preferences.newestFirst)
-            ForEach(Folding.runs(shown, expanded: open), id: \.first?.id) { run in
-                if run.count == 1, let message = run.first, open.contains(message.id) {
-                    fullMessage(message, isLatest: message.id == thread.latest?.id)
-                } else {
-                    FoldedMessages(messages: run, thread: id) { unfold($0, in: thread) }
+            if layout.foldsInCard {
+                ForEach(Folding.runs(shown, expanded: open), id: \.first?.id) { run in
+                    if run.count == 1, let message = run.first, open.contains(message.id) {
+                        fullMessage(message, in: thread)
+                    } else {
+                        FoldedMessages(messages: run, thread: id) { setOpen($0, true, in: thread) }
+                    }
                 }
+            } else {
+                conversation(shown, open: open, in: thread)
             }
         } else if app.unreadable.contains(id) {
             VStack(alignment: .leading, spacing: 12) {
@@ -184,24 +214,62 @@ struct ThreadView: View {
         }
     }
 
-    private func fullMessage(_ message: Message, isLatest: Bool) -> some View {
+    /// The iPhone's: each message one view, folded to a line or open, so opening one
+    /// unrolls its body under its own line rather than swapping a line for a page. Lines
+    /// next to each other sit together between hairlines; an open message keeps its space.
+    private func conversation(_ shown: [Message], open: Set<Message.ID>, in thread: MailThread) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, message in
+                let isOpen = open.contains(message.id)
+                let afterOpen = index > 0 && open.contains(shown[index - 1].id)
+                let beforeLine = index + 1 < shown.count && !open.contains(shown[index + 1].id)
+                MessageView(
+                    message: message, thread: id,
+                    open: { follow($0, in: app.thread(id)) },
+                    preview: { previewURL = $0 },
+                    isOpen: isOpen,
+                    toggle: toggle(message, open: !isOpen, in: thread)
+                )
+                .overlay(alignment: .top) { hairline.opacity(isOpen ? 0 : 1) }
+                // The line after the last of a run closes it.
+                .overlay(alignment: .bottom) { hairline.opacity(isOpen || beforeLine ? 0 : 1) }
+                .padding(.top, index > 0 && (isOpen || afterOpen) ? 18 : 0)
+                // The body unrolls inside the message's own frame, not over the next one;
+                // the mail view's edge-to-edge width stays.
+                .clipShape(Bleed(horizontal: layout.margin))
+            }
+        }
+    }
+
+    private var hairline: some View {
+        Rectangle().fill(Color.borderSubtle).frame(height: 1)
+    }
+
+    private func fullMessage(_ message: Message, in thread: MailThread) -> some View {
         MessageView(
             message: message, thread: id,
             open: { follow($0, in: app.thread(id)) },
             preview: { previewURL = $0 },
-            // Only a conversation folds: a message alone stays open.
-            fold: Folding.folds(app.thread(id)?.messages ?? []) ? {
-                withAnimation(.smooth(duration: 0.25)) {
-                    if isLatest { latestFolded = true } else { expanded.remove(message.id) }
-                }
-            } : nil
+            toggle: toggle(message, open: false, in: thread)
         )
     }
 
-    /// Opens a folded message in full.
-    private func unfold(_ message: Message, in thread: MailThread) {
-        withAnimation(.smooth(duration: 0.25)) {
-            if message.id == thread.latest?.id { latestFolded = false } else { expanded.insert(message.id) }
+    /// Opens or folds `message`; nil for a message alone, which does not fold.
+    private func toggle(_ message: Message, open: Bool, in thread: MailThread) -> (() -> Void)? {
+        guard Folding.folds(thread.messages) else { return nil }
+        return { setOpen(message, open, in: thread) }
+    }
+
+    /// Opens a folded message in full, or folds an open one.
+    private func setOpen(_ message: Message, _ open: Bool, in thread: MailThread) {
+        withAnimation(.smooth(duration: 0.35)) {
+            if message.id == thread.latest?.id {
+                latestFolded = !open
+            } else if open {
+                expanded.insert(message.id)
+            } else {
+                expanded.remove(message.id)
+            }
         }
     }
 
@@ -310,5 +378,15 @@ struct ThreadView: View {
     /// Presented while `value` is set; dismissing clears it.
     private func isPresent<Value>(_ value: Binding<Value?>) -> Binding<Bool> {
         Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
+    }
+}
+
+/// A rectangle wider than its frame by `horizontal` on each side: clips what spills above or
+/// below, not what bleeds to the screen's edges on purpose.
+nonisolated private struct Bleed: Shape {
+    let horizontal: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: -horizontal, dy: 0))
     }
 }
