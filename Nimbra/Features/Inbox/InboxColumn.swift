@@ -40,6 +40,8 @@ struct InboxList: View {
     @Environment(AppModel.self) private var app
     /// No chips over a bare Inbox zero (`inboxZeroIsBare`).
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
+    /// How far the list is pulled down: Inbox zero's words come down with it.
+    @State private var pulled: CGFloat = 0
 
     var body: some View {
         let threads = app.inboxThreads
@@ -82,11 +84,11 @@ struct InboxList: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-        .pullToRefresh { await app.refreshInboxCountingNew() }
+        .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .background {
             if threads.isEmpty, listing?.isFresh == true {
-                if showsInboxZero { InboxZeroView() }
+                if showsInboxZero { InboxZeroView(pull: pulled) }
             } else {
                 Color.bgList.ignoresSafeArea()
             }

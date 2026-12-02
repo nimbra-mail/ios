@@ -9,8 +9,6 @@ enum InboxToolbar {
     /// account and Settings.
     struct Account: View {
         @Environment(AppModel.self) private var app
-        /// The header avatar's initials (Figma: 13.5 pt).
-        private static let initialsSize: CGFloat = 13.5
 
         var body: some View {
             @Bindable var app = app
@@ -29,16 +27,7 @@ enum InboxToolbar {
                 // MARK: Settings
                 Button("Settings") { app.showsSettings = true }
             } label: {
-                // As large as the glass it sits on (Back's on a thread); the initials keep
-                // the size they had at 36 pt.
-                Group {
-                    if let account = app.account {
-                        AccountAvatar(account: account, size: FloatingChrome.itemSize, initialsSize: Self.initialsSize)
-                    } else {
-                        AvatarView(person: Person(name: "", email: ""), size: FloatingChrome.itemSize, initialsSize: Self.initialsSize)
-                    }
-                }
-                .contentShape(.circle)
+                AccountGlyph()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Accounts"))
@@ -65,6 +54,43 @@ enum InboxToolbar {
                     break
                 }
             }
+        }
+    }
+
+    /// Mailboxes' account menu, the Inbox's avatar in the same place: Add account and
+    /// Settings (the accounts themselves are listed under it).
+    struct AccountActions: View {
+        @Environment(AppModel.self) private var app
+
+        var body: some View {
+            Menu {
+                Button("Add account") { app.addingAccount = .providers }
+                // MARK: Settings
+                Button("Settings") { app.showsSettings = true }
+            } label: {
+                AccountGlyph()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Account and settings"))
+        }
+    }
+
+    /// The account's picture, as large as the glass it sits on (Back's on a thread); the
+    /// initials keep the size they had at 36 pt.
+    struct AccountGlyph: View {
+        @Environment(AppModel.self) private var app
+        /// The header avatar's initials (Figma: 13.5 pt).
+        private static let initialsSize: CGFloat = 13.5
+
+        var body: some View {
+            Group {
+                if let account = app.account {
+                    AccountAvatar(account: account, size: FloatingChrome.itemSize, initialsSize: Self.initialsSize)
+                } else {
+                    AvatarView(person: Person(name: "", email: ""), size: FloatingChrome.itemSize, initialsSize: Self.initialsSize)
+                }
+            }
+            .contentShape(.circle)
         }
     }
 

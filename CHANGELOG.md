@@ -5,6 +5,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
+- iPhone: Mailboxes has the account's picture at the top left, as the Inbox does; it opens Add account and Settings. Its top row is drawn as the Inbox's, so the picture, the title and the button on the right stay exactly in place between the tabs, and its cards line up with them on both sides.
 - Sending: the Sending toast shows a bar that runs out with the undo send time set in Settings, beside Undo.
 - iPhone: the Inbox shows every account's mail together (All inboxes, picked at the top of the account menu), each thread tagged with its account; the split inbox's chips show a category from every Gmail account. Picking an account shows its Inbox alone.
 - iPhone: tapping the open tab again goes back to its first page, or scrolls its list up to the top.
@@ -28,6 +29,8 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - New signature in Compose's signature menu, which opens Settings' signature editor; the signature made there signs the message.
 
 ### Fixed
+- Inbox zero: pulling to refresh brings the "Inbox zero." title down with the list, so the chips never run into it.
+- iPhone: in an open thread, a notice (Moved to trash, Undo) sits above the action bar instead of on it.
 - Zooming into a message's original formatting no longer snaps back: zoomed in, the message keeps its place in the thread and pans inside it, and zoomed back out it is still again.
 - iPad: the sidebar's list scrolls down to the line over Settings, and the lists' date headers line up with the list's title.
 - iPad: the notifications prompt opens as a card in the middle of the screen instead of a sheet from the bottom.

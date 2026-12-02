@@ -37,7 +37,8 @@ struct MailboxesView: View {
                                 sections(of: account)
                             }
                         }
-                        .padding(.horizontal, 20)
+                        // Level with the row's glass above, left and right.
+                        .padding(.horizontal, FloatingChrome.margin)
                         .padding(.bottom, 24)
                     }
                     .scrollPosition($scroll)
@@ -56,22 +57,14 @@ struct MailboxesView: View {
             .navigationTitle("Mailboxes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // The row over the stack has the bar's items (`header`); the bar keeps none
+                // of its own, so its title never shows under the row.
                 ToolbarItem(placement: .principal) {
-                    NavTitle(title: Text("Mailboxes"))
+                    Color.clear
+                        .frame(width: 1, height: 1)
+                        .accessibilityHidden(true)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    if isEditingAccounts {
-                        Button {
-                            withAnimation(.smooth) { isEditingAccounts = false }
-                        } label: {
-                            Text("Done").nimbraText(.bodyMedium)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .tint(Color.accentColor)
-                    } else {
-                        AppearanceButton()
-                    }
-                }
+                .sharedBackgroundVisibility(.hidden)
             }
             .navigationDestination(for: ListingKey.self) { key in
                 MailboxListView(key: key)
@@ -92,6 +85,18 @@ struct MailboxesView: View {
             }
             .labelEditing($labelEdit)
         }
+        // The bar's items as the Inbox draws its own, over the stack at the very same places
+        // (the account, the title, the button on the right), so nothing moves between the
+        // tabs. A mailbox pushed over the list has the system's bar.
+        .overlay(alignment: .top) {
+            if path.isEmpty {
+                header
+                    .transition(.opacity)
+                    // Before the page under it, as the bar's items were.
+                    .accessibilitySortPriority(1)
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: path.isEmpty)
         #if DEBUG
         .sheet(isPresented: $showsBlocked) {
             NavigationStack { BlockedSendersView() }
@@ -165,6 +170,38 @@ struct MailboxesView: View {
                 }
             }
         }
+    }
+
+    /// The account's picture (Add account and Settings), "Mailboxes", and Appearance, or
+    /// Done while the accounts are put in order: the Inbox's row's places and glass.
+    private var header: some View {
+        ZStack {
+            HStack(spacing: FloatingChrome.itemGap) {
+                InboxToolbar.AccountActions()
+                    .chromeGlass()
+                Spacer(minLength: 0)
+                if isEditingAccounts {
+                    Button {
+                        withAnimation(.smooth) { isEditingAccounts = false }
+                    } label: {
+                        Text("Done")
+                            .nimbraText(.bodyMedium)
+                            .frame(height: FloatingChrome.itemSize - 8)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Color.accentColor)
+                } else {
+                    AppearanceButton()
+                        .chromeGlass()
+                }
+            }
+            NavTitle(title: Text("Mailboxes"))
+                .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
+        }
+        .frame(height: FloatingChrome.itemSize)
+        .padding(.horizontal, FloatingChrome.margin)
+        .tint(Color.textPrimary)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Every account

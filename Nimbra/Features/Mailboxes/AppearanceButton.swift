@@ -16,8 +16,10 @@ struct AppearanceButton: View {
                 Text("Appearance")
             }
         } label: {
-            Label { Text("Appearance") } icon: { Icon(.sun) }
+            // The kit's glyph filling the row's glass, as the Inbox's More.
+            ChromeIcon(icon: .sun)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(Text("Appearance"))
         .accessibilityValue(Text(appearance.label))
     }

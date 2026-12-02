@@ -9,6 +9,8 @@ struct ToastView: View {
     static let gapAboveBar: CGFloat = 21
 
     let toast: Toast
+    /// Under it: the gap above the tab bar, or none over a bar that sets its own spacing.
+    var bottomGap = ToastView.gapAboveBar
     let act: (Toast.Action) -> Void
 
     var body: some View {
@@ -50,7 +52,7 @@ struct ToastView: View {
         .glassEffect(.regular.tint(Color.surfaceRaised), in: .capsule)
         .overlay(Capsule().strokeBorder(Color.borderSubtle))
         .padding(.horizontal, 20)
-        .padding(.bottom, Self.gapAboveBar)
+        .padding(.bottom, bottomGap)
         .accessibilityElement(children: .contain)
     }
 }
