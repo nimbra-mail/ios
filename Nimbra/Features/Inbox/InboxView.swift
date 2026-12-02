@@ -11,6 +11,9 @@ struct InboxView: View {
     @State private var header = InboxHeader()
     /// No chips over a bare Inbox zero (the iPhone Duo's cover, `inboxZeroIsBare`).
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
+    /// The Inbox tab tapped while open: back to the list, or up to its top.
+    @Environment(\.tabReselections) private var reselections
+    @State private var scroll = ScrollPosition(edge: .top)
 
     var body: some View {
         @Bindable var app = app
@@ -53,6 +56,7 @@ struct InboxView: View {
                     }
                 }
             }
+            .scrollPosition($scroll)
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
             .refreshable {
                 await app.refreshInbox()
@@ -112,6 +116,13 @@ struct InboxView: View {
             #endif
         }
         .sheet(isPresented: $app.isSearching) { SearchView() }
+        .onChange(of: reselections) {
+            if !path.isEmpty {
+                path.removeAll()
+            } else {
+                withAnimation(.smooth) { scroll.scrollTo(edge: .top) }
+            }
+        }
     }
 }
 

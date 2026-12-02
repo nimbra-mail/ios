@@ -11,6 +11,8 @@ struct SearchView: View {
     @Environment(\.dismiss) private var dismiss
     /// Debug builds can open with something typed: `-SearchQuery mi`.
     @State private var query = DemoLaunch.string("SearchQuery") ?? ""
+    /// An opened thread's subject over the bar (`BarSubjectRow`).
+    @State private var barSubject = BarSubject()
 
     var body: some View {
         NavigationStack {
@@ -44,6 +46,8 @@ struct SearchView: View {
                 }
             }
         }
+        .environment(\.barSubject, barSubject)
+        .overlay(alignment: .top) { BarSubjectRow(bar: barSubject) }
     }
 
     @ViewBuilder
