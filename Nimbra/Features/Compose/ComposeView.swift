@@ -55,7 +55,7 @@ struct ComposeView: View {
                             if composer.ccAndBccAreEmpty { hideCcBcc }
                         }
                 }
-                ComposeField(label: "Subject") {
+                ComposeField(label: "Subject", tap: { focus = .subject }) {
                     TextField(text: $composer.subject, prompt: Text(verbatim: "")) { Text("Subject") }
                         .nimbraText(.subheadMedium)
                         .foregroundStyle(Color.textPrimary)

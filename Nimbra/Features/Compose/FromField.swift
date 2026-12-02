@@ -8,7 +8,7 @@ struct FromField: View {
     let pick: () -> Void
 
     var body: some View {
-        ComposeField(label: "From") {
+        ComposeField(label: "From", tap: pick) {
             Button(action: pick) {
                 HStack(spacing: isPicking ? 6 : 4) {
                     if isPicking, let account {

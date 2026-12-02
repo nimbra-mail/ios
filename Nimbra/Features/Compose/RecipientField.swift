@@ -12,7 +12,7 @@ struct RecipientField: View {
     let submit: () -> Void
 
     var body: some View {
-        ComposeField(label: label, spacing: 8) {
+        ComposeField(label: label, spacing: 8, tap: { focus.wrappedValue = .recipients(field) }) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach(composer.chips(field), id: \.self) { address in
@@ -57,8 +57,6 @@ struct RecipientField: View {
                 }
             }
         }
-        .contentShape(.rect)
-        .onTapGesture { focus.wrappedValue = .recipients(field) }
         .onChange(of: composer[keyPath: Composer.typing(field)]) {
             composer.chipify(field, all: false)
             changed()

@@ -29,6 +29,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - New signature in Compose's signature menu, which opens Settings' signature editor; the signature made there signs the message.
 
 ### Fixed
+- Compose: tapping a row's label (From, To, Cc, Bcc, Subject) does what tapping its field does: it focuses the field, or opens From's accounts.
 - Inbox zero: pulling to refresh brings the "Inbox zero." title down with the list, so the chips never run into it.
 - iPhone: in an open thread, a notice (Moved to trash, Undo) sits above the action bar instead of on it.
 - Zooming into a message's original formatting no longer snaps back: zoomed in, the message keeps its place in the thread and pans inside it, and zoomed back out it is still again.
