@@ -14,6 +14,8 @@ struct InboxView: View {
     /// The Inbox tab tapped while open: back to the list, or up to its top.
     @Environment(\.tabReselections) private var reselections
     @State private var scroll = ScrollPosition(edge: .top)
+    /// How far the list is pulled down: Inbox zero's words come down with it.
+    @State private var pulled: CGFloat = 0
 
     var body: some View {
         @Bindable var app = app
@@ -58,14 +60,14 @@ struct InboxView: View {
             }
             .scrollPosition($scroll)
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-            .pullToRefresh { await app.refreshInboxCountingNew() }
+            .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             // The whole screen, also with nothing in the list (no chips over Inbox zero),
             // so Inbox zero behind it is laid out on the screen.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
                 if threads.isEmpty, listing?.isFresh == true {
-                    InboxZeroView()
+                    InboxZeroView(pull: pulled)
                 } else {
                     Color.bgList
                         .ignoresSafeArea()

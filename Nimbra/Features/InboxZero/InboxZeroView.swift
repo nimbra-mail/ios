@@ -15,6 +15,9 @@ struct InboxZeroView: View {
     /// What covers the screen's leading side (the iPad's sidebar): the words center on the
     /// rest.
     var leadingInset: CGFloat = 0
+    /// How far the list over it is pulled down (pull to refresh): the title comes down with
+    /// it, so the chips never reach it; the sky and the day's line stay.
+    var pull: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -49,7 +52,7 @@ struct InboxZeroView: View {
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: place.textWidth)
                     .position(x: place.centerX, y: place.heroY)
-                    .offset(y: arrived || reduceMotion ? 0 : 8)
+                    .offset(y: (arrived || reduceMotion ? 0 : 8) + pull)
                     .opacity(arrived ? 1 : 0)
                 VStack(spacing: 12) {
                     Text(verbatim: day.line)
@@ -67,8 +70,8 @@ struct InboxZeroView: View {
                 .accessibilityElement(children: .combine)
                 .frame(maxWidth: place.textWidth)
                 .position(x: place.centerX, y: place.lineY)
-                    .offset(y: arrived || reduceMotion ? 0 : 8)
-                    .opacity(arrived ? 1 : 0)
+                .offset(y: arrived || reduceMotion ? 0 : 8)
+                .opacity(arrived ? 1 : 0)
             }
         }
         .ignoresSafeArea()

@@ -4,8 +4,10 @@ extension View {
     /// Pull to refresh, Nimbra's own (`PullToRefresh`) in place of the system's spinner, on a
     /// scroll view. `action` checks for mail and says how many threads came in (nil when it
     /// cannot tell).
-    func pullToRefresh(_ action: @escaping () async -> Int?) -> some View {
-        modifier(PullToRefresh(action: action))
+    /// `pulled` follows how far the list is pulled down, the space held open while checking
+    /// included, for what sits behind it to come down with it (Inbox zero's words).
+    func pullToRefresh(pulled: Binding<CGFloat>? = nil, _ action: @escaping () async -> Int?) -> some View {
+        modifier(PullToRefresh(action: action, pulled: pulled))
     }
 }
 
@@ -19,6 +21,7 @@ extension View {
 /// the ring does not spin.
 struct PullToRefresh: ViewModifier {
     let action: () async -> Int?
+    var pulled: Binding<CGFloat>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// How far past its top the list is pulled.
     @State private var pull: CGFloat = 0
@@ -51,6 +54,7 @@ struct PullToRefresh: ViewModifier {
                 }
             }
             .contentMargins(.top, phase == .idle ? 0 : Self.held, for: .scrollContent)
+            .onChange(of: gap, initial: true) { _, gap in pulled?.wrappedValue = gap }
             .overlay(alignment: .top) {
                 indicator
                     .frame(height: max(gap, 0))
