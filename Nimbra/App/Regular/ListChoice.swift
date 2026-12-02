@@ -16,6 +16,14 @@ extension AppModel {
         }
     }
 
+    /// Whether the list has nothing to show yet: no threads, and its first page still coming.
+    func isLoading(_ choice: ListChoice) -> Bool {
+        switch choice {
+        case .inbox: inboxThreads.isEmpty && inboxListing?.isFresh != true
+        case .listing(let key): (listings[key]?.threads ?? []).isEmpty && listings[key]?.isFresh != true
+        }
+    }
+
     /// Whether the list is known to be empty: the inbox's Inbox zero.
     func isInboxZero(_ choice: ListChoice) -> Bool {
         choice == .inbox && inboxThreads.isEmpty && inboxListing?.isFresh == true

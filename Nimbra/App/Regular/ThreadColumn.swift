@@ -28,10 +28,18 @@ struct ThreadColumn: View {
                             if isFullScreen { QuickReply(id: id) }
                         }
                 } else {
-                    Color.bgList.ignoresSafeArea()
-                        .toolbar(.hidden, for: .navigationBar)
+                    // While the list beside it first loads, a thread's shape; else nothing.
+                    ZStack {
+                        Color.bgList.ignoresSafeArea()
+                        if app.isLoading(list) {
+                            LoadingThread()
+                                .transition(.opacity)
+                        }
+                    }
+                    .toolbar(.hidden, for: .navigationBar)
                 }
             }
+            .animation(.smooth(duration: 0.3), value: selection == nil)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .environment(\.threadLayout, layout)
         }

@@ -69,12 +69,15 @@ struct InboxList: View {
                             .task { await app.loadMoreInbox() }
                     }
                 } else if listing?.isFresh != true {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 40)
+                    // Rows' shapes while the first page comes, then the rows over them.
+                    LoadingRows()
+                        .padding(.horizontal, 8)
+                        .padding(.top, chips ? 0 : 8)
+                        .transition(.opacity)
                 }
             }
         }
+        .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .refreshable {
             if let key = app.inboxKey { await app.refresh(key) }
         }

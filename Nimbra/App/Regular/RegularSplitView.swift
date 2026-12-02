@@ -116,12 +116,14 @@ struct RegularSplitView: View {
     }
 
     /// The landscape sidebar beside the list, with mail and at Inbox zero alike: its glass
-    /// 32 pt from the top and 8 from the other edges.
+    /// 8 pt from the screen's sides and bottom, and its top over the safe area's by as much
+    /// as puts its header's button level with the columns' bars (measured: the bars' items
+    /// sit lower than the safe area's top suggests).
     private var sidebarPanel: some View {
         floatingPanel
             .padding([.leading, .bottom, .trailing], 8)
-            .padding(.top, 32)
-            .ignoresSafeArea(edges: .vertical)
+            .ignoresSafeArea(edges: .bottom)
+            .padding(.top, -12)
             .transition(.move(edge: .leading).combined(with: .opacity))
     }
 
