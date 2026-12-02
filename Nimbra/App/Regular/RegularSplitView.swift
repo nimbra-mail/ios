@@ -31,6 +31,8 @@ struct RegularSplitView: View {
                 columns
             }
         }
+        // The bars and the sidebar's glass a little lower than the status bar's text.
+        .safeAreaPadding(.top, Self.topGap)
         .overlay { floatingSidebar }
         .onGeometryChange(for: Bool.self) { proxy in
             let insets = proxy.safeAreaInsets
@@ -172,6 +174,8 @@ struct RegularSplitView: View {
 
     // MARK: Changes
 
+    /// Space between the status bar and the top row (the bars, the sidebar's glass).
+    private static let topGap: CGFloat = 8
     /// The list column's width (Figma: 384).
     private static let listWidth: CGFloat = 384
     /// The sidebar's width (Figma: 320, floating 8 pt in).
