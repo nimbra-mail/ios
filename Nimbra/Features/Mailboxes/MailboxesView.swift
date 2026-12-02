@@ -8,6 +8,9 @@ import SwiftUI
 struct MailboxesView: View {
     @Environment(AppModel.self) private var app
     @State private var path = NavigationPath()
+    /// The Mailboxes tab tapped while open: back to this list, or up to its top.
+    @Environment(\.tabReselections) private var reselections
+    @State private var scroll = ScrollPosition(edge: .top)
     @State private var labelEdit: LabelEdit?
     /// Beside this list (an iPhone Duo's open screen), a mailbox opens there.
     @Environment(\.opensMailbox) private var opensMailbox
@@ -37,11 +40,19 @@ struct MailboxesView: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 24)
                     }
+                    .scrollPosition($scroll)
                     .scrollEdgeEffectStyle(.soft, for: .bottom)
-                    .refreshable { await refresh() }
+                    .pullToRefresh { await refresh(); return nil }
                 }
             }
             .background(Color.bgList)
+            .onChange(of: reselections) {
+                if !path.isEmpty {
+                    path.removeLast(path.count)
+                } else {
+                    withAnimation(.smooth) { scroll.scrollTo(edge: .top) }
+                }
+            }
             .navigationTitle("Mailboxes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

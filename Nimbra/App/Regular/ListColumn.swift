@@ -16,7 +16,7 @@ struct ListColumn: View {
 
     var body: some View {
         @Bindable var app = app
-        NavigationStack(path: .selecting($selection)) {
+        NavigationStack {
             Group {
                 switch list {
                 case _ where app.isInboxZero(list):
@@ -33,6 +33,8 @@ struct ListColumn: View {
                 }
             }
             .environment(\.selectedThread, .some(selection))
+            // Rows pick the thread beside the list; nothing is pushed over it.
+            .environment(\.selectThread) { selection = $0 }
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaBar(edge: .top) { bar }
         }
@@ -126,15 +128,16 @@ struct ListColumn: View {
         }
     }
 
-    /// Under the title: the date (offline, what waits), the accounts All inboxes merges,
-    /// what a reminder is, else the account.
+    /// Under the title: the date (offline, what waits), as All inboxes has it too; every
+    /// account (another mailbox of them all), what a reminder is, else the account.
     private var subtitle: Text {
         switch list {
         case .inbox:
             if let subtitle = app.connectionSubtitle { return Text(verbatim: subtitle) }
             return Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day())
         case .listing(let key):
-            if key.isEveryAccount { return Text(verbatim: app.accounts.map(\.name).formatted(.list(type: .and))) }
+            if key == .allInboxes { return Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()) }
+            if key.isEveryAccount { return Text("All accounts") }
             if key.mailbox == .reminders { return Text("If nobody replies") }
             return Text(verbatim: app.account(key.account)?.name ?? "")
         }

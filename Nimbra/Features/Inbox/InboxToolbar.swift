@@ -5,7 +5,8 @@ import SwiftUI
 /// title with today's date in the middle (14 · Offline: what waits, in amber), search and
 /// more (All or Unread, Mark all as read) on the right.
 enum InboxToolbar {
-    /// The account's menu: the accounts, Add account and Settings.
+    /// The account's menu: All inboxes (with more than one account) and the accounts, Add
+    /// account and Settings.
     struct Account: View {
         @Environment(AppModel.self) private var app
         /// The header avatar's initials (Figma: 13.5 pt).
@@ -14,9 +15,12 @@ enum InboxToolbar {
         var body: some View {
             @Bindable var app = app
             Menu {
-                Picker(selection: $app.shownAccountID) {
+                Picker(selection: shown) {
+                    if app.accounts.count > 1 {
+                        Text("All inboxes").tag(Shown.all)
+                    }
                     ForEach(app.accounts) { account in
-                        Text(verbatim: account.email).tag(account.id)
+                        Text(verbatim: account.email).tag(Shown.account(account.id))
                     }
                 } label: {
                     Text("Account")
@@ -38,6 +42,29 @@ enum InboxToolbar {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Accounts"))
+        }
+
+        /// What the Inbox lists: every account's, or one account's.
+        private enum Shown: Hashable {
+            case all
+            case account(Nimbra.Account.ID)
+        }
+
+        private var shown: Binding<Shown?> {
+            Binding {
+                if app.isInboxMerged { return .all }
+                return app.shownAccountID.map(Shown.account)
+            } set: { picked in
+                switch picked {
+                case .all:
+                    app.inboxMergesAccounts = true
+                case .account(let id):
+                    app.inboxMergesAccounts = false
+                    app.shownAccountID = id
+                case nil:
+                    break
+                }
+            }
         }
     }
 

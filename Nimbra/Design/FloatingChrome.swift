@@ -19,7 +19,8 @@ import UIKit
 /// (the row's Back pops the page, and `SwipeBack` keeps the edge swipe).
 ///
 /// Outside the Inbox's stack (a thread from Mailboxes or Search) there is no row: the thread
-/// keeps the system's Back and puts its Star and More in the bar.
+/// keeps the system's Back and puts its Star and More in the bar. Search's stack draws the
+/// subject over its bar (`BarSubjectRow`), so it comes and goes as in the Inbox's row.
 enum FloatingChrome {
     /// The kit's Glass Button, which the account avatar matches.
     static let itemSize: CGFloat = GlassIconButton.size
@@ -52,6 +53,42 @@ extension EnvironmentValues {
     /// Search, More or chips (07 · Inbox zero on the iPhone Duo, cover and open). The
     /// iPhone keeps them.
     @Entry var inboxZeroIsBare = false
+    /// A stack drawing its threads' subject over the system bar (`BarSubjectRow`), for the
+    /// animation the bar's own title has not.
+    @Entry var barSubject: BarSubject?
+}
+
+/// The subject a thread in the system's bar shows once it has scrolled out of sight, for
+/// the stack's `BarSubjectRow` to draw.
+@Observable
+final class BarSubject {
+    fileprivate(set) var subject: String?
+    /// The thread that set it, so one popped late never clears the next one's.
+    @ObservationIgnored fileprivate var owner: MailThread.ID?
+}
+
+/// A thread's subject over a stack's system bar, between Back and Star and More: up out of
+/// a blur as it scrolls under the bar, back down as it returns, as the Inbox's row draws it.
+struct BarSubjectRow: View {
+    let bar: BarSubject
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if let subject = bar.subject {
+                NavTitle(title: Text(verbatim: subject))
+                    .id(subject)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.blurReplace(.upUp)))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: bar.subject)
+        // Clear of Back on the left and Star and More on the right, as in the Inbox's row.
+        .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
+        .frame(height: FloatingChrome.itemSize)
+        .padding(.horizontal, FloatingChrome.margin)
+        .allowsHitTesting(false)
+    }
 }
 
 extension AppModel {
@@ -201,6 +238,7 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
     let first: First
     let second: Second
     @Environment(InboxHeader.self) private var header: InboxHeader?
+    @Environment(\.barSubject) private var barSubject
     @Environment(\.dismiss) private var dismiss
 
     func body(content: Content) -> some View {
@@ -217,7 +255,18 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
         } else {
             content
                 .toolbarRole(.editor)
-                .navigationTitle(Text(verbatim: title ?? ""))
+                // The stack draws the subject itself when it can (`BarSubjectRow`).
+                .navigationTitle(Text(verbatim: barSubject == nil ? title ?? "" : ""))
+                .onChange(of: title, initial: true) { _, title in
+                    guard let barSubject else { return }
+                    barSubject.owner = thread
+                    barSubject.subject = title
+                }
+                .onDisappear {
+                    guard let barSubject, barSubject.owner == thread else { return }
+                    barSubject.owner = nil
+                    barSubject.subject = nil
+                }
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {

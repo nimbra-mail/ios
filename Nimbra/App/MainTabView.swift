@@ -10,9 +10,17 @@ struct MainTabView: View {
     @State private var width: CGFloat?
     /// The whole window's, safe areas included: wider than any iPhone on the Duo's cover.
     @State private var windowWidth: CGFloat?
+    /// How many times each tab was tapped while open (`tabReselections`).
+    @State private var reselections: [AppTab: Int] = [:]
 
     var body: some View {
-        TabView(selection: $choice) {
+        TabView(selection: Binding {
+            choice
+        } set: { chosen in
+            // The open tab tapped again: back to its first page, or up to the top.
+            if chosen == choice, case .tab(let tab) = chosen { reselections[tab, default: 0] += 1 }
+            choice = chosen
+        }) {
             ForEach(AppTab.allCases) { tab in
                 Tab(value: TabChoice.tab(tab)) {
                     content(tab)
@@ -70,6 +78,9 @@ struct MainTabView: View {
         // The iPhone Duo's cover (wider than any iPhone): a bare Inbox zero.
         .environment(\.inboxZeroIsBare, (windowWidth ?? 0) > Self.widestPhone)
         .environment(\.threadActionsAreCompact, isNarrow)
+        .environment(\.tabReselections, reselections[tab] ?? 0)
+        // The iPhone's Inbox is every account's.
+        .onAppear { app.inboxMergesAccounts = true }
     }
 
     /// As wide as an iPhone (or not measured yet).
@@ -90,6 +101,12 @@ struct MainTabView: View {
 
     private static let iconOnlyWidth: CGFloat = 340
     private static let widestPhone: CGFloat = 440
+}
+
+extension EnvironmentValues {
+    /// Counts taps on the tab already open: its stack goes back to its first page, or that
+    /// page scrolls up to the top, as Apple's apps do.
+    @Entry var tabReselections = 0
 }
 
 /// What the tab bar offers: a tab, or Compose.

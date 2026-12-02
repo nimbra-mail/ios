@@ -27,7 +27,7 @@ struct MailboxThreadLink: View {
                 // A draft opens in the composer (Compose's `openDraft`).
                 Button { Task { await app.openDraft(thread: thread.id) } } label: { row }
             } else {
-                NavigationLink(value: thread.id) { row }
+                ThreadLink(id: thread.id) { row }
             }
         }
         .buttonStyle(.plain)

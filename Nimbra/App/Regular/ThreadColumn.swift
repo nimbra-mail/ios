@@ -87,7 +87,7 @@ struct ThreadColumn: View {
             action("Done", .done) { leave(id) { await app.markDoneFromThread(id) } }
             action("Snooze", .clock) { isSnoozing = true }
                 .popover(isPresented: $isSnoozing, arrowEdge: .top) {
-                    SnoozeSheet(subject: app.thread(id)?.shownSubject ?? "") { date, onlyIfNoReply in
+                    SnoozeSheet(subject: app.thread(id)?.shownSubject ?? "", isPopover: true) { date, onlyIfNoReply in
                         leave(id) { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) }
                     }
                     .frame(width: 360)

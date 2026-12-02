@@ -82,7 +82,11 @@ struct SidebarView: View {
             }
         }
         ForEach(app.accounts) { account in
-            SidebarRow(title: Text(verbatim: account.name), count: app.inboxUnread(account.id)) {
+            // The account shown is picked too, unless every account's are (All inboxes).
+            SidebarRow(
+                title: Text(verbatim: account.name), count: app.inboxUnread(account.id),
+                isSelected: !app.showsEveryAccount && account.id == app.accountID
+            ) {
                 app.showsEveryAccount = false
                 list = .inbox
                 Task {

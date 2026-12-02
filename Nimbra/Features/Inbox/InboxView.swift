@@ -11,6 +11,9 @@ struct InboxView: View {
     @State private var header = InboxHeader()
     /// No chips over a bare Inbox zero (the iPhone Duo's cover, `inboxZeroIsBare`).
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
+    /// The Inbox tab tapped while open: back to the list, or up to its top.
+    @Environment(\.tabReselections) private var reselections
+    @State private var scroll = ScrollPosition(edge: .top)
 
     var body: some View {
         @Bindable var app = app
@@ -20,14 +23,14 @@ struct InboxView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if app.hasSplitInbox(app.accountID), !(zeroIsBare && app.isWholeInboxZero) {
+                    if app.inboxHasSplit, !(zeroIsBare && app.isWholeInboxZero) {
                         SplitChips()
                             .padding(.top, 12)
                             .padding(.bottom, 16)
                     }
                     if !threads.isEmpty {
                         // All or Unread is chosen under More (`InboxToolbar`).
-                        Color.clear.frame(height: app.hasSplitInbox(app.accountID) ? 0 : 12)
+                        Color.clear.frame(height: app.inboxHasSplit ? 0 : 12)
                         if shown.isEmpty {
                             Text("No unread mail")
                                 .nimbraText(.footnote)
@@ -53,10 +56,9 @@ struct InboxView: View {
                     }
                 }
             }
+            .scrollPosition($scroll)
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-            .refreshable {
-                if let key = app.inboxKey { await app.refresh(key) }
-            }
+            .pullToRefresh { await app.refreshInboxCountingNew() }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             // The whole screen, also with nothing in the list (no chips over Inbox zero),
             // so Inbox zero behind it is laid out on the screen.
@@ -112,6 +114,13 @@ struct InboxView: View {
             #endif
         }
         .sheet(isPresented: $app.isSearching) { SearchView() }
+        .onChange(of: reselections) {
+            if !path.isEmpty {
+                path.removeAll()
+            } else {
+                withAnimation(.smooth) { scroll.scrollTo(edge: .top) }
+            }
+        }
     }
 }
 

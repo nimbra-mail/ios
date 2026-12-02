@@ -11,13 +11,27 @@ extension AppModel {
         return mailboxes[account]?.contains { $0.section == .split } ?? false
     }
 
-    /// The mailbox the Inbox tab lists: the category picked, or the whole inbox.
-    var inboxMailbox: Mailbox {
-        hasSplitInbox(accountID) ? split?.mailbox ?? .inbox : .inbox
+    /// The Inbox tab lists every account's inbox merged: the iPhone's, with more than one
+    /// account.
+    var isInboxMerged: Bool {
+        inboxMergesAccounts && accounts.count > 1
     }
 
+    /// Whether the Inbox tab has the split inbox's chips: the account's, or merged, any
+    /// account's (a category then lists every Gmail account's).
+    var inboxHasSplit: Bool {
+        isInboxMerged ? accounts.contains { hasSplitInbox($0.id) } : hasSplitInbox(accountID)
+    }
+
+    /// The mailbox the Inbox tab lists: the category picked, or the whole inbox.
+    var inboxMailbox: Mailbox {
+        inboxHasSplit ? split?.mailbox ?? .inbox : .inbox
+    }
+
+    /// The Inbox tab's listing: every account's (merged), else the account's.
     var inboxKey: ListingKey? {
-        accountID.map { ListingKey(account: $0, mailbox: inboxMailbox) }
+        if isInboxMerged { return .every(inboxMailbox) }
+        return accountID.map { ListingKey(account: $0, mailbox: inboxMailbox) }
     }
 
     /// The inbox's threads, newest first.
@@ -31,9 +45,12 @@ extension AppModel {
 
     /// Unread threads in a split inbox category of the account shown, or (nil) in its
     /// whole inbox.
+    /// Merged, every account's together.
     func unreadCount(_ category: SplitCategory?) -> Int {
+        let label = category?.labelID ?? "INBOX"
+        if isInboxMerged { return accounts.reduce(0) { $0 + (unread[$1.id]?[label] ?? 0) } }
         guard let accountID else { return 0 }
-        return unread[accountID]?[category?.labelID ?? "INBOX"] ?? 0
+        return unread[accountID]?[label] ?? 0
     }
 
     /// Unread threads in an account's inbox.
@@ -53,12 +70,30 @@ extension AppModel {
         await showInbox()
     }
 
-    /// The inbox of the account shown: from the device, then up to date.
+    /// The inbox of the account shown (merged, every account's): from the device, then
+    /// up to date.
     func showInbox() async {
         guard let key = inboxKey else { return }
         lastShown = key
-        await show(key)
-        await loadSnoozed(key.account)
+        if key.isEveryAccount {
+            await showEvery(key.mailbox)
+            for account in accounts { await loadSnoozed(account.id) }
+        } else {
+            await show(key)
+            await loadSnoozed(key.account)
+        }
+    }
+
+    /// Refreshes the inbox shown and says how many threads came into it (pull to refresh).
+    func refreshInboxCountingNew() async -> Int {
+        let before = Set(inboxThreads.map(\.id))
+        await refreshInbox()
+        return inboxThreads.count { !before.contains($0.id) }
+    }
+
+    /// The Inbox tab's listing up to date (pull to refresh). Network.
+    func refreshInbox() async {
+        if let key = inboxKey { await refreshListing(key) }
     }
 
     /// A mailbox: what the device keeps at once, then brought up to date.
@@ -132,7 +167,7 @@ extension AppModel {
     /// The inbox's next page.
     func loadMoreInbox() async {
         guard let key = inboxKey else { return }
-        await loadMore(key)
+        await loadMoreListing(key)
     }
 
     /// An account's mailboxes as last fetched. Disk.

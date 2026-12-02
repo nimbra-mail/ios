@@ -58,7 +58,11 @@ struct MailboxListView: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-        .refreshable { await app.refreshListing(key) }
+        .pullToRefresh {
+            let before = Set(app.listings[key]?.threads.map(\.id) ?? [])
+            await app.refreshListing(key)
+            return (app.listings[key]?.threads ?? []).count { !before.contains($0.id) }
+        }
         .snoozesThread($snoozing, app: app)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(Color.bgList)
@@ -106,12 +110,11 @@ struct MailboxListView: View {
         return ""
     }
 
-    /// Under the title: the accounts All inboxes merges, what a reminder is, else the
-    /// account.
+    /// Under the title: the date (All inboxes, as the Inbox), every account (another
+    /// mailbox of them all), what a reminder is, else the account.
     private var subtitle: Text? {
-        if key.isEveryAccount {
-            return Text(verbatim: app.accounts.map(\.name).formatted(.list(type: .and)))
-        }
+        if key == .allInboxes { return Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()) }
+        if key.isEveryAccount { return Text("All accounts") }
         if key.mailbox == .reminders { return Text("If nobody replies") }
         return app.account(key.account).map { Text(verbatim: $0.name) }
     }

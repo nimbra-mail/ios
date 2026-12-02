@@ -6,18 +6,24 @@ extension EnvironmentValues {
     /// In a list beside the thread (iPad, Duo): the thread shown there, which its row
     /// highlights (`ThreadRow`). Nil in a list that pushes its threads (the iPhone's).
     @Entry var selectedThread: MailThread.ID?? = nil
+    /// In a list beside the thread: picks a row's thread for the column beside it. Rows are
+    /// then buttons, not links, so nothing is pushed over the list. Nil where rows push.
+    @Entry var selectThread: ((MailThread.ID) -> Void)? = nil
 }
 
-extension Binding where Value == [MailThread.ID] {
-    /// A navigation path that never pushes: a row's `NavigationLink(value:)` picks its
-    /// thread instead, for the thread column beside the list to show.
-    static func selecting(_ selection: Binding<MailThread.ID?>) -> Binding<[MailThread.ID]> {
-        Binding(
-            get: { [] },
-            set: { path in
-                if let id = path.last { selection.wrappedValue = id }
-            }
-        )
+/// A thread's row: a button picking it where a column beside the list shows it
+/// (`selectThread`), else a link pushing it.
+struct ThreadLink<Label: View>: View {
+    let id: MailThread.ID
+    @ViewBuilder let label: Label
+    @Environment(\.selectThread) private var select
+
+    var body: some View {
+        if let select {
+            Button { select(id) } label: { label }
+        } else {
+            NavigationLink(value: id) { label }
+        }
     }
 }
 
@@ -25,15 +31,12 @@ extension Binding where Value == [MailThread.ID] {
 /// inbox's chips (when the sidebar does not list the categories), the threads under TODAY
 /// and EARLIER, more as it scrolls, pull to refresh, and Inbox zero behind it when it is
 /// empty. No bar of its own: the column puts its own over it. Rows pick their thread inside
-/// a `NavigationStack(path: .selecting(…))`.
+/// the column beside it (`selectThread`).
 struct InboxList: View {
     /// The split inbox's chips above the threads; off when the sidebar lists the categories.
     var showsChips = true
     /// Inbox zero behind the empty list; off when the layout draws it behind every column.
     var showsInboxZero = true
-    /// A tapped row opens its thread over the list (an iPhone Duo's Mailboxes side);
-    /// otherwise rows only select.
-    var opensThreads = false
     @Environment(AppModel.self) private var app
     /// No chips over a bare Inbox zero (`inboxZeroIsBare`).
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
@@ -42,7 +45,7 @@ struct InboxList: View {
         let threads = app.inboxThreads
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
-        let chips = showsChips && app.hasSplitInbox(app.accountID) && !(zeroIsBare && app.isWholeInboxZero)
+        let chips = showsChips && app.inboxHasSplit && !(zeroIsBare && app.isWholeInboxZero)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if chips {
@@ -79,9 +82,7 @@ struct InboxList: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-        .refreshable {
-            if let key = app.inboxKey { await app.refresh(key) }
-        }
+        .pullToRefresh { await app.refreshInboxCountingNew() }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .background {
             if threads.isEmpty, listing?.isFresh == true {
@@ -90,10 +91,9 @@ struct InboxList: View {
                 Color.bgList.ignoresSafeArea()
             }
         }
-        // Rows pick their thread (`Binding.selecting`) and nothing is pushed, unless they
-        // open it.
+        // Rows pick their thread beside the list (`selectThread`), or open it over it.
         .navigationDestination(for: MailThread.ID.self) { id in
-            if opensThreads { ThreadView(id: id) } else { Color.bgList }
+            ThreadView(id: id)
         }
     }
 }

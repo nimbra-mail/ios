@@ -84,6 +84,9 @@ struct ThreadView: View {
                         Icon(.star).foregroundStyle(thread.isStarred ? Color.accentAmber : Color.textPrimary)
                     }
                 }
+                // The bar draws its items in their tint, not the icon's own colour.
+                .tint(thread.isStarred ? Color.accentAmber : Color.textPrimary)
+                .accessibilityAddTraits(thread.isStarred ? .isSelected : [])
                 Menu {
                     more(thread)
                 } label: {
