@@ -42,7 +42,8 @@ final class ComposeEditorModel: NSObject {
     /// The signature as the page shows it, as text.
     @ObservationIgnored var signatureText: (String) -> Void = { _ in }
     /// The signature's handle was tapped.
-    @ObservationIgnored var signatureMenu: () -> Void = {}
+    /// The signature was tapped: where, in the editor's own frame.
+    @ObservationIgnored var signatureMenu: (CGRect) -> Void = { _ in }
     @ObservationIgnored var focused: () -> Void = {}
     /// The page is ready (again, after the system reclaimed it): load what is written.
     @ObservationIgnored var ready: () -> Void = {}
@@ -179,7 +180,8 @@ final class ComposeEditorModel: NSObject {
         case "signature":
             signatureText(message["text"] as? String ?? "")
         case "sigmenu":
-            signatureMenu()
+            let number = { (key: String) in (message[key] as? NSNumber)?.doubleValue ?? 0 }
+            signatureMenu(CGRect(x: number("x"), y: number("y"), width: number("w"), height: number("h")))
         case "focus":
             isFocused = true
             focused()

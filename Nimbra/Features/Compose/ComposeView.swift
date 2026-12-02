@@ -16,6 +16,8 @@ struct ComposeView: View {
     @State private var isPickingFrom = false
     @State private var isClosing = false
     @State private var isPickingSignature = false
+    /// New signature, from the signature menu: Settings' editor, in a sheet of its own.
+    @State private var isCreatingSignature = false
     @State private var signatures: [SignatureInfo] = []
     @State private var isLinking = false
     @State private var linkText = ""
@@ -24,6 +26,12 @@ struct ComposeView: View {
     @State private var photos: [PhotosPickerItem] = []
     @State private var isImportingFiles = false
     @State private var fromFrame = CGRect.zero
+    /// The message editor's frame, and where in it the signature was tapped: its menu
+    /// comes up from there.
+    @State private var editorFrame = CGRect.zero
+    @State private var signatureSpot = CGRect.zero
+    /// Each address field's frame: the suggestions float under the one being typed in.
+    @State private var recipientFrames: [Composer.Field: CGRect] = [:]
 
     enum Focus: Hashable {
         case recipients(Composer.Field), subject
@@ -72,7 +80,11 @@ struct ComposeView: View {
                 ComposeEditor(editor: editor)
                     .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }
                     .accessibilityLabel(Text("Message"))
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { editorFrame = $0 }
             }
+            // Over the fields under it, so nothing below moves while they come and go.
+            suggestionList
+            signatureAnchor
             if isPickingFrom {
                 Color.clear
                     .contentShape(.rect)
@@ -114,14 +126,6 @@ struct ComposeView: View {
             }
             Button("Delete draft", role: .destructive) { app.discard(composer) }
             Button("Keep writing", role: .cancel) {}
-        }
-        .confirmationDialog("Signature", isPresented: $isPickingSignature) {
-            ForEach(signatures, id: \.id) { signature in
-                Button(signature.name.isEmpty ? String(localized: "Signature") : signature.name) {
-                    app.setSignature(signature, for: composer)
-                }
-            }
-            Button("No signature") { app.setSignature(nil, for: composer) }
         }
         .alert("Link", isPresented: $isLinking) {
             TextField("https://", text: $linkText)
@@ -179,6 +183,8 @@ struct ComposeView: View {
                         ProgressView().tint(Color.onAccent)
                     } else {
                         Icon(.send, size: 20).foregroundStyle(Color.onAccent)
+                            // The plane's weight sits up and right of its box: centred by eye.
+                            .offset(x: -1.5, y: 1.5)
                     }
                 }
                 .frame(width: 44, height: 44)
@@ -236,11 +242,66 @@ struct ComposeView: View {
                 }
             }
         )
-        if case .recipients(field) = focus, !suggestions.isEmpty {
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { recipientFrames[field] = $0 }
+    }
+
+    /// Who to send to, for what is typed in the field with the focus: floating right under
+    /// it, over the fields below.
+    @ViewBuilder
+    private var suggestionList: some View {
+        if case .recipients(let field) = focus, !suggestions.isEmpty, let frame = recipientFrames[field] {
             SuggestionList(people: suggestions, typed: composer[keyPath: Composer.typing(field)]) { person in
                 composer.add(person.email, to: field)
                 suggestions = []
                 app.composerChanged(composer)
+            }
+            .background(Color.surfaceRaised)
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.borderSubtle).frame(height: 1) }
+            .offset(y: frame.maxY)
+            .transition(.opacity)
+        }
+    }
+
+    /// An empty spot over the tapped signature, for its menu to come up from.
+    private var signatureAnchor: some View {
+        Color.clear
+            .frame(width: max(signatureSpot.width, 1), height: max(signatureSpot.height, 1))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            // Before the padding that places it: the menu comes up from this view's own
+            // frame, under the signature (its arrow on the top edge).
+            .popover(isPresented: $isPickingSignature, arrowEdge: .top) {
+                SignatureMenu(signatures: signatures, selected: composer.signature?.id) { signature in
+                    isPickingSignature = false
+                    app.setSignature(signature, for: composer)
+                } create: {
+                    isPickingSignature = false
+                    isCreatingSignature = true
+                }
+                .presentationCompactAdaptation(.popover)
+            }
+            .padding(.leading, editorFrame.minX + signatureSpot.minX)
+            .padding(.top, editorFrame.minY + signatureSpot.minY)
+            .sheet(isPresented: $isCreatingSignature, onDismiss: useNewSignature) {
+                NavigationStack {
+                    SignatureEditorView(accountID: composer.from, signatureID: nil)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button(role: .close) { isCreatingSignature = false }
+                            }
+                        }
+                }
+            }
+    }
+
+    /// Back from New signature: one that was made there signs this message.
+    private func useNewSignature() {
+        let known = Set(signatures.map(\.id))
+        Task {
+            let now = await app.signatures(for: composer.from)
+            signatures = now
+            if let made = now.first(where: { !known.contains($0.id) }) {
+                app.setSignature(made, for: composer)
             }
         }
     }
@@ -294,7 +355,8 @@ struct ComposeView: View {
             app.composerChanged(composer)
         }
         editor.signatureText = { composer.signatureText = $0 }
-        editor.signatureMenu = {
+        editor.signatureMenu = { spot in
+            signatureSpot = spot
             Task {
                 signatures = await app.signatures(for: composer.from)
                 isPickingSignature = true

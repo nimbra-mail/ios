@@ -153,7 +153,13 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
     handle.style.display = 'flex';
     post({ t: 'signature', text: empty ? '' : sig.innerText });
   }
-  const askSignature = (event) => { event.preventDefault(); post({ t: 'sigmenu' }); };
+  // Where it was tapped (the page's viewport is the web view's own frame), so the menu
+  // comes up from there.
+  const askSignature = (event) => {
+    event.preventDefault();
+    const r = event.currentTarget.getBoundingClientRect();
+    post({ t: 'sigmenu', x: r.left, y: r.top, w: r.width, h: r.height });
+  };
   handle.addEventListener('click', askSignature);
   sig.addEventListener('click', askSignature);
   more.addEventListener('click', () => quote.classList.toggle('open'));
