@@ -9,6 +9,8 @@ struct MailboxesView: View {
     @Environment(AppModel.self) private var app
     @State private var path = NavigationPath()
     @State private var labelEdit: LabelEdit?
+    /// Beside this list (an iPhone Duo's open screen), a mailbox opens there.
+    @Environment(\.opensMailbox) private var opensMailbox
     /// Debug builds open it at launch, for screenshots: `-EditAccounts YES`.
     @State private var isEditingAccounts = DemoLaunch.bool("EditAccounts")
     #if DEBUG
@@ -128,7 +130,7 @@ struct MailboxesView: View {
                     // Selected, it lists every account's mailboxes here; it opens All inboxes.
                     Button {
                         app.showsEveryAccount = true
-                        path.append(ListingKey.allInboxes)
+                        if let opensMailbox { opensMailbox(.allInboxes) } else { path.append(ListingKey.allInboxes) }
                     } label: {
                         MailboxRow(
                             icon: .mail, iconColor: .accentColor, title: Text("All inboxes"), count: app.allInboxesUnread, divider: false,
@@ -163,7 +165,7 @@ struct MailboxesView: View {
         SectionHeader("MAILBOX · EVERY ACCOUNT")
         GroupCard {
             ForEach(Array(app.everyAccountMailboxes.enumerated()), id: \.element) { index, mailbox in
-                NavigationLink(value: ListingKey.every(mailbox)) {
+                MailboxLink(key: .every(mailbox)) {
                     MailboxRow(
                         icon: mailbox.icon, title: mailbox.title.map { Text($0) } ?? Text(verbatim: ""),
                         count: app.everyCount(mailbox), divider: index > 0
@@ -208,7 +210,7 @@ struct MailboxesView: View {
         SectionHeader(account.kind == .gmail ? "LABELS · \(name)" : "FOLDERS · \(name)")
         GroupCard {
             ForEach(app.labels(account.id)) { label in
-                NavigationLink(value: ListingKey(account: account.id, mailbox: .label(id: label.id))) {
+                MailboxLink(key: ListingKey(account: account.id, mailbox: .label(id: label.id))) {
                     MailboxRow(
                         icon: .tag, iconColor: label.tint, title: Text(verbatim: label.name),
                         count: app.count(.label(id: label.id), in: account.id), divider: label.index > 0
@@ -230,7 +232,7 @@ struct MailboxesView: View {
     }
 
     private func link(_ mailbox: Mailbox, in account: Account, divider: Bool) -> some View {
-        NavigationLink(value: ListingKey(account: account.id, mailbox: mailbox)) {
+        MailboxLink(key: ListingKey(account: account.id, mailbox: mailbox)) {
             MailboxRow(
                 icon: mailbox.icon, title: mailbox.title.map { Text($0) } ?? Text(verbatim: ""),
                 count: app.count(mailbox, in: account.id), divider: divider
@@ -242,4 +244,26 @@ struct MailboxesView: View {
 
 #Preview {
     MailboxesView().environment(AppModel.sample())
+}
+
+/// A mailbox's row: opens its list, pushed over Mailboxes, or beside it where something
+/// says so (`opensMailbox`).
+private struct MailboxLink<Label: View>: View {
+    let key: ListingKey
+    @ViewBuilder let label: Label
+    @Environment(\.opensMailbox) private var opensMailbox
+
+    var body: some View {
+        if let opensMailbox {
+            Button { opensMailbox(key) } label: { label }
+        } else {
+            NavigationLink(value: key) { label }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Opens a mailbox's list beside Mailboxes (an iPhone Duo's open screen) instead of
+    /// pushing it.
+    @Entry var opensMailbox: ((ListingKey) -> Void)? = nil
 }

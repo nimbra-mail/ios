@@ -229,7 +229,21 @@ enum TabBarSlide {
 extension View {
     /// The tab bar steps aside while this page is up in a tab (see `TabBarSlide`).
     func slidesTabBarAway() -> some View {
-        background { TabBarHider() }
+        modifier(TabBarSlideAway())
+    }
+}
+
+extension EnvironmentValues {
+    /// The tab bar stays while a thread is up: beside the list on an iPhone Duo's open
+    /// portrait, where the bar runs under both.
+    @Entry var keepsTabBar = false
+}
+
+private struct TabBarSlideAway: ViewModifier {
+    @Environment(\.keepsTabBar) private var keepsTabBar
+
+    func body(content: Content) -> some View {
+        content.background { if !keepsTabBar { TabBarHider() } }
     }
 }
 

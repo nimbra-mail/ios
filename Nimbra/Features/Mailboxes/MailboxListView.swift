@@ -15,6 +15,7 @@ struct MailboxListView: View {
     /// The row whose swipe buttons show, and the thread a swipe is snoozing.
     @State private var openRow: String?
     @State private var snoozing: MailThread.ID?
+    @Environment(\.listInset) private var listInset
 
     var body: some View {
         @Bindable var app = app
@@ -42,6 +43,7 @@ struct MailboxListView: View {
                             .task { await app.loadMoreListing(key) }
                     }
                 }
+                .padding(.horizontal, listInset)
                 .padding(.bottom, 24)
             } else if listing?.isFresh == true {
                 EmptyMailboxView(mailbox: key.mailbox, name: title)

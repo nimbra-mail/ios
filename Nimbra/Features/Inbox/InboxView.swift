@@ -9,6 +9,8 @@ struct InboxView: View {
     @State private var path: [MailThread.ID] = InboxView.openedAtLaunch
     /// The header row over the stack, morphing between the Inbox's items and a thread's.
     @State private var header = InboxHeader()
+    /// No chips over a bare Inbox zero (the iPhone Duo's cover, `inboxZeroIsBare`).
+    @Environment(\.inboxZeroIsBare) private var zeroIsBare
 
     var body: some View {
         @Bindable var app = app
@@ -18,7 +20,7 @@ struct InboxView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if app.hasSplitInbox(app.accountID) {
+                    if app.hasSplitInbox(app.accountID), !(zeroIsBare && app.isWholeInboxZero) {
                         SplitChips()
                             .padding(.top, 12)
                             .padding(.bottom, 16)
@@ -54,6 +56,9 @@ struct InboxView: View {
                 if let key = app.inboxKey { await app.refresh(key) }
             }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
+            // The whole screen, also with nothing in the list (no chips over Inbox zero),
+            // so Inbox zero behind it is laid out on the screen.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
                 if threads.isEmpty, listing?.isFresh == true {
                     InboxZeroView()

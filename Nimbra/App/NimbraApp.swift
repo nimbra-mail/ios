@@ -22,8 +22,17 @@ struct NimbraApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            // `-DuoFrame landscape`: the app at an iPhone Duo's size, for screenshots.
+            if let frame = DuoHarness.Frame.atLaunch {
+                DuoHarness(frame: frame).environment(app)
+            } else {
+                RootView().environment(app)
+            }
+            #else
             RootView()
                 .environment(app)
+            #endif
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { flush() }

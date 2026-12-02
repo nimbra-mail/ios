@@ -22,6 +22,8 @@ struct ThreadRow: View {
     var inDrafts = false
     /// Listed in Sent or Drafts: the account's own copies, which show the user's picture.
     var ownCopies = false
+    /// In a list beside the thread (iPad, Duo): the thread shown there; nil on the iPhone.
+    @Environment(\.selectedThread) private var selectedThread
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -31,26 +33,11 @@ struct ThreadRow: View {
                 AvatarView(person: placeholder, size: 40)
             }
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(verbatim: senderName)
-                        .nimbraText(.sender)
-                        .foregroundStyle(Color.textPrimary)
-                        .lineLimit(1)
-                    if thread.messageCount > 1 {
-                        Text(thread.messageCount, format: .number)
-                            .nimbraText(.caption)
-                            .foregroundStyle(Color.textTertiary)
-                    }
-                    if let pill, !(inDrafts && namedSender == nil) {
-                        // A draft to no one already says "Draft" in place of the sender.
-                        LabelPill(name: pill.name, dot: pill.dot)
-                    } else if showsLabel, let label = thread.labels.first {
-                        LabelPill(name: label)
-                    }
-                    Spacer(minLength: 4)
-                    Text(verbatim: time ?? MailDate.short(thread.snoozedUntil ?? thread.date))
-                        .nimbraText(.footnote)
-                        .foregroundStyle(Color.textTertiary)
+                // The pill is left out where the row is too narrow for it (a list beside
+                // the thread on an iPhone Duo, a Split View half), rather than squeezed.
+                ViewThatFits(in: .horizontal) {
+                    header(showsPill: true)
+                    header(showsPill: false)
                 }
                 if app.preferences.subjectOwnLine {
                     HStack(spacing: 6) {
@@ -71,8 +58,14 @@ struct ThreadRow: View {
                 }
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.leading, 20)
+        .padding(.trailing, selectedThread == nil ? 20 : 12)
         .padding(.vertical, 12)
+        .background {
+            if let selected = selectedThread, selected == thread.id {
+                RoundedRectangle(cornerRadius: 16).fill(Color.surfaceSelected)
+            }
+        }
         .overlay(alignment: .topLeading) {
             if thread.isUnread {
                 Circle()
@@ -85,6 +78,34 @@ struct ThreadRow: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(thread.isUnread ? Text("Unread") : Text(verbatim: ""))
+        .accessibilityAddTraits(selectedThread.flatMap { $0 } == thread.id ? .isSelected : [])
+    }
+
+    /// The sender, the count, the pill and the time.
+    private func header(showsPill: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(verbatim: senderName)
+                .nimbraText(.sender)
+                .foregroundStyle(Color.textPrimary)
+                .lineLimit(1)
+            if thread.messageCount > 1 {
+                Text(thread.messageCount, format: .number)
+                    .nimbraText(.caption)
+                    .foregroundStyle(Color.textTertiary)
+            }
+            if !showsPill {
+                EmptyView()
+            } else if let pill, !(inDrafts && namedSender == nil) {
+                // A draft to no one already says "Draft" in place of the sender.
+                LabelPill(name: pill.name, dot: pill.dot)
+            } else if showsLabel, let label = thread.labels.first {
+                LabelPill(name: label)
+            }
+            Spacer(minLength: 4)
+            Text(verbatim: time ?? MailDate.short(thread.snoozedUntil ?? thread.date))
+                .nimbraText(.footnote)
+                .foregroundStyle(Color.textTertiary)
+        }
     }
 
     private var subject: some View {
