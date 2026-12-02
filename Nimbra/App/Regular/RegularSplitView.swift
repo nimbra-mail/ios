@@ -8,8 +8,8 @@ import SwiftUI
 /// - Portrait opens without it; Show sidebar floats it over the list and the thread, over a
 ///   scrim (06 · Sidebar shown · Portrait).
 /// - In landscape, the thread's sidebar button (before Done) hides the sidebar and the list, and the
-///   thread fills the screen on its own (03 · Thread), with Back to Inbox; so does a row
-///   tapped twice, or a notification.
+///   thread fills the screen on its own (03 · Thread), with Back to Inbox; so does a
+///   notification.
 /// - Inbox zero (07) has no thread column: the list's bar spans the screen and the sky
 ///   spreads behind the sidebar.
 struct RegularSplitView: View {
@@ -73,6 +73,8 @@ struct RegularSplitView: View {
         }
         .animation(.smooth(duration: 0.25), value: app.toast)
         .task { await demoLaunch() }
+        // The iPad's Inbox is the account's; All inboxes is its own in the sidebar.
+        .onAppear { app.inboxMergesAccounts = false }
     }
 
     // MARK: Columns
@@ -122,8 +124,10 @@ struct RegularSplitView: View {
     /// as puts its header's button level with the columns' bars (measured: the bars' items
     /// sit lower than the safe area's top suggests).
     private var sidebarPanel: some View {
+        // Nothing after it: the list's own 8 pt inset is the gap, as on the list's other
+        // side.
         floatingPanel
-            .padding([.leading, .bottom, .trailing], 8)
+            .padding([.leading, .bottom], 8)
             .ignoresSafeArea(edges: .bottom)
             .padding(.top, -12)
             .transition(.move(edge: .leading).combined(with: .opacity))
@@ -134,10 +138,6 @@ struct RegularSplitView: View {
             list: list, selection: $selection, isSidebarHidden: !(isLandscape && showsSidebar),
             sidebarButton: sidebarButton
         )
-        // A shortcut: a row tapped twice fills the screen with its thread.
-        .simultaneousGesture(TapGesture(count: 2).onEnded {
-            if selection != nil { setFullScreen(true) }
-        })
     }
 
     /// The list bar's sidebar button, while the sidebar is hidden: shows it (floating over

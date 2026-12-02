@@ -20,14 +20,14 @@ struct InboxView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if app.hasSplitInbox(app.accountID), !(zeroIsBare && app.isWholeInboxZero) {
+                    if app.inboxHasSplit, !(zeroIsBare && app.isWholeInboxZero) {
                         SplitChips()
                             .padding(.top, 12)
                             .padding(.bottom, 16)
                     }
                     if !threads.isEmpty {
                         // All or Unread is chosen under More (`InboxToolbar`).
-                        Color.clear.frame(height: app.hasSplitInbox(app.accountID) ? 0 : 12)
+                        Color.clear.frame(height: app.inboxHasSplit ? 0 : 12)
                         if shown.isEmpty {
                             Text("No unread mail")
                                 .nimbraText(.footnote)
@@ -55,7 +55,7 @@ struct InboxView: View {
             }
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
             .refreshable {
-                if let key = app.inboxKey { await app.refresh(key) }
+                await app.refreshInbox()
             }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             // The whole screen, also with nothing in the list (no chips over Inbox zero),

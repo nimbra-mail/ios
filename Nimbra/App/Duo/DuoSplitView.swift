@@ -255,8 +255,8 @@ private struct DuoInboxColumn<Sky: View>: View {
     @State private var header = InboxHeader()
 
     var body: some View {
-        NavigationStack(path: selection.map { .selecting($0) } ?? $opened) {
-            InboxList(showsChips: showsChips, showsInboxZero: false, opensThreads: selection == nil)
+        NavigationStack(path: $opened) {
+            InboxList(showsChips: showsChips, showsInboxZero: false)
                 // The whole column, also when the list has nothing to show.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background { sky }
@@ -265,6 +265,8 @@ private struct DuoInboxColumn<Sky: View>: View {
                 .inboxHeader(.list)
         }
         .environment(\.selectedThread, selection.map { .some($0.wrappedValue) } ?? nil)
+        // With a thread beside it, rows pick it there; otherwise they open it over the list.
+        .environment(\.selectThread, selection.map { selection in { selection.wrappedValue = $0 } })
         .environment(header)
         .overlay(alignment: .top) {
             InboxHeaderRow(header: header) {

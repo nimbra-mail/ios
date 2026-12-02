@@ -75,8 +75,8 @@ extension AppModel {
         }
         await loadSnoozed(id.account)
         await scheduleSnoozeReturns()
-        if undo == nil, let key = inboxKey, key.account == id.account {
-            await refresh(key)
+        if undo == nil, let key = inboxKey, key.isEveryAccount || key.account == id.account {
+            await refreshListing(key)
         }
     }
 }

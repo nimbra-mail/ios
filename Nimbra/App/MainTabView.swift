@@ -70,6 +70,8 @@ struct MainTabView: View {
         // The iPhone Duo's cover (wider than any iPhone): a bare Inbox zero.
         .environment(\.inboxZeroIsBare, (windowWidth ?? 0) > Self.widestPhone)
         .environment(\.threadActionsAreCompact, isNarrow)
+        // The iPhone's Inbox is every account's.
+        .onAppear { app.inboxMergesAccounts = true }
     }
 
     /// As wide as an iPhone (or not measured yet).

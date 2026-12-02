@@ -6,6 +6,9 @@ import SwiftUI
 /// switch and the time typed are kept for next time, as the Mac keeps them.
 struct SnoozeSheet: View {
     let subject: String
+    /// In a popover (the iPad's): as much space under the cards as beside them; a sheet
+    /// from the bottom keeps less over the home indicator.
+    var isPopover = false
     /// When, and whether only if nobody replies (a reminder).
     let snooze: (Date, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -57,7 +60,7 @@ struct SnoozeSheet: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 22)
-            .padding(.bottom, 12)
+            .padding(.bottom, isPopover ? 20 : 12)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)

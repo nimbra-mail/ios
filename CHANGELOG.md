@@ -6,6 +6,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ### Added
 - Sending: the Sending toast shows a bar that runs out with the undo send time set in Settings, beside Undo.
+- iPhone: the Inbox shows every account's mail together (All inboxes, picked at the top of the account menu), each thread tagged with its account; the split inbox's chips show a category from every Gmail account. Picking an account shows its Inbox alone.
 - A thread's subject moves into the top bar once it has scrolled out of sight, on one line, cut short with "…" when it is too long. It rises into place out of a blur, and sinks away as the subject scrolls back.
 - iPad: the sidebar, the list and the thread side by side, as designed for the iPad, in landscape and portrait. In portrait the sidebar floats over the list; its button hides the sidebar, then the list, to read a thread on its own. Welcome, Compose, Snooze and Inbox zero have their iPad layouts too.
 - Foldable iPhones: open, the list and the thread sit on either side of the fold, with the tabs under them; closed, the cover screen keeps the iPhone's layout. Narrow Split View windows get a compact header and an icons-only tab bar. The layout follows the window's width, so a half-screen iPad window gets the two columns as well.
@@ -26,6 +27,11 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ### Fixed
 - iPad: the sidebar's list scrolls down to the line over Settings, and the lists' date headers line up with the list's title.
 - iPad: the notifications prompt opens as a card in the middle of the screen instead of a sheet from the bottom.
+- iPad: threads in All inboxes and the other mailboxes open when tapped, and the list stays in place: tapping a row no longer slides an empty page over it, and tapping it twice no longer hides it (the button before Done does).
+- iPad: the thread's star turns amber once it is starred.
+- iPad: the sidebar keeps the account shown highlighted under Accounts, beside its mailbox; All inboxes alone while it is picked.
+- iPad: the list sits as far from the sidebar as from the thread, its rows' text as far in on either side, and Snooze's popover has as much space under its cards as beside them.
+- All inboxes shows the date under its title rather than every account's name.
 - A thread's subject leaving the top bar no longer jumps aside before it fades.
 - The thread's action bar spaces its five actions evenly on the iPhone, instead of squeezing them into a small pill.
 - Compose: Send's plane sits in the middle of its button, the signature menu comes up from the signature that was tapped, and address suggestions float over the fields below instead of pushing them down.

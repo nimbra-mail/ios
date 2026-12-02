@@ -36,7 +36,7 @@ struct DuoHarness: View {
             // `-DuoSplit social`: an empty category, for 07 · Inbox zero.
             if let split = SplitCategory.allCases.first(where: { "\($0)" == DemoLaunch.string("DuoSplit") }) {
                 app.split = split
-                if let key = app.inboxKey { await app.refresh(key) }
+                await app.refreshInbox()
             }
             // `-DuoEmpty YES`: the whole Inbox empty, for 07 · Inbox zero as the frames
             // draw it.

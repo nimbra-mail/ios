@@ -276,7 +276,7 @@ extension AppModel {
     /// The inbox listing of an account, as the Inbox tab lists it.
     private func shownInbox(of account: Account.ID) -> ListingKey? {
         guard accounts.contains(where: { $0.id == account }) else { return nil }
-        if account == accountID { return inboxKey }
+        if account == accountID, inboxKey?.isEveryAccount == false { return inboxKey }
         return ListingKey(account: account, mailbox: .inbox)
     }
 }

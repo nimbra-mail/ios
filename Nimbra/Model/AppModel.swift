@@ -166,6 +166,14 @@ final class AppModel {
     @ObservationIgnored var filesAsked: [FilesAsked: Bool?] = [:]
     /// Mailboxes shows every account's mailboxes: All inboxes is the one selected there.
     var showsEveryAccount = false
+    /// The Inbox tab lists every account's inbox (the iPhone's, set by its layout); the
+    /// iPad's lists the account picked, with All inboxes beside it in the sidebar.
+    var inboxMergesAccounts = false {
+        didSet {
+            guard inboxMergesAccounts != oldValue, phase == .signedIn else { return }
+            Task { await showInbox() }
+        }
+    }
     /// The inbox lists every thread, or only the unread ones (02 · Inbox · Unread).
     var inboxFilter: InboxFilter = .all
     /// Each account's picture as shown (`AppModel+AccountPictures`), decoded once off the

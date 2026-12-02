@@ -59,7 +59,7 @@ struct ThreadRow: View {
             }
         }
         .padding(.leading, 20)
-        .padding(.trailing, selectedThread == nil ? 20 : 12)
+        .padding(.trailing, 20)
         .padding(.vertical, 12)
         .background {
             if let selected = selectedThread, selected == thread.id {
