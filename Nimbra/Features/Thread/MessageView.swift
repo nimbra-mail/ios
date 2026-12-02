@@ -27,24 +27,43 @@ struct MessageView: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             if isOpen {
-                VStack(alignment: .leading, spacing: 14) {
-                    if showsDetails {
-                        MessageDetails(message: message)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                    }
-                    if hidesImages {
-                        RemoteImagesNotice { app.imagesAllowed.insert(message.id) }
-                    }
-                    content
-                        .environment(\.mailTextScale, app.preferences.textSize.scale)
-                    ForEach(message.attachments, id: \.self) { file in
-                        AttachmentChip(attachment: file, thread: thread, preview: preview)
+                VStack(alignment: .leading, spacing: 0) {
+                    details
+                    VStack(alignment: .leading, spacing: 14) {
+                        bodyParts
                     }
                 }
                 .transition(.opacity)
             }
         }
         .padding(.vertical, isOpen ? 0 : 12)
+    }
+
+    /// The details card, unrolling under the header: always laid out, its height going
+    /// from none to its own and clipped, so the text under it slides down with it rather
+    /// than the card sliding over the header.
+    private var details: some View {
+        MessageDetails(message: message)
+            .padding(.bottom, 14)
+            // Its own height always, the frame cutting it short.
+            .fixedSize(horizontal: false, vertical: true)
+            .opacity(showsDetails ? 1 : 0)
+            .frame(height: showsDetails ? nil : 0, alignment: .top)
+            .clipped()
+            .allowsHitTesting(showsDetails)
+            .accessibilityHidden(!showsDetails)
+    }
+
+    @ViewBuilder
+    private var bodyParts: some View {
+        if hidesImages {
+            RemoteImagesNotice { app.imagesAllowed.insert(message.id) }
+        }
+        content
+            .environment(\.mailTextScale, app.preferences.textSize.scale)
+        ForEach(message.attachments, id: \.self) { file in
+            AttachmentChip(attachment: file, thread: thread, preview: preview)
+        }
     }
 
     /// The sender and, open, who it went to under them; folded, the start of its text
@@ -100,7 +119,7 @@ struct MessageView: View {
     /// "to …": shows or hides the details card, with its own arrow (apart from folding).
     private var recipientsButton: some View {
         Button {
-            withAnimation(.smooth(duration: 0.25)) { showsDetails.toggle() }
+            withAnimation(.smooth(duration: 0.35)) { showsDetails.toggle() }
         } label: {
             HStack(spacing: 3) {
                 Text(verbatim: recipients)

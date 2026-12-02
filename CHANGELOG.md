@@ -5,6 +5,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
+- A thread's subject moves into the top bar once it has scrolled out of sight, on one line, cut short with "…" when it is too long.
 - iPad: the sidebar, the list and the thread side by side, as designed for the iPad, in landscape and portrait. In portrait the sidebar floats over the list; its button hides the sidebar, then the list, to read a thread on its own. Welcome, Compose, Snooze and Inbox zero have their iPad layouts too.
 - Foldable iPhones: open, the list and the thread sit on either side of the fold, with the tabs under them; closed, the cover screen keeps the iPhone's layout. Narrow Split View windows get a compact header and an icons-only tab bar. The layout follows the window's width, so a half-screen iPad window gets the two columns as well.
 - Swipe a thread's row, as in Mail: right for Done, left for Snooze and Trash. A full swipe right marks it done and a full swipe left moves it to Trash, both with Undo; Snooze opens its sheet. One row stays open at a time, a tap closes it, and VoiceOver has the same actions. A mailbox's list swipes the same way where they apply: Trash everywhere, Done and Snooze in an inbox, and in Trash, Delete forever (asked first).
@@ -42,6 +43,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- A message's details card (tap "to …") unrolls under its header and rolls back up, the text below sliding with it, rather than sliding over the header.
 - Opening or folding a message in a conversation is one smooth motion: its line stays where it is, the body unrolls under it and the messages below slide down, rather than the line fading into a new page and the thread jumping.
 - A conversation's folded messages are single lines, as on the Mac: a line across, the avatar, the sender and the start of the message, its time and an arrow. Only a conversation of two or more folds; a message alone stays open. The details under a message's sender have an arrow of their own.
 - All and Unread moved from above the Inbox list into the More menu (the three dots), beside Mark all as read.

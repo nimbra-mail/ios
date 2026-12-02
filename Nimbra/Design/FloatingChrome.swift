@@ -93,6 +93,8 @@ final class InboxHeader {
         /// In the first trailing glass (Star), and the second (More).
         let first: AnyView
         let second: AnyView
+        /// The thread's subject once it has scrolled under the row; nil while it shows.
+        let title: String?
     }
 
     /// Shows `content`, morphing alongside `coordinator`'s push or pop when there is one
@@ -169,12 +171,14 @@ extension View {
     /// A thread's top bar: in the Inbox, the header row's Back, `first` and `second` (the
     /// bar stays, empty); elsewhere, the system's Back and the two on their glass in the bar.
     /// Each is a button or a menu whose label is a `ChromeIcon`; the glass is the row's.
+    /// `title`, the subject once it has scrolled out of sight, sits between them on one line.
     func floatingChrome<First: View, Second: View>(
         thread: MailThread.ID,
+        title: String?,
         @ViewBuilder first: () -> First,
         @ViewBuilder second: () -> Second
     ) -> some View {
-        modifier(FloatingChromeModifier(thread: thread, first: first(), second: second()))
+        modifier(FloatingChromeModifier(thread: thread, title: title, first: first(), second: second()))
     }
 }
 
@@ -186,13 +190,14 @@ private struct InboxHeaderPage: ViewModifier {
         page
             .toolbar { EmptyPrincipal() }
             .background {
-                InboxHeaderDriver(header: header, content: content, buttons: nil)
+                InboxHeaderDriver(header: header, content: content, buttons: nil, title: nil)
             }
     }
 }
 
 private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
     let thread: MailThread.ID
+    let title: String?
     let first: First
     let second: Second
     @Environment(InboxHeader.self) private var header: InboxHeader?
@@ -207,11 +212,13 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
                 // VoiceOver's scrub goes back, as with the bar's Back.
                 .accessibilityAction(.escape) { dismiss() }
                 .background {
-                    InboxHeaderDriver(header: header, content: .thread(thread), buttons: (AnyView(first), AnyView(second)))
+                    InboxHeaderDriver(header: header, content: .thread(thread), buttons: (AnyView(first), AnyView(second)), title: title)
                 }
         } else {
             content
                 .toolbarRole(.editor)
+                .navigationTitle(Text(verbatim: title ?? ""))
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         HStack(spacing: FloatingChrome.itemGap) {
@@ -328,8 +335,16 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     }
 
     @ViewBuilder private var title: some View {
-        if header.shown == .list {
+        switch header.shown {
+        case .list:
             listTitle.transition(transition)
+        case .thread(let id):
+            // The subject, once it has scrolled under the row: one line, cut short with "…".
+            if let subject = header.bar(for: id)?.title {
+                NavTitle(title: Text(verbatim: subject))
+                    .id(subject)
+                    .transition(transition)
+            }
         }
     }
 
@@ -404,6 +419,7 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
     let header: InboxHeader?
     let content: InboxHeaderContent
     let buttons: (first: AnyView, second: AnyView)?
+    let title: String?
 
     func makeUIViewController(context: Context) -> Controller { Controller() }
 
@@ -412,7 +428,7 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
         controller.content = content
         if case .thread(let id) = content, let buttons, let header {
             header.setBar(
-                .init(owner: ObjectIdentifier(controller), first: buttons.first, second: buttons.second),
+                .init(owner: ObjectIdentifier(controller), first: buttons.first, second: buttons.second, title: title),
                 for: id,
                 transaction: context.transaction
             )

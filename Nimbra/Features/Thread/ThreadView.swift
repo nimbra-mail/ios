@@ -29,13 +29,17 @@ struct ThreadView: View {
     // MARK: Mailboxes
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
+    /// Where the subject ends, in the page's content.
+    @State private var subjectBottom: CGFloat = .infinity
+    /// The subject has scrolled under the top bar: the bar shows it instead.
+    @State private var subjectInBar = false
 
     var body: some View {
         if layout.hasActionBar {
             page
                 // From the first frame, so the push finds it: in the Inbox, the header row's Back,
                 // Star and More, morphing from the Inbox's; elsewhere, the system's bar.
-                .floatingChrome(thread: id) {
+                .floatingChrome(thread: id, title: barTitle) {
                     if let thread = app.thread(id) { star(thread) }
                 } second: {
                     if let thread = app.thread(id) { moreMenu(thread) }
@@ -44,8 +48,16 @@ struct ThreadView: View {
                 .slidesTabBarAway()
         } else {
             // A column beside the list (iPad): Star and More on one glass in the column's bar.
-            page.toolbar { columnItems }
+            page
+                .toolbar { columnItems }
+                .navigationTitle(Text(verbatim: barTitle ?? ""))
+                .navigationBarTitleDisplayMode(.inline)
         }
+    }
+
+    /// The subject, in the top bar once it has scrolled out of sight under it.
+    private var barTitle: String? {
+        subjectInBar ? app.thread(id)?.shownSubject : nil
     }
 
     private var page: some View {
@@ -90,6 +102,9 @@ struct ThreadView: View {
                     }
                 }
                 SubjectTitle(subject: thread.shownSubject)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.content)).maxY } action: {
+                        subjectBottom = $0
+                    }
                 Participants(
                     people: thread.participants, messageCount: max(thread.messageCount, thread.messages.count),
                     authenticity: thread.senderAuthenticity(of:), ownCopy: thread.wroteOwnCopy
@@ -106,6 +121,13 @@ struct ThreadView: View {
                 follow(url, in: thread)
                 return .handled
             })
+            .coordinateSpace(.named(Self.content))
+        }
+        // Scrolled past the subject's last line: it is under the top bar.
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > subjectBottom
+        } action: { _, past in
+            withAnimation(.smooth(duration: 0.25)) { subjectInBar = past }
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(Color.bgList)
@@ -149,6 +171,9 @@ struct ThreadView: View {
         .task(id: id) { await app.open(id) }
         .onDisappear { AttachmentFiles.remove(for: id) }
     }
+
+    /// The page's content, where the subject's place is measured.
+    private static let content = "ThreadContent"
 
     // MARK: Messages
 
