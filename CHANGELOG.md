@@ -27,6 +27,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - Settings › Composing, as on the Mac: Send new messages from (with more than one account), Undo send and Quote in replies.
 - A paperclip after the subject on threads with files attached, as on the Mac. Gmail's rows are asked in the background once they are listed (core's `attachmentFlags`, 50 rows at a time, one call at a time per account), so the list never waits for it; IMAP rows already say.
 - New signature in Compose's signature menu, which opens Settings' signature editor; the signature made there signs the message.
+- A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
 - Tapping a notification no longer sometimes closes Nimbra: iOS is told the tap was handled on the main thread, where it then updates the app's snapshot.

@@ -9,6 +9,8 @@ extension AppModel {
     func afterRefresh() async {
         await checkForNewMail(canAsk: true)
         await wakeDueSnoozes()
+        // The inboxes were just brought up to date: what was read elsewhere stops showing.
+        await withdrawReadNotifications()
         await updateBadge()
     }
 
@@ -60,6 +62,7 @@ extension AppModel {
         let work = Task {
             await wakeDueSnoozes()
             await checkForNewMail(canAsk: false)
+            await withdrawReadNotificationsInBackground()
             await catchUpOutbox()
             // MARK: Push: renewed when due.
             await syncPush()

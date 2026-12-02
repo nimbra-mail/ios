@@ -226,6 +226,9 @@ final class AppModel {
     @ObservationIgnored var notificationStore = NotificationStore()
     /// A check for new mail is running: another one would notify twice.
     @ObservationIgnored var isCheckingMail = false
+    /// When each account's inbox was last brought up to date (its start): what it lists as
+    /// read is the truth for notifications shown before then (`withdrawReadNotifications`).
+    @ObservationIgnored var inboxCurrentSince: [Account.ID: Date] = [:]
 
     // MARK: Push
 
