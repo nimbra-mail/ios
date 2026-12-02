@@ -5,6 +5,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
+- Swipe a thread's row, as in Mail: right for Done, left for Snooze and Trash. A full swipe right marks it done and a full swipe left moves it to Trash, both with Undo; Snooze opens its sheet. One row stays open at a time, a tap closes it, and VoiceOver has the same actions. A mailbox's list swipes the same way where they apply: Trash everywhere, Done and Snooze in an inbox, and in Trash, Delete forever (asked first).
 - Delete in a thread's action bar, between Snooze and Reply: Move to trash, with Undo, or Delete forever (asked first) for a thread already in Trash.
 - New mail the moment it arrives, through Nimbra's push server (core 0.1.21's push). Outlook and Microsoft 365 notifications show the sender, subject and first words, read on the iPhone by a Notification Service Extension, and open the thread when tapped; Gmail's push wakes the app to check at once (Gmail's topic is set in `Config/Push.xcconfig`). Accounts with their own servers, and those signed in before push, stay on the background refresh. Push stops for an account whose notifications are turned off and before it is removed, and nothing shows twice: the app holds back what a push shows, and shows what a push missed ten minutes later.
 - Yahoo and AOL addresses whose password is refused now say to use an app password, as Gmail addresses already did. The notice has a How? link to that provider's section of the help page on making one, in Another address and in Settings › Sign in again (core 0.1.20's `NimbraError.NeedsAppPassword`, which now names the provider).
@@ -41,7 +42,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ### Changed
 - A conversation's folded messages are single lines, as on the Mac: a line across, the avatar, the sender and the start of the message, its time and an arrow. Only a conversation of two or more folds; a message alone stays open. The details under a message's sender have an arrow of their own.
 - All and Unread moved from above the Inbox list into the More menu (the three dots), beside Mark all as read.
-- A thread's action bar sits where the tab bar is, and the tab bar's glass turns into it as the thread opens and back as it closes (the system's bottom toolbar).
+- Opening a thread from the Inbox morphs the top bar's glass instead of swapping bars: the account turns into Back, Search into Star and More into the thread's More, while the title fades and the pages slide beneath; going back runs it in reverse, also with the edge swipe. The tab bar slides down out of the way as a thread opens (from the Inbox or Mailboxes) and springs back up as you return, and the thread's action bar sits exactly where the tab bar's pill was. With Reduce Motion both cross-fade.
 - The tab bar has Inbox and Mailboxes, with Compose beside them: Snoozed left the bar, as it is already a mailbox in Mailboxes.
 - The tab bar is iOS's own Liquid Glass bar: the selected tab is a glass lens that follows your finger, the bar shrinks as a list scrolls down, and Compose is the round glass button beside it.
 - The thread's bar of actions shows Done, Snooze, Reply and Forward as icons only (VoiceOver still says each one).

@@ -138,6 +138,9 @@
     "Count the colours you can see from where you sit." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Delete" : {
+      "comment" : "A swipe action on a thread's row in Trash (its button's short label): deletes the thread forever, after asking."
+    },
     "Delete forever" : {
       "comment" : "A thread's menu in Trash: deletes it from the server for good."
     },
@@ -158,6 +161,9 @@
     },
     "Do the crossword, or at least try." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "Done" : {
+      "comment" : "Marks a thread done, out of the inbox: a thread row's swipe action and the thread's bottom bar."
     },
     "Doodle in the margins. It counts as thinking." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -860,6 +866,12 @@
     "Smile at someone on your walk." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Snooze" : {
+      "comment" : "Opens Snooze to put a thread away until later: a thread row's swipe action and the thread's bottom bar."
+    },
+    "Snooze…" : {
+      "comment" : "VoiceOver's name for a thread row's Snooze swipe action, which opens the Snooze sheet."
+    },
     "Somewhere nearby, a dog would love to meet you." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -988,6 +1000,9 @@
     },
     "Today’s forecast: no new mail, scattered snacks." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "Trash" : {
+      "comment" : "A swipe action on a thread's row (its button's short label): moves the thread to Trash."
     },
     "Treat yourself to the fancy pen." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."

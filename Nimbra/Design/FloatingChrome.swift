@@ -1,0 +1,489 @@
+import SwiftUI
+import UIKit
+
+/// The glass row over the top of the Inbox's stack: the Inbox's account, title, Search and
+/// More, or a thread's Back, Star and More. One row for the whole stack, drawn over it
+/// (`InboxHeaderRow`), so on a push or pop its glass stays where it is and morphs between
+/// the two pages' controls while the pages slide beneath: the account into Back, Search into
+/// Star and More into More, the title fading out.
+///
+/// Each page says what the row shows as it comes up (`inboxHeader(_:)` and
+/// `floatingChrome(thread:first:second:)`), from UIKit's appearance calls, so the morph
+/// starts with the push or pop and goes back with a cancelled edge swipe. A thread hands
+/// its buttons to the row (`InboxHeader`); they are drawn there, in the stack's
+/// environment.
+///
+/// Not an item of the navigation bar: UIKit builds a pushed page's bar items again once the
+/// push has ended, and two pages' items never share one glass container. The bar stays on
+/// those pages, empty, and lets touches through to the page under it; its Back is hidden
+/// (the row's Back pops the page, and `SwipeBack` keeps the edge swipe).
+///
+/// Outside the Inbox's stack (a thread from Mailboxes or Search) there is no row: the thread
+/// keeps the system's Back and puts its Star and More in the bar.
+enum FloatingChrome {
+    /// The kit's Glass Button, which the account avatar matches.
+    static let itemSize: CGFloat = GlassIconButton.size
+    static let glyphSize: CGFloat = 20
+    /// From the screen's edges, level with the system bar's items.
+    static let margin: CGFloat = 16
+    /// Between two glass buttons side by side (Search and More, Star and More).
+    static let itemGap: CGFloat = 12
+    /// Between the title and the buttons beside it.
+    static let titleGap: CGFloat = 12
+}
+
+/// What the Inbox's header row shows.
+nonisolated enum InboxHeaderContent: Equatable {
+    /// The Inbox's account, title, Search and More.
+    case list
+    /// A thread's Back, Star and More.
+    case thread(MailThread.ID)
+}
+
+/// The Inbox's header row's state: what it shows, and each thread's trailing views as that
+/// thread last drew them.
+@Observable
+final class InboxHeader {
+    private(set) var shown: InboxHeaderContent = .list
+    /// Each thread's views. Not observed itself: threads hand theirs over while SwiftUI
+    /// updates them, and a read there would subscribe the thread to its own write (an
+    /// endless update). `barsVersion` is.
+    @ObservationIgnored private var bars: [MailThread.ID: Bar] = [:]
+    /// Set (never read) on every change to `bars`.
+    private var barsVersion = 0
+    @ObservationIgnored private var nextVersion = 0
+    /// The morph running now, for a thread's views arriving after it began.
+    @ObservationIgnored private var morph: (animation: Animation, ends: Date)?
+    /// `shown`, read without observing it (pages read it as SwiftUI updates them).
+    @ObservationIgnored private var current: InboxHeaderContent = .list
+
+    struct Bar {
+        /// The thread's driver: a thread popped late never removes the views of the same
+        /// thread pushed again.
+        let owner: ObjectIdentifier
+        /// In the first trailing glass (Star), and the second (More).
+        let first: AnyView
+        let second: AnyView
+    }
+
+    /// Shows `content`, morphing alongside `coordinator`'s push or pop when there is one
+    /// (at once otherwise).
+    ///
+    /// The morph starts on the next turn of the run loop, after the update that pushed or
+    /// popped the page: changed inside that update, the outgoing glass left at once instead
+    /// of morphing.
+    func show(_ content: InboxHeaderContent, alongside coordinator: UIViewControllerTransitionCoordinator?) {
+        guard content != current else { return }
+        current = content
+        guard let coordinator, coordinator.isAnimated else {
+            morph = nil
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { shown = content }
+            return
+        }
+        DispatchQueue.main.async { [self] in
+            // A later page (a fast tap back) has taken over.
+            guard current == content else { return }
+            let animation = Self.animation
+            morph = (animation, .now + Self.duration)
+            withAnimation(animation) { shown = content }
+        }
+    }
+
+    /// The views of the thread `id`, as it last drew them.
+    func bar(for id: MailThread.ID) -> Bar? {
+        _ = barsVersion
+        return bars[id]
+    }
+
+    fileprivate func setBar(_ bar: Bar, for id: MailThread.ID, transaction: Transaction) {
+        bars[id] = bar
+        // A thread's views arriving while its morph runs (once its messages load) join the
+        // morph instead of popping in.
+        if transaction.animation == nil, !transaction.disablesAnimations, current == .thread(id),
+           let morph, morph.ends > .now {
+            withAnimation(morph.animation) { bumpVersion() }
+        } else {
+            withTransaction(transaction) { bumpVersion() }
+        }
+    }
+
+    fileprivate func removeBar(for id: MailThread.ID, owner: ObjectIdentifier) {
+        guard bars[id]?.owner == owner else { return }
+        bars[id] = nil
+        bumpVersion()
+    }
+
+    private func bumpVersion() {
+        nextVersion &+= 1
+        barsVersion = nextVersion
+    }
+
+    /// Shorter than the push (0.5 s), so it is done as the thread lands.
+    private static let duration: TimeInterval = 0.3
+
+    /// A spring without bounce; a short crossfade with Reduce Motion.
+    private static var animation: Animation {
+        if UIAccessibility.isReduceMotionEnabled { return .easeInOut(duration: 0.25) }
+        return .spring(duration: duration, bounce: 0)
+    }
+}
+
+extension View {
+    /// What the Inbox's header row shows while this page is up (the list): set as the page
+    /// starts to appear. The page's own bar keeps no items or title.
+    func inboxHeader(_ content: InboxHeaderContent) -> some View {
+        modifier(InboxHeaderPage(content: content))
+    }
+
+    /// A thread's top bar: in the Inbox, the header row's Back, `first` and `second` (the
+    /// bar stays, empty); elsewhere, the system's Back and the two on their glass in the bar.
+    /// Each is a button or a menu whose label is a `ChromeIcon`; the glass is the row's.
+    func floatingChrome<First: View, Second: View>(
+        thread: MailThread.ID,
+        @ViewBuilder first: () -> First,
+        @ViewBuilder second: () -> Second
+    ) -> some View {
+        modifier(FloatingChromeModifier(thread: thread, first: first(), second: second()))
+    }
+}
+
+private struct InboxHeaderPage: ViewModifier {
+    @Environment(InboxHeader.self) private var header: InboxHeader?
+    let content: InboxHeaderContent
+
+    func body(content page: Content) -> some View {
+        page
+            .toolbar { EmptyPrincipal() }
+            .background {
+                InboxHeaderDriver(header: header, content: content, buttons: nil)
+            }
+    }
+}
+
+private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
+    let thread: MailThread.ID
+    let first: First
+    let second: Second
+    @Environment(InboxHeader.self) private var header: InboxHeader?
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        if let header {
+            content
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationBarBackButtonHidden()
+                .toolbar { EmptyPrincipal() }
+                // VoiceOver's scrub goes back, as with the bar's Back.
+                .accessibilityAction(.escape) { dismiss() }
+                .background {
+                    InboxHeaderDriver(header: header, content: .thread(thread), buttons: (AnyView(first), AnyView(second)))
+                }
+        } else {
+            content
+                .toolbarRole(.editor)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        HStack(spacing: FloatingChrome.itemGap) {
+                            first.chromeGlass()
+                            second.chromeGlass()
+                        }
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
+        }
+    }
+}
+
+/// An empty item of the page's own: keeps the bar's title out of the row's middle.
+private struct EmptyPrincipal: ToolbarContent {
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityHidden(true)
+        }
+        .sharedBackgroundVisibility(.hidden)
+    }
+}
+
+// MARK: Row
+
+/// The Inbox's header row, over the stack (see `InboxHeader`): three glass circles that
+/// stay where they are, the account's (Back's on a thread), Search's (Star's) and More's,
+/// with the title between them. On a push or pop each circle's glyph blurs into the next
+/// page's and the title blurs out or in; with Reduce Motion they crossfade.
+struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListSecond: View>: View {
+    let header: InboxHeader
+    let back: () -> Void
+    @ViewBuilder var listLeading: ListLeading
+    @ViewBuilder var listTitle: ListTitle
+    @ViewBuilder var listFirst: ListFirst
+    @ViewBuilder var listSecond: ListSecond
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            HStack(spacing: FloatingChrome.itemGap) {
+                slot { leading }
+                Spacer(minLength: 0)
+                slot { first }
+                slot { second }
+            }
+            title
+                .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
+        }
+        .frame(height: FloatingChrome.itemSize)
+        // Level with the bar's items: under the status bar, inside the screen's margins.
+        .padding(.horizontal, FloatingChrome.margin)
+        .tint(Color.textPrimary)
+        .accessibilityElement(children: .contain)
+    }
+
+    /// One glass circle; what is in it changes with the page.
+    private func slot(@ViewBuilder _ content: () -> some View) -> some View {
+        ZStack { content() }
+            .chromeGlass()
+    }
+
+    private var transition: AnyTransition {
+        reduceMotion ? .opacity : AnyTransition(.blurReplace)
+    }
+
+    @ViewBuilder private var leading: some View {
+        switch header.shown {
+        case .list:
+            listLeading.transition(transition)
+        case .thread:
+            HeaderBackButton(action: back).transition(transition)
+        }
+    }
+
+    @ViewBuilder private var title: some View {
+        if header.shown == .list {
+            listTitle.transition(transition)
+        }
+    }
+
+    @ViewBuilder private var first: some View {
+        switch header.shown {
+        case .list:
+            listFirst.transition(transition)
+        case .thread(let id):
+            if let bar = header.bar(for: id) {
+                bar.first.id(id).transition(transition)
+            }
+        }
+    }
+
+    @ViewBuilder private var second: some View {
+        switch header.shown {
+        case .list:
+            listSecond.transition(transition)
+        case .thread(let id):
+            if let bar = header.bar(for: id) {
+                bar.second.id(id).transition(transition)
+            }
+        }
+    }
+}
+
+extension View {
+    /// A 44 pt circle of Liquid Glass under this view, answering a touch itself, as the
+    /// system's glass buttons do.
+    func chromeGlass() -> some View {
+        frame(width: FloatingChrome.itemSize, height: FloatingChrome.itemSize)
+            .contentShape(.circle)
+            .glassEffect(.regular.interactive(), in: .circle)
+    }
+}
+
+/// A kit glyph filling a 44 pt glass button: the label of the header row's buttons and
+/// menus, which take the plain style (no dimming over the glass).
+struct ChromeIcon: View {
+    let icon: NimbraIcon
+    var color = Color.textPrimary
+
+    var body: some View {
+        Icon(icon, size: FloatingChrome.glyphSize)
+            .foregroundStyle(color)
+            .frame(width: FloatingChrome.itemSize, height: FloatingChrome.itemSize)
+            .contentShape(.circle)
+    }
+}
+
+/// The row's Back: the kit's glyph.
+private struct HeaderBackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ChromeIcon(icon: .back)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Back"))
+    }
+}
+
+// MARK: Driver
+
+/// Tells the header row what to show as its page starts to appear (a push to it, a pop back
+/// to it, a cancelled swipe away from it), and hands it a thread's views as they change. On
+/// a thread it also lets touches through the empty navigation bar and keeps the edge swipe
+/// working without the bar's Back. A child controller of the page's, so UIKit hands it the
+/// page's appearance calls.
+private struct InboxHeaderDriver: UIViewControllerRepresentable {
+    let header: InboxHeader?
+    let content: InboxHeaderContent
+    let buttons: (first: AnyView, second: AnyView)?
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.header = header
+        controller.content = content
+        if case .thread(let id) = content, let buttons, let header {
+            header.setBar(
+                .init(owner: ObjectIdentifier(controller), first: buttons.first, second: buttons.second),
+                for: id,
+                transaction: context.transaction
+            )
+        }
+    }
+
+    static func dismantleUIViewController(_ controller: Controller, coordinator: ()) {
+        if case .thread(let id) = controller.content {
+            controller.header?.removeBar(for: id, owner: ObjectIdentifier(controller))
+        }
+    }
+
+    final class Controller: UIViewController {
+        weak var header: InboxHeader?
+        var content: InboxHeaderContent = .list
+
+        private var hasRow: Bool {
+            if case .thread = content { return true }
+            return false
+        }
+
+        override func loadView() {
+            view = UIView()
+            view.isUserInteractionEnabled = false
+        }
+
+        /// The stack's child this page is (SwiftUI's hosting controller).
+        private var page: UIViewController? { stackChild(of: self) }
+
+        /// A popped page has left its stack by `viewDidDisappear`.
+        private weak var navigation: UINavigationController?
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            navigation = page?.parent as? UINavigationController
+            // With the push or pop that brings the page up, from its start; a cancelled
+            // swipe away from it brings it up again. The stack's coordinator: a pushed
+            // page's driver is added while the push starts, and is told it appears without
+            // animation.
+            header?.show(content, alongside: navigation?.transitionCoordinator ?? page?.transitionCoordinator)
+            guard hasRow else { return }
+            navigation.map { Self.barTakesTouches(false, in: $0) }
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            header?.show(content, alongside: nil)
+            guard hasRow, let navigation else { return }
+            Self.barTakesTouches(false, in: navigation)
+            SwipeBack.install(on: navigation)
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            // The next page's own bar takes touches again; a page with the row coming up
+            // turns this off again just after.
+            guard hasRow else { return }
+            navigation.map { Self.barTakesTouches(true, in: $0) }
+        }
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            guard hasRow, let navigation else { return }
+            // Popped, or another page over it: the stack's own swipe again (a thread puts
+            // this back as it appears).
+            SwipeBack.uninstall(from: navigation)
+            if let top = navigation.topViewController, top !== page, !Self.hasRow(top) {
+                Self.barTakesTouches(true, in: navigation)
+            }
+        }
+
+        /// The empty bar over the page's top lets touches through. Its content, not the bar
+        /// itself: the stack turns the bar's own flag off for each push and pop and puts
+        /// back what it was before.
+        private static func barTakesTouches(_ takes: Bool, in navigation: UINavigationController) {
+            for view in navigation.navigationBar.subviews where view.isUserInteractionEnabled != takes {
+                view.isUserInteractionEnabled = takes
+            }
+        }
+
+        private static func hasRow(_ controller: UIViewController) -> Bool {
+            controller.children.contains { ($0 as? Controller)?.hasRow == true || hasRow($0) }
+        }
+    }
+}
+
+/// The child of a navigation stack that `controller` is in (SwiftUI's hosting controller
+/// for the page).
+func stackChild(of controller: UIViewController) -> UIViewController? {
+    var current: UIViewController? = controller
+    while let candidate = current {
+        if candidate.parent is UINavigationController { return candidate }
+        current = candidate.parent
+    }
+    return nil
+}
+
+/// The edge swipe on a page that hides the bar's Back (which turns the swipe off): the
+/// stack's pop gestures, allowed whenever there is a page to go back to. The stack's own
+/// delegate comes back once no such page is showing.
+private final class SwipeBack: NSObject, UIGestureRecognizerDelegate {
+    private static let shared = SwipeBack()
+    private static var originals: [ObjectIdentifier: WeakDelegate] = [:]
+
+    /// The edge swipe and iOS 26's swipe from anywhere on the page.
+    private static func gestures(of navigation: UINavigationController) -> [UIGestureRecognizer] {
+        [navigation.interactivePopGestureRecognizer, navigation.interactiveContentPopGestureRecognizer].compactMap(\.self)
+    }
+
+    static func install(on navigation: UINavigationController) {
+        for gesture in gestures(of: navigation) where gesture.delegate !== shared {
+            originals[ObjectIdentifier(gesture)] = WeakDelegate(value: gesture.delegate)
+            gesture.delegate = shared
+        }
+    }
+
+    static func uninstall(from navigation: UINavigationController) {
+        for gesture in gestures(of: navigation) where gesture.delegate === shared {
+            gesture.delegate = originals.removeValue(forKey: ObjectIdentifier(gesture))?.value
+        }
+    }
+
+    func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        guard let navigation = Self.navigation(of: gesture) else { return false }
+        return navigation.viewControllers.count > 1 && navigation.transitionCoordinator == nil
+    }
+
+    private static func navigation(of gesture: UIGestureRecognizer) -> UINavigationController? {
+        var responder: UIResponder? = gesture.view
+        while let current = responder {
+            if let navigation = current as? UINavigationController { return navigation }
+            responder = current.next
+        }
+        return nil
+    }
+
+    private struct WeakDelegate {
+        weak var value: UIGestureRecognizerDelegate?
+    }
+}

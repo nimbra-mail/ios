@@ -28,14 +28,25 @@ struct ThreadView: View {
     @State private var deleting: MailThread.ID?
 
     var body: some View {
-        if let thread = app.thread(id) {
-            content(thread)
-                .onAppear { wasShown = true }
-        } else {
-            // Done, trashed or snoozed from here: the thread has left the mailbox. (Before
-            // it was shown, it is still being listed: a link or a launch can open it first.)
-            Color.bgList.onAppear { if wasShown { dismiss() } }
+        Group {
+            if let thread = app.thread(id) {
+                content(thread)
+                    .onAppear { wasShown = true }
+            } else {
+                // Done, trashed or snoozed from here: the thread has left the mailbox. (Before
+                // it was shown, it is still being listed: a link or a launch can open it first.)
+                Color.bgList.onAppear { if wasShown { dismiss() } }
+            }
         }
+        // From the first frame, so the push finds it: in the Inbox, the header row's Back,
+        // Star and More, morphing from the Inbox's; elsewhere, the system's bar.
+        .floatingChrome(thread: id) {
+            if let thread = app.thread(id) { star(thread) }
+        } second: {
+            if let thread = app.thread(id) { moreMenu(thread) }
+        }
+        // The tab bar slides away as the thread opens; its action bar takes the bar's place.
+        .slidesTabBarAway()
     }
 
     private func content(_ thread: MailThread) -> some View {
@@ -64,24 +75,19 @@ struct ThreadView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(Color.bgList)
-        .toolbarRole(.editor)
-        .toolbar { toolbar(thread) }
-        // The system's bottom bar, where the tab bar was: iOS puts it at the tab bar's place
-        // and morphs one glass into the other as the thread opens and closes.
-        .toolbar {
-            ToolbarItem(placement: .bottomBar) {
-                ThreadActionBar(
-                    done: { Task { await app.markDoneFromThread(id) } },
-                    snooze: { isSnoozing = true },
-                    trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
-                    trash: {
-                        // In Trash it is for good, so it asks first, as the menu does.
-                        if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
-                    },
-                    reply: { answer(.reply) },
-                    forward: { answer(.forward) }
-                )
-            }
+        // Where the tab bar was (it slides away): the page's own glass, coming in with it.
+        .safeAreaBar(edge: .bottom) {
+            ThreadActionBar(
+                done: { Task { await app.markDoneFromThread(id) } },
+                snooze: { isSnoozing = true },
+                trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
+                trash: {
+                    // In Trash it is for good, so it asks first, as the menu does.
+                    if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
+                },
+                reply: { answer(.reply) },
+                forward: { answer(.forward) }
+            )
         }
         .sheet(isPresented: $isSnoozing) {
             SnoozeSheet(subject: thread.shownSubject) { date, onlyIfNoReply in
@@ -105,8 +111,6 @@ struct ThreadView: View {
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
         .quickLookPreview($previewURL)
-        // Its own bar of actions at the bottom (03 · Thread): the tab bar steps aside.
-        .toolbarVisibility(.hidden, for: .tabBar)
         .task(id: id) { await app.open(id) }
         .onDisappear { AttachmentFiles.remove(for: id) }
     }
@@ -166,27 +170,29 @@ struct ThreadView: View {
         }
     }
 
-    // MARK: Toolbar
+    // MARK: Top bar
 
-    @ToolbarContentBuilder
-    private func toolbar(_ thread: MailThread) -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                Task { await app.toggleStar(id) }
-            } label: {
-                Label { Text(thread.isStarred ? "Unstar" : "Star") } icon: {
-                    Icon(.star).foregroundStyle(thread.isStarred ? Color.accentAmber : Color.textPrimary)
-                }
-            }
+    /// Star, on the glass the Inbox's Search had.
+    private func star(_ thread: MailThread) -> some View {
+        Button {
+            Task { await app.toggleStar(id) }
+        } label: {
+            ChromeIcon(icon: .star, color: thread.isStarred ? Color.accentAmber : Color.textPrimary)
         }
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                more(thread)
-            } label: {
-                Label { Text("More") } icon: { Icon(.more) }
-            }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(thread.isStarred ? "Unstar" : "Star"))
+        .accessibilityAddTraits(thread.isStarred ? .isSelected : [])
+    }
+
+    /// More, on the glass the Inbox's More had.
+    private func moreMenu(_ thread: MailThread) -> some View {
+        Menu {
+            more(thread)
+        } label: {
+            ChromeIcon(icon: .more)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("More"))
     }
 
     @ViewBuilder

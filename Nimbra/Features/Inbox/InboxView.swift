@@ -7,6 +7,8 @@ struct InboxView: View {
     // MARK: Reading
     /// Debug builds open a sample thread at launch, for screenshots: `-Open launch`.
     @State private var path: [MailThread.ID] = InboxView.openedAtLaunch
+    /// The header row over the stack, morphing between the Inbox's items and a thread's.
+    @State private var header = InboxHeader()
 
     var body: some View {
         @Bindable var app = app
@@ -60,18 +62,47 @@ struct InboxView: View {
                         .ignoresSafeArea()
                 }
             }
-            .toolbar { InboxToolbar() }
             .navigationTitle("Inbox")
             .toolbarTitleDisplayMode(.inline)
+            // The bar's items are the header row's (below).
+            .inboxHeader(.list)
             .navigationDestination(for: MailThread.ID.self) { id in
                 ThreadView(id: id)
             }
+        }
+        .environment(header)
+        // The bar's items, drawn over the stack so they stay in place and morph into a
+        // thread's on a push (see `InboxHeader`).
+        .overlay(alignment: .top) {
+            InboxHeaderRow(header: header) {
+                if !path.isEmpty { path.removeLast() }
+            } listLeading: {
+                InboxToolbar.Account()
+            } listTitle: {
+                InboxToolbar.Title()
+            } listFirst: {
+                InboxToolbar.Search()
+            } listSecond: {
+                InboxToolbar.More()
+            }
+            // Before the page under it, as the bar's items were.
+            .accessibilitySortPriority(1)
         }
         // A tapped notification opens its thread here, as a tap on its row does.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
             path = [notified.id]
             app.notifiedThread = nil
+            #if DEBUG
+            // `-CloseThread YES` (with `-OpenThread first`): back to the Inbox a moment
+            // later, as Back would, for checking the transition both ways.
+            if DemoLaunch.bool("CloseThread") {
+                Task {
+                    try? await Task.sleep(for: .seconds(2.5))
+                    if !path.isEmpty { path.removeLast() }
+                }
+            }
+            #endif
         }
         .sheet(isPresented: $app.isSearching) { SearchView() }
     }
