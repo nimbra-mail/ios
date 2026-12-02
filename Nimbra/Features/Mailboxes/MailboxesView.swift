@@ -203,7 +203,6 @@ struct MailboxesView: View {
         .accessibilityElement(children: .contain)
     }
 
-
     // MARK: Every account
 
     /// With All inboxes selected: every account's Starred, Important, Snoozed, Reminders,
