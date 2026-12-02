@@ -39,7 +39,11 @@ extension AppModel {
         }
         switch UserDefaults.standard.string(forKey: "Toast") {
         case "undo":
-            show(Toast(icon: .send, text: String(localized: "Sending…"), action: .undoSend(UUID()), duration: nil))
+            let now = Date.now
+            show(Toast(
+                icon: .send, text: String(localized: "Sending…"), action: .undoSend(UUID()), duration: nil,
+                countdown: now...now.addingTimeInterval(10)
+            ))
         case "offline":
             isOffline = true
             waitingMessages[SampleData.work.id] = 2

@@ -47,7 +47,11 @@ extension AppModel {
         outbox.append(item)
         let wait = Double(send.deliverAtMs() - clock.now().milliseconds) / 1000
         if wait > 0 {
-            show(Toast(icon: .send, text: String(localized: "Sending…"), action: .undoSend(item.id), duration: nil))
+            let now = Date.now
+            show(Toast(
+                icon: .send, text: String(localized: "Sending…"), action: .undoSend(item.id), duration: nil,
+                countdown: now...now.addingTimeInterval(wait)
+            ))
             try? await clock.sleep(.seconds(wait))
         }
         await deliver(item.id)
