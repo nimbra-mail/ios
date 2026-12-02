@@ -3,6 +3,8 @@ import SwiftUI
 
 /// A thread in a mailbox's list: the kit's Thread Row as that mailbox shows it, opening the
 /// thread (a draft opens in the composer), with the Mac's row actions in its context menu.
+/// It swipes as the Inbox's rows do (`ThreadSwipes`) where those apply: Done and Snooze in an
+/// inbox, Trash everywhere, and in Trash, Delete forever (asked first, by the list).
 struct MailboxThreadLink: View {
     let thread: MailThread
     let mailbox: Mailbox
@@ -12,6 +14,10 @@ struct MailboxThreadLink: View {
     @Binding var labelling: LabelRequest?
     /// Delete forever, asked first by the list (`deletesForever`).
     @Binding var deleting: MailThread.ID?
+    /// The list's row whose swipe buttons show.
+    @Binding var openRow: String?
+    /// The thread a swipe is snoozing, its sheet up (the list's).
+    @Binding var snoozing: MailThread.ID?
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
 
@@ -26,6 +32,28 @@ struct MailboxThreadLink: View {
         }
         .buttonStyle(.plain)
         .contextMenu { menu }
+        // Over the buttons as it slides away from them.
+        .background(Color.bgList)
+        .swipeRow(
+            id: ThreadSwipes.key(thread.id),
+            openRow: $openRow,
+            leading: mailbox.isInboxLike ? [ThreadSwipes.done(thread.id, app: app)] : [],
+            trailing: trailingSwipes,
+            fullSwipeLeading: true,
+            // Delete forever asks first: never on a full swipe.
+            fullSwipeTrailing: mailbox != .trash
+        )
+    }
+
+    private var trailingSwipes: [SwipeAction] {
+        let id = thread.id
+        if mailbox == .trash {
+            return [SwipeAction(id: "delete", icon: .trash, title: "Delete", accessibilityName: "Delete forever", role: .destructive) {
+                deleting = id
+            }]
+        }
+        let trash = ThreadSwipes.trash(id, app: app)
+        return mailbox.isInboxLike ? [ThreadSwipes.snooze { snoozing = id }, trash] : [trash]
     }
 
     private var row: some View {

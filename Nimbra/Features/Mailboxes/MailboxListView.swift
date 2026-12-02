@@ -12,6 +12,9 @@ struct MailboxListView: View {
     @State private var labelEdit: LabelEdit?
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
+    /// The row whose swipe buttons show, and the thread a swipe is snoozing.
+    @State private var openRow: String?
+    @State private var snoozing: MailThread.ID?
 
     var body: some View {
         @Bindable var app = app
@@ -29,7 +32,7 @@ struct MailboxListView: View {
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, isEveryAccount: key.isEveryAccount, labelling: $labelling, deleting: $deleting)
+                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, isEveryAccount: key.isEveryAccount, labelling: $labelling, deleting: $deleting, openRow: $openRow, snoozing: $snoozing)
                         }
                     }
                     if listing?.nextPage != nil {
@@ -50,6 +53,7 @@ struct MailboxListView: View {
             }
         }
         .refreshable { await app.refreshListing(key) }
+        .snoozesThread($snoozing, app: app)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(Color.bgList)
         .navigationTitle(title)

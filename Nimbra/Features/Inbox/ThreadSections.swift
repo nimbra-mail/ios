@@ -1,8 +1,14 @@
 import SwiftUI
 
-/// Threads under TODAY and EARLIER.
+/// Threads under TODAY and EARLIER, each row swiping to Done, Snooze and Trash
+/// (`ThreadSwipes`), one open at a time.
 struct ThreadSections: View {
     let threads: [MailThread]
+    @Environment(AppModel.self) private var app
+    /// The row whose swipe buttons show.
+    @State private var openRow: String?
+    /// The thread a swipe is snoozing, its sheet up.
+    @State private var snoozing: MailThread.ID?
 
     var body: some View {
         let today = threads.filter { Calendar.current.isDateInToday($0.date) }
@@ -12,6 +18,15 @@ struct ThreadSections: View {
             section("EARLIER", earlier)
         }
         .padding(.bottom, 24)
+        .snoozesThread($snoozing, app: app)
+        #if DEBUG
+        // `-SwipeDemo leading|trailing|full`: the first row opens its swipe, for screenshots.
+        .onAppear {
+            if DemoLaunch.string("SwipeDemo") != nil, openRow == nil, let first = (today + earlier).first {
+                openRow = ThreadSwipes.key(first.id)
+            }
+        }
+        #endif
     }
 
     @ViewBuilder
@@ -25,10 +40,24 @@ struct ThreadSections: View {
                 .padding(.bottom, 6)
                 .accessibilityAddTraits(.isHeader)
             ForEach(threads) { thread in
-                NavigationLink(value: thread.id) {
+                let id = thread.id
+                NavigationLink(value: id) {
                     ThreadRow(thread: thread)
                 }
                 .buttonStyle(.plain)
+                // Over the buttons as it slides away from them.
+                .background(Color.bgList)
+                .swipeRow(
+                    id: ThreadSwipes.key(id),
+                    openRow: $openRow,
+                    leading: [ThreadSwipes.done(id, app: app)],
+                    trailing: [
+                        ThreadSwipes.snooze { snoozing = id },
+                        ThreadSwipes.trash(id, app: app),
+                    ],
+                    fullSwipeLeading: true,
+                    fullSwipeTrailing: true
+                )
             }
         }
     }
