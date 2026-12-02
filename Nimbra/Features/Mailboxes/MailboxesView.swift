@@ -37,7 +37,8 @@ struct MailboxesView: View {
                                 sections(of: account)
                             }
                         }
-                        .padding(.horizontal, 20)
+                        // Level with the row's glass above, left and right.
+                        .padding(.horizontal, FloatingChrome.margin)
                         .padding(.bottom, 24)
                     }
                     .scrollPosition($scroll)
