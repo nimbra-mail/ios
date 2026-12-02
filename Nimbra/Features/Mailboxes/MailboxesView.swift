@@ -171,11 +171,6 @@ struct MailboxesView: View {
         }
     }
 
-    // MARK: Every account
-
-    /// With All inboxes selected: every account's Starred, Important, Snoozed, Reminders,
-    /// Drafts, Sent, Spam and Trash, each one list of them all.
-
     /// The account's picture (Add account and Settings), "Mailboxes", and Appearance, or
     /// Done while the accounts are put in order: the Inbox's row's places and glass.
     private var header: some View {
@@ -207,6 +202,12 @@ struct MailboxesView: View {
         .tint(Color.textPrimary)
         .accessibilityElement(children: .contain)
     }
+
+
+    // MARK: Every account
+
+    /// With All inboxes selected: every account's Starred, Important, Snoozed, Reminders,
+    /// Drafts, Sent, Spam and Trash, each one list of them all.
     @ViewBuilder
     private var everyAccount: some View {
         SectionHeader("MAILBOX · EVERY ACCOUNT")
