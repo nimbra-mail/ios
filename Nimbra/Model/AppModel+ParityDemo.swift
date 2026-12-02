@@ -5,7 +5,8 @@ import NimbraCore
 /// The demo launch's parity screens, for screenshots: `-InboxFilter unread` (02 · Inbox ·
 /// Unread), `-SubjectOwnLine NO` (02 · Inbox · Subject beside), `-EveryAccount YES`
 /// (06 · Mailboxes · Every account), `-NewestFirst YES`, `-TextSize large` and
-/// `-OpenThread first` (03 · Thread, opened from the Inbox).
+/// `-OpenThread first` (03 · Thread, opened from the Inbox; with `-CloseThread YES`, closed
+/// again 2.5 s later).
 extension AppModel {
     func startParityDemo() {
         let defaults = UserDefaults.standard
