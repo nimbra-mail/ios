@@ -74,20 +74,29 @@ struct RegularSplitView: View {
 
     // MARK: Columns
 
-    /// The sidebar (landscape), the list and the thread.
+    /// The sidebar (landscape), the list and the thread, side by side. The sidebar floats on
+    /// its own glass beside the list, as it does over Inbox zero's sky; each column has its
+    /// own stack and bar, so no split view lays them out (its hidden sidebar column kept an
+    /// empty strip beside the glass).
     private var columns: some View {
-        NavigationSplitView(columnVisibility: visibility) {
-            sidebar
-        } content: {
-            listColumn
-                .navigationSplitViewColumnWidth(min: Self.listWidth, ideal: Self.listWidth, max: Self.listWidth)
-        } detail: {
+        HStack(spacing: 0) {
+            if isLandscape && showsSidebar && !isThreadFullScreen {
+                sidebarPanel
+            }
+            if !isThreadFullScreen {
+                listColumn
+                    .frame(width: Self.listWidth)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+                Rectangle()
+                    .fill(Color.borderSubtle)
+                    .frame(width: 1)
+                    .ignoresSafeArea()
+            }
             ThreadColumn(list: list, selection: $selection, isFullScreen: isThreadFullScreen) {
                 setFullScreen(false)
             }
-            .toolbar(removing: .sidebarToggle)
         }
-        .navigationSplitViewStyle(.balanced)
+        .background(Color.bgList.ignoresSafeArea())
     }
 
     /// Inbox zero: the sky over the whole screen, the sidebar's glass floating over it
@@ -95,22 +104,21 @@ struct RegularSplitView: View {
     private var inboxZero: some View {
         HStack(spacing: 0) {
             if isLandscape && showsSidebar {
-                // 32 pt from the top, as beside the columns, and 8 from the other edges.
-                floatingPanel
-                    .padding([.leading, .bottom, .trailing], 8)
-                    .padding(.top, 32)
-                    .ignoresSafeArea(edges: .vertical)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
+                sidebarPanel
             }
             listColumn
         }
         .background { InboxZeroView(leadingInset: isLandscape && showsSidebar ? Self.sidebarWidth + 16 : 0) }
     }
 
-    private var sidebar: some View {
-        SidebarView(list: $list) { setSidebar(shown: false) }
-            .toolbar(removing: .sidebarToggle)
-            .navigationSplitViewColumnWidth(Self.sidebarWidth)
+    /// The landscape sidebar beside the list, with mail and at Inbox zero alike: its glass
+    /// 32 pt from the top and 8 from the other edges.
+    private var sidebarPanel: some View {
+        floatingPanel
+            .padding([.leading, .bottom, .trailing], 8)
+            .padding(.top, 32)
+            .ignoresSafeArea(edges: .vertical)
+            .transition(.move(edge: .leading).combined(with: .opacity))
     }
 
     private var listColumn: some View {
@@ -118,23 +126,10 @@ struct RegularSplitView: View {
             list: list, selection: $selection, isSidebarHidden: !(isLandscape && showsSidebar),
             sidebarButton: sidebarButton
         )
-        .toolbar(removing: .sidebarToggle)
         // A shortcut: a row tapped twice fills the screen with its thread.
         .simultaneousGesture(TapGesture(count: 2).onEnded {
             if selection != nil { setFullScreen(true) }
         })
-    }
-
-    /// The columns shown: the sidebar only in landscape, the thread alone when it fills the
-    /// screen. A swipe that hides or shows the sidebar is kept.
-    private var visibility: Binding<NavigationSplitViewVisibility> {
-        Binding {
-            if isThreadFullScreen { return .detailOnly }
-            return isLandscape && showsSidebar ? .all : .doubleColumn
-        } set: { visibility in
-            guard !isThreadFullScreen, isLandscape else { return }
-            showsSidebar = visibility == .all
-        }
     }
 
     /// The list bar's sidebar button. In landscape the sidebar button steps back a column
