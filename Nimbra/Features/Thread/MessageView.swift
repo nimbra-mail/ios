@@ -15,6 +15,7 @@ struct MessageView: View {
     /// Folds the message to its line; nil for a message alone, which does not fold.
     let fold: (() -> Void)?
     @Environment(AppModel.self) private var app
+    @Environment(\.threadLayout) private var threadLayout
     /// Debug builds show the details at launch, for screenshots: `-ThreadState details`.
     @State private var showsDetails = DemoLaunch.string("ThreadState") == "details"
 
@@ -65,7 +66,8 @@ struct MessageView: View {
                 Text(verbatim: MailDate.short(message.date))
                     .nimbraText(.footnote)
                     .foregroundStyle(Color.textTertiary)
-                if fold != nil { FoldMark(isOpen: true) }
+                // The iPad's frame has none: there the header folds it all the same.
+                if fold != nil, !threadLayout.foldsInCard { FoldMark(isOpen: true) }
             }
         }
         .contentShape(.rect)

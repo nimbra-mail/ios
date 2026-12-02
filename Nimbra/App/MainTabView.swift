@@ -6,6 +6,10 @@ import SwiftUI
 struct MainTabView: View {
     @Environment(AppModel.self) private var app
     @State private var choice = TabChoice.tab(MainTabView.tabAtLaunch)
+    /// The width inside the safe area: narrower than an iPhone in an iPhone Duo's Split View.
+    @State private var width: CGFloat?
+    /// The whole window's, safe areas included: wider than any iPhone on the Duo's cover.
+    @State private var windowWidth: CGFloat?
 
     var body: some View {
         TabView(selection: $choice) {
@@ -24,6 +28,8 @@ struct MainTabView: View {
         }
         // The bar shrinks while a list scrolls down, as Apple's own apps' do.
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onWindowSizeChange { windowWidth = $0.width }
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
         // when the tap started the app and the tabs are only now on screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
@@ -56,7 +62,37 @@ struct MainTabView: View {
             }
         }
         .animation(.smooth(duration: 0.25), value: app.toast)
+        // Duo/Tab Bar · Compact: the icons alone, on a 309 pt Split View half.
+        .tabBarIconsOnly(isIconOnly)
+        // Narrower than any iPhone: the Inbox's row and the thread's actions take less room.
+        .environment(\.inboxHeaderIsNarrow, isNarrow)
+        .environment(\.inboxHeaderTitleLeads, isIconOnly)
+        // The iPhone Duo's cover (wider than any iPhone): a bare Inbox zero.
+        .environment(\.inboxZeroIsBare, (windowWidth ?? 0) > Self.widestPhone)
+        // Not an iPhone's width (the Duo's cover, a Split View half): earlier messages
+        // folded into one card, as the Duo's frames draw them.
+        .environment(\.threadLayout, isPhoneWidth ? .phone : ThreadLayout(foldsInCard: true))
+        .environment(\.threadActionsAreCompact, isNarrow)
     }
+
+    /// As wide as an iPhone (or not measured yet).
+    private var isPhoneWidth: Bool {
+        guard let windowWidth else { return true }
+        return windowWidth >= FloatingChrome.narrowWidth && windowWidth <= Self.widestPhone
+    }
+
+    private var isNarrow: Bool {
+        (width ?? .infinity) < FloatingChrome.narrowWidth
+    }
+
+    /// The tab bar's items lose their names (Figma: Duo/Tab Bar · Compact, a 309 pt Split
+    /// View half).
+    private var isIconOnly: Bool {
+        (width ?? .infinity) < Self.iconOnlyWidth
+    }
+
+    private static let iconOnlyWidth: CGFloat = 340
+    private static let widestPhone: CGFloat = 440
 }
 
 /// What the tab bar offers: a tab, or Compose.

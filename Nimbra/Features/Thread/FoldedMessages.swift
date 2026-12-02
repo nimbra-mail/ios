@@ -6,8 +6,54 @@ struct FoldedMessages: View {
     let thread: MailThread.ID
     let expand: (Message) -> Void
     @Environment(AppModel.self) private var app
+    @Environment(\.threadLayout) private var layout
 
     var body: some View {
+        if layout.foldsInCard { card } else { lines }
+    }
+
+    /// The iPad's: one rounded card, a line between the messages.
+    private var card: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(messages.enumerated()), id: \.element.id) { index, message in
+                Button { expand(message) } label: { cardRow(message) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Shows the whole message"))
+                    .overlay(alignment: .top) {
+                        if index > 0 { Rectangle().fill(Color.borderSubtle).frame(height: 1) }
+                    }
+            }
+        }
+        .background(Color.surfaceHover, in: .rect(cornerRadius: 16))
+        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.borderSubtle) }
+        .clipShape(.rect(cornerRadius: 16))
+    }
+
+    /// A message in the card: its avatar, the sender over the start of its text, its time.
+    private func cardRow(_ message: Message) -> some View {
+        HStack(spacing: 10) {
+            SenderAvatar(person: message.from, authenticity: message.authenticity, ownCopy: message.ownCopy, size: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: app.shownFrom(message, in: thread))
+                    .nimbraText(.subheadMedium)
+                    .foregroundStyle(Color.textPrimary)
+                Text(verbatim: message.preview)
+                    .nimbraText(.footnote)
+                    .foregroundStyle(Color.textTertiary)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: MailDate.short(message.date))
+                .nimbraText(.caption)
+                .foregroundStyle(Color.textFaint)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var lines: some View {
         VStack(spacing: 0) {
             ForEach(messages, id: \.id) { message in
                 Button { expand(message) } label: { line(message) }

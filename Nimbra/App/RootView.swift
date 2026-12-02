@@ -12,7 +12,8 @@ struct RootView: View {
             switch app.phase {
             case .launching: Color.bgList.ignoresSafeArea()
             case .welcome: WelcomeView()
-            case .signedIn: MainTabView()
+            // The tabs, or the iPad's and the Duo's columns, by the window's width.
+            case .signedIn: AdaptiveRoot()
             }
         }
         .animation(.smooth, value: app.phase)
@@ -29,6 +30,8 @@ struct RootView: View {
         // MARK: Compose
         .sheet(item: $app.presentedComposer) { composer in
             ComposeView(composer: composer)
+                // The iPad's 720 pt page (04 · Compose); on the iPhone, the usual sheet.
+                .presentationSizing(.compose)
         }
         .onOpenURL { url in app.openMailto(url) }
         // MARK: Sending

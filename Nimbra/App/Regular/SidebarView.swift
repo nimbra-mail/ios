@@ -1,0 +1,171 @@
+import NimbraCore
+import SwiftUI
+
+/// The kit's iPad/Sidebar: Mailboxes with the button that hides it, Search, the accounts
+/// (All inboxes first), the account's Split Inbox and mailboxes (or, with All inboxes, every
+/// account's), its labels, and Settings at the foot. Picking one shows it in the list.
+struct SidebarView: View {
+    @Binding var list: ListChoice
+    /// Hides the sidebar.
+    let hide: () -> Void
+    @Environment(AppModel.self) private var app
+    @State private var labelEdit: LabelEdit?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            SidebarSearchField { app.isSearching = true }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    accounts
+                    if app.showsEveryAccount {
+                        everyAccount
+                    } else if let account = app.account {
+                        sections(of: account)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollEdgeEffectStyle(.soft, for: .all)
+            footer
+        }
+        .padding(12)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .toolbar(.hidden, for: .navigationBar)
+        .task(id: app.accountID) {
+            guard let id = app.accountID else { return }
+            await app.showMailboxes(id)
+        }
+        .task(id: app.showsEveryAccount) {
+            guard app.showsEveryAccount else { return }
+            for account in app.accounts where account.id != app.accountID {
+                await app.showMailboxes(account.id)
+            }
+        }
+        .labelEditing($labelEdit)
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Mailboxes")
+                .nimbraText(.title)
+                .foregroundStyle(Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            GlassIconButton(icon: .sidebar, label: "Hide sidebar", action: hide)
+        }
+        .padding(.leading, 8)
+    }
+
+    private var footer: some View {
+        SidebarRow(icon: .settings, title: Text("Settings")) { app.showsSettings = true }
+            .padding(.top, 8)
+            .overlay(alignment: .top) { Rectangle().fill(Color.borderSubtle).frame(height: 1) }
+    }
+
+    // MARK: Accounts
+
+    @ViewBuilder
+    private var accounts: some View {
+        header("ACCOUNTS")
+        if app.accounts.count > 1 {
+            SidebarRow(
+                icon: .mail, title: Text("All inboxes"), count: app.allInboxesUnread,
+                isSelected: list == .listing(.allInboxes)
+            ) {
+                app.showsEveryAccount = true
+                list = .listing(.allInboxes)
+            }
+        }
+        ForEach(app.accounts) { account in
+            SidebarRow(title: Text(verbatim: account.name), count: app.inboxUnread(account.id)) {
+                app.showsEveryAccount = false
+                list = .inbox
+                Task {
+                    await app.selectAccount(account.id)
+                    await app.selectSplit(nil)
+                }
+            } leading: {
+                AccountAvatar(account: account, size: 24, initialsSize: 9)
+            }
+        }
+    }
+
+    // MARK: Every account
+
+    @ViewBuilder
+    private var everyAccount: some View {
+        header("MAILBOX · EVERY ACCOUNT")
+        ForEach(app.everyAccountMailboxes, id: \.self) { mailbox in
+            row(mailbox, key: .every(mailbox), count: app.everyCount(mailbox))
+        }
+    }
+
+    // MARK: The account shown
+
+    @ViewBuilder
+    private func sections(of account: Account) -> some View {
+        let name = account.name.uppercased()
+        if app.hasSplitInbox(account.id) {
+            header("SPLIT INBOX · \(name)")
+            inbox(nil, icon: .inbox, title: Text("Inbox"))
+            ForEach(SplitCategory.allCases) { category in
+                inbox(category, icon: category.icon, title: Text(category.title))
+            }
+            header("MAILBOX · \(name)")
+        } else {
+            header("MAILBOX · \(name)")
+            inbox(nil, icon: .inbox, title: Text("Inbox"))
+        }
+        ForEach(app.mailboxes(account.id, in: .mailboxes), id: \.mailbox) { entry in
+            row(entry.mailbox, key: ListingKey(account: account.id, mailbox: entry.mailbox), count: app.count(entry.mailbox, in: account.id))
+        }
+        let labels = app.labels(account.id)
+        if !labels.isEmpty {
+            // An account with its own servers has folders, as the Mac calls them.
+            header(account.kind == .gmail ? "LABELS · \(name)" : "FOLDERS · \(name)")
+            ForEach(labels) { label in
+                let key = ListingKey(account: account.id, mailbox: .label(id: label.id))
+                SidebarRow(
+                    title: Text(verbatim: label.name), count: app.count(.label(id: label.id), in: account.id),
+                    isSelected: list == .listing(key)
+                ) {
+                    list = .listing(key)
+                } leading: {
+                    Icon(.tag).foregroundStyle(label.tint)
+                }
+                .contextMenu {
+                    Button("Rename…") { labelEdit = .rename(label, account: account.id) }
+                    Button("Delete label…", role: .destructive) { labelEdit = .delete(label, account: account.id) }
+                }
+            }
+        }
+    }
+
+    /// The inbox, or one of its split inbox categories.
+    private func inbox(_ category: SplitCategory?, icon: NimbraIcon, title: Text) -> some View {
+        SidebarRow(
+            icon: icon, title: title, count: app.unreadCount(category),
+            isSelected: list == .inbox && app.split == category
+        ) {
+            list = .inbox
+            Task { await app.selectSplit(category) }
+        }
+    }
+
+    private func row(_ mailbox: Mailbox, key: ListingKey, count: Int) -> some View {
+        SidebarRow(
+            icon: mailbox.icon, title: mailbox.title.map { Text($0) } ?? Text(verbatim: ""), count: count,
+            isSelected: list == .listing(key)
+        ) {
+            list = .listing(key)
+        }
+    }
+
+    private func header(_ title: LocalizedStringKey) -> some View {
+        SectionHeader(title)
+            .padding(.leading, 8)
+            .padding(.top, 14)
+            .padding(.bottom, 4)
+    }
+}

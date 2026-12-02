@@ -30,6 +30,35 @@ enum FloatingChrome {
     static let itemGap: CGFloat = 12
     /// Between the title and the buttons beside it.
     static let titleGap: CGFloat = 12
+    /// Between the account and the title beside it, on a narrow screen (Figma: 📱 iPhone
+    /// Duo, the account ending at 60 and the title at 66).
+    static let narrowTitleGap: CGFloat = 6
+    /// Narrower than this (an iPhone Duo's Split View half, its open portrait's list), the
+    /// Inbox's row keeps the account, the title beside it and Search; every iPhone is as
+    /// wide or wider.
+    static let narrowWidth: CGFloat = 375
+}
+
+extension EnvironmentValues {
+    /// The Inbox's header row is narrow (see `FloatingChrome.narrowWidth`).
+    @Entry var inboxHeaderIsNarrow = false
+    /// The Inbox's row leaves out the account (chosen beside it, on an iPhone Duo's
+    /// Mailboxes); a thread still gets its Back there.
+    @Entry var inboxHeaderHidesAccount = false
+    /// Narrow, the title sits beside the account rather than centred (under 340 pt: an
+    /// iPhone Duo's Split View half in portrait, its open portrait's list).
+    @Entry var inboxHeaderTitleLeads = false
+    /// The whole Inbox empty, the screen keeps only its title over the sky: no account,
+    /// Search, More or chips (07 · Inbox zero on the iPhone Duo, cover and open). The
+    /// iPhone keeps them.
+    @Entry var inboxZeroIsBare = false
+}
+
+extension AppModel {
+    /// The whole Inbox is empty and listed (not just one of its categories).
+    var isWholeInboxZero: Bool {
+        split == nil && inboxThreads.isEmpty && inboxListing?.isFresh == true
+    }
 }
 
 /// What the Inbox's header row shows.
@@ -223,23 +252,60 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     @ViewBuilder var listSecond: ListSecond
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.inboxHeaderIsNarrow) private var isNarrow
+    @Environment(\.inboxHeaderHidesAccount) private var hidesAccount
+    @Environment(\.inboxHeaderTitleLeads) private var titleLeads
+    @Environment(\.inboxZeroIsBare) private var zeroIsBare
+    @Environment(AppModel.self) private var app
 
     var body: some View {
+        // The title alone over a bare Inbox zero (07 · Inbox zero on the iPhone Duo).
+        let titleOnly = zeroIsBare && header.shown == .list && app.isWholeInboxZero
         ZStack {
             HStack(spacing: FloatingChrome.itemGap) {
-                slot { leading }
+                if (hidesAccount || titleOnly) && header.shown == .list {
+                    // Its place kept, so the title stays centred.
+                    placeholder
+                } else {
+                    slot { leading }
+                }
                 Spacer(minLength: 0)
-                slot { first }
-                slot { second }
+                if titleOnly {
+                    placeholder
+                } else {
+                    slot { first }
+                }
+                // Narrow, the Inbox leaves out More (a thread keeps its own).
+                if titleOnly {
+                    placeholder
+                } else if !(isNarrow && header.shown == .list) {
+                    slot { second }
+                }
             }
-            title
-                .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
+            if isNarrow && titleLeads {
+                // Beside the account, as there is no room to centre it.
+                title
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, FloatingChrome.itemSize + FloatingChrome.narrowTitleGap)
+                    .padding(.trailing, FloatingChrome.itemSize + FloatingChrome.titleGap)
+            } else if isNarrow {
+                // Centred between the account and Search.
+                title
+                    .padding(.horizontal, FloatingChrome.itemSize + FloatingChrome.titleGap)
+            } else {
+                title
+                    .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
+            }
         }
         .frame(height: FloatingChrome.itemSize)
         // Level with the bar's items: under the status bar, inside the screen's margins.
         .padding(.horizontal, FloatingChrome.margin)
         .tint(Color.textPrimary)
         .accessibilityElement(children: .contain)
+    }
+
+    private var placeholder: some View {
+        Color.clear.frame(width: FloatingChrome.itemSize, height: FloatingChrome.itemSize)
     }
 
     /// One glass circle; what is in it changes with the page.

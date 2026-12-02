@@ -11,6 +11,10 @@ struct ThreadActionBar: View {
     let trash: () -> Void
     let reply: () -> Void
     let forward: () -> Void
+    /// Beside a narrow list (an iPhone Duo's open portrait): 46 pt actions.
+    @Environment(\.threadActionsAreCompact) private var isCompact
+    /// Kept clear of the screen's leading part (an iPhone Duo's thread alone in landscape).
+    @Environment(\.threadActionsLeading) private var leading
 
     var body: some View {
         HStack(spacing: 0) {
@@ -28,10 +32,13 @@ struct ThreadActionBar: View {
         // clear it.
         .offset(y: Self.height / 2 - Self.pillCenterOverSafeArea)
         .frame(maxWidth: .infinity)
+        .padding(.leading, leading)
     }
 
     /// Each action's width.
     private static let actionWidth: CGFloat = 64
+    /// Beside a narrow list (Figma: Actions · Compact).
+    private static let compactWidth: CGFloat = 46
     private static let actionHeight: CGFloat = 48
     /// Around the actions, as the system's bottom bar had them: 330 by 56.
     private static let horizontalInset: CGFloat = 5
@@ -46,10 +53,19 @@ struct ThreadActionBar: View {
         Button(action: run) {
             Icon(icon, size: 22)
                 .foregroundStyle(Color.textPrimary)
-                .frame(width: Self.actionWidth, height: Self.actionHeight)
+                .frame(width: isCompact ? Self.compactWidth : Self.actionWidth, height: Self.actionHeight)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(title))
     }
+}
+
+extension EnvironmentValues {
+    /// The thread is beside a narrow list (an iPhone Duo's open portrait): its actions
+    /// take less room.
+    @Entry var threadActionsAreCompact = false
+    /// How much of the screen's leading side the actions stay clear of: they centre in
+    /// what is left.
+    @Entry var threadActionsLeading: CGFloat = 0
 }

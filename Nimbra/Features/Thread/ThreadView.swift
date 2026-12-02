@@ -10,7 +10,10 @@ struct ThreadView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
-    @State private var isSnoozing = false
+    /// The iPhone's, or a column beside the list (iPad, Duo).
+    @Environment(\.threadLayout) private var layout
+    /// Debug builds open Snooze at once, for screenshots: `-Snoozing YES`.
+    @State private var isSnoozing = DemoLaunch.bool("Snoozing")
     /// Earlier messages opened in full.
     @State private var expanded: Set<Message.ID> = []
     /// The latest message was folded into the card with the others. Debug builds fold it
@@ -28,6 +31,24 @@ struct ThreadView: View {
     @State private var deleting: MailThread.ID?
 
     var body: some View {
+        if layout.hasActionBar {
+            page
+                // From the first frame, so the push finds it: in the Inbox, the header row's Back,
+                // Star and More, morphing from the Inbox's; elsewhere, the system's bar.
+                .floatingChrome(thread: id) {
+                    if let thread = app.thread(id) { star(thread) }
+                } second: {
+                    if let thread = app.thread(id) { moreMenu(thread) }
+                }
+                // The tab bar slides away as the thread opens; its action bar takes the bar's place.
+                .slidesTabBarAway()
+        } else {
+            // A column beside the list (iPad): Star and More on one glass in the column's bar.
+            page.toolbar { columnItems }
+        }
+    }
+
+    private var page: some View {
         Group {
             if let thread = app.thread(id) {
                 content(thread)
@@ -38,15 +59,26 @@ struct ThreadView: View {
                 Color.bgList.onAppear { if wasShown { dismiss() } }
             }
         }
-        // From the first frame, so the push finds it: in the Inbox, the header row's Back,
-        // Star and More, morphing from the Inbox's; elsewhere, the system's bar.
-        .floatingChrome(thread: id) {
-            if let thread = app.thread(id) { star(thread) }
-        } second: {
-            if let thread = app.thread(id) { moreMenu(thread) }
+    }
+
+    @ToolbarContentBuilder
+    private var columnItems: some ToolbarContent {
+        if let thread = app.thread(id) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    Task { await app.toggleStar(id) }
+                } label: {
+                    Label { Text(thread.isStarred ? "Unstar" : "Star") } icon: {
+                        Icon(.star).foregroundStyle(thread.isStarred ? Color.accentAmber : Color.textPrimary)
+                    }
+                }
+                Menu {
+                    more(thread)
+                } label: {
+                    Label { Text("More") } icon: { Icon(.more) }
+                }
+            }
         }
-        // The tab bar slides away as the thread opens; its action bar takes the bar's place.
-        .slidesTabBarAway()
     }
 
     private func content(_ thread: MailThread) -> some View {
@@ -64,8 +96,10 @@ struct ThreadView: View {
                 )
                 messages(thread)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
+            .frame(maxWidth: layout.maxWidth ?? .infinity, alignment: .leading)
+            .padding(.horizontal, layout.margin)
+            .frame(maxWidth: .infinity)
+            .padding(.top, layout.top)
             .padding(.bottom, 24)
             // Links in the reader come here rather than straight to Safari.
             .environment(\.openURL, OpenURLAction { url in
@@ -76,8 +110,9 @@ struct ThreadView: View {
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(Color.bgList)
         // Where the tab bar was (it slides away): the page's own glass, coming in with it.
+        // (Not in the iPad's thread column: its bar has the actions.)
         .safeAreaBar(edge: .bottom) {
-            ThreadActionBar(
+            if layout.hasActionBar { ThreadActionBar(
                 done: { Task { await app.markDoneFromThread(id) } },
                 snooze: { isSnoozing = true },
                 trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
@@ -87,7 +122,7 @@ struct ThreadView: View {
                 },
                 reply: { answer(.reply) },
                 forward: { answer(.forward) }
-            )
+            ) }
         }
         .sheet(isPresented: $isSnoozing) {
             SnoozeSheet(subject: thread.shownSubject) { date, onlyIfNoReply in

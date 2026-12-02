@@ -1,0 +1,23 @@
+import SwiftUI
+
+/// What the list column shows beside the sidebar: the inbox of the account shown (its
+/// split inbox category, `app.split`), or another mailbox's list.
+nonisolated enum ListChoice: Hashable, Sendable {
+    case inbox
+    case listing(ListingKey)
+}
+
+extension AppModel {
+    /// The threads a list column shows, in its order (the inbox as its filter lets through).
+    func threads(in choice: ListChoice) -> [MailThread] {
+        switch choice {
+        case .inbox: inboxFilter.apply(inboxThreads)
+        case .listing(let key): listings[key]?.threads ?? []
+        }
+    }
+
+    /// Whether the list is known to be empty: the inbox's Inbox zero.
+    func isInboxZero(_ choice: ListChoice) -> Bool {
+        choice == .inbox && inboxThreads.isEmpty && inboxListing?.isFresh == true
+    }
+}
