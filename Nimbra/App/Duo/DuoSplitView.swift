@@ -158,8 +158,6 @@ struct DuoSplitView: View {
     /// the Inbox.
     private func detail(window: CGSize, sky: DuoSky, origin: CGPoint) -> some View {
         detailContent(window: window, sky: sky, origin: origin)
-            // Earlier messages folded into one card (03 · Thread · Open).
-            .environment(\.threadLayout, ThreadLayout(foldsInCard: true))
     }
 
     @ViewBuilder

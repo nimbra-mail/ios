@@ -49,11 +49,14 @@ struct MailboxListView: View {
                 EmptyMailboxView(mailbox: key.mailbox, name: title)
                     .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
             } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 40)
+                // Rows' shapes while the first page comes, then the rows over them.
+                LoadingRows()
+                    .padding(.horizontal, listInset)
+                    .padding(.top, 8)
+                    .transition(.opacity)
             }
         }
+        .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .refreshable { await app.refreshListing(key) }
         .snoozesThread($snoozing, app: app)
         .scrollEdgeEffectStyle(.soft, for: .bottom)

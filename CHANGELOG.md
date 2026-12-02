@@ -44,6 +44,12 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- iPad: the sidebar floats on its own glass beside the list whenever it shows in landscape, as it does over Inbox zero, rather than as a column of the split view.
+- iPad: in landscape, a sidebar button before Done in the thread's bar hides the sidebar and the list at once, leaving the thread on its own; the list's sidebar button now only shows the sidebar, rather than hiding one column at a time.
+- A list loading for the first time shows the shapes of its rows, breathing quietly, instead of a lone spinner, and the rows fade in over them; on the iPad the thread column shows a thread's shape meanwhile. A quick load shows neither.
+- iPad: the sidebar's header, the list's bar and the thread's bar sit on one line.
+- iPad and the iPhone Duo fold a conversation's messages to lines, as the iPhone does, rather than into a card.
+- An HTML message no longer opens empty and then jumps: its body loads before it shows (a short conversation's folded messages ahead of time, so they open at once), a few lines stand in for it if it takes a moment, and it unrolls once it has its height.
 - A message's details card (tap "to …") unrolls under its header and rolls back up, the text below sliding with it, rather than sliding over the header.
 - Opening or folding a message in a conversation is one smooth motion: its line stays where it is, the body unrolls under it and the messages below slide down, rather than the line fading into a new page and the thread jumping.
 - A conversation's folded messages are single lines, as on the Mac: a line across, the avatar, the sender and the start of the message, its time and an arrow. Only a conversation of two or more folds; a message alone stays open. The details under a message's sender have an arrow of their own.

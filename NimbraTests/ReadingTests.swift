@@ -171,12 +171,12 @@ struct ReadingTests {
 
     // MARK: Folding
 
-    @Test func earlierMessagesFoldOldestFirstAndOpenOneAtATime() {
+    @Test func earlierMessagesFoldAndOpenOneByOne() {
         let messages = ["a", "b", "c", "d"].map { Message(id: $0, from: SampleData.mira, to: [], date: .now, body: $0) }
-        #expect(Folding.runs(messages, expanded: []).map { $0.map(\.id) } == [["a", "b", "c", "d"]])
-        #expect(Folding.runs(messages, expanded: ["b"]).map { $0.map(\.id) } == [["a"], ["b"], ["c", "d"]])
-        #expect(Folding.runs(messages, expanded: ["d", "a"]).map { $0.map(\.id) } == [["a"], ["b", "c"], ["d"]])
-        #expect(Folding.runs([], expanded: []).isEmpty)
+        #expect(Folding.open(messages, expanded: [], latestFolded: true).isEmpty)
+        #expect(Folding.open(messages, expanded: ["b"], latestFolded: true) == ["b"])
+        #expect(Folding.open(messages, expanded: ["b"], latestFolded: false) == ["b", "d"])
+        #expect(Folding.open([], expanded: [], latestFolded: false).isEmpty)
     }
 
     // MARK: Opening a thread

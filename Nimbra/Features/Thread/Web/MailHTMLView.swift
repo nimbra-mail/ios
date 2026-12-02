@@ -11,6 +11,8 @@ struct MailHTMLView: View {
     let html: String
     let images: Bool
     let open: (URL) -> Void
+    /// Once, when the mail has its height: the page can show it without a jump.
+    var ready: () -> Void = {}
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.mailTextScale) private var textScale
@@ -23,6 +25,9 @@ struct MailHTMLView: View {
             fetch: { [app] url in await app.remoteImage(url) }, open: open, height: $height
         )
         .frame(height: height)
+        .onChange(of: height > 1) { _, measured in
+            if measured { ready() }
+        }
         .accessibilityLabel(Text("Message"))
     }
 }
@@ -135,6 +140,13 @@ private struct MailWebRepresentable: UIViewRepresentable {
         }
 
         // MARK: WKNavigationDelegate
+
+        /// The document's height once it has loaded, in case its size never changed after
+        /// the first layout (the watch above only hears changes).
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            let height = webView.scrollView.contentSize.height
+            if height > 1 { onHeight(height.rounded(.up)) }
+        }
 
         func webView(
             _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,

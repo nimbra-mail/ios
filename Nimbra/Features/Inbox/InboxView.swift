@@ -46,12 +46,14 @@ struct InboxView: View {
                         // Inbox zero fills the screen behind the bar and chips (below).
                         EmptyView()
                     } else {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 40)
+                        // Rows' shapes while the first page comes, then the rows over them.
+                        LoadingRows()
+                            .padding(.top, 4)
+                            .transition(.opacity)
                     }
                 }
             }
+            .animation(.smooth(duration: 0.3), value: threads.isEmpty)
             .refreshable {
                 if let key = app.inboxKey { await app.refresh(key) }
             }

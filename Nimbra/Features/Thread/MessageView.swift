@@ -7,6 +7,11 @@ import SwiftUI
 /// header folds it to one line (its arrow says so) and the line opens it again: the same
 /// view either way, so the sender stays put and the body unrolls under it. A message alone
 /// does not fold.
+///
+/// The body is laid out before it is shown (`preloads`, or once opened it stays) and unrolls
+/// only once it has its height: the mail view's HTML loads in its own time, and the page
+/// would otherwise open empty and jump when it came. Meanwhile, if it takes a moment,
+/// a few lines stand in for it.
 struct MessageView: View {
     let message: Message
     let thread: MailThread.ID
@@ -18,25 +23,67 @@ struct MessageView: View {
     var isOpen = true
     /// Folds or opens it; nil for a message alone, which does not fold.
     let toggle: (() -> Void)?
+    /// Lays the body out while folded too, so it opens at once.
+    var preloads = false
     @Environment(AppModel.self) private var app
-    @Environment(\.threadLayout) private var threadLayout
     /// Debug builds show the details at launch, for screenshots: `-ThreadState details`.
     @State private var showsDetails = DemoLaunch.string("ThreadState") == "details"
+    /// It has been open: its body stays laid out, folded or not.
+    @State private var wasOpen = false
+    /// The mail view has its height (the HTML has loaded).
+    @State private var htmlIsReady = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 0) {
             header
-            if isOpen {
-                VStack(alignment: .leading, spacing: 0) {
-                    details
-                    VStack(alignment: .leading, spacing: 14) {
-                        bodyParts
-                    }
-                }
-                .transition(.opacity)
+            if isOpen && !bodyIsReady {
+                LoadingLines()
+                    .padding(.top, 14)
+                    .transition(.opacity)
+            }
+            if isOpen || wasOpen || preloads {
+                fullBody
             }
         }
         .padding(.vertical, isOpen ? 0 : 12)
+        .onChange(of: isOpen, initial: true) { _, open in
+            if open { wasOpen = true }
+        }
+        // A mail view that never says its height still shows, after a while.
+        .task(id: isOpen) {
+            guard isOpen, showsHTML, !htmlIsReady else { return }
+            try? await Task.sleep(for: .seconds(4))
+            withAnimation(.smooth(duration: 0.35)) { htmlIsReady = true }
+        }
+    }
+
+    /// The details, the body and the files: its own height when open and ready, none
+    /// otherwise, clipped (the mail view's page still reaching the screen's edges).
+    private var fullBody: some View {
+        let shown = isOpen && bodyIsReady
+        return VStack(alignment: .leading, spacing: 0) {
+            details
+            VStack(alignment: .leading, spacing: 14) {
+                bodyParts
+            }
+        }
+        .padding(.top, 14)
+        // Its own height always, the frame cutting it short.
+        .fixedSize(horizontal: false, vertical: true)
+        .opacity(shown ? 1 : 0)
+        .frame(height: shown ? nil : 0, alignment: .top)
+        .clipShape(HorizontalBleed(horizontal: 40))
+        .allowsHitTesting(shown)
+        .accessibilityHidden(!shown)
+    }
+
+    /// The body can show: the reader's at once, the mail view's once it has its height.
+    private var bodyIsReady: Bool {
+        !showsHTML || htmlIsReady
+    }
+
+    private var showsHTML: Bool {
+        app.showsOriginal(message) && message.html != nil
     }
 
     /// The details card, unrolling under the header: always laid out, its height going
@@ -100,7 +147,7 @@ struct MessageView: View {
                     .foregroundStyle(isOpen ? Color.textTertiary : Color.textFaint)
                     .scaleEffect(isOpen ? 1 : Self.lineTimeScale, anchor: .trailing)
                 // The iPad's frame has none: there the header folds it all the same.
-                if toggle != nil, !threadLayout.foldsInCard { FoldMark(isOpen: isOpen) }
+                if toggle != nil { FoldMark(isOpen: isOpen) }
             }
         }
         .contentShape(.rect)
@@ -138,7 +185,9 @@ struct MessageView: View {
     @ViewBuilder
     private var content: some View {
         if app.showsOriginal(message), let html = message.html {
-            MailHTMLView(html: html, images: app.loadsImages(message), open: open)
+            MailHTMLView(html: html, images: app.loadsImages(message), open: open) {
+                withAnimation(.smooth(duration: 0.35)) { htmlIsReady = true }
+            }
                 // Edge to edge: the mail's own background fills the width, and its page
                 // keeps the margin (`MailDocument.defaults`).
                 .padding(.horizontal, -20)
@@ -172,5 +221,16 @@ struct MessageView: View {
         return names.count > 2
             ? String(localized: "to \(shown) and \(names.count - 2) more")
             : String(localized: "to \(shown)")
+    }
+}
+
+/// The fold arrow after a message's time: down while folded, turned up while open.
+struct FoldMark: View {
+    let isOpen: Bool
+
+    var body: some View {
+        Icon(.down, size: 14)
+            .foregroundStyle(Color.textFaint)
+            .rotationEffect(.degrees(isOpen ? 180 : 0))
     }
 }

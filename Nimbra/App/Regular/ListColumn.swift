@@ -10,8 +10,7 @@ struct ListColumn: View {
     @Binding var selection: MailThread.ID?
     /// The sidebar is hidden: the bar has the sidebar button, and the inbox has its chips.
     let isSidebarHidden: Bool
-    /// What the sidebar button says and does: shows the sidebar, or (in landscape, the
-    /// sidebar already hidden) hides this list too, leaving the thread on its own.
+    /// What the sidebar button says and does: shows the sidebar.
     let sidebarButton: SidebarButton
     @Environment(AppModel.self) private var app
 
@@ -81,8 +80,10 @@ struct ListColumn: View {
         }
         .padding(.leading, isSidebarHidden ? 12 : 20)
         .padding(.trailing, 12)
-        .frame(height: 48)
-        .padding(.top, 18)
+        // Level with the thread's bar beside it: the buttons' centres 22 pt under the safe
+        // area's top, as the system bar's items.
+        .frame(height: 44)
+        .padding(.bottom, 8)
     }
 
     @ViewBuilder
