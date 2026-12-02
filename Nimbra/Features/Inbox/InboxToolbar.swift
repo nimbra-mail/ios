@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The inbox's top bar (02 · Inbox): the account on the left, the title with today's date
-/// in the middle (14 · Offline: what waits, in amber), search and more on the right.
+/// in the middle (14 · Offline: what waits, in amber), search and more (All or Unread,
+/// Mark all as read) on the right.
 struct InboxToolbar: ToolbarContent {
     @Environment(AppModel.self) private var app
     /// The header avatar's initials (Figma: 13.5 pt).
@@ -53,6 +54,15 @@ struct InboxToolbar: ToolbarContent {
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
+                // All or only the unread, as the list's filter was.
+                Picker(selection: $app.inboxFilter) {
+                    ForEach(InboxFilter.allCases) { filter in
+                        Text(filter.label).tag(filter)
+                    }
+                } label: {
+                    Text("Show")
+                }
+                .pickerStyle(.inline)
                 Button("Mark all as read") { Task { await app.markAllRead() } }
             } label: {
                 Label { Text("More") } icon: { Icon(.more) }
