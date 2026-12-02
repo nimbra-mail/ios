@@ -18,9 +18,15 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate {
         notifier.registerCategories()
     }
 
+    // Both answers take iOS's completion handler and call it on the main actor. The `async`
+    // forms end wherever their last `await` left them, a background thread, and iOS's
+    // handler then updates the app's snapshot off the main thread: UIKit asserts and the
+    // app is killed (a tap that wakes or starts Nimbra).
+
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
         let request = response.notification.request
         let action = response.actionIdentifier
         // A push's notification carries its `acct:` id in userInfo; the app's own is its id.
@@ -29,19 +35,51 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate {
         // snooze back: the body), for a thread opened before it is listed.
         let content = request.content
         let subject = content.subtitle.isEmpty ? content.body : content.subtitle
-        await app.answerNotification(id: id, action: action, subject: subject, delivered: request.identifier)
+        let delivered = request.identifier
+        let done = MainThreadCompletion(completionHandler)
+        Task { @MainActor [app] in
+            await app.answerNotification(id: id, action: action, subject: subject, delivered: delivered)
+            done.call()
+        }
     }
 
     /// In front: a snooze coming back brings its thread back now; new mail shows as a
     /// banner, in the list and with its sound.
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
         let id = notification.request.identifier
-        if notification.request.trigger is UNCalendarNotificationTrigger {
-            await app.notificationShowed(id)
+        let isSnooze = notification.request.trigger is UNCalendarNotificationTrigger
+        let present = MainThreadCompletion(completionHandler)
+        Task { @MainActor [app] in
+            if isSnooze { await app.notificationShowed(id) }
+            present.call([.banner, .list, .sound])
         }
-        return [.banner, .list, .sound]
+    }
+}
+
+/// iOS's completion handler, carried to the main actor and called there (it is not marked
+/// Sendable, but is only ever called once, on the main thread).
+private nonisolated struct MainThreadCompletion<Value>: @unchecked Sendable {
+    private let handler: (Value) -> Void
+
+    init(_ handler: @escaping (Value) -> Void) {
+        self.handler = handler
+    }
+
+    @MainActor func call(_ value: Value) {
+        handler(value)
+    }
+}
+
+nonisolated extension MainThreadCompletion where Value == Void {
+    init(_ handler: @escaping () -> Void) {
+        self.handler = { _ in handler() }
+    }
+
+    @MainActor func call() {
+        handler(())
     }
 }
 

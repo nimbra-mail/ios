@@ -29,6 +29,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - New signature in Compose's signature menu, which opens Settings' signature editor; the signature made there signs the message.
 
 ### Fixed
+- Tapping a notification no longer sometimes closes Nimbra: iOS is told the tap was handled on the main thread, where it then updates the app's snapshot.
 - Search: an open thread's subject sits level with Back, Star and More in the bar, on the iPhone and the iPad.
 - iPad: the sidebar names each account by its full address, cut short with "…" when it does not fit.
 - Compose: tapping a row's label (From, To, Cc, Bcc, Subject) does what tapping its field does: it focuses the field, or opens From's accounts.
