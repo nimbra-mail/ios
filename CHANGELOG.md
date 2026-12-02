@@ -16,6 +16,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - Apple Contacts, off until turned on in Settings › Privacy & Security, when iOS asks for access. The contacts are read on the iPhone and never sent anywhere: they suggest addresses, find people in search and give their photos (only on mail that passed DMARC), and the user's own card can give an account its picture. A refusal or a failed read says so with Open Settings or Try Again. Clearing the mail kept on the iPhone, or signing out of the last account, forgets them and turns it off. Thanks, [slukedev](https://github.com/slukedev).
 - Settings › Composing, as on the Mac: Send new messages from (with more than one account), Undo send and Quote in replies.
 - A paperclip after the subject on threads with files attached, as on the Mac. Gmail's rows are asked in the background once they are listed (core's `attachmentFlags`, 50 rows at a time, one call at a time per account), so the list never waits for it; IMAP rows already say.
+- New signature in Compose's signature menu, which opens Settings' signature editor; the signature made there signs the message.
 
 ### Fixed
 - The thread's action bar spaces its five actions evenly on the iPhone, instead of squeezing them into a small pill.

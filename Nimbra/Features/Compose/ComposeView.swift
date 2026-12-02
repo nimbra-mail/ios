@@ -16,6 +16,8 @@ struct ComposeView: View {
     @State private var isPickingFrom = false
     @State private var isClosing = false
     @State private var isPickingSignature = false
+    /// New signature, from the signature menu: Settings' editor, in a sheet of its own.
+    @State private var isCreatingSignature = false
     @State private var signatures: [SignatureInfo] = []
     @State private var isLinking = false
     @State private var linkText = ""
@@ -264,19 +266,44 @@ struct ComposeView: View {
     private var signatureAnchor: some View {
         Color.clear
             .frame(width: max(signatureSpot.width, 1), height: max(signatureSpot.height, 1))
-            // Laid out there (not offset), as the menu comes up from the view's frame.
-            .padding(.leading, editorFrame.minX + signatureSpot.minX)
-            .padding(.top, editorFrame.minY + signatureSpot.minY)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .confirmationDialog("Signature", isPresented: $isPickingSignature) {
-                ForEach(signatures, id: \.id) { signature in
-                    Button(signature.name.isEmpty ? String(localized: "Signature") : signature.name) {
-                        app.setSignature(signature, for: composer)
-                    }
+            // Before the padding that places it: the menu comes up from this view's own
+            // frame, under the signature (its arrow on the top edge).
+            .popover(isPresented: $isPickingSignature, arrowEdge: .top) {
+                SignatureMenu(signatures: signatures, selected: composer.signature?.id) { signature in
+                    isPickingSignature = false
+                    app.setSignature(signature, for: composer)
+                } create: {
+                    isPickingSignature = false
+                    isCreatingSignature = true
                 }
-                Button("No signature") { app.setSignature(nil, for: composer) }
+                .presentationCompactAdaptation(.popover)
             }
+            .padding(.leading, editorFrame.minX + signatureSpot.minX)
+            .padding(.top, editorFrame.minY + signatureSpot.minY)
+            .sheet(isPresented: $isCreatingSignature, onDismiss: useNewSignature) {
+                NavigationStack {
+                    SignatureEditorView(accountID: composer.from, signatureID: nil)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button(role: .close) { isCreatingSignature = false }
+                            }
+                        }
+                }
+            }
+    }
+
+    /// Back from New signature: one that was made there signs this message.
+    private func useNewSignature() {
+        let known = Set(signatures.map(\.id))
+        Task {
+            let now = await app.signatures(for: composer.from)
+            signatures = now
+            if let made = now.first(where: { !known.contains($0.id) }) {
+                app.setSignature(made, for: composer)
+            }
+        }
     }
 
     private var title: LocalizedStringKey {
