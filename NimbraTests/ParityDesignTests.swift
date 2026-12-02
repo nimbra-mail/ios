@@ -126,6 +126,10 @@ struct ParityDesignTests {
         // Newest first, the latest opens above the card of the others.
         let shown = Folding.ordered(messages, newestFirst: true)
         #expect(Folding.runs(shown, expanded: Folding.open(messages, expanded: [], latestFolded: false)).map { $0.map(\.id) } == [["c"], ["b", "a"]])
+        // A message alone never folds.
+        let alone = [messages[0]]
+        #expect(!Folding.folds(alone))
+        #expect(Folding.open(alone, expanded: [], latestFolded: true) == ["a"])
     }
 
     @Test func aMessageKeepsCcBccReplyToAndAuthenticityApartFromTo() {

@@ -150,11 +150,12 @@ struct ThreadView: View {
             message: message, thread: id,
             open: { follow($0, in: app.thread(id)) },
             preview: { previewURL = $0 },
-            fold: {
+            // Only a conversation folds: a message alone stays open.
+            fold: Folding.folds(app.thread(id)?.messages ?? []) ? {
                 withAnimation(.smooth(duration: 0.25)) {
                     if isLatest { latestFolded = true } else { expanded.remove(message.id) }
                 }
-            }
+            } : nil
         )
     }
 

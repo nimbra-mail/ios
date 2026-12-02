@@ -8,9 +8,15 @@ nonisolated enum Folding {
     }
 
     /// The messages shown open: the ones opened by hand, and the latest unless it was folded.
+    /// A message alone is always open: only a conversation folds.
     static func open(_ messages: [Message], expanded: Set<Message.ID>, latestFolded: Bool) -> Set<Message.ID> {
-        guard let latest = messages.last, !latestFolded else { return expanded }
+        guard let latest = messages.last, !latestFolded || !folds(messages) else { return expanded }
         return expanded.union([latest.id])
+    }
+
+    /// Whether its messages fold: a conversation of two or more.
+    static func folds(_ messages: [Message]) -> Bool {
+        messages.count > 1
     }
 
     /// The runs to show for `messages` (in the order shown), in that order: each open one
