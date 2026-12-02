@@ -63,6 +63,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- iPad: Inbox zero's line of the day sits below the horizon, in the middle of the ground under it.
 - Add account is more inviting, on the iPhone and the iPad: Google, Microsoft and a mail tile fanned out over Welcome's glow, a serif "Add another inbox", and each provider as a card saying what it covers, with a spinner while it signs in. Its parts rise in one after another, and the iPad's sheet now says iPad.
 - iPad: the sidebar floats on its own glass beside the list whenever it shows in landscape, as it does over Inbox zero, rather than as a column of the split view.
 - iPad: in landscape, a sidebar button before Done in the thread's bar hides the sidebar and the list at once, leaving the thread on its own; the list's sidebar button now only shows the sidebar, rather than hiding one column at a time.

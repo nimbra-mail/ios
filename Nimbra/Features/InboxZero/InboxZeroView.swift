@@ -137,15 +137,22 @@ struct InboxZeroView: View {
                 // 1636.8 wide from 130 pt left of the screen, its glow's top 854 pt above the bottom.
                 aurora = Self.aurora(width: 1636.8 * width / 1376, centerX: width / 2, top: height - 854 * height / 1032)
                 heroY = height * 356 / 1032
-                lineY = height - 207
                 horizon = CGRect(x: 0, y: height - 151 * height / 1032, width: width, height: 1.364)
+                lineY = Self.belowHorizon(horizon, height: height)
             } else {
                 // 2046 wide, centered, its glow's top 1108 pt above the bottom.
                 aurora = Self.aurora(width: 2046 * width / 1032, centerX: width / 2, top: height - 1108 * height / 1376)
                 heroY = height * 456 / 1376
-                lineY = height - 286
                 horizon = CGRect(x: 0, y: height - 229.2 * height / 1376, width: width, height: 1.705)
+                lineY = Self.belowHorizon(horizon, height: height)
             }
+        }
+
+        /// The iPad's day's line: under the horizon, in the middle of the ground below it (a
+        /// little higher, clear of the home indicator).
+        private static func belowHorizon(_ horizon: CGRect?, height: CGFloat) -> CGFloat {
+            guard let horizon else { return height - 120 }
+            return horizon.midY + (height - horizon.midY) / 2 - 8
         }
 
         /// The aurora's dots and horizon, without the glow's reach (Figma: 744 pt).
