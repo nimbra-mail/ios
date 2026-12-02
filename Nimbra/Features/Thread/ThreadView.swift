@@ -173,6 +173,9 @@ struct ThreadView: View {
         .onDisappear { AttachmentFiles.remove(for: id) }
     }
 
+    /// The most messages a conversation lays out while folded (each mail view is a web view).
+    private static let preloadedMessages = 8
+
     /// The page's content, where the subject's place is measured.
     private static let content = "ThreadContent"
 
@@ -183,17 +186,7 @@ struct ThreadView: View {
         if thread.latest != nil {
             let open = Folding.open(thread.messages, expanded: expanded, latestFolded: latestFolded)
             let shown = Folding.ordered(thread.messages, newestFirst: app.preferences.newestFirst)
-            if layout.foldsInCard {
-                ForEach(Folding.runs(shown, expanded: open), id: \.first?.id) { run in
-                    if run.count == 1, let message = run.first, open.contains(message.id) {
-                        fullMessage(message, in: thread)
-                    } else {
-                        FoldedMessages(messages: run, thread: id) { setOpen($0, true, in: thread) }
-                    }
-                }
-            } else {
-                conversation(shown, open: open, in: thread)
-            }
+            conversation(shown, open: open, in: thread)
         } else if app.unreadable.contains(id) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("This message could not be loaded.")
@@ -204,13 +197,8 @@ struct ThreadView: View {
                     .tint(Color.accentColor)
             }
         } else {
-            HStack(spacing: 10) {
-                ProgressView()
-                Text("Loading message…")
-                    .nimbraText(.footnote)
-                    .foregroundStyle(Color.textTertiary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // The messages are coming: a few lines in their place.
+            LoadingLines()
         }
     }
 
@@ -228,7 +216,10 @@ struct ThreadView: View {
                     open: { follow($0, in: app.thread(id)) },
                     preview: { previewURL = $0 },
                     isOpen: isOpen,
-                    toggle: toggle(message, open: !isOpen, in: thread)
+                    toggle: toggle(message, open: !isOpen, in: thread),
+                    // A short conversation's folded messages are laid out ahead, so they
+                    // open at once; a long one's as they are opened.
+                    preloads: shown.count <= Self.preloadedMessages
                 )
                 .overlay(alignment: .top) { hairline.opacity(isOpen ? 0 : 1) }
                 // The line after the last of a run closes it.
@@ -236,22 +227,13 @@ struct ThreadView: View {
                 .padding(.top, index > 0 && (isOpen || afterOpen) ? 18 : 0)
                 // The body unrolls inside the message's own frame, not over the next one;
                 // the mail view's edge-to-edge width stays.
-                .clipShape(Bleed(horizontal: layout.margin))
+                .clipShape(HorizontalBleed(horizontal: layout.margin))
             }
         }
     }
 
     private var hairline: some View {
         Rectangle().fill(Color.borderSubtle).frame(height: 1)
-    }
-
-    private func fullMessage(_ message: Message, in thread: MailThread) -> some View {
-        MessageView(
-            message: message, thread: id,
-            open: { follow($0, in: app.thread(id)) },
-            preview: { previewURL = $0 },
-            toggle: toggle(message, open: false, in: thread)
-        )
     }
 
     /// Opens or folds `message`; nil for a message alone, which does not fold.
@@ -378,15 +360,5 @@ struct ThreadView: View {
     /// Presented while `value` is set; dismissing clears it.
     private func isPresent<Value>(_ value: Binding<Value?>) -> Binding<Bool> {
         Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
-    }
-}
-
-/// A rectangle wider than its frame by `horizontal` on each side: clips what spills above or
-/// below, not what bleeds to the screen's edges on purpose.
-nonisolated private struct Bleed: Shape {
-    let horizontal: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        Path(rect.insetBy(dx: -horizontal, dy: 0))
     }
 }

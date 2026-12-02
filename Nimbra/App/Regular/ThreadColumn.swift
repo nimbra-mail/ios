@@ -59,8 +59,7 @@ struct ThreadColumn: View {
             margin: width < 650 ? 36 : 48,
             maxWidth: width >= 1300 ? 720 : 680,
             top: 34,
-            hasActionBar: false,
-            foldsInCard: true
+            hasActionBar: false
         )
     }
 

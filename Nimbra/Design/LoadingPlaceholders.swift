@@ -83,6 +83,21 @@ struct LoadingThread: View {
     }
 }
 
+/// A few lines standing in for a message's text while it loads, under its header.
+struct LoadingLines: View {
+    var body: some View {
+        LoadingPlaceholder {
+            VStack(alignment: .leading, spacing: 12) {
+                LoadingBar(height: 11)
+                LoadingBar(height: 11)
+                LoadingBar(height: 11).padding(.trailing, 90)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityLabel(Text("Loading message"))
+    }
+}
+
 /// One bar of a placeholder: a capsule the given height, `width` long or as wide as it may.
 struct LoadingBar: View {
     var width: CGFloat?

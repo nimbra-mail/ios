@@ -120,12 +120,8 @@ struct ParityDesignTests {
         #expect(Folding.ordered(messages, newestFirst: true).map(\.id) == ["c", "b", "a"])
         #expect(Folding.open(messages, expanded: [], latestFolded: false) == ["c"])
         #expect(Folding.open(messages, expanded: ["a"], latestFolded: true) == ["a"])
-        // Folded, the latest joins the earlier ones in one card.
-        let open = Folding.open(messages, expanded: [], latestFolded: true)
-        #expect(Folding.runs(messages, expanded: open).map { $0.map(\.id) } == [["a", "b", "c"]])
-        // Newest first, the latest opens above the card of the others.
-        let shown = Folding.ordered(messages, newestFirst: true)
-        #expect(Folding.runs(shown, expanded: Folding.open(messages, expanded: [], latestFolded: false)).map { $0.map(\.id) } == [["c"], ["b", "a"]])
+        // Folded, the latest is a line like the others.
+        #expect(Folding.open(messages, expanded: [], latestFolded: true).isEmpty)
         // A message alone never folds.
         let alone = [messages[0]]
         #expect(!Folding.folds(alone))

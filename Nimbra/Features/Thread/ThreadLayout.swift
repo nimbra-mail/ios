@@ -12,9 +12,6 @@ nonisolated struct ThreadLayout: Equatable, Sendable {
     var top: CGFloat = 8
     /// The bar of actions at the bottom (the iPhone's); a column puts them in its top bar.
     var hasActionBar = true
-    /// Folded messages together in one rounded card, each with the sender over the start of
-    /// its text (the iPad's 02 · Inbox); the iPhone's are lines across the page.
-    var foldsInCard = false
 
     static let phone = ThreadLayout()
 }

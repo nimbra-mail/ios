@@ -69,9 +69,6 @@ struct MainTabView: View {
         .environment(\.inboxHeaderTitleLeads, isIconOnly)
         // The iPhone Duo's cover (wider than any iPhone): a bare Inbox zero.
         .environment(\.inboxZeroIsBare, (windowWidth ?? 0) > Self.widestPhone)
-        // Not an iPhone's width (the Duo's cover, a Split View half): earlier messages
-        // folded into one card, as the Duo's frames draw them.
-        .environment(\.threadLayout, isPhoneWidth ? .phone : ThreadLayout(foldsInCard: true))
         .environment(\.threadActionsAreCompact, isNarrow)
     }
 
