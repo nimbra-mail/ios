@@ -56,6 +56,11 @@ struct MailboxesView: View {
             .navigationTitle("Mailboxes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // The account's picture, as on the Inbox: Add account and Settings.
+                ToolbarItem(placement: .topBarLeading) {
+                    InboxToolbar.AccountActions()
+                }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .principal) {
                     NavTitle(title: Text("Mailboxes"))
                 }

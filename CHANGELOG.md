@@ -5,6 +5,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
+- iPhone: Mailboxes has the account's picture at the top left, as the Inbox does; it opens Add account and Settings.
 - Sending: the Sending toast shows a bar that runs out with the undo send time set in Settings, beside Undo.
 - iPhone: the Inbox shows every account's mail together (All inboxes, picked at the top of the account menu), each thread tagged with its account; the split inbox's chips show a category from every Gmail account. Picking an account shows its Inbox alone.
 - iPhone: tapping the open tab again goes back to its first page, or scrolls its list up to the top.
