@@ -5,6 +5,8 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+    /// The window's (a sheet's own content is always compact on the iPad).
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         @Bindable var app = app
@@ -59,7 +61,7 @@ struct RootView: View {
             await app.stayOnTime()
         }
         .sheet(isPresented: $app.isAskingForNotifications, onDismiss: app.notNowNotifications) {
-            NotificationAskSheet()
+            NotificationAskSheet(isCentred: sizeClass == .regular)
         }
         .notificationsDemo()
         // MARK: Senders' pictures

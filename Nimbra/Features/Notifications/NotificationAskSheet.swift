@@ -2,8 +2,11 @@ import SwiftUI
 
 /// 16 · Notifications · Ask: shown at the first new mail, before the system's prompt.
 /// The bell in the brand gradient, "Know when mail arrives", what the notifications
-/// are, Turn on notifications and Not now.
+/// are, Turn on notifications and Not now. On the iPhone a sheet from the bottom as tall
+/// as what it says; on the iPad a card in the middle of the screen, as wide as a form.
 struct NotificationAskSheet: View {
+    /// In the middle of the screen (the iPad's regular width) rather than from the bottom.
+    var isCentred = false
     @Environment(AppModel.self) private var app
     /// The sheet is as tall as what it says, at any text size.
     @State private var height: CGFloat = 423
@@ -44,10 +47,28 @@ struct NotificationAskSheet: View {
         .padding(.horizontal, 24)
         .padding(.top, 22)
         .padding(.bottom, 12)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .presentationDetents([.height(height)])
-        .presentationDragIndicator(.visible)
+        .presentation(centred: isCentred, height: $height)
         .presentationBackground(Color.surfaceRaised)
+    }
+}
+
+private extension View {
+    /// Centred (the iPad): fitted to the content at a form's width, with nothing to drag.
+    /// Otherwise from the bottom, at the content's measured height.
+    @ViewBuilder
+    func presentation(centred: Bool, height: Binding<CGFloat>) -> some View {
+        if centred {
+            self
+                .padding(.top, 16)
+                .padding(.bottom, 12)
+                .frame(width: 480)
+                .presentationSizing(.fitted)
+        } else {
+            self
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height.wrappedValue = $0 }
+                .presentationDetents([.height(height.wrappedValue)])
+                .presentationDragIndicator(.visible)
+        }
     }
 }
 
