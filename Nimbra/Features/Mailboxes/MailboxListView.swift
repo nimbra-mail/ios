@@ -58,7 +58,11 @@ struct MailboxListView: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-        .refreshable { await app.refreshListing(key) }
+        .pullToRefresh {
+            let before = Set(app.listings[key]?.threads.map(\.id) ?? [])
+            await app.refreshListing(key)
+            return (app.listings[key]?.threads ?? []).count { !before.contains($0.id) }
+        }
         .snoozesThread($snoozing, app: app)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(Color.bgList)

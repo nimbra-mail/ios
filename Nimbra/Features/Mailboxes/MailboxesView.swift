@@ -42,7 +42,7 @@ struct MailboxesView: View {
                     }
                     .scrollPosition($scroll)
                     .scrollEdgeEffectStyle(.soft, for: .bottom)
-                    .refreshable { await refresh() }
+                    .pullToRefresh { await refresh(); return nil }
                 }
             }
             .background(Color.bgList)

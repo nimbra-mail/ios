@@ -1,11 +1,13 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld new" : {},
     "(you)" : {},
     "A company's own logo, only on mail proven to come from it." : {},
     "A duck somewhere is having a lovely day. Join it." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "All accounts" : {},
     "AOL takes only an app password here, not your AOL password. Make one in AOL’s Account security settings and paste it in." : {
       "comment" : "Shown when AOL refuses a password: its mail servers take only an app password, made in AOL's Account security settings."
     },
@@ -84,6 +86,8 @@
     "Buy flowers for no reason at all." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Check for new mail" : {},
+    "Checking mail" : {},
     "COMPOSING" : {},
     "CONTACTS" : {},
     "Call a friend while you walk." : {
@@ -746,6 +750,7 @@
     "Privacy" : {},
     "Privacy & Security" : {},
     "Profile Pictures" : {},
+    "Pull to check mail" : {},
     "Put a note in a book for the next reader." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -823,6 +828,7 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Reading your contacts." : {},
+    "Release to check mail" : {},
     "Remove" : {},
     "Remove %@" : {},
     "Remove %@?" : {},
@@ -1088,6 +1094,7 @@
     "Untitled" : {
       "comment" : "Shown for a thread or draft without a subject."
     },
+    "Up to date" : {},
     "Use an app password from your Google Account, not your Google password." : {
       "comment" : "Shown when Gmail refuses a Google account's own password: it takes only an app password once 2-Step Verification is on."
     },

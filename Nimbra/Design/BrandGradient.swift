@@ -24,3 +24,19 @@ extension ShapeStyle where Self == LinearGradient {
         )
     }
 }
+
+extension ShapeStyle where Self == AngularGradient {
+    /// The brand's violet, orchid and rose around a circle, back to violet so the ring has
+    /// no seam (pull to refresh's ring).
+    static var brandRing: AngularGradient {
+        AngularGradient(
+            colors: [
+                Color(red: 0.545, green: 0.486, blue: 1),
+                Color(red: 0.753, green: 0.420, blue: 0.878),
+                Color(red: 1, green: 0.478, blue: 0.714),
+                Color(red: 0.545, green: 0.486, blue: 1),
+            ],
+            center: .center
+        )
+    }
+}

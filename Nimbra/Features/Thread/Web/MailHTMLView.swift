@@ -57,6 +57,7 @@ private struct MailWebRepresentable: UIViewRepresentable {
         view.scrollView.isScrollEnabled = false
         view.scrollView.bounces = false
         view.scrollView.contentInsetAdjustmentBehavior = .never
+        view.scrollView.delegate = coordinator
         view.isInspectable = false
         coordinator.watch(view)
         return view
@@ -82,7 +83,7 @@ private struct MailWebRepresentable: UIViewRepresentable {
         let textScale: CGFloat
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, UIScrollViewDelegate {
         let images: RemoteImageScheme
         var open: (URL) -> Void = { _ in }
         var onHeight: (CGFloat) -> Void = { _ in }
@@ -95,14 +96,18 @@ private struct MailWebRepresentable: UIViewRepresentable {
             images = RemoteImageScheme(fetch: fetch)
         }
 
-        /// Follows the document's height: the view does not scroll, the thread does.
+        /// Follows the document's height at its fitted zoom: the view does not scroll, the
+        /// thread does. Zoomed in, it keeps that height and pans inside it: WebKit fits the
+        /// mail to the width again whenever the view is resized, so following the zoomed
+        /// height snapped every pinch back.
         func watch(_ view: WKWebView) {
-            sizeWatch = view.scrollView.observe(\.contentSize, options: [.new]) { [weak self] _, change in
-                // The new size comes with the change: the scroll view is not read here.
+            sizeWatch = view.scrollView.observe(\.contentSize, options: [.new]) { [weak self] scrollView, change in
                 let height = change.newValue?.height ?? 0
                 MainActor.assumeIsolated {
                     guard let self, height > 0 else { return }
-                    self.onHeight(height.rounded(.up))
+                    let zoom = scrollView.zoomScale
+                    let fitted = zoom > 0 ? height * scrollView.minimumZoomScale / zoom : height
+                    self.onHeight(fitted.rounded(.up))
                 }
             }
         }
@@ -144,7 +149,9 @@ private struct MailWebRepresentable: UIViewRepresentable {
         /// The document's height once it has loaded, in case its size never changed after
         /// the first layout (the watch above only hears changes).
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            let height = webView.scrollView.contentSize.height
+            let scrollView = webView.scrollView
+            let zoom = scrollView.zoomScale
+            let height = scrollView.contentSize.height * (zoom > 0 ? scrollView.minimumZoomScale / zoom : 1)
             if height > 1 { onHeight(height.rounded(.up)) }
         }
 
@@ -183,6 +190,16 @@ private struct MailWebRepresentable: UIViewRepresentable {
             let last = shown
             shown = nil
             if let last { show(last, in: webView) }
+        }
+
+        // MARK: Zoom
+
+        /// Zoomed in, the mail pans inside its place; back at its fitted size, it is still
+        /// again and the thread scrolls over it.
+        func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+            let zoomed = scale > scrollView.minimumZoomScale + 0.01
+            scrollView.isScrollEnabled = zoomed
+            if !zoomed { scrollView.setContentOffset(.zero, animated: true) }
         }
 
         // MARK: WKUIDelegate

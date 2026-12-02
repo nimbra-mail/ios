@@ -84,6 +84,13 @@ extension AppModel {
         }
     }
 
+    /// Refreshes the inbox shown and says how many threads came into it (pull to refresh).
+    func refreshInboxCountingNew() async -> Int {
+        let before = Set(inboxThreads.map(\.id))
+        await refreshInbox()
+        return inboxThreads.count { !before.contains($0.id) }
+    }
+
     /// The Inbox tab's listing up to date (pull to refresh). Network.
     func refreshInbox() async {
         if let key = inboxKey { await refreshListing(key) }

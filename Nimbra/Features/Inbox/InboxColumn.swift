@@ -82,9 +82,7 @@ struct InboxList: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-        .refreshable {
-            await app.refreshInbox()
-        }
+        .pullToRefresh { await app.refreshInboxCountingNew() }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .background {
             if threads.isEmpty, listing?.isFresh == true {

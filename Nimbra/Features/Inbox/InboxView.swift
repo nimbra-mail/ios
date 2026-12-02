@@ -58,9 +58,7 @@ struct InboxView: View {
             }
             .scrollPosition($scroll)
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-            .refreshable {
-                await app.refreshInbox()
-            }
+            .pullToRefresh { await app.refreshInboxCountingNew() }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             // The whole screen, also with nothing in the list (no chips over Inbox zero),
             // so Inbox zero behind it is laid out on the screen.
