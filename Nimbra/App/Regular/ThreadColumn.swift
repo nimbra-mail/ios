@@ -9,6 +9,9 @@ struct ThreadColumn: View {
     @Binding var selection: MailThread.ID?
     /// Shown on its own, over the whole screen (03 · Thread).
     let isFullScreen: Bool
+    /// Hides the sidebar and the list, leaving the thread on its own; nil where the bar has
+    /// no room for its button (portrait, whose sidebar floats over the columns anyway).
+    let hideColumns: (() -> Void)?
     let back: () -> Void
     @Environment(AppModel.self) private var app
     /// Debug builds open Snooze at launch, for screenshots: `-Snooze YES` (05 · Snooze).
@@ -61,6 +64,14 @@ struct ThreadColumn: View {
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: back) {
                     Label { Text("Back to Inbox") } icon: { Icon(.back) }
+                }
+            }
+            ToolbarSpacer(.fixed, placement: .topBarLeading)
+        } else if let hideColumns {
+            // On its own glass before Done: the sidebar and the list go, the thread stays.
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: hideColumns) {
+                    Label { Text("Hide sidebar and list") } icon: { Icon(.sidebar) }
                 }
             }
             ToolbarSpacer(.fixed, placement: .topBarLeading)

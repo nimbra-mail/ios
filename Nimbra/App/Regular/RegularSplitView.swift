@@ -7,8 +7,9 @@ import SwiftUI
 ///   (06 · Sidebar hidden).
 /// - Portrait opens without it; Show sidebar floats it over the list and the thread, over a
 ///   scrim (06 · Sidebar shown · Portrait).
-/// - A thread opened twice from the list, or from a notification, fills the screen on its
-///   own (03 · Thread), with Back to Inbox.
+/// - In landscape, the thread's sidebar button (before Done) hides the sidebar and the list, and the
+///   thread fills the screen on its own (03 · Thread), with Back to Inbox; so does a row
+///   tapped twice, or a notification.
 /// - Inbox zero (07) has no thread column: the list's bar spans the screen and the sky
 ///   spreads behind the sidebar.
 struct RegularSplitView: View {
@@ -92,7 +93,10 @@ struct RegularSplitView: View {
                     .frame(width: 1)
                     .ignoresSafeArea()
             }
-            ThreadColumn(list: list, selection: $selection, isFullScreen: isThreadFullScreen) {
+            ThreadColumn(
+                list: list, selection: $selection, isFullScreen: isThreadFullScreen,
+                hideColumns: isLandscape ? { setFullScreen(true) } : nil
+            ) {
                 setFullScreen(false)
             }
         }
@@ -132,16 +136,11 @@ struct RegularSplitView: View {
         })
     }
 
-    /// The list bar's sidebar button. In landscape the sidebar button steps back a column
-    /// at a time: the sidebar's own hides the sidebar, then the list's hides the list, and
-    /// the thread's Back to Inbox brings both back. In portrait it floats the sidebar over
-    /// the columns (06 · Sidebar shown · Portrait).
+    /// The list bar's sidebar button, while the sidebar is hidden: shows it (floating over
+    /// the columns in portrait, 06 · Sidebar shown · Portrait). The thread's own button
+    /// hides the sidebar and the list together.
     private var sidebarButton: ListColumn.SidebarButton {
-        if isLandscape, selection != nil {
-            ListColumn.SidebarButton(label: "Hide list") { setFullScreen(true) }
-        } else {
-            ListColumn.SidebarButton(label: "Show sidebar") { setSidebar(shown: true) }
-        }
+        ListColumn.SidebarButton(label: "Show sidebar") { setSidebar(shown: true) }
     }
 
     // MARK: Portrait's floating sidebar

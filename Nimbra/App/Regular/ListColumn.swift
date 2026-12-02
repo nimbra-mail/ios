@@ -10,8 +10,7 @@ struct ListColumn: View {
     @Binding var selection: MailThread.ID?
     /// The sidebar is hidden: the bar has the sidebar button, and the inbox has its chips.
     let isSidebarHidden: Bool
-    /// What the sidebar button says and does: shows the sidebar, or (in landscape, the
-    /// sidebar already hidden) hides this list too, leaving the thread on its own.
+    /// What the sidebar button says and does: shows the sidebar.
     let sidebarButton: SidebarButton
     @Environment(AppModel.self) private var app
 
