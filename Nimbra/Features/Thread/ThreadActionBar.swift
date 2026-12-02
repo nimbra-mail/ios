@@ -20,15 +20,17 @@ struct ThreadActionBar: View {
             action("Reply", .reply, reply)
             action("Forward", .forward, forward)
         }
-        .frame(maxWidth: .infinity)
     }
+
+    /// Each action's width: the toolbar sizes its item to fit, and does not stretch it.
+    private static let actionWidth: CGFloat = 64
 
     /// An icon only; its name is what VoiceOver says.
     private func action(_ title: LocalizedStringKey, _ icon: NimbraIcon, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Icon(icon, size: 22)
                 .foregroundStyle(Color.textPrimary)
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .frame(width: Self.actionWidth, height: 48)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
