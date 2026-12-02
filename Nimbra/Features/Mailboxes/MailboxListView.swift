@@ -28,7 +28,8 @@ struct MailboxListView: View {
                         Text(group.title)
                             .nimbraText(.overline)
                             .foregroundStyle(Color.textFaint)
-                            .padding(.horizontal, 20)
+                            // Level with the bar's title, the rows' inset taken off.
+                            .padding(.horizontal, 20 - listInset)
                             .padding(.top, 8)
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)

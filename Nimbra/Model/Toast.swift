@@ -16,12 +16,18 @@ nonisolated struct Toast: Identifiable, Equatable, Sendable {
     var action: Action?
     /// How long it stays; nil keeps it until something replaces it.
     var duration: Duration?
+    /// The time its action has (Undo send's window): the toast shows it running out.
+    var countdown: ClosedRange<Date>?
 
-    init(icon: NimbraIcon, text: String, action: Action? = nil, duration: Duration? = .seconds(4)) {
+    init(
+        icon: NimbraIcon, text: String, action: Action? = nil, duration: Duration? = .seconds(4),
+        countdown: ClosedRange<Date>? = nil
+    ) {
         self.icon = icon
         self.text = text
         self.action = action
         self.duration = duration
+        self.countdown = countdown
     }
 
     /// What a notice that says what happened to someone's mail stays for.

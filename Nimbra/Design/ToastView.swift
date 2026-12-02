@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The kit's Toast, floating over the tab bar: an icon, a sentence in Subhead Medium and
-/// at most one action, a 44pt target in the accent (Undo).
+/// at most one action, a 44pt target in the accent (Undo). While its action has a time
+/// (Undo send), a bar along its foot runs out with it.
 struct ToastView: View {
     /// How far iOS floats the Liquid Glass tab bar above the screen's bottom edge. A toast
     /// keeps the same gap above the bar, so it never touches it.
@@ -40,11 +41,39 @@ struct ToastView: View {
         .padding(.trailing, toast.action == nil ? 18 : 6)
         .padding(.vertical, 6)
         .frame(minHeight: 56)
+        .overlay(alignment: .bottom) {
+            if let countdown = toast.countdown {
+                CountdownBar(window: countdown)
+            }
+        }
+        .clipShape(.capsule)
         .glassEffect(.regular.tint(Color.surfaceRaised), in: .capsule)
         .overlay(Capsule().strokeBorder(Color.borderSubtle))
         .padding(.horizontal, 20)
         .padding(.bottom, Self.gapAboveBar)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// The time left, as a bar in the accent along the toast's foot that shortens to nothing
+/// when the time is up. Its value is the seconds left, for VoiceOver.
+private struct CountdownBar: View {
+    let window: ClosedRange<Date>
+
+    var body: some View {
+        TimelineView(.animation) { context in
+            let left = max(0, window.upperBound.timeIntervalSince(context.date))
+            let total = max(window.upperBound.timeIntervalSince(window.lowerBound), 0.001)
+            GeometryReader { proxy in
+                Rectangle()
+                    .fill(Color.accentColor)
+                    .frame(width: proxy.size.width * min(1, left / total))
+            }
+            .frame(height: 3)
+            .accessibilityElement()
+            .accessibilityLabel(Text("Time to undo"))
+            .accessibilityValue(Text("\(Int(left.rounded(.up))) seconds"))
+        }
     }
 }
 
