@@ -145,6 +145,26 @@ struct MailboxesTests {
         #expect(app.allInboxesListing?.threads.map(\.id.thread) == ["a"])
     }
 
+    @Test func anEmptyAllInboxesIsInboxZero() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        let app = await app(engine)
+        let all = ListChoice.listing(.allInboxes)
+        // Not listed yet: not known to be empty.
+        #expect(!app.isInboxZero(all))
+
+        await app.showAllInboxes()
+        #expect(app.isInboxZero(all))
+        // Another mailbox, empty, is only empty.
+        #expect(!app.isInboxZero(.listing(.every(.sent))))
+
+        // New mail in any inbox: All inboxes, listed beside the account's inbox, follows.
+        var row = Fixture.row("n", unread: true)
+        row.accountId = "g1"
+        engine.state.withLock { $0.allInboxes = [row] }
+        await app.refreshAll()
+        #expect(!app.isInboxZero(all))
+    }
+
     // MARK: Blocking
 
     @Test func blocksTheSenderAndUndoPutsItBack() async {

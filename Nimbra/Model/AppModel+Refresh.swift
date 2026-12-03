@@ -19,7 +19,13 @@ extension AppModel {
                 group.addTask { await self.refresh(key) }
             }
         }
-        if let merged { await refreshEvery(merged.mailbox) }
+        if let merged {
+            await refreshEvery(merged.mailbox)
+        } else if listings[.allInboxes] != nil {
+            // All inboxes, listed beside the account's inbox (the iPad's sidebar): its Inbox
+            // zero shows no list to pull, so it is kept up to date here.
+            await refreshEvery(.inbox)
+        }
         if let accountID { await loadSnoozed(accountID) }
         // MARK: Notifications
         await afterRefresh()

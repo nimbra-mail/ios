@@ -24,8 +24,12 @@ extension AppModel {
         }
     }
 
-    /// Whether the list is known to be empty: the inbox's Inbox zero.
+    /// Whether the list is known to be empty: Inbox zero, for the account's inbox and for
+    /// All inboxes alike.
     func isInboxZero(_ choice: ListChoice) -> Bool {
-        choice == .inbox && inboxThreads.isEmpty && inboxListing?.isFresh == true
+        switch choice {
+        case .inbox: inboxThreads.isEmpty && inboxListing?.isFresh == true
+        case .listing(let key): key == .allInboxes && (listings[key]?.threads ?? []).isEmpty && listings[key]?.isFresh == true
+        }
     }
 }
