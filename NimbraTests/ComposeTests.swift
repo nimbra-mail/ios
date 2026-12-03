@@ -31,7 +31,7 @@ struct ComposeTests {
 
         let draft = DraftMessage(
             id: "d1", threadId: "", to: "mira@northwind.studio, Jonah <jonah@northwind.studio>", cc: "", bcc: "ana@northwind.studio",
-            subject: "Re: Q4", body: "", quoted: "On Nov 26, Mira wrote:\n\nHi", html: html, attachments: [], reply: nil
+            subject: "Re: Q4", body: "", quoted: "On Nov 26, Mira wrote:\n\nHi", html: html, attachments: [], reply: nil, from: nil
         )
         let composer = Composer(draft: draft, from: "g1")
         #expect(composer.written == written)
@@ -58,7 +58,7 @@ struct ComposeTests {
 
     @Test func aPlainDraftOpensAsTheEditorsLines() {
         let draft = DraftMessage(
-            id: "d2", threadId: "", to: "", cc: "", bcc: "", subject: "", body: "One\nTwo <3", quoted: nil, html: nil, attachments: [], reply: nil
+            id: "d2", threadId: "", to: "", cc: "", bcc: "", subject: "", body: "One\nTwo <3", quoted: nil, html: nil, attachments: [], reply: nil, from: nil
         )
         let composer = Composer(draft: draft, from: "g1")
         #expect(composer.written == textToHtml(text: "One\nTwo <3"))
@@ -241,7 +241,8 @@ struct ComposeTests {
             $0.start = DraftStart(
                 subject: "Re: Q4", to: ["mira@northwind.studio"], cc: [], bcc: [], quoted: "On …, Mira wrote:", kept: [],
                 reply: ReplyRef(threadId: "t1", messageId: "<m1@x>"),
-                signature: SignatureInfo(id: "s1", accountId: "g1", name: "Work", html: "<div>L</div>", isDefault: true)
+                signature: SignatureInfo(id: "s1", accountId: "g1", name: "Work", html: "<div>L</div>", isDefault: true),
+                from: "ana@gmail.com"
             )
         }
         await app.startAnswer(.replyAll, to: MailThread.ID(account: "g1", thread: "t1"))
@@ -266,7 +267,7 @@ struct ComposeTests {
     @Test func aDraftFromDraftsReopens() async {
         let (app, engine, _) = await started()
         engine.state.withLock {
-            $0.draft = DraftMessage(id: "d5", threadId: "", to: "a@b.co", cc: "", bcc: "", subject: "Hi", body: "x", quoted: nil, html: "<div>x</div>", attachments: [], reply: nil)
+            $0.draft = DraftMessage(id: "d5", threadId: "", to: "a@b.co", cc: "", bcc: "", subject: "Hi", body: "x", quoted: nil, html: "<div>x</div>", attachments: [], reply: nil, from: nil)
         }
         await app.openDraft(thread: MailThread.ID(account: "g1", thread: "t5"))
         #expect(app.composer?.draftID == "d5")

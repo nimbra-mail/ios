@@ -73,7 +73,7 @@ nonisolated extension Message {
 extension AppModel {
     /// Who a message in `thread` is from, as the reader names them (`shownFrom`).
     func shownFrom(_ message: Message, in thread: MailThread.ID) -> String {
-        MailThread.shownFrom(message.from, own: accounts.map(\.email), drafts: isInDrafts(thread))
+        MailThread.shownFrom(message.from, own: ownAddresses, drafts: isInDrafts(thread))
     }
 
     /// Whether Drafts lists the thread.

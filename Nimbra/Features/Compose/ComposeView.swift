@@ -14,6 +14,8 @@ struct ComposeView: View {
     @FocusState private var focus: Focus?
     @State private var suggestions: [Person] = []
     @State private var isPickingFrom = false
+    /// Edit addresses…, from the From menu: Settings' Addresses, in a sheet of its own.
+    @State private var isEditingAddresses = false
     @State private var isClosing = false
     @State private var isPickingSignature = false
     /// New signature, from the signature menu: Settings' editor, in a sheet of its own.
@@ -42,7 +44,7 @@ struct ComposeView: View {
         ZStack(alignment: .topLeading) {
             VStack(spacing: 0) {
                 header
-                FromField(account: fromAccount, isPicking: isPickingFrom) {
+                FromField(account: fromAccount, alias: composer.alias, isPicking: isPickingFrom) {
                     focus = nil
                     withAnimation(.smooth(duration: 0.2)) { isPickingFrom.toggle() }
                 }
@@ -90,10 +92,14 @@ struct ComposeView: View {
                     .contentShape(.rect)
                     .onTapGesture { withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false } }
                     .accessibilityHidden(true)
-                FromMenu(accounts: app.accounts, selected: composer.from) { account in
+                FromMenu(accounts: app.accounts, selected: composer.from, selectedAlias: composer.alias) { account, alias in
                     withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false }
-                    Task { await app.setFrom(account, for: composer) }
+                    Task { await app.setFrom(account, alias: alias, for: composer) }
+                } editAddresses: {
+                    withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false }
+                    isEditingAddresses = true
                 }
+                .task { await app.refreshGmailAliases() }
                 .frame(maxWidth: 320)
                 .padding(.leading, max(fromFrame.minX + 89, 16))
                 .padding(.trailing, 12)
@@ -116,6 +122,20 @@ struct ComposeView: View {
         }
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.surfaceRaised)
+        .sheet(isPresented: $isEditingAddresses) {
+            NavigationStack {
+                AddressesView(accountID: composer.from)
+                    .navigationDestination(for: SettingsRoute.self) { route in
+                        if case .newAddress(let account) = route { NewAddressView(accountID: account) }
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(role: .close) { isEditingAddresses = false }
+                        }
+                    }
+            }
+            .presentationBackground(Color.surfaceRaised)
+        }
         .task(id: query) { await suggest() }
         .onAppear(perform: setUp)
         .onChange(of: composer.signature) { editor.showSignature(composer.signature?.html) }
@@ -375,7 +395,7 @@ struct ComposeView: View {
         }
         #if DEBUG
         switch AppModel.ComposeDemo.launch {
-        case .from: isPickingFrom = true
+        case .from, .fromAlias: isPickingFrom = true
         case .suggestions: focus = .recipients(.to)
         case .sendLater: isSchedulingLater = true
         default: break

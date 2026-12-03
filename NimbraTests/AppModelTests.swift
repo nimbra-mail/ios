@@ -87,7 +87,7 @@ struct AppModelTests {
     }
 
     @Test func aCategoryChipShowsItsListAndAnotherAccountStartsAtInbox() async {
-        let other = NimbraCore.Account(id: "g2", email: "ben@gmail.com", kind: .gmail, isDefault: false)
+        let other = NimbraCore.Account(id: "g2", email: "ben@gmail.com", kind: .gmail, isDefault: false, aliases: [])
         let engine = FakeEngine(accounts: [Fixture.gmail, other])
         let primary = ListingKey(account: "g1", mailbox: .split(category: .primary))
         engine.state.withLock { $0.cached[primary] = [Fixture.row("p")] }

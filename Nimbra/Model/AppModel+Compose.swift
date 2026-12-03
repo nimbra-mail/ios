@@ -151,10 +151,17 @@ extension AppModel {
 
     // MARK: From and the signature
 
-    /// Sends the message from another account (From), with that account's default
-    /// signature when it had its old account's default.
-    func setFrom(_ account: Account.ID, for composer: Composer) async {
-        guard composer.from != account else { return }
+    /// Sends the message from another account or one of its aliases (From), with that
+    /// account's default signature when it had its old account's default. Another address
+    /// of the same account changes only From: the draft stays where it is.
+    func setFrom(_ account: Account.ID, alias: Account.Alias? = nil, for composer: Composer) async {
+        guard composer.from != account else {
+            guard composer.alias != alias else { return }
+            composer.alias = alias
+            composerChanged(composer)
+            return
+        }
+        composer.alias = alias
         let old = composer.from
         let oldDefault = await defaultSignature(for: old)
         composer.from = account

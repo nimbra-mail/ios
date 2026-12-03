@@ -15,7 +15,7 @@ private struct SystemContactsSync: ViewModifier {
     func body(content: Content) -> some View {
         // Starts over when the app comes back to the front, once the launch has listed the
         // accounts, and when they change (they mark the user's own card).
-        content.task(id: Watch(isActive: scenePhase == .active, phase: app.phase, addresses: app.accounts.map(\.email)), priority: .utility) {
+        content.task(id: Watch(isActive: scenePhase == .active, phase: app.phase, addresses: app.ownAddresses), priority: .utility) {
             guard scenePhase == .active else { return }
             await app.keepSystemContactsCurrent()
         }

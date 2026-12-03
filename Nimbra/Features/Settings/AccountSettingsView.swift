@@ -4,8 +4,8 @@ import PhotosUI
 import SwiftUI
 
 /// 08 · Settings · Account: who it is and its picture (one to choose, kept on this iPhone),
-/// its signatures, signing in again when its sign-in is gone or its Microsoft photo needs
-/// it, and removing it from this iPhone.
+/// its signatures, the addresses it sends from, signing in again when its sign-in is gone
+/// or its Microsoft photo needs it, and removing it from this iPhone.
 struct AccountSettingsView: View {
     let accountID: Account.ID
     @Environment(AppModel.self) private var app
@@ -20,6 +20,7 @@ struct AccountSettingsView: View {
             SettingsScreen(title: Text(verbatim: account.name)) {
                 profile(account)
                 signatureGroup(account)
+                addressesGroup(account)
                 if app.signedOut.contains(account.id) {
                     if let provider = account.provider {
                         signInAgainGroup(provider)
@@ -99,6 +100,19 @@ struct AccountSettingsView: View {
             .buttonStyle(.plain)
         }
         GroupFootnote("New messages, replies and forwards from this account start with the default.")
+    }
+
+    /// Addresses: the ones the account sends from (08 · Settings · Account · Send as).
+    private func addressesGroup(_ account: Account) -> some View {
+        GroupCard {
+            NavigationLink(value: SettingsRoute.addresses(account.id)) {
+                ListRow(Text("Addresses"), icon: .mail, divider: false) {
+                    ListRowValue(Text(verbatim: account.addresses.count.formatted()))
+                    ListRowChevron()
+                }
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     @ViewBuilder

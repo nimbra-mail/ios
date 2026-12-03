@@ -37,6 +37,8 @@ extension AppModel {
         composer.kept = started.kept
         composer.reply = started.reply
         composer.signature = started.signature.map { Composer.Signature(id: $0.id, html: $0.html) }
+        // From the alias the answered message was sent to, as on the Mac.
+        composer.alias = account(thread.account)?.alias(started.from)
         present(composer)
     }
 
@@ -70,6 +72,7 @@ extension AppModel {
         }
         reached(thread.account)
         let composer = Composer(draft: draft, from: thread.account)
+        composer.alias = account(thread.account)?.alias(draft.from?.address)
         composer.isKeptDraft = true
         composer.listedAs = thread
         if let signature = composer.signature {

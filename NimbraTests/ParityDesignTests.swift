@@ -9,7 +9,7 @@ import UIKit
 /// text size, folding a thread and clearing the mail kept on the device. No network.
 @MainActor
 struct ParityDesignTests {
-    private let second = NimbraCore.Account(id: "g2", email: "ben@gmail.com", kind: .gmail, isDefault: false)
+    private let second = NimbraCore.Account(id: "g2", email: "ben@gmail.com", kind: .gmail, isDefault: false, aliases: [])
 
     // MARK: Inbox · Unread
 
@@ -34,7 +34,7 @@ struct ParityDesignTests {
         engine.state.withLock {
             $0.start = DraftStart(
                 subject: "Re: Q4", to: ["ana@example.com"], cc: ["carla@example.com"], bcc: ["ben@example.com"],
-                quoted: nil, kept: [], reply: ReplyRef(threadId: "t1", messageId: "<m1@x>"), signature: nil
+                quoted: nil, kept: [], reply: ReplyRef(threadId: "t1", messageId: "<m1@x>"), signature: nil, from: "ana@gmail.com"
             )
         }
         let app = Fixture.app(engine)
@@ -52,7 +52,7 @@ struct ParityDesignTests {
     @Test func aReplyWithoutCcKeepsTheFieldsFolded() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock {
-            $0.start = DraftStart(subject: "Re: Q4", to: ["ana@example.com"], cc: [], bcc: [], quoted: nil, kept: [], reply: nil, signature: nil)
+            $0.start = DraftStart(subject: "Re: Q4", to: ["ana@example.com"], cc: [], bcc: [], quoted: nil, kept: [], reply: nil, signature: nil, from: "ana@gmail.com")
         }
         let app = Fixture.app(engine)
         await app.start()
@@ -147,7 +147,7 @@ struct ParityDesignTests {
     // MARK: Mailboxes · accounts
 
     @Test func accountsMoveAsTheListHandsThemOver() async {
-        let third = NimbraCore.Account(id: "i1", email: "ana@example.org", kind: .imap, isDefault: false)
+        let third = NimbraCore.Account(id: "i1", email: "ana@example.org", kind: .imap, isDefault: false, aliases: [])
         let engine = FakeEngine(accounts: [Fixture.gmail, second, third])
         let app = Fixture.app(engine)
         await app.start()
@@ -242,7 +242,7 @@ struct ParityDesignTests {
     }
 
     @Test func withoutGmailEveryAccountHasNoImportant() async {
-        let other = NimbraCore.Account(id: "i2", email: "ben@example.org", kind: .imap, isDefault: false)
+        let other = NimbraCore.Account(id: "i2", email: "ben@example.org", kind: .imap, isDefault: false, aliases: [])
         let app = Fixture.app(FakeEngine(accounts: [Fixture.imap, other]))
         await app.start()
         #expect(!app.everyAccountMailboxes.contains(.important))

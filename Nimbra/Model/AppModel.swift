@@ -322,6 +322,8 @@ final class AppModel {
         let place = restoreAccount()
         await reloadAccounts()
         phase = accounts.isEmpty ? .welcome : .signedIn
+        // Gmail's Send mail as addresses, for From, while the inbox comes up.
+        Task { await refreshGmailAliases() }
         restoreSplit(place)
         await showInbox()
     }

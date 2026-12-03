@@ -32,6 +32,9 @@ final class Composer: Identifiable {
     var kind: Kind
     /// The account it is sent from: picked in From, never the account the inbox shows.
     var from: Account.ID
+    /// The account's alias it is from (From shows its address, and its name goes with it);
+    /// nil for the account's own address.
+    var alias: Account.Alias?
     var to: [String] = []
     var cc: [String] = []
     var bcc: [String] = []
@@ -193,7 +196,8 @@ final class Composer: Identifiable {
                 ?? messageHtml(written: written, signature: signature?.html, quoted: quoted),
             files: files.map { OutgoingFile(name: $0.name, mime: $0.mime, bytes: $0.bytes) },
             kept: kept,
-            reply: reply
+            reply: reply,
+            from: alias.map { NimbraCore.Person(name: $0.name, address: $0.address) }
         )
     }
 }

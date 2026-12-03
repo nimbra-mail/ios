@@ -14,6 +14,8 @@ struct SettingsSheet: View {
                     switch route {
                     case .account(let id): AccountSettingsView(accountID: id)
                     case .signature(let account, let id): SignatureEditorView(accountID: account, signatureID: id)
+                    case .addresses(let id): AddressesView(accountID: id)
+                    case .newAddress(let id): NewAddressView(accountID: id)
                     case .notifications: NotificationSettingsView()
                     case .blockedSenders: BlockedSendersView()
                     case .appearance: AppearanceSettingsView()

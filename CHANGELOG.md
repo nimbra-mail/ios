@@ -5,6 +5,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
+- Send as: each account can send from its other addresses. From lists them under their account, and a reply starts from the address its message was sent to; mail from one carries it, with its name, in From, and goes out through its account. Settings › Account › Addresses lists them: a Gmail account's come from Gmail's Send mail as by themselves, and any other account can have addresses typed in (New address) and removed with a swipe (core 0.1.24).
 - iPhone: Mailboxes has the account's picture at the top left, as the Inbox does; it opens Add account and Settings. Its top row is drawn as the Inbox's, so the picture, the title and the button on the right stay exactly in place between the tabs, and its cards line up with them on both sides.
 - Sending: the Sending toast shows a bar that runs out with the undo send time set in Settings, beside Undo.
 - iPhone: the Inbox shows every account's mail together (All inboxes, picked at the top of the account menu), each thread tagged with its account; the split inbox's chips show a category from every Gmail account. Picking an account shows its Inbox alone.
