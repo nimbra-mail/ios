@@ -182,6 +182,10 @@ struct PullToRefresh: ViewModifier {
     // MARK: Checking
 
     private func check() {
+        // The held space comes out of the pull: the scroll view reports its new offset a
+        // frame later, and for that frame the gap would be `held` too tall, dropping the
+        // outgoing "Release to check mail" onto the list.
+        pull = max(0, pull - Self.held)
         hold = Self.held
         withAnimation(.smooth(duration: 0.3)) { phase = .checking }
         Task {
