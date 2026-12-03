@@ -57,12 +57,22 @@ extension AppModel {
             }
             guard !Task.isCancelled else { break }
             await refreshAll()
+            // Still failing after two tries with the network there: say so.
+            if isOffline, offlineTries >= 2 { isOfflineConfirmed = true }
             // A watch that could not connect while offline connects once the app is back.
             if watch == nil, !isOffline, let account = accountID {
                 watch = await engine(for: account, work: { try $0.changeWatch(accountId: account) })
             }
         }
         watch?.cancel()
+    }
+
+    /// Follows whether the device has a network, until the task is cancelled. Run it
+    /// from the root view's `.task`.
+    func followNetwork() async {
+        for await available in NetworkPath.updates() {
+            hasNetwork = available
+        }
     }
 
     /// The waits between tries while offline, once the network is there.

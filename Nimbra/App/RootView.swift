@@ -20,6 +20,8 @@ struct RootView: View {
         }
         .animation(.smooth, value: app.phase)
         .task { await app.start() }
+        // Whether the device has a network: the Inbox says Offline only when it is gone.
+        .task { await app.followNetwork() }
         // Starts over when the app comes back to the front or another account is shown;
         // cancelled when it leaves.
         .task(id: Foreground(isActive: scenePhase == .active, phase: app.phase, account: app.accountID)) {

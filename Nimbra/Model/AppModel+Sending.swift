@@ -153,11 +153,11 @@ extension AppModel {
     /// Messages waiting for the connection, in every account.
     var waitingCount: Int { waitingMessages.values.reduce(0, +) }
 
-    /// The overline under the Inbox title while offline: "OFFLINE · 2 WAITING". Nil when
-    /// online with nothing waiting.
+    /// The overline under the Inbox title while offline (`showsOffline`): "OFFLINE · 2
+    /// WAITING". Nil when online with nothing waiting.
     var connectionSubtitle: String? {
-        guard isOffline || waitingCount > 0 else { return nil }
-        guard isOffline else { return String(localized: "\(waitingCount) WAITING") }
+        guard showsOffline || waitingCount > 0 else { return nil }
+        guard showsOffline else { return String(localized: "\(waitingCount) WAITING") }
         return waitingCount > 0
             ? String(localized: "OFFLINE · \(waitingCount) WAITING")
             : String(localized: "OFFLINE")

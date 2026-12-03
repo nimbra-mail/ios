@@ -17,6 +17,17 @@ nonisolated enum NetworkPath {
         }
     }
 
+    /// Whether the device has a usable network, each time iOS says it changed (the first
+    /// at once), until the task is cancelled.
+    static func updates() -> AsyncStream<Bool> {
+        AsyncStream { continuation in
+            let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { path in continuation.yield(path.status == .satisfied) }
+            continuation.onTermination = { _ in monitor.cancel() }
+            monitor.start(queue: DispatchQueue(label: "com.riangle.nimbra.network-updates"))
+        }
+    }
+
     /// Brings the network up for the engine, whose plain sockets do not: while the iPhone
     /// is locked, iOS lets Wi-Fi and the cellular radio rest, and only its own networking
     /// (this framework, `URLSession`) wakes them; a socket opened before then fails at once.

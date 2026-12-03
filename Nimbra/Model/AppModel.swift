@@ -205,7 +205,19 @@ final class AppModel {
     // MARK: Connection
 
     /// The last engine call could not reach a server. Cleared by the next that does.
-    var isOffline = false
+    var isOffline = false {
+        didSet { if !isOffline { isOfflineConfirmed = false } }
+    }
+    /// Whether the device has a network, as iOS says (`followNetwork`); true until it
+    /// says otherwise.
+    var hasNetwork = true
+    /// Still offline after the quick retries (`stayCurrent`), although the device has a
+    /// network: the servers really cannot be reached.
+    var isOfflineConfirmed = false
+    /// Offline as the Inbox shows it: the device has no network, or the retries kept
+    /// failing. A call that fails while iOS is still handing the app its network (at
+    /// launch, back in front) is not shown.
+    var showsOffline: Bool { isOffline && (!hasNetwork || isOfflineConfirmed) }
     /// What a person did that did not work, for an alert.
     var alert: MailError?
 
