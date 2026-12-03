@@ -4,6 +4,8 @@ import SwiftUI
 /// (pushed in its sheet).
 struct BlockedSendersView: View {
     @Environment(AppModel.self) private var app
+    /// The sender whose Unblock was tapped, until it is confirmed.
+    @State private var unblocking: Unblocking?
 
     var body: some View {
         ScrollView {
@@ -17,7 +19,7 @@ struct BlockedSendersView: View {
                         GroupCard {
                             ForEach(Array(blocked.enumerated()), id: \.element) { index, address in
                                 BlockedSenderRow(address: address, divider: index > 0) {
-                                    Task { await app.unblock(address, in: account.id) }
+                                    unblocking = Unblocking(address: address, account: account.id)
                                 }
                             }
                         }
@@ -39,6 +41,24 @@ struct BlockedSendersView: View {
             }
         }
         .task { await app.loadAllBlocked() }
+        .alert("Unblock this sender?", isPresented: isUnblocking, presenting: unblocking) { sender in
+            Button("Unblock") {
+                Task { await app.unblock(sender.address, in: sender.account) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { sender in
+            Text("Mail from \(Text(verbatim: sender.address)) comes to your inbox again and notifies. Mail already blocked stays in the Blocked label.")
+        }
+    }
+
+    /// An address to unblock, in its account.
+    private struct Unblocking {
+        let address: String
+        let account: Account.ID
+    }
+
+    private var isUnblocking: Binding<Bool> {
+        Binding(get: { unblocking != nil }, set: { if !$0 { unblocking = nil } })
     }
 
     private func footnote(_ text: Text) -> some View {
