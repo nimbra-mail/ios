@@ -71,6 +71,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- **Post-quantum encryption for mail connections** (nimbra-core 0.1.23). IMAP and SMTP use post-quantum key exchange (X25519MLKEM768) with servers that support it, as Gmail and Fastmail do, and the usual exchange with the rest. Checking mail after the app has sat idle (woken by a push, say) no longer fails as if offline (nimbra-core 0.1.22).
 - All inboxes and the merged Inbox no longer tag each row with its account's domain, as on the Mac: a row shows its first label instead.
 - Blocked senders: Unblock asks first, naming the address, and says what changes: their mail comes to the inbox and notifies again, while what was already blocked stays in the Blocked label.
 - iPad: Inbox zero's line of the day sits below the horizon, in the middle of the ground under it.
