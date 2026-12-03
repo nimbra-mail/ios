@@ -44,7 +44,7 @@ struct ThreadSections: View {
             ForEach(threads) { thread in
                 let id = thread.id
                 ThreadLink(id: id) {
-                    ThreadRow(thread: thread, pill: accountPill(thread))
+                    ThreadRow(thread: thread)
                 }
                 .buttonStyle(.plain)
                 // Over the buttons as it slides away from them.
@@ -62,11 +62,5 @@ struct ThreadSections: View {
                 )
             }
         }
-    }
-
-    /// Merged, each row is tagged with its account, as All inboxes tags them.
-    private func accountPill(_ thread: MailThread) -> (name: String, dot: Color)? {
-        guard app.isInboxMerged, let account = app.account(thread.id.account) else { return nil }
-        return (account.name, account.person.tone.dot)
     }
 }

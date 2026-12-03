@@ -8,8 +8,6 @@ import SwiftUI
 struct MailboxThreadLink: View {
     let thread: MailThread
     let mailbox: Mailbox
-    /// A list of every account's mailbox: each row is tagged with its account.
-    let isEveryAccount: Bool
     /// The Labels sheet, presented by the list.
     @Binding var labelling: LabelRequest?
     /// Delete forever, asked first by the list (`deletesForever`).
@@ -68,11 +66,9 @@ struct MailboxThreadLink: View {
         )
     }
 
-    /// Every account's list tags each row with its account; Drafts marks each a draft.
+    /// Drafts marks each row a draft. Rows are not tagged with their account, in a merged
+    /// list either: the Mac does not, and a domain cannot tell two Gmail accounts apart.
     private var pill: (name: String, dot: Color)? {
-        if isEveryAccount, let account = app.account(thread.id.account) {
-            return (account.name, account.person.tone.dot)
-        }
         if mailbox == .drafts { return (String(localized: "Draft"), .accentRose) }
         return nil
     }
