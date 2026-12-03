@@ -125,6 +125,8 @@ final class AppModel {
     @ObservationIgnored var lastShown: ListingKey?
     /// The neighbours of the open thread being read ahead (`prepareNeighbours`).
     @ObservationIgnored var preparing: Task<Void, Never>?
+    /// The inbox's newest threads being read ahead (`readInboxAhead`).
+    @ObservationIgnored var readingAhead: Task<Void, Never>?
     /// Waits before an opened thread counts as read; the tests wait on their own clock.
     @ObservationIgnored var readingSleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
 

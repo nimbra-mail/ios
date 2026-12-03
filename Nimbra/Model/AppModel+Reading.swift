@@ -42,15 +42,33 @@ extension AppModel {
     /// what is left.
     func prepareNeighbours(of id: MailThread.ID) {
         preparing?.cancel()
-        let ahead = neighbours(of: id).filter { opened[$0]?.messages.isEmpty ?? true }
-        guard !ahead.isEmpty, let host else { return }
-        preparing = Task {
-            for neighbour in ahead {
+        preparing = keepAhead(neighbours(of: id))
+    }
+
+    /// Reads ahead the newest threads of the inbox shown, after a refresh: what came in is
+    /// kept on the device before it is opened, so opening it does not wait on the network
+    /// (or fail while iOS is still waking it). A refresh starts it over.
+    func readInboxAhead() {
+        readingAhead?.cancel()
+        let newest = (inboxListing?.threads ?? []).prefix(Self.inboxReadAhead).map(\.id)
+        readingAhead = keepAhead(newest)
+    }
+
+    /// How many of the inbox's newest threads are read ahead.
+    static let inboxReadAhead = 10
+
+    /// Reads each thread the device does not keep yet from the server and keeps it, one
+    /// at a time. Not marked read, and nothing shown changes. Nil when there is nothing.
+    private func keepAhead(_ ids: [MailThread.ID]) -> Task<Void, Never>? {
+        let ahead = ids.filter { opened[$0]?.messages.isEmpty ?? true }
+        guard !ahead.isEmpty, let host else { return nil }
+        return Task {
+            for id in ahead {
                 guard !Task.isCancelled else { return }
                 // Quietly: a failure (offline, gone) is for when it is opened.
                 _ = try? await host.call { engine in
-                    if try engine.cachedThread(accountId: neighbour.account, threadId: neighbour.thread) == nil {
-                        _ = try engine.readThread(accountId: neighbour.account, threadId: neighbour.thread)
+                    if try engine.cachedThread(accountId: id.account, threadId: id.thread) == nil {
+                        _ = try engine.readThread(accountId: id.account, threadId: id.thread)
                     }
                 }
             }
@@ -81,14 +99,27 @@ extension AppModel {
     }
 
     /// Reads a thread's messages into `opened`: what the device keeps at once, else from
-    /// the server. Network when they are not kept. A failure is shown in the thread
-    /// (`unreadable`), not in an alert.
+    /// the server. Network when they are not kept. Offline, the network is woken and it
+    /// is read once more before saying so (the radio rests until iOS's own networking
+    /// wakes it: at launch, back in front). A failure is shown in the thread
+    /// (`unreadable`), not in an alert, and is read again once the connection is back
+    /// (`retryUnreadable`).
     func loadMessages(_ id: MailThread.ID) async {
-        guard let summary = thread(id) else { return }
+        guard let summary = thread(id), let host else { return }
         unreadable.remove(id)
-        let read = await engine(for: id.account) { engine in
+        let work: @Sendable (any MailEngine) throws -> NimbraCore.MailThread = { engine in
             try engine.cachedThread(accountId: id.account, threadId: id.thread)
                 ?? engine.readThread(accountId: id.account, threadId: id.thread)
+        }
+        var read: NimbraCore.MailThread?
+        do throws(MailError) {
+            read = try await host.call(work)
+        } catch .offline {
+            await networkBack(for: id.account, within: Self.readNetworkWait)
+            guard !Task.isCancelled else { return }
+            read = await engine(for: id.account, work: work)
+        } catch {
+            handle(error, account: id.account, report: false)
         }
         guard let read, !read.messages.isEmpty else {
             if opened[id]?.messages.isEmpty ?? true { unreadable.insert(id) }
@@ -99,6 +130,29 @@ extension AppModel {
         thread.messageCount = thread.messages.count
         if let latest = thread.messages.last { thread.sender = latest.from }
         opened[id] = thread
+    }
+
+    /// The longest an opened thread waits for the network to come back before it says
+    /// it could not be loaded.
+    static let readNetworkWait: Duration = .seconds(10)
+
+    /// Waits for the network (woken toward the account's server), at most `limit`.
+    private func networkBack(for account: Account.ID, within limit: Duration) async {
+        let hosts = serverHosts(of: [account])
+        let wait = networkAvailable
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await wait(hosts) }
+            group.addTask { try? await Task.sleep(for: limit) }
+            await group.next()
+            group.cancelAll()
+        }
+    }
+
+    /// Reads again the threads that could not be loaded: the connection is back.
+    func retryUnreadable() async {
+        for id in unreadable {
+            await loadMessages(id)
+        }
     }
 
     // MARK: Showing a message

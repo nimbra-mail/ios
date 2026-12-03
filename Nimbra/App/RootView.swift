@@ -74,6 +74,14 @@ struct RootView: View {
         .onChange(of: app.isOffline) { wasOffline, isOffline in
             if wasOffline, !isOffline { app.pictures.retry() }
         }
+        // MARK: Reading
+        // A thread that could not be loaded is read again once the connection is back.
+        .onChange(of: app.isOffline) { wasOffline, isOffline in
+            if wasOffline, !isOffline { Task { await app.retryUnreadable() } }
+        }
+        .onChange(of: app.hasNetwork) { hadNetwork, hasNetwork in
+            if !hadNetwork, hasNetwork { Task { await app.retryUnreadable() } }
+        }
         // MARK: Apple contacts
         .keepsSystemContactsCurrent()
         // MARK: Settings
