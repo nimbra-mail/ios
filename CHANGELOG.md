@@ -68,6 +68,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- All inboxes and the merged Inbox no longer tag each row with its account's domain, as on the Mac: a row shows its first label instead.
 - Blocked senders: Unblock asks first, naming the address, and says what changes: their mail comes to the inbox and notifies again, while what was already blocked stays in the Blocked label.
 - iPad: Inbox zero's line of the day sits below the horizon, in the middle of the ground under it.
 - Add account is more inviting, on the iPhone and the iPad: Google, Microsoft and a mail tile fanned out over Welcome's glow, a serif "Add another inbox", and each provider as a card saying what it covers, with a spinner while it signs in. Its parts rise in one after another, and the iPad's sheet now says iPad.

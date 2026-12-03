@@ -36,7 +36,7 @@ struct MailboxListView: View {
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, isEveryAccount: key.isEveryAccount, labelling: $labelling, deleting: $deleting, openRow: $openRow, snoozing: $snoozing)
+                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, openRow: $openRow, snoozing: $snoozing)
                         }
                     }
                     if listing?.nextPage != nil {

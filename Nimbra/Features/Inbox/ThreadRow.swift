@@ -8,8 +8,8 @@ struct ThreadRow: View {
     let thread: MailThread
     @Environment(AppModel.self) private var app
     // MARK: Mailboxes
-    /// The pill after the sender instead of the first label: the account in All inboxes,
-    /// "Draft" in Drafts. Nil keeps the label.
+    /// The pill after the sender instead of the first label: "Draft" in Drafts. Nil keeps
+    /// the label.
     var pill: (name: String, dot: Color)?
     /// Whether a label's pill shows (not inside that label's own list).
     var showsLabel = true
