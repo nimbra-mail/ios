@@ -70,6 +70,7 @@ struct MailboxListView: View {
         }
         .snoozesThread($snoozing, app: app)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .scrolledBarBlur()
         // The whole screen, so Inbox zero behind it is laid out on the screen.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
