@@ -23,6 +23,35 @@ struct AppModelTests {
         #expect(!app.isOffline)
     }
 
+    @Test func offlineShowsOnceTheRetriesKeepFailing() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        let app = Fixture.app(engine)
+        app.networkAvailable = { _ in }
+        app.clock = AppClock(now: { .now }, sleep: { _ in })
+        await app.start()
+        // Truly offline: every server call fails, not only the refresh.
+        engine.fail("refreshMailbox", with: .Offline, times: 1_000)
+        engine.fail("checkForChanges", with: .Offline, times: 1_000)
+        let staying = Task { await app.stayCurrent() }
+        defer { staying.cancel() }
+        for _ in 0..<200 where !app.showsOffline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(app.connectionSubtitle == "OFFLINE")
+        // Back online, it goes.
+        app.isOffline = false
+        #expect(app.connectionSubtitle == nil)
+    }
+
+    @Test func noNetworkShowsOfflineAtOnce() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.fail("refreshMailbox", with: .Offline)
+        let app = Fixture.app(engine)
+        app.hasNetwork = false
+        await app.start()
+        #expect(app.connectionSubtitle == "OFFLINE")
+    }
+
     @Test func noAccountIsWelcome() async {
         let app = Fixture.app(FakeEngine())
         await app.start()
@@ -137,6 +166,8 @@ struct AppModelTests {
         await app.start()
         #expect(app.isOffline)
         #expect(app.alert == nil)
+        // One failed check at launch is not shown: the device has a network.
+        #expect(app.connectionSubtitle == nil)
         // What the device keeps still shows.
         #expect(app.inboxThreads.map(\.id.thread) == ["a"])
         await app.refreshAll()

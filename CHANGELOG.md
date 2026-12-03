@@ -55,6 +55,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - Compose no longer repeats To, Cc or Bcc inside the field: an empty Cc or Bcc, and To once it has an address, show no placeholder, as the row already names them.
 - Tapping a notification opens its thread in the Inbox, as a tap on its row does, also when the tap starts the app or the mail is in another split of the inbox or not listed yet (it is read from the server). Before, it could open nothing, or a sheet with two buttons to close it.
 - Back in front after a while, Nimbra no longer stays "Offline" for minutes: a check that fails while iOS gives the app its network back is tried again as soon as the network is there, then every few seconds.
+- The Inbox no longer says "Offline" when the app opens or comes back to the front: a check that fails while iOS hands the app its network is not shown. "Offline" shows when the iPhone has no network, or when the servers still cannot be reached after two more tries.
 - A busy mail service no longer shows as a failure: when Gmail asks to slow down (often right after signing in, while the first mail comes in), opening a thread, marking it read and the other actions wait and try again by themselves for about a minute (core 0.1.19's `NimbraError.Busy`), instead of "That didn't work" and "This message could not be loaded".
 - The composer's rows are all the same height: From, To, Cc, Bcc and Subject line up, with or without addresses in them.
 - Inbox zero no longer shows a thin line across the glow above the tab bar.

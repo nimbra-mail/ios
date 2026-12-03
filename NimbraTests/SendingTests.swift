@@ -85,7 +85,11 @@ struct SendingTests {
         #expect(engine.calls.contains("wait Lunch"))
         #expect(app.isOffline)
         #expect(app.waitingMessages["g1"] == 1)
+        // A failed call alone is not shown as offline: the device still has a network.
+        #expect(app.connectionSubtitle == "1 WAITING")
+        app.hasNetwork = false
         #expect(app.connectionSubtitle == "OFFLINE · 1 WAITING")
+        app.hasNetwork = true
         #expect(app.toast?.text == "You’re offline. It’s sent when you’re back.")
         #expect(app.toast?.icon == .wifiOff)
 
