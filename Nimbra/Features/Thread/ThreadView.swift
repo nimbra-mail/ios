@@ -136,6 +136,9 @@ struct ThreadView: View {
             subjectInBar = past
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
+        // With the subject in the top bar, the page goes under a firmer blur, so the
+        // subject reads over any mail (a big heading in a newsletter); soft otherwise.
+        .scrollEdgeEffectStyle(subjectInBar ? .hard : .soft, for: .top)
         .background(Color.bgList)
         // Where the tab bar was (it slides away): the page's own glass, coming in with it.
         // (Not in the iPad's thread column: its bar has the actions.)

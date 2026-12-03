@@ -848,6 +848,8 @@ nonisolated enum Fixture {
         app.remoteRegistrar = FakeRemoteRegistrar()
         app.pushEnvironment = .sandbox
         app.gmailTopic = "projects/nimbra-test/topics/gmail-push"
+        // Never the real network path: it is there at once.
+        app.networkAvailable = { _ in }
         return app
     }
 }

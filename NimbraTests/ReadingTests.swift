@@ -204,7 +204,8 @@ struct ReadingTests {
         engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1")] }
         let app = Fixture.app(engine)
         await app.start()
-        engine.fail("readThread", with: .Offline)
+        // Still offline after the network is woken: it says so.
+        engine.fail("readThread", with: .Offline, times: 2)
         let id = Nimbra.MailThread.ID(account: "i1", thread: "t1")
         await app.loadMessages(id)
         #expect(app.unreadable.contains(id))
@@ -214,6 +215,43 @@ struct ReadingTests {
         await app.loadMessages(id)
         #expect(!app.unreadable.contains(id))
         #expect(app.opened[id]?.messages.count == 1)
+    }
+
+    @Test func aReadThatFindsTheNetworkRestingWakesItAndTriesAgain() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1")] }
+        let app = Fixture.app(engine)
+        await app.start()
+        engine.fail("readThread", with: .Offline)
+        let id = Nimbra.MailThread.ID(account: "i1", thread: "t1")
+        await app.loadMessages(id)
+        #expect(!app.unreadable.contains(id))
+        #expect(app.opened[id]?.messages.count == 1)
+    }
+
+    @Test func whatCouldNotBeLoadedIsReadAgainOnceBackOnline() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1")] }
+        let app = Fixture.app(engine)
+        await app.start()
+        engine.fail("readThread", with: .Offline, times: 2)
+        let id = Nimbra.MailThread.ID(account: "i1", thread: "t1")
+        await app.loadMessages(id)
+        #expect(app.unreadable.contains(id))
+        await app.retryUnreadable()
+        #expect(app.unreadable.isEmpty)
+        #expect(app.opened[id]?.messages.count == 1)
+    }
+
+    @Test func theInboxsNewestThreadsAreKeptBeforeTheyAreOpened() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1"), Fixture.row("t2")] }
+        let app = Fixture.app(engine)
+        await app.start()
+        app.readInboxAhead()
+        await app.readingAhead?.value
+        #expect(engine.calls.contains("read t1"))
+        #expect(engine.calls.contains("read t2"))
     }
 
     @Test func aBusyMailServiceIsWaitedOutNotShownAsAFailure() async {

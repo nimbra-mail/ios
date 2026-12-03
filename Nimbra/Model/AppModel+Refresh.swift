@@ -27,6 +27,8 @@ extension AppModel {
             await refreshEvery(.inbox)
         }
         if let accountID { await loadSnoozed(accountID) }
+        // What came in, kept before it is opened.
+        readInboxAhead()
         // MARK: Notifications
         await afterRefresh()
     }
