@@ -30,6 +30,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- iPhone: All inboxes, and an account's Inbox opened from Mailboxes, show Inbox zero when they are empty, as the Inbox tab does, with its words following a pull to refresh.
 - iPad: an empty All inboxes shows Inbox zero, as an empty inbox does, and keeps checking for new mail while it shows.
 - Tapping a notification no longer sometimes closes Nimbra: iOS is told the tap was handled on the main thread, where it then updates the app's snapshot.
 - Search: an open thread's subject sits level with Back, Star and More in the bar, on the iPhone and the iPad.

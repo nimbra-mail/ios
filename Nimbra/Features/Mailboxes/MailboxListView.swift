@@ -16,6 +16,8 @@ struct MailboxListView: View {
     @State private var openRow: String?
     @State private var snoozing: MailThread.ID?
     @Environment(\.listInset) private var listInset
+    /// How far the list is pulled down: Inbox zero's words come down with it.
+    @State private var pulled: CGFloat = 0
 
     var body: some View {
         @Bindable var app = app
@@ -47,8 +49,11 @@ struct MailboxListView: View {
                 .padding(.horizontal, listInset)
                 .padding(.bottom, 24)
             } else if listing?.isFresh == true {
-                EmptyMailboxView(mailbox: key.mailbox, name: title)
-                    .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+                // An inbox's Inbox zero fills the screen behind the bar (below).
+                if key.mailbox != .inbox {
+                    EmptyMailboxView(mailbox: key.mailbox, name: title)
+                        .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+                }
             } else {
                 // Rows' shapes while the first page comes, then the rows over them.
                 LoadingRows()
@@ -58,14 +63,24 @@ struct MailboxListView: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-        .pullToRefresh {
+        .pullToRefresh(pulled: $pulled) {
             let before = Set(app.listings[key]?.threads.map(\.id) ?? [])
             await app.refreshListing(key)
             return (app.listings[key]?.threads ?? []).count { !before.contains($0.id) }
         }
         .snoozesThread($snoozing, app: app)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .background(Color.bgList)
+        // The whole screen, so Inbox zero behind it is laid out on the screen.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            // All inboxes, or an account's Inbox, empty: Inbox zero, as the Inbox tab shows it.
+            if key.mailbox == .inbox, threads.isEmpty, listing?.isFresh == true {
+                InboxZeroView(pull: pulled)
+            } else {
+                Color.bgList
+                    .ignoresSafeArea()
+            }
+        }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
