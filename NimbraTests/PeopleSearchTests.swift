@@ -25,7 +25,7 @@ struct PeopleSearchTests {
 
     @Test(arguments: [NimbraCore.AccountKind.gmail, .microsoft, .imap])
     func choosingAPersonSearchesMailWithThemOnEveryAccount(kind: NimbraCore.AccountKind) async {
-        let account = NimbraCore.Account(id: "a1", email: "ana@example.org", kind: kind, isDefault: true)
+        let account = NimbraCore.Account(id: "a1", email: "ana@example.org", kind: kind, isDefault: true, aliases: [])
         let engine = FakeEngine(accounts: [account])
         let app = Fixture.app(engine)
         await app.start()

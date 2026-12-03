@@ -27,11 +27,11 @@ extension AppModel {
     /// latest message from someone other than the account, its messages read first when
     /// they are not yet. Disk or network.
     func sender(of id: MailThread.ID) async -> Person? {
-        let own = account(id.account)?.email.lowercased()
-        if let sender = thread(id)?.sender, !sender.email.isEmpty, sender.email.lowercased() != own { return sender }
+        let own = Set(account(id.account)?.addresses.map { $0.lowercased() } ?? [])
+        if let sender = thread(id)?.sender, !sender.email.isEmpty, !own.contains(sender.email.lowercased()) { return sender }
         if thread(id)?.messages.isEmpty ?? true { await loadMessages(id) }
         let messages = thread(id)?.messages ?? []
-        return messages.last { !$0.from.email.isEmpty && $0.from.email.lowercased() != own }?.from
+        return messages.last { !$0.from.email.isEmpty && !own.contains($0.from.email.lowercased()) }?.from
     }
 
     /// Blocks the thread's sender: it leaves every listing at once for the Blocked label,

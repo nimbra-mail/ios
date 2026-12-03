@@ -64,7 +64,7 @@ struct MessageDetails: View {
     /// A name over its address, or the address alone in the name's place; "(you)" after
     /// the account's own.
     private func person(_ person: Person) -> some View {
-        let isMine = app.accounts.contains { $0.email.caseInsensitiveCompare(person.email) == .orderedSame }
+        let isMine = app.isOwnAddress(person.email)
         let named = !person.name.isEmpty && person.name != person.email
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {

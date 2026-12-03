@@ -101,19 +101,19 @@ nonisolated extension SampleData {
             let written = "Looks great, signing off now. One note on slide 14: let’s keep the annual discount at 20%."
             return DraftMessage(
                 id: threadId, threadId: threadId, to: mira.email, cc: "", bcc: "", subject: "Re: Q4 launch plan", body: written + "\n\n" + quoted,
-                quoted: quoted, html: "<div dir=\"ltr\"><div>\(written)</div></div><br>" + quote, attachments: [], reply: nil
+                quoted: quoted, html: "<div dir=\"ltr\"><div>\(written)</div></div><br>" + quote, attachments: [], reply: nil, from: nil
             )
         case "draft-audit":
             let written = "Both fixed. The focus ring now follows the accent in dark mode."
             return DraftMessage(
                 id: threadId, threadId: threadId, to: jonah.email, cc: "", bcc: "", subject: "Re: Component audit", body: written,
-                quoted: nil, html: "<div dir=\"ltr\"><div>\(written)</div></div>", attachments: [], reply: nil
+                quoted: nil, html: "<div dir=\"ltr\"><div>\(written)</div></div>", attachments: [], reply: nil, from: nil
             )
         case "draft-holiday":
             let written = "Thinking about the last week of December, somewhere warm."
             return DraftMessage(
                 id: threadId, threadId: threadId, to: "", cc: "", bcc: "", subject: "Holiday plans", body: written,
-                quoted: nil, html: "<div dir=\"ltr\"><div>\(written)</div></div>", attachments: [], reply: nil
+                quoted: nil, html: "<div dir=\"ltr\"><div>\(written)</div></div>", attachments: [], reply: nil, from: nil
             )
         default:
             return nil

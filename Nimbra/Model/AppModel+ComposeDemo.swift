@@ -3,12 +3,14 @@ import Foundation
 import NimbraCore
 
 /// The demo launch's composer and toasts, for screenshots of the 04, 13 and 14 frames:
-/// `-Compose new|reply|attachments|suggestions|from|send-later`, `-Toast undo|offline`
+/// `-Compose new|reply|attachments|suggestions|from|from-alias|send-later`, `-Toast undo|offline`
 /// (with `-Offline YES` the sample engine is offline: sends wait for the connection).
 extension AppModel {
     /// What `-Compose` asks the composer to show at launch.
     nonisolated enum ComposeDemo: String {
         case new, reply, attachments, suggestions, from
+        /// The From menu with the work account's alias picked (13 · Compose · From · Aliases).
+        case fromAlias = "from-alias"
         case sendLater = "send-later"
 
         static var launch: ComposeDemo? {
@@ -34,6 +36,7 @@ extension AppModel {
                 ]
             }
             if demo == .suggestions { composer.typingTo = "jo" }
+            if demo == .fromAlias { composer.alias = SampleData.gmailAliases.first }
             composer.kind = demo == .new ? .new : .reply
             self.composer = composer
         }

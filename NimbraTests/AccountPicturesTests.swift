@@ -110,7 +110,7 @@ struct AccountPicturesTests {
     }
 
     @Test func anOlderMicrosoftSignInAsksToSignInAgain() async {
-        let microsoft = NimbraCore.Account(id: "m1", email: "ana@contoso.com", kind: .microsoft, isDefault: true)
+        let microsoft = NimbraCore.Account(id: "m1", email: "ana@contoso.com", kind: .microsoft, isDefault: true, aliases: [])
         let engine = FakeEngine(accounts: [microsoft])
         engine.state.withLock { $0.photos["m1"] = .notAllowed }
         let app = await app(engine)

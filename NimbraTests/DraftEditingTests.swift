@@ -15,7 +15,7 @@ struct DraftEditingTests {
     private static func draft(html: String) -> DraftMessage {
         DraftMessage(
             id: "d1", threadId: "", to: "kristina@example.com", cc: "", bcc: "", subject: "Re: Order", body: "1x PLA\n16kg\n\n" + quotedText,
-            quoted: quotedText, html: html, attachments: [], reply: nil
+            quoted: quotedText, html: html, attachments: [], reply: nil, from: nil
         )
     }
 

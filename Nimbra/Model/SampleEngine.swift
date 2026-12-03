@@ -76,6 +76,41 @@ nonisolated final class SampleEngine: MailEngine {
         }
     }
 
+    func addAlias(accountId: String, address: String, name: String) throws {
+        let address = address.trimmingCharacters(in: .whitespaces)
+        try state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { throw Self.unknownAccount }
+            let account = state.accounts[index]
+            guard Self.isAddress(address) else { throw NimbraError.Invalid(message: "That is not an email address.") }
+            guard address.caseInsensitiveCompare(account.email) != .orderedSame else {
+                throw NimbraError.Invalid(message: "That is this account’s own address.")
+            }
+            guard account.alias(address) == nil else { throw NimbraError.Invalid(message: "That address is already there.") }
+            state.accounts[index].aliases.append(Account.Alias(address: address, name: name.trimmingCharacters(in: .whitespaces)))
+        }
+    }
+
+    func removeAlias(accountId: String, address: String) throws {
+        state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { return }
+            state.accounts[index].aliases.removeAll { $0.address.caseInsensitiveCompare(address) == .orderedSame }
+        }
+    }
+
+    /// The sample Gmail account lists its "Send mail as" address again, as Gmail would.
+    func refreshAliases(accountId: String) throws -> [NimbraCore.Alias] {
+        let account = try state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { throw Self.unknownAccount }
+            if state.accounts[index].kind == .gmail {
+                let typed = state.accounts[index].aliases.filter { !$0.fromGmail }
+                    .filter { typed in !SampleData.gmailAliases.contains { $0.address.caseInsensitiveCompare(typed.address) == .orderedSame } }
+                state.accounts[index].aliases = SampleData.gmailAliases + typed
+            }
+            return state.accounts[index]
+        }
+        return Self.core(account).aliases
+    }
+
     func beginGoogleSignIn(redirectUri: String, accountId: String?, fullAccess: Bool) throws -> SignInRequest {
         throw Self.noSignIn
     }
@@ -577,7 +612,8 @@ nonisolated final class SampleEngine: MailEngine {
             return item.thread
         }
         let latest = thread.latest
-        let own = try account(accountId).email
+        let answering = try account(accountId)
+        let own = answering.email
         // As the engine answers: reply-all keeps Cc, and on the account's own message
         // (where the To is who it went to) its Bcc.
         let isOwn = latest?.from.email == own
@@ -597,7 +633,8 @@ nonisolated final class SampleEngine: MailEngine {
             subject: subject, to: to.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }, cc: cc, bcc: bcc,
             quoted: quoted, kept: kept,
             reply: kind == .forward ? nil : latest.map { ReplyRef(threadId: threadId, messageId: $0.id) },
-            signature: signatures(accountId: accountId).first(where: \.isDefault)
+            signature: signatures(accountId: accountId).first(where: \.isDefault),
+            from: Self.sentTo(latest, of: answering)
         )
     }
 
@@ -630,7 +667,7 @@ nonisolated final class SampleEngine: MailEngine {
         }
         return DraftMessage(
             id: threadId, threadId: threadId, to: message.to, cc: message.cc, bcc: message.bcc, subject: message.subject, body: message.body,
-            quoted: start?.quoted, html: message.html, attachments: message.kept, reply: message.reply
+            quoted: start?.quoted, html: message.html, attachments: message.kept, reply: message.reply, from: message.from
         )
     }
 
@@ -754,7 +791,27 @@ nonisolated final class SampleEngine: MailEngine {
         case .microsoft: .microsoft
         case .imap: .imap
         }
-        return NimbraCore.Account(id: account.id, email: account.email, kind: kind, isDefault: account.isDefault)
+        return NimbraCore.Account(
+            id: account.id, email: account.email, kind: kind, isDefault: account.isDefault,
+            aliases: account.aliases.map { NimbraCore.Alias(address: $0.address, name: $0.name, fromGmail: $0.fromGmail) }
+        )
+    }
+
+    /// A plain address, roughly as the engine checks one: a name, an @ and a domain with a dot.
+    private static func isAddress(_ text: String) -> Bool {
+        let parts = text.split(separator: "@", omittingEmptySubsequences: false)
+        return parts.count == 2 && !parts[0].isEmpty && parts[1].contains(".") && !parts[1].hasSuffix(".")
+            && !text.contains(where: \.isWhitespace)
+    }
+
+    /// The address an answer starts from, as the engine picks it: the account's own address
+    /// or alias the message went to (To, then Cc), or that it came from; else its own.
+    private static func sentTo(_ message: Message?, of account: Account) -> String {
+        let addresses = message.map { [$0.from] + $0.to + $0.cc }?.map(\.email) ?? []
+        for address in addresses {
+            if let alias = account.alias(address) { return alias.address }
+        }
+        return account.email
     }
 
     private static func row(_ item: SampleData.Item) -> NimbraCore.ThreadRow {

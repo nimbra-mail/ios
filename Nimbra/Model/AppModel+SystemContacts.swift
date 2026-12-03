@@ -11,7 +11,7 @@ extension AppModel {
     /// access, and does nothing while the switch is off.
     func keepSystemContactsCurrent() async {
         guard phase != .launching else { return }
-        systemContacts.use(myAddresses: accounts.map(\.email))
+        systemContacts.use(myAddresses: ownAddresses)
         // After the first frame of what the launch shows.
         await Task.yield()
         await systemContacts.keepCurrent()
@@ -20,20 +20,20 @@ extension AppModel {
     /// The switch: on asks iOS the first time, then reads the cards; off forgets them in
     /// the engine (their names in suggestions and People, their photos).
     func setSystemContactsOn(_ isOn: Bool) async {
-        systemContacts.use(myAddresses: accounts.map(\.email))
+        systemContacts.use(myAddresses: ownAddresses)
         await systemContacts.setOn(isOn)
     }
 
     /// Try Again, after the cards could not be read.
     func retrySystemContacts() async {
-        systemContacts.use(myAddresses: accounts.map(\.email))
+        systemContacts.use(myAddresses: ownAddresses)
         await systemContacts.retry()
     }
 
     /// The person closed the picker of the cards Nimbra may read (limited access): it
     /// reports only those added, so all of them are read again.
     func systemContactsPickerClosed() async {
-        systemContacts.use(myAddresses: accounts.map(\.email))
+        systemContacts.use(myAddresses: ownAddresses)
         await systemContacts.pickerClosed()
     }
 

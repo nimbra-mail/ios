@@ -58,6 +58,15 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func clearAccountPicture(accountId: String) throws
     /// The picture the user chose, nil when there is none. Disk.
     func chosenAccountPicture(accountId: String) throws -> Data?
+    /// Adds an address the account sends from, with the name it is sent with (may be
+    /// empty). Refused (`Invalid`, with words to show) when it is not an email address, is
+    /// the account's own, or is one of its aliases already. Disk.
+    func addAlias(accountId: String, address: String, name: String) throws
+    /// Takes an alias off the account. A Gmail one comes back while Gmail lists it. Disk.
+    func removeAlias(accountId: String, address: String) throws
+    /// Gmail's verified "Send mail as" addresses as the account's aliases (typed ones
+    /// stay); other providers list none. The account's aliases after it. Network (Gmail).
+    func refreshAliases(accountId: String) throws -> [NimbraCore.Alias]
 
     // MARK: Mailboxes
 

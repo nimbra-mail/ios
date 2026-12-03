@@ -8,6 +8,8 @@ import Synchronization
 nonisolated final class FakeEngine: MailEngine {
     struct State {
         var accounts: [NimbraCore.Account] = []
+        /// What Gmail lists as "Send mail as", by account (`refreshAliases`).
+        var gmailAliases: [String: [NimbraCore.Alias]] = [:]
         var cached: [ListingKey: [NimbraCore.ThreadRow]] = [:]
         /// What `refreshMailbox` brings (then kept as cached).
         var fresh: [ListingKey: ThreadPage] = [:]
@@ -161,6 +163,36 @@ nonisolated final class FakeEngine: MailEngine {
         state.withLock { $0.accounts.removeAll { $0.id == accountId } }
     }
 
+    func addAlias(accountId: String, address: String, name: String) throws {
+        try record("addAlias \(accountId) \(address) \(name)", "addAlias")
+        try state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else {
+                throw NimbraError.Invalid(message: "There is no such account.")
+            }
+            guard address.contains("@") else { throw NimbraError.Invalid(message: "That is not an email address.") }
+            state.accounts[index].aliases.append(NimbraCore.Alias(address: address, name: name, fromGmail: false))
+        }
+    }
+
+    func removeAlias(accountId: String, address: String) throws {
+        try record("removeAlias \(accountId) \(address)", "removeAlias")
+        state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { return }
+            state.accounts[index].aliases.removeAll { $0.address == address }
+        }
+    }
+
+    func refreshAliases(accountId: String) throws -> [NimbraCore.Alias] {
+        try record("refreshAliases \(accountId)", "refreshAliases")
+        return state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { return [] }
+            if let listed = state.gmailAliases[accountId] {
+                state.accounts[index].aliases = listed + state.accounts[index].aliases.filter { !$0.fromGmail }
+            }
+            return state.accounts[index].aliases
+        }
+    }
+
     func moveAccount(accountId: String, to: UInt32) throws {
         try record("moveAccount \(accountId) \(to)", "moveAccount")
         try state.withLock { state in
@@ -250,7 +282,7 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     private func keepAdded(kind: AccountKind, email: String = "new@example.com") -> NimbraCore.Account {
-        let account = NimbraCore.Account(id: "added", email: email, kind: kind, isDefault: false)
+        let account = NimbraCore.Account(id: "added", email: email, kind: kind, isDefault: false, aliases: [])
         state.withLock { $0.accounts.append(account) }
         return account
     }
@@ -793,9 +825,9 @@ nonisolated final class FakeEngine: MailEngine {
 
 /// Rows and accounts for the tests.
 nonisolated enum Fixture {
-    static let gmail = NimbraCore.Account(id: "g1", email: "ana@gmail.com", kind: .gmail, isDefault: true)
-    static let imap = NimbraCore.Account(id: "i1", email: "ana@example.org", kind: .imap, isDefault: false)
-    static let microsoft = NimbraCore.Account(id: "o1", email: "ana@outlook.com", kind: .microsoft, isDefault: false)
+    static let gmail = NimbraCore.Account(id: "g1", email: "ana@gmail.com", kind: .gmail, isDefault: true, aliases: [])
+    static let imap = NimbraCore.Account(id: "i1", email: "ana@example.org", kind: .imap, isDefault: false, aliases: [])
+    static let microsoft = NimbraCore.Account(id: "o1", email: "ana@outlook.com", kind: .microsoft, isDefault: false, aliases: [])
 
     /// `from`: the row's `senderAddress` (nil, as rows kept by core 0.1.0).
     static func row(

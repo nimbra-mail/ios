@@ -17,8 +17,13 @@ nonisolated enum SampleData {
     static let jordan = Person(name: "Jordan Pike", email: "jordan@pike.dev", tone: .sky)
 
     /// A Gmail account (with the split inbox) and one with its own servers.
-    static let work = Account(id: "sample-work", email: "luan@riangle.com", kind: .gmail, isDefault: true)
-    static let personal = Account(id: "sample-personal", email: "luan@example.com", kind: .imap)
+    static let work = Account(id: "sample-work", email: "luan@riangle.com", kind: .gmail, isDefault: true, aliases: gmailAliases)
+    /// The work account's verified "Send mail as" address in Gmail.
+    static let gmailAliases = [Account.Alias(address: "info@riangle.com", name: "Luan Gjokaj", fromGmail: true)]
+    static let personal = Account(
+        id: "sample-personal", email: "luan@example.com", kind: .imap,
+        aliases: [Account.Alias(address: "hello@example.com", name: "Luan Gjokaj")]
+    )
     static let accounts = [work, personal]
 
     /// A sample thread, and where it sits: its account's Gmail category (none for an

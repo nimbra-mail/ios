@@ -47,7 +47,7 @@ struct ParityTests {
     // MARK: Where it was left
 
     @Test func theInboxOpensWhereItWasLeft() async {
-        let other = NimbraCore.Account(id: "g2", email: "ben@gmail.com", kind: .gmail, isDefault: false)
+        let other = NimbraCore.Account(id: "g2", email: "ben@gmail.com", kind: .gmail, isDefault: false, aliases: [])
         let engine = FakeEngine(accounts: [Fixture.gmail, other])
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let first = Fixture.app(engine)

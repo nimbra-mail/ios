@@ -8,6 +8,9 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Account and settings" : {},
+    "Add address" : {},
+    "Address" : {},
+    "Addresses" : {},
     "All accounts" : {},
     "AOL takes only an app password here, not your AOL password. Make one in AOL’s Account security settings and paste it in." : {
       "comment" : "Shown when AOL refuses a password: its mail servers take only an app password, made in AOL's Account security settings."
@@ -194,6 +197,7 @@
     "Eat lunch away from every screen." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Edit addresses…" : {},
     "Find a bench and borrow it for ten minutes." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -245,6 +249,7 @@
     "Follow the thought you didn’t have time for." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "From Gmail" : {},
     "From someone" : {
       "comment" : "Search tip: what from: finds."
     },
@@ -567,11 +572,13 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "MAIL" : {},
+    "Mail from these addresses goes out through this account’s server, so the server has to allow them. Swipe left on an address to remove it." : {},
     "MAIL ON THIS IPHONE" : {},
     "Mail is shown safely" : {},
     "Mailboxes" : {
       "comment" : "iPad: the sidebar's title."
     },
+    "Main" : {},
     "Make a bad drawing of a good memory." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -656,9 +663,11 @@
     "Me" : {
       "comment" : "The reader's name for a message from one of your own accounts sent without a name."
     },
+    "Name" : {},
     "Name a cloud. Don’t tell anyone which one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "New address" : {},
     "Next thread" : {
       "comment" : "iPad: the thread bar moves to the thread below in the list."
     },
@@ -699,6 +708,7 @@
       "comment" : "The alert when Gmail needs its full mail access to delete for good."
     },
     "Open %@" : {},
+    "Open Gmail settings" : {},
     "Open Settings" : {},
     "Open a window and do nothing for a minute." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -706,6 +716,7 @@
     "Open in Gmail" : {
       "comment" : "A Gmail thread's menu: opens it in Gmail on the web."
     },
+    "Optional" : {},
     "PEOPLE" : {
       "comment" : "Search: the header over the people offered for what is typed."
     },
@@ -727,6 +738,7 @@
     "Pick up one piece of litter on your way." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Picks the address it is sent from" : {},
     "Plan a small adventure for the weekend." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -833,6 +845,7 @@
     "Remove" : {},
     "Remove %@" : {},
     "Remove %@?" : {},
+    "Remove address" : {},
     "Remove picture" : {},
     "Reply to %@" : {
       "comment" : "iPad: the quick reply under a thread shown on its own; the sender's name."
@@ -861,6 +874,7 @@
       "comment" : "iPad: the sidebar's search field."
     },
     "Send" : {},
+    "SEND FROM" : {},
     "Send new messages from" : {},
     "Sent to someone unseen" : {
       "comment" : "Search tip: what bcc: finds."
@@ -1029,8 +1043,10 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "The icon of the sender's company website. That website sees your IP address." : {},
+    "The name people see with this address. Mail you send from it goes out through this account’s server." : {},
     "The photo on a person's card in your contacts. Read on this iPhone and never sent anywhere." : {},
     "The picture people set on Gravatar. Gravatar gets a hash of their address, which can be matched to it, and your IP address." : {},
+    "These come from Send mail as in Gmail and stay in step with it. Gmail checks that an address is yours first, and Nimbra picks it up when it is ready." : {},
     "Think about a teacher who mattered." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },

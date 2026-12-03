@@ -19,12 +19,36 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
     let kind: Kind
     /// New messages are from it unless another is picked.
     var isDefault: Bool
+    /// The other addresses it sends from, in the order they are offered: typed in Settings
+    /// or, for Gmail, its verified "Send mail as" ones. Never its own address.
+    var aliases: [Alias]
 
-    init(id: String, email: String, kind: Kind, isDefault: Bool = false) {
+    /// Another address the account sends from: mail from it carries it (and its name) in
+    /// From, and goes out through the account.
+    nonisolated struct Alias: Hashable, Sendable {
+        let address: String
+        /// The name it is sent with; empty for none.
+        let name: String
+        /// Listed by Gmail, rather than typed in: it is removed in Gmail's settings.
+        let fromGmail: Bool
+
+        init(address: String, name: String = "", fromGmail: Bool = false) {
+            self.address = address
+            self.name = name
+            self.fromGmail = fromGmail
+        }
+
+        init(_ alias: NimbraCore.Alias) {
+            self.init(address: alias.address, name: alias.name, fromGmail: alias.fromGmail)
+        }
+    }
+
+    init(id: String, email: String, kind: Kind, isDefault: Bool = false, aliases: [Alias] = []) {
         self.id = id
         self.email = email
         self.kind = kind
         self.isDefault = isDefault
+        self.aliases = aliases
     }
 
     init(_ account: NimbraCore.Account) {
@@ -33,7 +57,16 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         case .microsoft: .microsoft
         case .imap: .imap
         }
-        self.init(id: account.id, email: account.email, kind: kind, isDefault: account.isDefault)
+        self.init(id: account.id, email: account.email, kind: kind, isDefault: account.isDefault, aliases: account.aliases.map(Alias.init))
+    }
+
+    /// Every address it sends from: its own first, then its aliases.
+    var addresses: [String] { [email] + aliases.map(\.address) }
+
+    /// The alias with this address (any case); nil for the account's own and for others.
+    func alias(_ address: String?) -> Alias? {
+        guard let address else { return nil }
+        return aliases.first { $0.address.caseInsensitiveCompare(address) == .orderedSame }
     }
 
     /// What the account is called in a list: its address's domain ("riangle.com").
