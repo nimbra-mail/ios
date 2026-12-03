@@ -51,6 +51,10 @@ struct RegularSplitView: View {
             selection = app.threads(in: list).first?.id
             withAnimation(.smooth) { floatsSidebar = false }
         }
+        // All inboxes picked again at Inbox zero: no list shows to bring it up to date.
+        .task(id: list) {
+            if case .listing(let key) = list, app.isInboxZero(list) { await app.refreshListing(key) }
+        }
         // A tapped notification's thread fills the screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
