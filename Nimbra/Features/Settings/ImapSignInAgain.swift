@@ -14,23 +14,16 @@ struct ImapSignInAgain: View {
     @State private var showsPassword = false
     @State private var isChecking = false
     @State private var refusal: PasswordRefusal?
-    @FocusState private var isFocused: Bool
+    @FocusState private var focus: SecretFocus?
 
     var body: some View {
         SectionHeader("SIGN IN AGAIN")
         GroupCard {
             FieldRow(label, divider: false) {
-                Group {
-                    if showsPassword {
-                        TextField(label, text: $password, prompt: Text.fieldPrompt("Required"))
-                    } else {
-                        SecureField(label, text: $password, prompt: Text.fieldPrompt("Required"))
-                    }
-                }
-                .textContentType(isToken ? nil : .password)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .focused($isFocused)
+                SecretField(
+                    label: label, text: $password, revealed: showsPassword,
+                    isPassword: !isToken, focus: $focus, hidden: .hidden, shown: .shown
+                )
                 .submitLabel(.go)
                 .onSubmit(submit)
             } accessory: {
@@ -94,7 +87,7 @@ struct ImapSignInAgain: View {
 
     private func submit() {
         guard !password.isEmpty, !isChecking else { return }
-        isFocused = false
+        focus = nil
         isChecking = true
         Task {
             let refused = isToken
@@ -108,7 +101,7 @@ struct ImapSignInAgain: View {
             }
             AccessibilityNotification.Announcement(refused.message).post()
             // VoiceOver reads the refusal instead, which moving the focus would cut off.
-            if !voiceOver { isFocused = true }
+            if !voiceOver { focus = showsPassword ? .shown : .hidden }
         }
     }
 }
