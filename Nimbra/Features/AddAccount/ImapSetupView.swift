@@ -20,7 +20,7 @@ struct ImapSetupView: View {
     @FocusState private var focus: Field?
 
     private enum Field: Hashable {
-        case email, password, incomingHost, incomingPort, outgoingHost, outgoingPort, username
+        case email, password, passwordShown, incomingHost, incomingPort, outgoingHost, outgoingPort, username
     }
 
     var body: some View {
@@ -69,7 +69,7 @@ struct ImapSetupView: View {
                     .autocorrectionDisabled()
                     .focused($focus, equals: .email)
                     .submitLabel(.next)
-                    .onSubmit { focus = .password }
+                    .onSubmit { focus = secretFocus }
             }
             secretRow
         }
@@ -109,18 +109,11 @@ struct ImapSetupView: View {
         let token = setup.usesToken
         let label: LocalizedStringKey = token ? "API token" : "Password"
         return FieldRow(label, divider: true) {
-            Group {
-                if showsPassword {
-                    TextField(label, text: token ? $setup.token : $setup.password, prompt: Text.fieldPrompt("Required"))
-                } else {
-                    SecureField(label, text: token ? $setup.token : $setup.password, prompt: Text.fieldPrompt("Required"))
-                }
-            }
             // A token is no password to fill in or save.
-            .textContentType(token ? nil : .password)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .focused($focus, equals: .password)
+            SecretField(
+                label: label, text: token ? $setup.token : $setup.password, revealed: showsPassword,
+                isPassword: !token, focus: $focus, hidden: .password, shown: .passwordShown
+            )
             .submitLabel(.go)
             .onSubmit(submit)
         } accessory: {
@@ -137,6 +130,9 @@ struct ImapSetupView: View {
             .accessibilityLabel(eyeLabel(token: token))
         }
     }
+
+    /// The password's field in use: the dots, or the text once the eye shows it.
+    private var secretFocus: Field { showsPassword ? .passwordShown : .password }
 
     private func eyeLabel(token: Bool) -> Text {
         switch (token, showsPassword) {
@@ -270,7 +266,7 @@ struct ImapSetupView: View {
             // VoiceOver reads the notice instead, which moving the focus would cut off.
             if setup.step == .form, !voiceOver {
                 switch setup.notice {
-                case .refused?, .useToken?: focus = .password
+                case .refused?, .useToken?: focus = secretFocus
                 default: break
                 }
             }
