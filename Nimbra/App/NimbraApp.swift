@@ -37,6 +37,8 @@ struct NimbraApp: App {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { flush() }
         }
+        // The hardware keyboard's shortcuts, in the iPad's menu bar.
+        .commands { MailCommands(app: app) }
         // MARK: Notifications
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) { [app] in
             await app.runBackgroundRefresh()

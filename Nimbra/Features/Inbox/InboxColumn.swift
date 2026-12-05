@@ -11,6 +11,27 @@ extension EnvironmentValues {
     @Entry var selectThread: ((MailThread.ID) -> Void)? = nil
 }
 
+extension View {
+    /// Keeps the thread shown beside the list in sight as it changes (the keyboard's next and
+    /// previous thread): scrolled only as far as shows its row, so a tapped row stays put.
+    func followsSelectedThread() -> some View {
+        modifier(FollowsSelectedThread())
+    }
+}
+
+private struct FollowsSelectedThread: ViewModifier {
+    @Environment(\.selectedThread) private var selected
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content.onChange(of: selected.flatMap(\.self)) { _, id in
+                guard let id else { return }
+                withAnimation(.smooth(duration: 0.25)) { proxy.scrollTo(id) }
+            }
+        }
+    }
+}
+
 /// A thread's row: a button picking it where a column beside the list shows it
 /// (`selectThread`), else a link pushing it.
 struct ThreadLink<Label: View>: View {
@@ -86,6 +107,7 @@ struct InboxList: View {
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .followsSelectedThread()
         .background {
             if threads.isEmpty, listing?.isFresh == true {
                 if showsInboxZero { InboxZeroView(pull: pulled) }

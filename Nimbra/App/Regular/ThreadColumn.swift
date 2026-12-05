@@ -40,6 +40,9 @@ struct ThreadColumn: View {
                 }
             }
             .animation(.smooth(duration: 0.3), value: selection == nil)
+            // The keyboard's Done, Snooze, Trash and the next thread (`MailCommands`); none
+            // while Snooze is up.
+            .focusedSceneValue(\.threadKeys, isSnoozing ? nil : selection.map(keys))
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .environment(\.threadLayout, layout)
         }
@@ -120,6 +123,22 @@ struct ThreadColumn: View {
             }
             .foregroundStyle(Color.textPrimary)
         }
+    }
+
+    // MARK: Keyboard
+
+    private func keys(_ id: MailThread.ID) -> ThreadKeys {
+        let neighbours = neighbours(of: id)
+        return ThreadKeys(
+            id: id,
+            previous: neighbours.previous.map { previous in { selection = previous } },
+            next: neighbours.next.map { next in { selection = next } },
+            done: { leave(id) { await app.markDoneFromThread(id) } },
+            snooze: { isSnoozing = true },
+            // In Trash it would be for good: that asks first, from the thread's menu.
+            trash: app.outsideInbox(id) == .trash ? nil : { leave(id) { await app.trash(id) } },
+            back: isFullScreen ? back : nil
+        )
     }
 
     // MARK: Moving on
