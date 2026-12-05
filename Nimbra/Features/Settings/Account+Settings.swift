@@ -3,13 +3,18 @@ import SwiftUI
 
 extension Account {
     /// Who signs it in again: Google or Microsoft (an account with its own servers takes
-    /// its password again in its setup instead).
+    /// its password again in its setup instead, and a JMAP account a new API token).
     var provider: OAuthProvider? {
         switch kind {
         case .gmail: .google
         case .microsoft: .microsoft
-        case .imap: nil
+        case .imap, .jmap: nil
         }
+    }
+
+    /// What the account is, after its address ("team@doccupine.com · Fastmail").
+    var providerLabel: LocalizedStringResource {
+        isFastmail ? "Fastmail" : kind.label
     }
 }
 
@@ -20,6 +25,7 @@ extension Account.Kind {
         case .gmail: "Gmail"
         case .microsoft: "Microsoft"
         case .imap: "IMAP"
+        case .jmap: "JMAP"
         }
     }
 }

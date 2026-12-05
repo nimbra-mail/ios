@@ -151,6 +151,42 @@ extension AppModel {
         return nil
     }
 
+    /// Where an address's JMAP session is (Fastmail's, or the domain's own), nil when it has
+    /// none or it could not be asked: then the address is added over IMAP. Network (none
+    /// for Fastmail's own domains).
+    func discoverJmap(email: String) async -> JmapDiscovery? {
+        guard let host else { return nil }
+        let email = email.trimmingCharacters(in: .whitespaces)
+        return try? await host.call { try $0.discoverJmap(email: email) }
+    }
+
+    /// Adds a JMAP account once its server takes the API token. Network.
+    func addJmapAccount(email: String, at discovery: JmapDiscovery, token: String) async throws(MailError) {
+        guard let host else { throw .failed(String(localized: "Nimbra is still opening. Try again.")) }
+        let email = email.trimmingCharacters(in: .whitespaces)
+        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let added = try await host.call { try $0.addJmapAccount(email: email, sessionUrl: discovery.sessionUrl, token: token) }
+        isOffline = false
+        await accountAdded(Account(added))
+    }
+
+    /// Signs in again a JMAP account with a new API token. Nil when it took; else what to
+    /// tell the person (a refused token keeps the old one). Network.
+    func updateJmapToken(_ account: Account.ID, token: String) async -> PasswordRefusal? {
+        guard let host else { return PasswordRefusal(String(localized: "Nimbra is still opening. Try again.")) }
+        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        do throws(MailError) {
+            _ = try await host.call { try $0.updateJmapToken(accountId: account, token: token) }
+        } catch {
+            if error == .offline { isOffline = true }
+            return PasswordRefusal(token: error)
+        }
+        signedOut.remove(account)
+        reached(account)
+        await refreshAll()
+        return nil
+    }
+
     /// A new account (or one signed in again): listed, shown, and brought up to date.
     private func accountAdded(_ added: Account) async {
         signedOut.remove(added.id)

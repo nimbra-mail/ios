@@ -161,6 +161,36 @@ nonisolated final class SampleEngine: MailEngine {
         throw Self.noSignIn
     }
 
+    /// Fastmail for its own domains, as the engine knows them without the network; no
+    /// other address has a JMAP server in the sample mail.
+    func discoverJmap(email: String) throws -> JmapDiscovery? {
+        Self.isFastmailAddress(email) ? JmapDiscovery(sessionUrl: Self.fastmailSession, fastmail: true) : nil
+    }
+
+    /// An address on one of Fastmail's own domains, as the engine's `discover_jmap` lists them.
+    static func isFastmailAddress(_ email: String) -> Bool {
+        guard let at = email.lastIndex(of: "@") else { return false }
+        var domain = email[email.index(after: at)...].trimmingCharacters(in: .whitespaces).lowercased()
+        while domain.hasSuffix(".") { domain.removeLast() }
+        return fastmailDomains.contains(domain)
+    }
+
+    private static let fastmailDomains: Set<String> = [
+        "fastmail.com", "fastmail.fm", "fastmail.cn", "fastmail.co.uk", "fastmail.com.au", "fastmail.de",
+        "fastmail.es", "fastmail.in", "fastmail.jp", "fastmail.net", "fastmail.nl", "fastmail.org",
+        "fastmail.se", "fastmail.to", "fastmail.tw", "fastmail.uk", "fastmail.us", "messagingengine.com",
+    ]
+
+    func addJmapAccount(email: String, sessionUrl: String, token: String) throws -> NimbraCore.Account {
+        throw Self.noSignIn
+    }
+
+    func updateJmapToken(accountId: String, token: String) throws -> NimbraCore.Account {
+        throw Self.noSignIn
+    }
+
+    private static let fastmailSession = "https://api.fastmail.com/jmap/session"
+
     func moveAccount(accountId: String, to: UInt32) throws {
         try state.withLock { state in
             guard let from = state.accounts.firstIndex(where: { $0.id == accountId }) else { throw Self.unknownAccount }
@@ -790,10 +820,12 @@ nonisolated final class SampleEngine: MailEngine {
         case .gmail: .gmail
         case .microsoft: .microsoft
         case .imap: .imap
+        case .jmap: .jmap
         }
         return NimbraCore.Account(
             id: account.id, email: account.email, kind: kind, isDefault: account.isDefault,
-            aliases: account.aliases.map { NimbraCore.Alias(address: $0.address, name: $0.name, fromGmail: $0.fromGmail) }
+            aliases: account.aliases.map { NimbraCore.Alias(address: $0.address, name: $0.name, fromGmail: $0.fromGmail, fromServer: $0.fromServer) },
+            fastmail: account.isFastmail
         )
     }
 

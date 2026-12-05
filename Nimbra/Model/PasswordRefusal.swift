@@ -14,4 +14,9 @@ nonisolated struct PasswordRefusal: Equatable, Sendable {
     init(_ error: MailError) {
         self.init(ImapSetup.message(error), help: error.appPasswordHelp)
     }
+
+    /// An API token a JMAP server did not take: the engine's reason when it gives one.
+    init(token error: MailError) {
+        self.init(ImapSetup.tokenMessage(error))
+    }
 }

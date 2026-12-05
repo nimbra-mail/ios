@@ -99,7 +99,7 @@ struct ComposeView: View {
                     withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false }
                     isEditingAddresses = true
                 }
-                .task { await app.refreshGmailAliases() }
+                .task { await app.refreshListedAliases() }
                 .frame(maxWidth: 320)
                 .padding(.leading, max(fromFrame.minX + 89, 16))
                 .padding(.trailing, 12)

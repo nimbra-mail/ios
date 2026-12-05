@@ -24,8 +24,8 @@ struct AccountSettingsView: View {
                 if app.signedOut.contains(account.id) {
                     if let provider = account.provider {
                         signInAgainGroup(provider)
-                    } else if account.kind == .imap {
-                        ImapSignInAgain(accountID: account.id)
+                    } else if account.kind == .imap || account.kind == .jmap {
+                        ImapSignInAgain(account: account)
                     }
                 } else if app.photosNotAllowed.contains(account.id), !app.chosenPictures.contains(account.id) {
                     microsoftPhotoGroup
@@ -64,7 +64,7 @@ struct AccountSettingsView: View {
                 Text(verbatim: account.person.name)
                     .nimbraText(.headline)
                     .foregroundStyle(Color.textPrimary)
-                Text("\(account.email) · \(Text(account.kind.label))")
+                Text("\(account.email) · \(Text(account.providerLabel))")
                     .nimbraText(.footnote)
                     .foregroundStyle(Color.textTertiary)
             }

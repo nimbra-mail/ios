@@ -11,6 +11,7 @@
     "Add address" : {},
     "Address" : {},
     "Addresses" : {},
+    "Addresses from your mail service’s identities stay in step with it and are changed there. Mail from an address typed here goes out through this account’s server, so the server has to allow it. Swipe left on one to remove it." : {},
     "All accounts" : {},
     "AOL takes only an app password here, not your AOL password. Make one in AOL’s Account security settings and paste it in." : {
       "comment" : "Shown when AOL refuses a password: its mail servers take only an app password, made in AOL's Account security settings."
@@ -18,6 +19,7 @@
     "Account" : {},
     "All" : {},
     "All mail exchanged with them" : {},
+    "API token" : {},
     "Apple Contacts" : {},
     "Apple Contacts is not available on this iPhone." : {},
     "Ask a child what they’d invent." : {
@@ -92,6 +94,7 @@
     },
     "Check for new mail" : {},
     "Checking mail" : {},
+    "Checking the API token…" : {},
     "COMPOSING" : {},
     "CONTACTS" : {},
     "Call a friend while you walk." : {
@@ -198,6 +201,9 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Edit addresses…" : {},
+    "Fastmail" : {},
+    "Fastmail signs in with an API token, not your password. Make one in Fastmail’s settings and give it Mail access, and Email submission so Nimbra can send." : {},
+    "Fastmail stopped taking this account’s API token. Make a new one with Mail access, and Email submission so Nimbra can send." : {},
     "Find a bench and borrow it for ten minutes." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -252,7 +258,9 @@
     "Forward" : {
       "comment" : "Forwards the thread's latest message: the thread bar (iPad) and the keyboard's F."
     },
+    "From Fastmail" : {},
     "From Gmail" : {},
+    "From server" : {},
     "From someone" : {
       "comment" : "Search tip: what from: finds."
     },
@@ -406,6 +414,7 @@
     "Have a slow breakfast tomorrow." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Hide API token" : {},
     "Hide list" : {
       "comment" : "iPad in landscape, once the sidebar is hidden, and iPhone Duo open: the Sidebar button over a thread, which hides the list and leaves the thread on its own."
     },
@@ -424,6 +433,7 @@
     "Hum while you work. Nobody minds." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "iCloud takes only an app-specific password here, not your Apple Account password. Make one at account.apple.com, under Sign-In and Security, and paste it in." : {},
     "Inbox zero. The crowd goes mild." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -433,6 +443,8 @@
     "It is deleted from the server for good. This can’t be undone." : {
       "comment" : "The alert before a thread is deleted for good."
     },
+    "It is made (or renamed) on your mail server too. Use “Parent/Child” to put it inside another label." : {},
+    "JMAP" : {},
     "Learn a card trick." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -630,6 +642,8 @@
     "Make a tiny garden in a pot." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Make an API token" : {},
+    "Make an API token in Fastmail’s settings" : {},
     "Make coffee the slow way." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -694,6 +708,7 @@
     },
     "Nimbra" : {},
     "Nimbra could not open that file. Choose another picture." : {},
+    "Nimbra could not reach the server. Check your connection and try again." : {},
     "Nimbra could not read that file. Choose another picture." : {},
     "Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Snoozes and reminders, blocked senders, address suggestions, profile pictures and messages waiting to send from this iPhone are deleted too." : {
       "comment" : "Settings › Privacy: the alert before clearing the mail kept on this iPhone."
@@ -738,6 +753,7 @@
       "comment" : "A Gmail thread's menu: opens it in Gmail on the web."
     },
     "Optional" : {},
+    "Password" : {},
     "PEOPLE" : {
       "comment" : "Search: the header over the people offered for what is typed."
     },
@@ -912,6 +928,7 @@
     "Sharpen a pencil and use it." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Show API token" : {},
     "Show list" : {
       "comment" : "iPhone Duo open: the Sidebar button over a thread shown alone, which brings the list back."
     },
@@ -1076,11 +1093,16 @@
     "The name people see with this address. Mail you send from it goes out through this account’s server." : {},
     "The photo on a person's card in your contacts. Read on this iPhone and never sent anywhere." : {},
     "The picture people set on Gravatar. Gravatar gets a hash of their address, which can be matched to it, and your IP address." : {},
+    "The server did not take that API token. Check it, or make a new one." : {},
+    "The server stopped taking this account’s API token. Make a new one in your mail service’s settings and paste it in. It is kept in the Keychain on this iPhone." : {},
+    "The token is kept in the Keychain on this iPhone." : {},
     "These come from Send mail as in Gmail and stay in step with it. Gmail checks that an address is yours first, and Nimbra picks it up when it is ready." : {},
     "Think about a teacher who mattered." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "This account can’t do that." : {},
+    "This address signs in with an API token instead of a password." : {},
+    "This server signs in with an API token, not your password. Make one in your mail service’s settings with access to mail, and to sending." : {},
     "Tidy one drawer. Just one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1145,6 +1167,8 @@
       "comment" : "Shown for a thread or draft without a subject."
     },
     "Up to date" : {},
+    "Use a password instead" : {},
+    "Use an API token instead" : {},
     "Use an app password from your Google Account, not your Google password." : {
       "comment" : "Shown when Gmail refuses a Google account's own password: it takes only an app password once 2-Step Verification is on."
     },

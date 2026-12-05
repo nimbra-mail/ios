@@ -139,12 +139,14 @@ extension AppModel {
 
     // MARK: Steps
 
-    /// Gmail needs Nimbra's topic in this build; an account with its own servers has no push.
+    /// Gmail needs Nimbra's topic in this build; an account with its own servers has no push,
+    /// nor a JMAP one (the engine says Unsupported): their new mail comes by watching the
+    /// server in the foreground and by Background Refresh.
     private func canPush(_ account: Account) -> Bool {
         switch account.kind {
         case .gmail: gmailTopic != nil
         case .microsoft: true
-        case .imap: false
+        case .imap, .jmap: false
         }
     }
 
