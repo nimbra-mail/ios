@@ -249,6 +249,9 @@
     "Follow the thought you didn’t have time for." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Forward" : {
+      "comment" : "Forwards the thread's latest message: the thread bar (iPad) and the keyboard's F."
+    },
     "From Gmail" : {},
     "From someone" : {
       "comment" : "Search tip: what from: finds."
@@ -575,6 +578,9 @@
     "Mail from these addresses goes out through this account’s server, so the server has to allow them. Swipe left on an address to remove it." : {},
     "MAIL ON THIS IPHONE" : {},
     "Mail is shown safely" : {},
+    "Mailbox" : {
+      "comment" : "Keyboard (iPad menu bar): the menu to move through the list, search and check for new mail."
+    },
     "Mailboxes" : {
       "comment" : "iPad: the sidebar's title."
     },
@@ -660,14 +666,29 @@
     "Make your future self a sandwich." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Mark as read" : {
+      "comment" : "Keyboard (iPad menu bar, U): marks the thread shown as read."
+    },
+    "Mark as unread" : {
+      "comment" : "Keyboard (iPad menu bar, U): marks the thread shown as unread."
+    },
     "Me" : {
       "comment" : "The reader's name for a message from one of your own accounts sent without a name."
+    },
+    "Message" : {
+      "comment" : "Keyboard (iPad menu bar): the menu of what to do with the thread shown (Reply, Done, Move to trash…)."
+    },
+    "Move to trash" : {
+      "comment" : "Moves a thread to Trash, with Undo: the thread's menu and the keyboard's ⌫."
     },
     "Name" : {},
     "Name a cloud. Don’t tell anyone which one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "New address" : {},
+    "New message" : {
+      "comment" : "Keyboard (iPad menu bar, ⌘N): writes a new message."
+    },
     "Next thread" : {
       "comment" : "iPad: the thread bar moves to the thread below in the list."
     },
@@ -847,6 +868,12 @@
     "Remove %@?" : {},
     "Remove address" : {},
     "Remove picture" : {},
+    "Reply" : {
+      "comment" : "Answers the thread's latest message: the thread bar (iPad) and the keyboard's R."
+    },
+    "Reply all" : {
+      "comment" : "Answers everyone on the thread's latest message: the keyboard's A."
+    },
     "Reply to %@" : {
       "comment" : "iPad: the quick reply under a thread shown on its own; the sender's name."
     },
@@ -958,6 +985,9 @@
     },
     "Stand up and stretch toward the ceiling." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "Star" : {
+      "comment" : "Stars the thread: the thread's bar and the keyboard's S."
     },
     "Start a list of words you love." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1104,6 +1134,9 @@
     },
     "Unread only" : {
       "comment" : "Search tip: what is:unread finds."
+    },
+    "Unstar" : {
+      "comment" : "Takes the star off the thread: the thread's bar and the keyboard's S."
     },
     "Unsubscribe from one thing that never helps." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."

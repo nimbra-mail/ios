@@ -76,6 +76,9 @@ struct RegularSplitView: View {
             }
         }
         .animation(.smooth(duration: 0.25), value: app.toast)
+        // MARK: Keyboard
+        // ↓ ↑, ⌦ ⌘⌫ and Esc beside the menu's keys, outside the columns' stacks.
+        .background { MailKeyAlternates() }
         .task { await demoLaunch() }
         // The iPad's Inbox is the account's; All inboxes is its own in the sidebar.
         .onAppear { app.inboxMergesAccounts = false }

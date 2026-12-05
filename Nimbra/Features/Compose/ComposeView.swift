@@ -184,9 +184,12 @@ struct ComposeView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            GlassIconButton(icon: .x, label: "Close") {
-                // A draft the user chose to keep is saved as it closes; a new message asks.
-                if composer.hasContent, !composer.isKeptDraft { isClosing = true } else { app.close(composer) }
+            GlassIconButton(icon: .x, label: "Close", action: close)
+            // Esc closes, as Close does (iPadOS keeps Esc for itself: `PriorityKeys`).
+            .background {
+                PriorityKeys(actions: isClosing ? [:] : [.init(input: UIKeyCommand.inputEscape): close])
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             Text(title)
                 .nimbraText(.headline)
@@ -213,6 +216,7 @@ struct ComposeView: View {
             .buttonStyle(.plain)
             .glassEffect(.clear.interactive(), in: .circle)
             .disabled(composer.isSending)
+            .keyboardShortcut(.return, modifiers: .command)
             .accessibilityLabel(Text("Send"))
         }
         .padding(.horizontal, 16)
@@ -340,6 +344,11 @@ struct ComposeView: View {
     }
 
     // MARK: Behaviour
+
+    /// Close: a draft the user chose to keep is saved as it closes; a new message asks.
+    private func close() {
+        if composer.hasContent, !composer.isKeptDraft { isClosing = true } else { app.close(composer) }
+    }
 
     /// What is typed in the field with the focus, for the suggestions.
     private var query: String {
