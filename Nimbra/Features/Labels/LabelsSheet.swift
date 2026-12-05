@@ -79,7 +79,7 @@ struct LabelsSheet: View {
 
     private var footnote: Text {
         let name = app.account(request.thread.account)?.name ?? ""
-        return app.account(request.thread.account)?.kind == .gmail
+        return app.account(request.thread.account)?.kind.hasLabels == true
             ? Text("Labels belong to \(name). Use “Parent/Child” to nest one.")
             : Text("Folders belong to \(name). Use “Parent/Child” to nest one.")
     }

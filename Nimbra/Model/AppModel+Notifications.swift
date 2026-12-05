@@ -135,13 +135,13 @@ extension AppModel {
     }
 
     /// The servers `ids` reach first (a sign-in's renewal, then its mail), to wake the
-    /// network toward. None for an IMAP account: its server is the engine's to know.
+    /// network toward. None for an IMAP or JMAP account: its server is the engine's to know.
     func serverHosts(of ids: [Account.ID]) -> [String] {
         let hosts = accounts.filter { ids.contains($0.id) }.compactMap { account -> String? in
             switch account.kind {
             case .gmail: "gmail.googleapis.com"
             case .microsoft: "login.microsoftonline.com"
-            case .imap: nil
+            case .imap, .jmap: nil
             }
         }
         return Array(Set(hosts)).sorted()

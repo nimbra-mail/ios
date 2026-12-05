@@ -40,6 +40,19 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Signs in again an account with its own servers with a new password, checked with
     /// both servers; refused, it is `SignedOut` and the old one stays. Network.
     func updateImapPassword(accountId: String, password: String) throws -> NimbraCore.Account
+    /// Where an address's JMAP session is: Fastmail's for its own domains and for a domain
+    /// whose mail Fastmail runs, else the domain's own `.well-known/jmap`. Nil when there is
+    /// none: then IMAP is the way in. Network (an MX lookup and one HTTPS request; none for
+    /// Fastmail's own domains).
+    func discoverJmap(email: String) throws -> JmapDiscovery?
+    /// Adds a JMAP account with an API token, once the token opens the session, may read
+    /// and send mail and sends as `email`. A refused token is `Invalid` with what to do,
+    /// and nothing is kept. The token goes to the Keychain. Network, then Keychain and disk.
+    func addJmapAccount(email: String, sessionUrl: String, token: String) throws -> NimbraCore.Account
+    /// Signs in again a JMAP account with a new API token, checked as `addJmapAccount`
+    /// checks one; refused, it is `Invalid` and the old one stays. Network, then Keychain
+    /// and disk.
+    func updateJmapToken(accountId: String, token: String) throws -> NimbraCore.Account
     /// Moves an account to another place in every list of accounts (`to` is its place after
     /// the move; past the end is last). The default account stays the default. Disk.
     func moveAccount(accountId: String, to: UInt32) throws

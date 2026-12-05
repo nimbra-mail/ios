@@ -5,6 +5,10 @@ import Observation
 /// 10 · IMAP setup, step by step: the address and password; then Nimbra finds the servers
 /// and checks the password on both; the servers typed in when they could not be found
 /// (or the person chose to); and what went wrong, in words to act on.
+///
+/// An address with a JMAP server (Fastmail's, or its domain's own) signs in with an API
+/// token instead of a password: once the address is typed, `lookUpJmap` asks for one, and
+/// the form takes a token. The person may still choose a password (IMAP) instead.
 @Observable
 final class ImapSetup {
     enum Step: Equatable {
@@ -23,6 +27,8 @@ final class ImapSetup {
         case failed(String)
         /// The password was not taken: it is the one to type again.
         case refused(PasswordRefusal)
+        /// The address has a JMAP server: it signs in with an API token, not the password.
+        case useToken
     }
 
     var step = Step.form
@@ -32,20 +38,87 @@ final class ImapSetup {
     var incoming = ServerFields(.imap)
     var outgoing = ServerFields(.smtp)
     var username = ""
+    /// The API token, for an address with a JMAP server.
+    var token = ""
     /// The account was added: the sheet can close.
     var isDone = false
+    /// The address's JMAP server, as `lookUpJmap` found it for `jmapEmail`.
+    private(set) var jmap: JmapDiscovery?
+    /// The address last asked about (trimmed, lowercased), found or not.
+    private(set) var jmapEmail: String?
+    /// The person chose a password (IMAP) over the JMAP server found.
+    var usesPassword = false
 
     var isChecking: Bool { notice == .checking }
 
+    /// The form takes an API token: the address has a JMAP server and the person did not
+    /// choose a password instead.
+    var usesToken: Bool {
+        step == .form && !usesPassword && jmap != nil && jmapEmail == Self.key(email)
+    }
+
+    /// The JMAP server found is Fastmail's: its token page is offered.
+    var isFastmail: Bool { usesToken && jmap?.fastmail == true }
+
     var canSubmit: Bool {
-        guard !isChecking, isEmailAddress(text: email.trimmingCharacters(in: .whitespaces)), !password.isEmpty else { return false }
+        guard !isChecking, isEmailAddress(text: email.trimmingCharacters(in: .whitespaces)) else { return false }
+        if usesToken { return !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        guard !password.isEmpty else { return false }
         return step == .form || (incoming.isComplete && outgoing.isComplete)
     }
 
+    /// Asks once per address whether it has a JMAP server, when the address is typed (it
+    /// leaves the field). A changed address while it asks drops the answer. Network (none
+    /// for Fastmail's own domains).
+    func lookUpJmap(with app: AppModel) async {
+        let key = Self.key(email)
+        guard key != jmapEmail, isEmailAddress(text: key) else { return }
+        let found = await app.discoverJmap(email: key)
+        guard Self.key(email) == key else { return }
+        jmapEmail = key
+        jmap = found
+        if found != nil { usesPassword = false }
+    }
+
+    /// "Use a password instead": the address goes in over IMAP after all.
+    func choosePassword() {
+        usesPassword = true
+        notice = nil
+    }
+
+    /// Back to the API token, for an address with a JMAP server.
+    func chooseToken() {
+        usesPassword = false
+        notice = nil
+    }
+
+    /// Fastmail's API tokens page (Settings › Privacy & Security › API tokens).
+    static let fastmailTokens = URL(string: "https://app.fastmail.com/settings/security/tokens")!
+
+    private static func key(_ email: String) -> String {
+        email.trimmingCharacters(in: .whitespaces).lowercased()
+    }
+
     /// Sign in: on the form, finds the servers first; with the servers typed in, uses them.
+    /// An address with a JMAP server goes in with its token.
     func submit(with app: AppModel) async {
         guard canSubmit else { return }
+        if step == .form, !usesPassword, jmapEmail != Self.key(email) {
+            // Signed in before the address was asked about: ask now, and if it has a JMAP
+            // server, the form turns to its token rather than trying the password.
+            notice = .checking
+            await lookUpJmap(with: app)
+            notice = nil
+            if usesToken {
+                notice = .useToken
+                return
+            }
+        }
         notice = .checking
+        if usesToken, let jmap {
+            await addJmap(at: jmap, with: app)
+            return
+        }
         switch step {
         case .form:
             do throws(MailError) {
@@ -70,6 +143,7 @@ final class ImapSetup {
 
     /// "Enter the servers yourself": the servers step, with what is known filled in.
     func enterServers() {
+        usesPassword = true
         suggestServers()
         notice = nil
         step = .servers
@@ -95,6 +169,19 @@ final class ImapSetup {
             isDone = true
         } catch {
             notice = Self.failure(error)
+        }
+    }
+
+    private func addJmap(at discovery: JmapDiscovery, with app: AppModel) async {
+        do throws(MailError) {
+            try await app.addJmapAccount(email: email, at: discovery, token: token)
+            notice = nil
+            isDone = true
+        } catch {
+            notice = switch error {
+            case .offline: .failed(Self.tokenMessage(error))
+            default: .refused(PasswordRefusal(token: error))
+            }
         }
     }
 
@@ -129,8 +216,23 @@ final class ImapSetup {
             String(localized: "Yahoo takes only an app password here, not your Yahoo password. Make one in Yahoo’s Account security settings and paste it in.")
         case .needsAppPassword(_, .aol):
             String(localized: "AOL takes only an app password here, not your AOL password. Make one in AOL’s Account security settings and paste it in.")
+        case .needsAppPassword(_, .apple):
+            String(localized: "iCloud takes only an app-specific password here, not your Apple Account password. Make one at account.apple.com, under Sign-In and Security, and paste it in.")
         case .offline:
             String(localized: "Nimbra could not reach the server. Check your connection and the server’s name.")
+        default:
+            error.message
+        }
+    }
+
+    /// What a refused API token means: the server's reason when it gave one (the engine's
+    /// words say what the token lacks), else to check it.
+    nonisolated static func tokenMessage(_ error: MailError) -> String {
+        switch error {
+        case .signedOut, .needsAppPassword:
+            String(localized: "The server did not take that API token. Check it, or make a new one.")
+        case .offline:
+            String(localized: "Nimbra could not reach the server. Check your connection and try again.")
         default:
             error.message
         }

@@ -8,6 +8,7 @@ extension AppPasswordProvider {
         case .google: "gmail"
         case .yahoo: "yahoo"
         case .aol: "aol"
+        case .apple: "icloud"
         }
         return URL(string: "https://nimbra.me/help/app-passwords#\(section)")!
     }

@@ -16,6 +16,10 @@ nonisolated final class FakeEngine: MailEngine {
         var more: [ListingKey: ThreadPage] = [:]
         var counts: [String: [LabelCount]] = [:]
         var discovery: Discovery = .unknown
+        /// What `discoverJmap` finds: nil, no JMAP server.
+        var jmap: JmapDiscovery?
+        /// The last API token handed to `addJmapAccount` or `updateJmapToken`.
+        var token: String?
         /// A failure for the next call of a method, by its name ("apply", "refreshMailbox").
         /// Errors to throw by method, each for as many calls as it says.
         var failures: [String: (error: NimbraError, times: Int)] = [:]
@@ -281,8 +285,27 @@ nonisolated final class FakeEngine: MailEngine {
         return account
     }
 
-    private func keepAdded(kind: AccountKind, email: String = "new@example.com") -> NimbraCore.Account {
-        let account = NimbraCore.Account(id: "added", email: email, kind: kind, isDefault: false, aliases: [])
+    func discoverJmap(email: String) throws -> JmapDiscovery? {
+        try record("discoverJmap \(email)", "discoverJmap")
+        return state.withLock { $0.jmap }
+    }
+
+    func addJmapAccount(email: String, sessionUrl: String, token: String) throws -> NimbraCore.Account {
+        try record("addJmap \(email) \(sessionUrl)", "addJmapAccount")
+        state.withLock { $0.token = token }
+        // As the engine does: Fastmail's when its session is on Fastmail's own server.
+        return keepAdded(kind: .jmap, email: email, fastmail: URL(string: sessionUrl)?.host() == "api.fastmail.com")
+    }
+
+    func updateJmapToken(accountId: String, token: String) throws -> NimbraCore.Account {
+        try record("updateJmapToken \(accountId)", "updateJmapToken")
+        state.withLock { $0.token = token }
+        guard let account = state.withLock({ $0.accounts.first { $0.id == accountId } }) else { throw NimbraError.NotFound }
+        return account
+    }
+
+    private func keepAdded(kind: AccountKind, email: String = "new@example.com", fastmail: Bool = false) -> NimbraCore.Account {
+        let account = NimbraCore.Account(id: "added", email: email, kind: kind, isDefault: false, aliases: [], fastmail: fastmail)
         state.withLock { $0.accounts.append(account) }
         return account
     }

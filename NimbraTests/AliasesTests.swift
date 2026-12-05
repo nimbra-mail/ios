@@ -118,7 +118,7 @@ struct AliasesTests {
         engine.state.withLock { $0.gmailAliases["g1"] = [Self.info] }
         let app = Fixture.app(engine)
         await app.start()
-        await app.refreshGmailAliases()
+        await app.refreshListedAliases()
         #expect(app.accounts.first { $0.id == "g1" }?.aliases == [Account.Alias(Self.info)])
         // Only Gmail accounts are asked.
         #expect(!engine.calls.contains("refreshAliases i1"))

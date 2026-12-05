@@ -131,8 +131,8 @@ struct SidebarView: View {
         }
         let labels = app.labels(account.id)
         if !labels.isEmpty {
-            // An account with its own servers has folders, as the Mac calls them.
-            header(account.kind == .gmail ? "LABELS · \(name)" : "FOLDERS · \(name)")
+            // An IMAP or Microsoft account has folders, as the Mac calls them; Gmail and JMAP labels.
+            header(account.kind.hasLabels ? "LABELS · \(name)" : "FOLDERS · \(name)")
             ForEach(labels) { label in
                 let key = ListingKey(account: account.id, mailbox: .label(id: label.id))
                 SidebarRow(

@@ -31,20 +31,36 @@ struct AddressesView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                GroupFootnote(account.kind == .gmail
-                    ? "These come from Send mail as in Gmail and stay in step with it. Gmail checks that an address is yours first, and Nimbra picks it up when it is ready."
-                    : "Mail from these addresses goes out through this account’s server, so the server has to allow them. Swipe left on an address to remove it.")
+                footnote(account)
             }
-            .task { if account.kind == .gmail { await app.refreshGmailAliases() } }
+            .task { if account.kind == .gmail || account.kind == .jmap { await app.refreshListedAliases() } }
         }
     }
 
-    /// A Gmail alias stays until it is removed in Gmail; a typed one is removed here with a
-    /// swipe (or VoiceOver's action).
+    private func footnote(_ account: Account) -> GroupFootnote {
+        switch account.kind {
+        case .gmail:
+            GroupFootnote("These come from Send mail as in Gmail and stay in step with it. Gmail checks that an address is yours first, and Nimbra picks it up when it is ready.")
+        case .jmap:
+            GroupFootnote("Addresses from your mail service’s identities stay in step with it and are changed there. Mail from an address typed here goes out through this account’s server, so the server has to allow it. Swipe left on one to remove it.")
+        case .microsoft, .imap:
+            GroupFootnote("Mail from these addresses goes out through this account’s server, so the server has to allow them. Swipe left on an address to remove it.")
+        }
+    }
+
+    /// Where a listed alias comes from, on its row.
+    private func source(_ alias: Account.Alias, in account: Account) -> Text? {
+        if alias.fromGmail { return Text("From Gmail") }
+        if alias.fromServer { return account.isFastmail ? Text("From Fastmail") : Text("From server") }
+        return nil
+    }
+
+    /// A Gmail alias or a JMAP identity stays until it is removed at the provider; a typed
+    /// one is removed here with a swipe (or VoiceOver's action).
     @ViewBuilder
     private func aliasRow(_ alias: Account.Alias, in account: Account) -> some View {
-        let row = AddressRow(address: alias.address, name: alias.name, value: alias.fromGmail ? Text("From Gmail") : nil)
-        if alias.fromGmail {
+        let row = AddressRow(address: alias.address, name: alias.name, value: source(alias, in: account))
+        if alias.isListed {
             row
         } else {
             row

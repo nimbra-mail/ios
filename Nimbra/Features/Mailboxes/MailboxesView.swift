@@ -254,8 +254,8 @@ struct MailboxesView: View {
             }
         }
 
-        // An account with its own servers has folders, as the Mac calls them.
-        SectionHeader(account.kind == .gmail ? "LABELS · \(name)" : "FOLDERS · \(name)")
+        // An IMAP or Microsoft account has folders, as the Mac calls them; Gmail and JMAP labels.
+        SectionHeader(account.kind.hasLabels ? "LABELS · \(name)" : "FOLDERS · \(name)")
         GroupCard {
             ForEach(app.labels(account.id)) { label in
                 MailboxLink(key: ListingKey(account: account.id, mailbox: .label(id: label.id))) {

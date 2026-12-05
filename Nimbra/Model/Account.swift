@@ -11,12 +11,26 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         case microsoft
         /// Its own IMAP and SMTP servers, with a password.
         case imap
+        /// A JMAP server (Fastmail's, say), with an API token.
+        case jmap
+
+        /// It has labels (a thread wears several), not folders: Gmail and JMAP. IMAP and
+        /// Microsoft accounts have folders, as the Mac calls them.
+        var hasLabels: Bool {
+            switch self {
+            case .gmail, .jmap: true
+            case .microsoft, .imap: false
+            }
+        }
     }
 
     /// The engine's id for it.
     let id: String
     let email: String
     let kind: Kind
+    /// A JMAP account on Fastmail's own server (its own domains, or a domain whose mail
+    /// Fastmail runs), as the engine says. False for every other kind.
+    var isFastmail: Bool
     /// New messages are from it unless another is picked.
     var isDefault: Bool
     /// The other addresses it sends from, in the order they are offered: typed in Settings
@@ -31,22 +45,30 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         let name: String
         /// Listed by Gmail, rather than typed in: it is removed in Gmail's settings.
         let fromGmail: Bool
+        /// One of a JMAP account's identities, rather than typed in: it is made or removed
+        /// at the provider.
+        let fromServer: Bool
 
-        init(address: String, name: String = "", fromGmail: Bool = false) {
+        init(address: String, name: String = "", fromGmail: Bool = false, fromServer: Bool = false) {
             self.address = address
             self.name = name
             self.fromGmail = fromGmail
+            self.fromServer = fromServer
         }
 
         init(_ alias: NimbraCore.Alias) {
-            self.init(address: alias.address, name: alias.name, fromGmail: alias.fromGmail)
+            self.init(address: alias.address, name: alias.name, fromGmail: alias.fromGmail, fromServer: alias.fromServer)
         }
+
+        /// Listed by the provider (Gmail or a JMAP server): removed there, not here.
+        var isListed: Bool { fromGmail || fromServer }
     }
 
-    init(id: String, email: String, kind: Kind, isDefault: Bool = false, aliases: [Alias] = []) {
+    init(id: String, email: String, kind: Kind, isDefault: Bool = false, aliases: [Alias] = [], isFastmail: Bool = false) {
         self.id = id
         self.email = email
         self.kind = kind
+        self.isFastmail = kind == .jmap && isFastmail
         self.isDefault = isDefault
         self.aliases = aliases
     }
@@ -56,8 +78,12 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         case .gmail: .gmail
         case .microsoft: .microsoft
         case .imap: .imap
+        case .jmap: .jmap
         }
-        self.init(id: account.id, email: account.email, kind: kind, isDefault: account.isDefault, aliases: account.aliases.map(Alias.init))
+        self.init(
+            id: account.id, email: account.email, kind: kind, isDefault: account.isDefault,
+            aliases: account.aliases.map(Alias.init), isFastmail: account.fastmail
+        )
     }
 
     /// Every address it sends from: its own first, then its aliases.

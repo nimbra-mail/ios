@@ -57,13 +57,14 @@ extension AppModel {
         }
     }
 
-    /// Asks Gmail for the Gmail accounts' "Send mail as" addresses, at launch and when
-    /// Settings or From shows them. Network; quiet when it fails.
-    func refreshGmailAliases() async {
-        let gmail = accounts.filter { $0.kind == .gmail }.map(\.id)
-        guard !gmail.isEmpty else { return }
+    /// Asks the providers that list them for the addresses an account sends from: Gmail's
+    /// "Send mail as" addresses and a JMAP account's identities, at launch and when Settings
+    /// or From shows them. Network; quiet when it fails.
+    func refreshListedAliases() async {
+        let listing = accounts.filter { $0.kind == .gmail || $0.kind == .jmap }.map(\.id)
+        guard !listing.isEmpty else { return }
         var changed = false
-        for account in gmail {
+        for account in listing {
             let before = self.account(account)?.aliases ?? []
             guard let listed = await engine(for: account, work: { try $0.refreshAliases(accountId: account) }) else { continue }
             reached(account)

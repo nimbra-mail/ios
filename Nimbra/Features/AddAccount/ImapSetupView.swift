@@ -4,7 +4,8 @@ import SwiftUI
 
 /// 10 · IMAP setup: the address and password; Finding servers while Nimbra looks for them
 /// and checks the password; the Servers typed in when they cannot be found; and what went
-/// wrong (Error).
+/// wrong (Error). An address with a JMAP server (Fastmail's) takes an API token in the
+/// password's place, with where to make one; a password (IMAP) stays a choice.
 struct ImapSetupView: View {
     let leading: SheetNavBar.Leading
     /// Back to the providers, or closing the sheet.
@@ -48,6 +49,10 @@ struct ImapSetupView: View {
         .onChange(of: setup.notice) { _, notice in
             announce(notice)
         }
+        .onChange(of: focus) { old, new in
+            // The address is typed: ask whether it has a JMAP server (Fastmail's, say).
+            if old == .email, new != .email { Task { await setup.lookUpJmap(with: app) } }
+        }
         .onAppear { focus = .email }
     }
 
@@ -66,62 +71,113 @@ struct ImapSetupView: View {
                     .submitLabel(.next)
                     .onSubmit { focus = .password }
             }
-            FieldRow("Password", divider: true) {
-                Group {
-                    if showsPassword {
-                        TextField("Password", text: $setup.password, prompt: Text.fieldPrompt("Required"))
-                    } else {
-                        SecureField("Password", text: $setup.password, prompt: Text.fieldPrompt("Required"))
-                    }
-                }
-                .textContentType(.password)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .focused($focus, equals: .password)
-                .submitLabel(.go)
-                .onSubmit(submit)
-            } accessory: {
-                Button {
-                    showsPassword.toggle()
-                } label: {
-                    Icon(.eye)
-                        .foregroundStyle(showsPassword ? Color.accentColor : Color.textSecondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .padding(-12)
-                .accessibilityLabel(showsPassword ? Text("Hide password") : Text("Show password"))
-            }
+            secretRow
         }
         .opacity(setup.isChecking ? 0.5 : 1)
         .disabled(setup.isChecking)
 
         if let notice = setup.notice {
             noticeCard(notice)
-        } else {
-            Text("With two-step sign-in on, use an app password. It is kept in the Keychain on this iPhone.")
-                .nimbraText(.footnote)
-                .foregroundStyle(Color.textTertiary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 4)
-                .padding(.top, 2)
-                .padding(.bottom, 6)
+        }
+        if setup.usesToken {
+            tokenHelp
+        } else if setup.notice == nil {
+            GroupFootnote("With two-step sign-in on, use an app password. It is kept in the Keychain on this iPhone.")
         }
 
         Spacer().frame(height: 8)
         signInButton
 
         if !setup.isChecking {
-            Button("Enter the servers yourself") {
-                withAnimation(.smooth) { setup.enterServers() }
-                focus = .incomingHost
+            if setup.usesToken {
+                textButton("Use a password instead") { setup.choosePassword() }
+            } else {
+                if setup.jmap != nil, setup.usesPassword {
+                    textButton("Use an API token instead") { setup.chooseToken() }
+                }
+                textButton("Enter the servers yourself") {
+                    setup.enterServers()
+                    focus = .incomingHost
+                }
             }
-            .nimbraText(.bodyMedium)
-            .foregroundStyle(Color.accentColor)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
         }
+    }
+
+    /// The password, or the API token for an address with a JMAP server: one row, so the
+    /// focus stays in it when it turns from one to the other.
+    private var secretRow: some View {
+        let token = setup.usesToken
+        let label: LocalizedStringKey = token ? "API token" : "Password"
+        return FieldRow(label, divider: true) {
+            Group {
+                if showsPassword {
+                    TextField(label, text: token ? $setup.token : $setup.password, prompt: Text.fieldPrompt("Required"))
+                } else {
+                    SecureField(label, text: token ? $setup.token : $setup.password, prompt: Text.fieldPrompt("Required"))
+                }
+            }
+            // A token is no password to fill in or save.
+            .textContentType(token ? nil : .password)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .focused($focus, equals: .password)
+            .submitLabel(.go)
+            .onSubmit(submit)
+        } accessory: {
+            Button {
+                showsPassword.toggle()
+            } label: {
+                Icon(.eye)
+                    .foregroundStyle(showsPassword ? Color.accentColor : Color.textSecondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(-12)
+            .accessibilityLabel(eyeLabel(token: token))
+        }
+    }
+
+    private func eyeLabel(token: Bool) -> Text {
+        switch (token, showsPassword) {
+        case (true, true): Text("Hide API token")
+        case (true, false): Text("Show API token")
+        case (false, true): Text("Hide password")
+        case (false, false): Text("Show password")
+        }
+    }
+
+    /// Where the token comes from: Fastmail's settings (with a link to its token page), or
+    /// the server's own, and what it needs to be allowed.
+    @ViewBuilder
+    private var tokenHelp: some View {
+        GroupCard {
+            if setup.isFastmail {
+                NoticeRow(
+                    icon: .key, iconColor: .accentColor,
+                    text: Text("Fastmail signs in with an API token, not your password. Make one in Fastmail’s settings and give it Mail access, and Email submission so Nimbra can send."),
+                    textColor: .textSecondary,
+                    link: (title: "Make an API token", label: "Make an API token in Fastmail’s settings", url: ImapSetup.fastmailTokens)
+                )
+            } else {
+                NoticeRow(
+                    icon: .key, iconColor: .accentColor,
+                    text: Text("This server signs in with an API token, not your password. Make one in your mail service’s settings with access to mail, and to sending."),
+                    textColor: .textSecondary
+                )
+            }
+        }
+        GroupFootnote("The token is kept in the Keychain on this iPhone.")
+    }
+
+    private func textButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(title) {
+            withAnimation(.smooth) { action() }
+        }
+        .nimbraText(.bodyMedium)
+        .foregroundStyle(Color.accentColor)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
     }
 
     // MARK: Servers
@@ -188,8 +244,13 @@ struct ImapSetupView: View {
         GroupCard {
             switch notice {
             case .checking:
-                NoticeRow(icon: .loader, iconColor: .accentColor, text: Text("Finding the servers and checking the password…"),
-                          textColor: .textSecondary, spins: true)
+                NoticeRow(
+                    icon: .loader, iconColor: .accentColor,
+                    text: setup.usesToken ? Text("Checking the API token…") : Text("Finding the servers and checking the password…"),
+                    textColor: .textSecondary, spins: true
+                )
+            case .useToken:
+                NoticeRow(icon: .key, iconColor: .accentColor, text: Text("This address signs in with an API token instead of a password."))
             case .notFound:
                 NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text("Nimbra could not find this account’s servers. Check them below."))
             case .failed(let message):
@@ -207,7 +268,12 @@ struct ImapSetupView: View {
         Task {
             await setup.submit(with: app)
             // VoiceOver reads the notice instead, which moving the focus would cut off.
-            if case .refused? = setup.notice, setup.step == .form, !voiceOver { focus = .password }
+            if setup.step == .form, !voiceOver {
+                switch setup.notice {
+                case .refused?, .useToken?: focus = .password
+                default: break
+                }
+            }
         }
     }
 
@@ -217,6 +283,7 @@ struct ImapSetupView: View {
         case .notFound?: words = String(localized: "Nimbra could not find this account’s servers. Check them below.")
         case .failed(let message)?: words = message
         case .refused(let refusal)?: words = refusal.message
+        case .useToken?: words = String(localized: "This address signs in with an API token instead of a password.")
         case .checking?, nil: return
         }
         AccessibilityNotification.Announcement(words).post()

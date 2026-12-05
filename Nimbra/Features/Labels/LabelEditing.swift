@@ -47,17 +47,22 @@ struct LabelEditing: ViewModifier {
         isRenaming ? Text("Rename label") : Text("New label")
     }
 
-    private var hasOwnServers: Bool {
+    private var hasOwnServers: Bool { kind?.hasLabels == false }
+
+    /// The kind of account the label is in.
+    private var kind: Account.Kind? {
         switch edit {
-        case .new(let account, _), .rename(_, let account), .delete(_, let account):
-            app.account(account)?.kind != .gmail
-        case nil: false
+        case .new(let account, _), .rename(_, let account), .delete(_, let account): app.account(account)?.kind
+        case nil: nil
         }
     }
 
     private var nameHint: Text {
         if hasOwnServers {
             return Text("Labels are folders on your mail server: it is made (or renamed) there too.")
+        }
+        if kind == .jmap {
+            return Text("It is made (or renamed) on your mail server too. Use “Parent/Child” to put it inside another label.")
         }
         switch edit {
         case .rename: return Text("Renamed in Gmail too. Use “Parent/Child” to put it inside another label.")
