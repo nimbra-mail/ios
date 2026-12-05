@@ -6,9 +6,10 @@ import Observation
 /// and checks the password on both; the servers typed in when they could not be found
 /// (or the person chose to); and what went wrong, in words to act on.
 ///
-/// An address with a JMAP server (Fastmail's, or its domain's own) signs in with an API
-/// token instead of a password: once the address is typed, `lookUpJmap` asks for one, and
-/// the form takes a token. The person may still choose a password (IMAP) instead.
+/// An address with a JMAP server goes in over it: once the address is typed, `lookUpJmap`
+/// asks for one. Fastmail's signs in with an API token, so the form takes a token; any
+/// other server's (Stalwart's, say) with the password, or an API key where it makes them.
+/// The person may still choose IMAP instead.
 @Observable
 final class ImapSetup {
     enum Step: Equatable {
@@ -27,7 +28,7 @@ final class ImapSetup {
         case failed(String)
         /// The password was not taken: it is the one to type again.
         case refused(PasswordRefusal)
-        /// The address has a JMAP server: it signs in with an API token, not the password.
+        /// The address is Fastmail's: it signs in with an API token, not the password.
         case useToken
     }
 
@@ -46,19 +47,26 @@ final class ImapSetup {
     private(set) var jmap: JmapDiscovery?
     /// The address last asked about (trimmed, lowercased), found or not.
     private(set) var jmapEmail: String?
-    /// The person chose a password (IMAP) over the JMAP server found.
+    /// The person chose IMAP over the JMAP server found.
     var usesPassword = false
 
     var isChecking: Bool { notice == .checking }
 
-    /// The form takes an API token: the address has a JMAP server and the person did not
-    /// choose a password instead.
-    var usesToken: Bool {
+    /// The address goes in over its JMAP server: it has one and the person did not choose
+    /// IMAP instead.
+    var usesJmap: Bool {
         step == .form && !usesPassword && jmap != nil && jmapEmail == Self.key(email)
     }
 
+    /// The form takes an API token: the JMAP server is Fastmail's (any other takes the
+    /// password).
+    var usesToken: Bool { usesJmap && jmap?.fastmail == true }
+
+    /// The JMAP server is another than Fastmail's: the password field signs in to it.
+    var usesJmapPassword: Bool { usesJmap && jmap?.fastmail != true }
+
     /// The JMAP server found is Fastmail's: its token page is offered.
-    var isFastmail: Bool { usesToken && jmap?.fastmail == true }
+    var isFastmail: Bool { usesToken }
 
     var canSubmit: Bool {
         guard !isChecking, isEmailAddress(text: email.trimmingCharacters(in: .whitespaces)) else { return false }
@@ -115,7 +123,7 @@ final class ImapSetup {
             }
         }
         notice = .checking
-        if usesToken, let jmap {
+        if usesJmap, let jmap {
             await addJmap(at: jmap, with: app)
             return
         }
@@ -173,14 +181,22 @@ final class ImapSetup {
     }
 
     private func addJmap(at discovery: JmapDiscovery, with app: AppModel) async {
+        let token = discovery.fastmail
         do throws(MailError) {
-            try await app.addJmapAccount(email: email, at: discovery, token: token)
+            if token {
+                try await app.addJmapAccount(email: email, at: discovery, token: self.token)
+            } else {
+                try await app.addJmapPasswordAccount(email: email, at: discovery, password: password)
+            }
             notice = nil
             isDone = true
         } catch {
-            notice = switch error {
-            case .offline: .failed(Self.tokenMessage(error))
-            default: .refused(PasswordRefusal(token: error))
+            notice = switch (error, token) {
+            case (.offline, true): .failed(Self.tokenMessage(error))
+            case (_, true): .refused(PasswordRefusal(token: error))
+            // The engine's words for a refused password say what to check.
+            case (.invalid(let why), false): .refused(PasswordRefusal(why))
+            case (_, false): Self.failure(error)
             }
         }
     }

@@ -1094,7 +1094,7 @@
     "The photo on a person's card in your contacts. Read on this iPhone and never sent anywhere." : {},
     "The picture people set on Gravatar. Gravatar gets a hash of their address, which can be matched to it, and your IP address." : {},
     "The server did not take that API token. Check it, or make a new one." : {},
-    "The server stopped taking this account’s API token. Make a new one in your mail service’s settings and paste it in. It is kept in the Keychain on this iPhone." : {},
+    "The server stopped taking this account’s password. Enter it again, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone." : {},
     "The token is kept in the Keychain on this iPhone." : {},
     "These come from Send mail as in Gmail and stay in step with it. Gmail checks that an address is yours first, and Nimbra picks it up when it is ready." : {},
     "Think about a teacher who mattered." : {
@@ -1102,7 +1102,7 @@
     },
     "This account can’t do that." : {},
     "This address signs in with an API token instead of a password." : {},
-    "This server signs in with an API token, not your password. Make one in your mail service’s settings with access to mail, and to sending." : {},
+    "This server has JMAP. Sign in with your password, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone." : {},
     "Tidy one drawer. Just one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1172,6 +1172,8 @@
     "Use an app password from your Google Account, not your Google password." : {
       "comment" : "Shown when Gmail refuses a Google account's own password: it takes only an app password once 2-Step Verification is on."
     },
+    "Use IMAP instead" : {},
+    "Use JMAP instead" : {},
     "Used on All inboxes and for links from other apps. On a single account, its own address is used." : {},
     "Visit a bookshop and buy the cover you like most." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."

@@ -185,6 +185,10 @@ nonisolated final class SampleEngine: MailEngine {
         throw Self.noSignIn
     }
 
+    func addJmapPasswordAccount(email: String, sessionUrl: String, password: String, login: String?) throws -> NimbraCore.Account {
+        throw Self.noSignIn
+    }
+
     func updateJmapToken(accountId: String, token: String) throws -> NimbraCore.Account {
         throw Self.noSignIn
     }
@@ -825,7 +829,8 @@ nonisolated final class SampleEngine: MailEngine {
         return NimbraCore.Account(
             id: account.id, email: account.email, kind: kind, isDefault: account.isDefault,
             aliases: account.aliases.map { NimbraCore.Alias(address: $0.address, name: $0.name, fromGmail: $0.fromGmail, fromServer: $0.fromServer) },
-            fastmail: account.isFastmail
+            fastmail: account.isFastmail,
+            jmapPassword: false
         )
     }
 

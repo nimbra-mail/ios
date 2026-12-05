@@ -18,7 +18,8 @@ nonisolated final class FakeEngine: MailEngine {
         var discovery: Discovery = .unknown
         /// What `discoverJmap` finds: nil, no JMAP server.
         var jmap: JmapDiscovery?
-        /// The last API token handed to `addJmapAccount` or `updateJmapToken`.
+        /// The last API token handed to `addJmapAccount` or `updateJmapToken`, or password to
+        /// `addJmapPasswordAccount`.
         var token: String?
         /// A failure for the next call of a method, by its name ("apply", "refreshMailbox").
         /// Errors to throw by method, each for as many calls as it says.
@@ -295,6 +296,12 @@ nonisolated final class FakeEngine: MailEngine {
         state.withLock { $0.token = token }
         // As the engine does: Fastmail's when its session is on Fastmail's own server.
         return keepAdded(kind: .jmap, email: email, fastmail: URL(string: sessionUrl)?.host() == "api.fastmail.com")
+    }
+
+    func addJmapPasswordAccount(email: String, sessionUrl: String, password: String, login: String?) throws -> NimbraCore.Account {
+        try record("addJmapPassword \(email) \(sessionUrl)", "addJmapPasswordAccount")
+        state.withLock { $0.token = password }
+        return keepAdded(kind: .jmap, email: email)
     }
 
     func updateJmapToken(accountId: String, token: String) throws -> NimbraCore.Account {

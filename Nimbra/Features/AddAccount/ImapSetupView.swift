@@ -81,6 +81,8 @@ struct ImapSetupView: View {
         }
         if setup.usesToken {
             tokenHelp
+        } else if setup.usesJmapPassword, setup.notice == nil {
+            GroupFootnote("This server has JMAP. Sign in with your password, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone.")
         } else if setup.notice == nil {
             GroupFootnote("With two-step sign-in on, use an app password. It is kept in the Keychain on this iPhone.")
         }
@@ -91,9 +93,15 @@ struct ImapSetupView: View {
         if !setup.isChecking {
             if setup.usesToken {
                 textButton("Use a password instead") { setup.choosePassword() }
+            } else if setup.usesJmapPassword {
+                textButton("Use IMAP instead") { setup.choosePassword() }
             } else {
-                if setup.jmap != nil, setup.usesPassword {
-                    textButton("Use an API token instead") { setup.chooseToken() }
+                if let jmap = setup.jmap, setup.usesPassword {
+                    if jmap.fastmail {
+                        textButton("Use an API token instead") { setup.chooseToken() }
+                    } else {
+                        textButton("Use JMAP instead") { setup.chooseToken() }
+                    }
                 }
                 textButton("Enter the servers yourself") {
                     setup.enterServers()
@@ -143,25 +151,17 @@ struct ImapSetupView: View {
         }
     }
 
-    /// Where the token comes from: Fastmail's settings (with a link to its token page), or
-    /// the server's own, and what it needs to be allowed.
+    /// Where Fastmail's token comes from (with a link to its token page), and what it needs
+    /// to be allowed.
     @ViewBuilder
     private var tokenHelp: some View {
         GroupCard {
-            if setup.isFastmail {
-                NoticeRow(
-                    icon: .key, iconColor: .accentColor,
-                    text: Text("Fastmail signs in with an API token, not your password. Make one in Fastmail’s settings and give it Mail access, and Email submission so Nimbra can send."),
-                    textColor: .textSecondary,
-                    link: (title: "Make an API token", label: "Make an API token in Fastmail’s settings", url: ImapSetup.fastmailTokens)
-                )
-            } else {
-                NoticeRow(
-                    icon: .key, iconColor: .accentColor,
-                    text: Text("This server signs in with an API token, not your password. Make one in your mail service’s settings with access to mail, and to sending."),
-                    textColor: .textSecondary
-                )
-            }
+            NoticeRow(
+                icon: .key, iconColor: .accentColor,
+                text: Text("Fastmail signs in with an API token, not your password. Make one in Fastmail’s settings and give it Mail access, and Email submission so Nimbra can send."),
+                textColor: .textSecondary,
+                link: (title: "Make an API token", label: "Make an API token in Fastmail’s settings", url: ImapSetup.fastmailTokens)
+            )
         }
         GroupFootnote("The token is kept in the Keychain on this iPhone.")
     }

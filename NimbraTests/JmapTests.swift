@@ -132,6 +132,38 @@ struct JmapTests {
         #expect(app.accounts.first { $0.id == "added" }?.isFastmail == true)
     }
 
+    @Test func anotherJmapServerSignsInWithThePasswordAsTyped() async {
+        let engine = FakeEngine()
+        engine.state.withLock {
+            $0.jmap = JmapDiscovery(sessionUrl: "https://mail.example.org/.well-known/jmap", fastmail: false)
+        }
+        let app = Fixture.app(engine)
+        await app.start()
+        let setup = ImapSetup()
+        setup.email = "ana@example.org"
+        await setup.lookUpJmap(with: app)
+        #expect(setup.usesJmapPassword)
+        #expect(!setup.usesToken)
+        #expect(!setup.canSubmit)
+        setup.password = " pass word "
+        #expect(setup.canSubmit)
+        await setup.submit(with: app)
+
+        #expect(setup.isDone)
+        #expect(engine.calls.contains("addJmapPassword ana@example.org https://mail.example.org/.well-known/jmap"))
+        #expect(!engine.calls.contains { $0.hasPrefix("addImap") || $0.hasPrefix("addJmap ") })
+        // A password is kept as typed, spaces and all.
+        #expect(engine.state.withLock { $0.token } == " pass word ")
+
+        // Use IMAP instead: the same password goes to the servers.
+        let imap = ImapSetup()
+        imap.email = "bo@example.org"
+        await imap.lookUpJmap(with: app)
+        imap.choosePassword()
+        #expect(!imap.usesJmapPassword)
+        #expect(!imap.usesToken)
+    }
+
     @Test func signingInBeforeTheAddressWasAskedAboutTurnsToTheToken() async {
         let engine = FakeEngine()
         engine.state.withLock { $0.jmap = Self.fastmail }
@@ -208,7 +240,7 @@ struct JmapTests {
     // MARK: Sign in again
 
     @Test func aNewTokenSignsAJmapAccountInAgain() async {
-        let jmap = NimbraCore.Account(id: "j1", email: "ana@fastmail.com", kind: .jmap, isDefault: true, aliases: [])
+        let jmap = NimbraCore.Account(id: "j1", email: "ana@fastmail.com", kind: .jmap, isDefault: true, aliases: [], fastmail: true)
         let engine = FakeEngine(accounts: [jmap])
         let app = Fixture.app(engine)
         await app.start()
@@ -227,5 +259,21 @@ struct JmapTests {
         #expect(engine.calls.contains("updateJmapToken j1"))
         #expect(engine.state.withLock { $0.token } == "fmu1-new")
         #expect(!app.signedOut.contains("j1"))
+    }
+
+    @Test func anotherJmapServersAccountSignsInAgainWithThePasswordAsTyped() async {
+        let jmap = NimbraCore.Account(id: "j2", email: "ana@example.org", kind: .jmap, isDefault: true, aliases: [], jmapPassword: true)
+        let engine = FakeEngine(accounts: [jmap])
+        let app = Fixture.app(engine)
+        await app.start()
+        app.signedOut.insert("j2")
+
+        engine.fail("updateJmapToken", with: .SignedOut(accountId: "j2"))
+        let refused = await app.updateJmapToken("j2", token: "old")
+        #expect(refused == PasswordRefusal(.signedOut(accountID: "j2")))
+
+        #expect(await app.updateJmapToken("j2", token: " new pass ") == nil)
+        #expect(engine.state.withLock { $0.token } == " new pass ")
+        #expect(!app.signedOut.contains("j2"))
     }
 }
