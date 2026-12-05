@@ -170,16 +170,30 @@ extension AppModel {
         await accountAdded(Account(added))
     }
 
-    /// Signs in again a JMAP account with a new API token. Nil when it took; else what to
-    /// tell the person (a refused token keeps the old one). Network.
+    /// Adds a JMAP account on a server other than Fastmail's with its password (or an API
+    /// key, where the server makes them). The password is kept as typed. Network.
+    func addJmapPasswordAccount(email: String, at discovery: JmapDiscovery, password: String) async throws(MailError) {
+        guard let host else { throw .failed(String(localized: "Nimbra is still opening. Try again.")) }
+        let email = email.trimmingCharacters(in: .whitespaces)
+        let added = try await host.call {
+            try $0.addJmapPasswordAccount(email: email, sessionUrl: discovery.sessionUrl, password: password, login: nil)
+        }
+        isOffline = false
+        await accountAdded(Account(added))
+    }
+
+    /// Signs in again a JMAP account with a new API token (Fastmail's), or its password or
+    /// an API key (any other server's, kept as typed). Nil when it took; else what to tell
+    /// the person (a refused one keeps the old one). Network.
     func updateJmapToken(_ account: Account.ID, token: String) async -> PasswordRefusal? {
         guard let host else { return PasswordRefusal(String(localized: "Nimbra is still opening. Try again.")) }
-        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fastmail = accounts.first { $0.id == account }?.isFastmail ?? true
+        let token = fastmail ? token.trimmingCharacters(in: .whitespacesAndNewlines) : token
         do throws(MailError) {
             _ = try await host.call { try $0.updateJmapToken(accountId: account, token: token) }
         } catch {
             if error == .offline { isOffline = true }
-            return PasswordRefusal(token: error)
+            return fastmail ? PasswordRefusal(token: error) : PasswordRefusal(error)
         }
         signedOut.remove(account)
         reached(account)

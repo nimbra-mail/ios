@@ -3,8 +3,9 @@ import SwiftUI
 
 /// Settings › Account's Sign in again for an account with its own servers whose password
 /// stopped working: a new password, checked with both servers (`updateImapPassword`), as
-/// 10 · IMAP setup asks for it. A JMAP account (Fastmail's) whose API token was revoked or
-/// expired takes a new token instead (`updateJmapToken`). A refused password or token
+/// 10 · IMAP setup asks for it. A Fastmail account whose API token was revoked or expired
+/// takes a new token instead, and another JMAP account its password or an API key
+/// (`updateJmapToken` for both). A refused password or token
 /// keeps the old one and says so here.
 struct ImapSignInAgain: View {
     let account: Account
@@ -49,19 +50,17 @@ struct ImapSignInAgain: View {
             }
             .transition(.opacity)
         } else if isToken {
-            if account.isFastmail {
-                GroupCard {
-                    NoticeRow(
-                        icon: .key, iconColor: .accentColor,
-                        text: Text("Fastmail stopped taking this account’s API token. Make a new one with Mail access, and Email submission so Nimbra can send."),
-                        textColor: .textSecondary,
-                        link: (title: "Make an API token", label: "Make an API token in Fastmail’s settings", url: ImapSetup.fastmailTokens)
-                    )
-                }
-                GroupFootnote("The token is kept in the Keychain on this iPhone.")
-            } else {
-                GroupFootnote("The server stopped taking this account’s API token. Make a new one in your mail service’s settings and paste it in. It is kept in the Keychain on this iPhone.")
+            GroupCard {
+                NoticeRow(
+                    icon: .key, iconColor: .accentColor,
+                    text: Text("Fastmail stopped taking this account’s API token. Make a new one with Mail access, and Email submission so Nimbra can send."),
+                    textColor: .textSecondary,
+                    link: (title: "Make an API token", label: "Make an API token in Fastmail’s settings", url: ImapSetup.fastmailTokens)
+                )
             }
+            GroupFootnote("The token is kept in the Keychain on this iPhone.")
+        } else if account.kind == .jmap {
+            GroupFootnote("The server stopped taking this account’s password. Enter it again, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone.")
         } else {
             GroupFootnote("The server stopped taking this account’s password. Enter the new one, or an app password. It is kept in the Keychain on this iPhone.")
         }
@@ -71,8 +70,8 @@ struct ImapSignInAgain: View {
             .padding(.top, 8)
     }
 
-    /// A JMAP account signs in with an API token, not a password.
-    private var isToken: Bool { account.kind == .jmap }
+    /// A Fastmail account signs in with an API token, not a password.
+    private var isToken: Bool { account.kind == .jmap && account.isFastmail }
 
     private var label: LocalizedStringKey { isToken ? "API token" : "Password" }
 
@@ -90,7 +89,7 @@ struct ImapSignInAgain: View {
         focus = nil
         isChecking = true
         Task {
-            let refused = isToken
+            let refused = account.kind == .jmap
                 ? await app.updateJmapToken(account.id, token: password)
                 : await app.updateImapPassword(account.id, password: password)
             withAnimation(.smooth) { refusal = refused }
