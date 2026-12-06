@@ -62,6 +62,11 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             await app.stayOnTime()
         }
+        // What Notification Center shows goes once the app is opened: it is in the inbox.
+        .task(id: Foreground(isActive: scenePhase == .active, phase: app.phase, account: nil)) {
+            guard scenePhase == .active, app.phase == .signedIn else { return }
+            await app.clearDeliveredNotifications()
+        }
         .sheet(isPresented: $app.isAskingForNotifications, onDismiss: app.notNowNotifications) {
             NotificationAskSheet(isCentred: sizeClass == .regular)
         }
