@@ -7,10 +7,13 @@ import UserNotifications
 /// the first words, with the app's thread id, actions and group, so it reads and answers
 /// as the app's own notification and a tap opens the thread.
 ///
-/// It opens no engine, store or settings of the app's: only `PushPeek` over the sign-ins
-/// in the shared Keychain, and `PushSnapshot` (which account a hint names, its address,
-/// blocked senders, switch, and the sound). When the message cannot be read in time it
-/// says "New message" from the account; when iOS is about to stop it, the same.
+/// It opens no engine or settings of the app's: only `PushPeek` over the sign-ins in the
+/// shared Keychain, `PushSnapshot` (which account a hint names, its address, blocked
+/// senders, switch, the sound and the picture sources), and to read only, the senders'
+/// pictures the app keeps in the App Group (`PushPictures`): the sender's picture shows
+/// beside the notification (`SenderIntent`) when the app has found one. When the message
+/// cannot be read in time it says "New message" from the account; when iOS is about to stop
+/// it, the same.
 nonisolated final class NotificationService: UNNotificationServiceExtension, @unchecked Sendable {
     private let delivery = Mutex<Delivery?>(nil)
 
@@ -43,8 +46,13 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
             return
         }
         let deadline = Date().addingTimeInterval(Self.budget)
+        let sources = snapshot.pictureSourceIDs
         DispatchQueue.global(qos: .userInitiated).async { [self] in
-            finish(with: Self.read(messageID, account: account, sound: sound, deadline: deadline) ?? fallback)
+            guard let (alert, item) = Self.read(messageID, account: account, sound: sound, deadline: deadline) else {
+                finish(with: fallback)
+                return
+            }
+            finish(with: alert, from: item.flatMap { Self.sender($0, sources: sources) })
         }
     }
 
@@ -53,9 +61,9 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
         if let fallback { finish(with: fallback) }
     }
 
-    /// The message the push named, as `PushAlert` words it; nil when it could not be read.
-    /// Blocks: run off the caller's thread.
-    private static func read(_ messageID: String, account: PushSnapshot.Account, sound: Bool, deadline: Date) -> PushAlert? {
+    /// The message the push named, as `PushAlert` words it, with the item it names (nil
+    /// for a quiet one); nil when it could not be read. Blocks: run off the caller's thread.
+    private static func read(_ messageID: String, account: PushSnapshot.Account, sound: Bool, deadline: Date) -> (PushAlert, PushItem?)? {
         guard let lock = PushLock.acquire(until: deadline.addingTimeInterval(-4)) else { return nil }
         defer { lock.release() }
         do {
@@ -67,14 +75,27 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
             let alert = PushAlert.news(news, account: account, sound: sound)
             // Under the lock: the app's check holds this thread back (`PushOwnership`).
             if let id = alert.notificationID { NotificationLedger().record(id, at: Date()) }
-            return alert
+            return (alert, alert.notificationID == nil ? nil : news.items.first)
         } catch {
             return nil
         }
     }
 
-    /// Hands iOS the notification, once.
-    private func finish(with alert: PushAlert) {
+    /// The sender of `item` with the picture the app keeps of them, from the sources that
+    /// are on; nil when it keeps none (or the mail failed its checks). Disk and Keychain.
+    private static func sender(_ item: PushItem, sources: [AvatarSourceId]) -> SenderIntent.Sender? {
+        guard !sources.isEmpty, item.authenticity != .fail, item.senderAddress.contains("@"),
+              let folder = AppGroup.engineFolder
+        else { return nil }
+        let pictures = PushPictures(folder: folder.path(percentEncoded: false), secrets: KeychainSecretStore())
+        guard let found = pictures.picture(
+            address: item.senderAddress, authenticity: item.authenticity, pixels: UInt32(SenderIntent.pixels), sources: sources
+        ), let picture = SenderIntent.picture(found.bytes) else { return nil }
+        return SenderIntent.Sender(name: item.sender, address: item.senderAddress, picture: picture)
+    }
+
+    /// Hands iOS the notification, once: from `sender`, with their picture, when there is one.
+    private func finish(with alert: PushAlert, from sender: SenderIntent.Sender? = nil) {
         guard let delivery = delivery.withLock({ current -> Delivery? in
             defer { current = nil }
             return current
@@ -92,6 +113,12 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
         }
         content.sound = alert.sound ? UNNotificationSound(named: UNNotificationSoundName("mail.caf")) : nil
         if alert.passive { content.interruptionLevel = .passive }
-        delivery.handler(content)
+        guard let sender, let thread = alert.notificationID else {
+            delivery.handler(content)
+            return
+        }
+        Task {
+            delivery.handler(await SenderIntent.content(content, from: sender, thread: thread))
+        }
     }
 }

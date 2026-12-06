@@ -33,6 +33,10 @@ nonisolated final class EngineHost: Sendable {
     static func live(oauth: OAuthConfig = .bundled) throws(MailError) -> EngineHost {
         do {
             let folders = try EngineFolders.app()
+            // Senders' pictures where a push's notification can read them too.
+            if let shared = try EngineFolders.prepareShared() {
+                try useSharedFolder(folder: shared.path(percentEncoded: false))
+            }
             let engine = try Engine(
                 config: oauth.engineConfig,
                 dataDir: folders.data.path(percentEncoded: false),

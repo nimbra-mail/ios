@@ -19,6 +19,20 @@ nonisolated struct MailNotification: Equatable, Sendable {
     let sound: Bool
     /// When it shows: now when nil (new mail), else the snooze's return.
     var fireDate: Date?
+    /// Who wrote the new mail it is about, for their picture beside it; nil for the summary
+    /// and a snooze's return.
+    var sender: From?
+    /// The sender's picture (`SenderIntent.picture`), once found: then iOS shows it beside
+    /// the notification (`SenderIntent`).
+    var picture: Data?
+
+    /// The sender of a thread's new mail: their name and address, and how far the mail was
+    /// vouched for, which decides what picture may stand for them.
+    struct From: Equatable, Sendable {
+        let name: String
+        let address: String
+        let authenticity: Authenticity
+    }
 
     /// A thread's notification has Done and Mark as read; the summary has none.
     var hasActions: Bool { thread != nil }
@@ -57,8 +71,16 @@ nonisolated struct MailNotification: Equatable, Sendable {
         let owner = row.accountId ?? account
         return MailNotification(
             id: id(account: owner, thread: row.id), account: owner, thread: row.id,
-            title: row.sender, subtitle: row.subject, body: row.snippet, sound: sound
+            title: row.sender, subtitle: row.subject, body: row.snippet, sound: sound,
+            sender: from(row)
         )
+    }
+
+    /// Who a row's new mail is from; nil when the row names no address.
+    static func from(_ row: NimbraCore.ThreadRow) -> From? {
+        let address = (row.senderAddress ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.contains("@") else { return nil }
+        return From(name: row.sender, address: address, authenticity: row.authenticity)
     }
 
     /// A snooze or a reminder coming back: "Back from snooze", or "No reply yet" for a

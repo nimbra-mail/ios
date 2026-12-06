@@ -62,6 +62,12 @@
 		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
+	<!-- New mail is told to iOS as a message received (SenderIntent), for the sender's
+	     picture on its notification. -->
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.riangle.nimbra.refresh</string>

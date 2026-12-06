@@ -2,8 +2,10 @@ import Foundation
 
 /// The App Group the app and its Notification Service Extension share
 /// (`com.apple.security.application-groups` in both targets' entitlements). It holds no
-/// mail: the notification ledger (account and thread ids with a time) and the lock the
-/// extension takes while it reads new mail.
+/// mail: the notification ledger (account and thread ids with a time), the lock the
+/// extension takes while it reads new mail, and the engine's store of senders' pictures
+/// (encrypted, its key in the shared Keychain), which the extension reads for a push's
+/// notification (`PushPictures`).
 nonisolated enum AppGroup {
     static let id = "group.com.riangle.nimbra"
 
@@ -16,5 +18,11 @@ nonisolated enum AppGroup {
     /// The group's folder, nil without the entitlement.
     static var container: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id)
+    }
+
+    /// Where the engine keeps the stores no account owns (senders' pictures, brand logos):
+    /// the app makes it (`EngineFolders.prepareShared`), the extension only reads it.
+    static var engineFolder: URL? {
+        container?.appending(path: "Nimbra", directoryHint: .isDirectory)
     }
 }

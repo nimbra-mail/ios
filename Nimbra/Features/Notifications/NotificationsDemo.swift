@@ -41,11 +41,13 @@ private struct NotificationsDemo: ViewModifier {
                     let threads = app.inboxThreads
                     guard threads.count > 1, let account = app.accountID else { return }
                     let first = threads[0]
-                    await app.notifier.post(MailNotification(
+                    // With its sender's picture, as new mail finds it (`withPicture`).
+                    await app.notifier.post(await app.withPicture(MailNotification(
                         id: MailNotification.id(account: account, thread: first.id.thread), account: account,
                         thread: first.id.thread, title: first.sender?.name ?? "", subtitle: first.subject,
-                        body: first.snippet, sound: true
-                    ))
+                        body: first.snippet, sound: true,
+                        sender: first.sender.map { MailNotification.From(name: $0.name, address: $0.email, authenticity: first.authenticity) }
+                    )))
                     await app.snooze(threads[1].id, until: .now.addingTimeInterval(20))
                     print("NimbraDemo pending:", await app.notifier.pendingIDs())
                     try? await Task.sleep(for: .seconds(25))

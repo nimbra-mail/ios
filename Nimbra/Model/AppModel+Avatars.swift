@@ -52,6 +52,8 @@ extension AppModel {
         avatarSourcesWrite = write
         if await write.value {
             pictures.sourcesChanged(avatarSources)
+            // A push's notification draws from the same sources.
+            await writePushSnapshot()
         } else if edit == avatarSourcesEdits {
             await loadAvatarSources()
         }
