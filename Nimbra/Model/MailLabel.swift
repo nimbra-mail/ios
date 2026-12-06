@@ -9,7 +9,10 @@ nonisolated struct MailLabel: Identifiable, Hashable, Sendable {
 
     /// The tint of its tag, by place, as the Mac tints its labels (violet, amber, rose,
     /// sky, mint, then again).
-    @MainActor var tint: Color {
+    @MainActor var tint: Color { Self.tint(at: index) }
+
+    /// The tint of the label at `index` in the list.
+    @MainActor static func tint(at index: Int) -> Color {
         switch index % 5 {
         case 0: .accentColor
         case 1: .accentAmber

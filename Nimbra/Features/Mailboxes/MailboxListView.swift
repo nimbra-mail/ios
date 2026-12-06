@@ -102,7 +102,7 @@ struct MailboxListView: View {
                     Button("Mark all as read") { Task { await markAllRead(threads) } }
                     if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {
                         Divider()
-                        Button("Rename…") { labelEdit = .rename(label, account: key.account) }
+                        Button("Edit…") { labelEdit = .rename(label, account: key.account) }
                         Button("Delete label…", role: .destructive) { labelEdit = .delete(label, account: key.account) }
                     }
                 } label: {

@@ -4,7 +4,8 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
-### Added
+### New
+- Labels and folders as a tree, on every kind of account, as on the Mac: in Mailboxes a label inside another is set in under it, and the arrow after a label folds the labels inside it. Touch and hold a label for Edit…, New label inside… and Delete label…. Edit label names it and, under Nest under, picks the label it goes inside, or Top level; the labels inside it move along, folds and all, on your mail server or in Gmail too (core 0.1.33).
 - A paperclip on each message with files, as on the Mac: in a thread, a message that carries files shows the list's paperclip beside its time, folded or open, in the same place so nothing moves as it opens.
 - iCloud+ custom domains can be added: when iCloud refuses an address on your own domain, Nimbra says iCloud signs it in with your iCloud address and opens the servers with the User name empty to type it, as on the Mac.
 - JMAP on servers other than Fastmail's, such as Stalwart: an address whose domain (or its `mail.` server) has JMAP signs in over it with the password, or an app password or API key, in the password field. Use IMAP instead keeps the old way in; Sign in again asks for the same. Fastmail still takes an API token (core 0.1.30).

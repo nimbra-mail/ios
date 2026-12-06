@@ -12,6 +12,8 @@ struct MailboxesView: View {
     @Environment(\.tabReselections) private var reselections
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var labelEdit: LabelEdit?
+    /// The labels folded, the labels inside them hidden (`LabelFolds`).
+    @AppStorage(LabelFolds.key) private var folds = ""
     /// Beside this list (an iPhone Duo's open screen), a mailbox opens there.
     @Environment(\.opensMailbox) private var opensMailbox
     /// Debug builds open it at launch, for screenshots: `-EditAccounts YES`.
@@ -84,6 +86,28 @@ struct MailboxesView: View {
                 }
             }
             .labelEditing($labelEdit)
+            #if DEBUG
+            // `-LabelEdit edit:<name>` or `new:<parent>`: the label sheet at launch, for
+            // screenshots of 15 · Labels · Edit label and New label inside.
+            // `-MailboxesAt bottom` starts at the list's end, for screenshots of the labels.
+            .task {
+                for _ in 0..<20 where app.account.map({ app.labels($0.id).isEmpty }) ?? true {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                if DemoLaunch.string("MailboxesAt") == "bottom" {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    scroll.scrollTo(edge: .bottom)
+                }
+                guard let ask = DemoLaunch.string("LabelEdit"), let account = app.account?.id else { return }
+                let parts = ask.split(separator: ":", maxSplits: 1).map(String.init)
+                guard parts.count == 2 else { return }
+                if parts[0] == "edit", let label = app.labels(account).first(where: { $0.name == parts[1] }) {
+                    labelEdit = .rename(label, account: account)
+                } else if parts[0] == "new" {
+                    labelEdit = .new(account: account, thread: nil, inside: parts[1])
+                }
+            }
+            #endif
         }
         // The bar's items as the Inbox draws its own, over the stack at the very same places
         // (the account, the title, the button on the right), so nothing moves between the
@@ -256,26 +280,50 @@ struct MailboxesView: View {
 
         // An IMAP or Microsoft account has folders, as the Mac calls them; Gmail and JMAP labels.
         SectionHeader(account.kind.hasLabels ? "LABELS · \(name)" : "FOLDERS · \(name)")
+        let labels = app.labels(account.id)
+        let names = Set(labels.map(\.name))
+        let shown = LabelTree.nodes(labels).filter { !LabelFolds.isHidden($0, in: account.id, among: names, folds) }
         GroupCard {
-            ForEach(app.labels(account.id)) { label in
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, node in
+                let label = node.label
                 MailboxLink(key: ListingKey(account: account.id, mailbox: .label(id: label.id))) {
-                    MailboxRow(
-                        icon: .tag, iconColor: label.tint, title: Text(verbatim: label.name),
-                        count: app.count(.label(id: label.id), in: account.id), divider: label.index > 0
-                    )
+                    LabelTreeRow(
+                        node: node, count: app.count(.label(id: label.id), in: account.id),
+                        isFolded: LabelFolds.isFolded(label.name, in: account.id, folds), divider: index > 0
+                    ) {
+                        withAnimation(.smooth(duration: 0.25)) {
+                            folds = LabelFolds.toggled(label.name, in: account.id, folds)
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
-                .contextMenu {
-                    Button("Rename…") { labelEdit = .rename(label, account: account.id) }
-                    Button("Delete label…", role: .destructive) { labelEdit = .delete(label, account: account.id) }
-                }
+                .contextMenu { labelMenu(label, in: account.id) }
             }
             Button {
                 labelEdit = .new(account: account.id, thread: nil)
             } label: {
-                MailboxRow(icon: .plus, iconColor: .accentColor, title: Text("New label"), titleColor: .accentColor, divider: !app.labels(account.id).isEmpty)
+                MailboxRow(icon: .plus, iconColor: .accentColor, title: Text("New label"), titleColor: .accentColor, divider: !shown.isEmpty)
             }
             .buttonStyle(.plain)
+        }
+        if names.contains(where: { $0.contains("/") }) {
+            GroupFootnote("The arrow folds the labels inside a label. Touch and hold a label to edit it, nest it, or make one inside it.")
+        } else if !labels.isEmpty {
+            GroupFootnote("Touch and hold a label to edit it, nest it, or make one inside it.")
+        }
+    }
+
+    /// A label's menu: Edit…, New label inside… and Delete label….
+    @ViewBuilder
+    private func labelMenu(_ label: MailLabel, in account: Account.ID) -> some View {
+        Button { labelEdit = .rename(label, account: account) } label: {
+            Label { Text("Edit…") } icon: { Icon(.pen) }
+        }
+        Button { labelEdit = .new(account: account, thread: nil, inside: label.name) } label: {
+            Label { Text("New label inside…") } icon: { Icon(.plus) }
+        }
+        Button(role: .destructive) { labelEdit = .delete(label, account: account) } label: {
+            Label { Text("Delete label…") } icon: { Icon(.trash) }
         }
     }
 

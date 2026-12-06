@@ -444,7 +444,6 @@
     "It is deleted from the server for good. This can’t be undone." : {
       "comment" : "The alert before a thread is deleted for good."
     },
-    "It is made (or renamed) on your mail server too. Use “Parent/Child” to put it inside another label." : {},
     "JMAP" : {},
     "Learn a card trick." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1387,7 +1386,33 @@
     },
     "“What is essential is invisible to the eye.” Saint-Exupéry" : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
-    }
+    },
+    "%@, the label inside it, moves along, folds and all. %@" : {},
+    "Cancel" : {},
+    "Create" : {},
+    "Delete label…" : {},
+    "Edit label" : {},
+    "Edit…" : {},
+    "Fold" : {},
+    "Folded" : {},
+    "In %@" : {},
+    "It goes on this conversation. %@" : {},
+    "Label name" : {},
+    "Made in Gmail too, inside %@." : {},
+    "Made in Gmail too." : {},
+    "Made on your mail server too, inside %@." : {},
+    "Made on your mail server too." : {},
+    "NEST UNDER" : {},
+    "New label" : {},
+    "New label inside…" : {},
+    "Open" : {},
+    "Renamed and moved in Gmail too." : {},
+    "Renamed and moved on your mail server too." : {},
+    "The %lld labels inside it move along, folds and all. %@" : {},
+    "The arrow folds the labels inside a label. Touch and hold a label to edit it, nest it, or make one inside it." : {},
+    "Top level" : {},
+    "Touch and hold a label to edit it, nest it, or make one inside it." : {},
+    "Unfold" : {}
   },
   "version" : "1.0"
 }

@@ -133,18 +133,21 @@ struct SidebarView: View {
         if !labels.isEmpty {
             // An IMAP or Microsoft account has folders, as the Mac calls them; Gmail and JMAP labels.
             header(account.kind.hasLabels ? "LABELS · \(name)" : "FOLDERS · \(name)")
-            ForEach(labels) { label in
+            ForEach(LabelTree.nodes(labels)) { node in
+                let label = node.label
                 let key = ListingKey(account: account.id, mailbox: .label(id: label.id))
                 SidebarRow(
-                    title: Text(verbatim: label.name), count: app.count(.label(id: label.id), in: account.id),
+                    title: Text(verbatim: node.own), count: app.count(.label(id: label.id), in: account.id),
                     isSelected: list == .listing(key)
                 ) {
                     list = .listing(key)
                 } leading: {
-                    Icon(.tag).foregroundStyle(label.tint)
+                    Icon(.tag).foregroundStyle(MailLabel.tint(at: node.tintIndex))
+                        .padding(.leading, 22 * CGFloat(node.depth))
                 }
                 .contextMenu {
-                    Button("Rename…") { labelEdit = .rename(label, account: account.id) }
+                    Button("Edit…") { labelEdit = .rename(label, account: account.id) }
+                    Button("New label inside…") { labelEdit = .new(account: account.id, thread: nil, inside: label.name) }
                     Button("Delete label…", role: .destructive) { labelEdit = .delete(label, account: account.id) }
                 }
             }

@@ -1,91 +1,32 @@
 import SwiftUI
 
-/// New label, Rename and Delete label, as the Mac asks them (`labels.rs`): a name in an
-/// alert, and a confirmation before a label is deleted.
+/// New label and Edit label (the sheet: a name and the label it goes inside), and Delete
+/// label, confirmed first, as the Mac asks them (`labels.rs`).
 struct LabelEditing: ViewModifier {
     @Binding var edit: LabelEdit?
     @Environment(AppModel.self) private var app
-    @State private var name = ""
 
     func body(content: Content) -> some View {
         content
-            .alert(nameTitle, isPresented: isNaming) {
-                TextField("Label name", text: $name)
-                    .textInputAutocapitalization(.words)
-                Button("Cancel", role: .cancel) { edit = nil }
-                Button(isRenaming ? "Rename" : "Create") { save() }
-            } message: {
-                nameHint
-            }
+            .sheet(item: naming) { LabelEditSheet(edit: $0) }
             .confirmationDialog(deleteTitle, isPresented: isDeleting, titleVisibility: .visible) {
                 Button("Delete label", role: .destructive) { delete() }
                 Button("Cancel", role: .cancel) { edit = nil }
             } message: {
                 deleteMessage
             }
-            .onChange(of: edit) { _, edit in
-                if case .rename(let label, _) = edit { name = label.name } else { name = "" }
-            }
     }
 
     // MARK: Naming
 
-    private var isNaming: Binding<Bool> {
+    /// The edit while it is a name to type (New label, Edit label).
+    private var naming: Binding<LabelEdit?> {
         Binding {
             switch edit {
-            case .new, .rename: true
-            default: false
+            case .new, .rename: edit
+            default: nil
             }
-        } set: { if !$0, !isDeleting.wrappedValue { edit = nil } }
-    }
-
-    private var isRenaming: Bool {
-        if case .rename = edit { true } else { false }
-    }
-
-    private var nameTitle: Text {
-        isRenaming ? Text("Rename label") : Text("New label")
-    }
-
-    private var hasOwnServers: Bool { kind?.hasLabels == false }
-
-    /// The kind of account the label is in.
-    private var kind: Account.Kind? {
-        switch edit {
-        case .new(let account, _), .rename(_, let account), .delete(_, let account): app.account(account)?.kind
-        case nil: nil
-        }
-    }
-
-    private var nameHint: Text {
-        if hasOwnServers {
-            return Text("Labels are folders on your mail server: it is made (or renamed) there too.")
-        }
-        if kind == .jmap {
-            return Text("It is made (or renamed) on your mail server too. Use “Parent/Child” to put it inside another label.")
-        }
-        switch edit {
-        case .rename: return Text("Renamed in Gmail too. Use “Parent/Child” to put it inside another label.")
-        case .new(_, .some): return Text("It is added to this conversation and to Gmail’s label list. Use “Parent/Child” to nest it.")
-        default: return Text("It is added to Gmail’s label list. Use “Parent/Child” to put it inside another label.")
-        }
-    }
-
-    private func save() {
-        let edit = edit
-        let name = name
-        self.edit = nil
-        Task {
-            switch edit {
-            case .new(let account, let thread):
-                guard let label = await app.createLabel(name, in: account), let thread else { return }
-                if !app.labelIDs(of: thread).contains(label.id) { await app.toggleLabel(label, on: thread) }
-            case .rename(let label, let account):
-                await app.renameLabel(label, to: name, in: account)
-            default:
-                break
-            }
-        }
+        } set: { if $0 == nil, !isDeleting.wrappedValue { edit = nil } }
     }
 
     // MARK: Deleting
@@ -93,7 +34,12 @@ struct LabelEditing: ViewModifier {
     private var isDeleting: Binding<Bool> {
         Binding {
             if case .delete = edit { true } else { false }
-        } set: { if !$0, !isNaming.wrappedValue { edit = nil } }
+        } set: { if !$0, naming.wrappedValue == nil { edit = nil } }
+    }
+
+    private var hasOwnServers: Bool {
+        guard case .delete(_, let account) = edit else { return false }
+        return app.account(account)?.kind.hasLabels == false
     }
 
     private var deleteTitle: Text {
@@ -114,7 +60,7 @@ struct LabelEditing: ViewModifier {
 }
 
 extension View {
-    /// Asks for a label's name, or to confirm deleting it, while `edit` is set.
+    /// Asks for a label's name and place, or to confirm deleting it, while `edit` is set.
     func labelEditing(_ edit: Binding<LabelEdit?>) -> some View {
         modifier(LabelEditing(edit: edit))
     }

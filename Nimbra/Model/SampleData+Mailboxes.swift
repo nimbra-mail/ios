@@ -16,7 +16,7 @@ nonisolated extension SampleData {
 
     /// Each account's labels, in Gmail's order (by name) as 15 · Labels lists them.
     static let labels: [Account.ID: [String]] = [
-        work.id: ["Product", "Needs reply", "Due Fri", "Design", "Finance", "Travel"],
+        work.id: ["Product", "Needs reply", "Due Fri", "Design", "Finance", "Finance/Investing", "Finance/Investing/Bonds", "Finance/Taxes", "Travel"],
         personal.id: ["Travel"],
     ]
 

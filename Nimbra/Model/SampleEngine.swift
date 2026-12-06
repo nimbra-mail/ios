@@ -444,8 +444,9 @@ nonisolated final class SampleEngine: MailEngine {
     func renameLabel(accountId: String, labelId: String, name: String) throws {
         try state.withLock { state in
             guard let old = state.labels[accountId]?.first(where: { Self.labelID($0) == labelId }) else { throw NimbraError.NotFound }
-            state.labels[accountId] = state.labels[accountId]?.map { $0 == old ? name : $0 }
-            Self.relabelAll(in: &state, account: accountId) { $0 == old ? name : $0 }
+            // The labels inside it move along, as the engine moves them.
+            state.labels[accountId] = state.labels[accountId]?.map { LabelTree.renamed($0, from: old, to: name) ?? $0 }
+            Self.relabelAll(in: &state, account: accountId) { LabelTree.renamed($0, from: old, to: name) ?? $0 }
         }
     }
 
