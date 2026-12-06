@@ -32,6 +32,19 @@ struct ReadNotificationsTests {
         #expect(notifier.delivered.isEmpty)
     }
 
+    @Test func openingTheAppClearsNotificationCenter() async {
+        let (app, notifier, _) = await signedIn([Fixture.row("a", unread: true)])
+        notifier.delivered = ["acct:g1:a", "APNS-B", "acct:g1:back"]
+        notifier.pushed = ["APNS-B": "acct:g1:b"]
+        notifier.returns = ["acct:g1:back"]
+        notifier.pending = ["acct:g1:later": MailNotification(id: "acct:g1:later", account: "g1", thread: "later", title: "", body: "", sound: false, fireDate: .distantFuture)]
+
+        await app.clearDeliveredNotifications()
+        #expect(notifier.delivered.isEmpty)
+        // A snooze still to come keeps its time.
+        #expect(notifier.pending.keys.sorted() == ["acct:g1:later"])
+    }
+
     @Test func starringLeavesTheNotification() async {
         let (app, notifier, _) = await signedIn([Fixture.row("a", unread: true)])
         notifier.delivered = ["acct:g1:a"]
