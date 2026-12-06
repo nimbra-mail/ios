@@ -49,17 +49,22 @@ extension AppModel {
         return labels(account).first { $0.id == made.id } ?? MailLabel(id: made.id, name: made.name, index: 0)
     }
 
-    /// Renames a label, here and on the server. Network.
-    func renameLabel(_ label: MailLabel, to name: String, in account: Account.ID) async {
+    /// Renames a label by its path, here and on the server: "Parent/Name" moves it inside
+    /// Parent, a name without "/" to the top. The labels inside it move along, on every
+    /// kind of account (the engine renames them, and lists the labels again). Whether it
+    /// was renamed. Network.
+    @discardableResult
+    func renameLabel(_ label: MailLabel, to name: String, in account: Account.ID) async -> Bool {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, name != label.name else { return }
+        guard !name.isEmpty, name != label.name else { return false }
         let done: Void? = await engine(for: account, report: true) {
             try $0.renameLabel(accountId: account, labelId: label.id, name: name)
         }
-        guard done != nil else { return }
+        guard done != nil else { return false }
         reached(account)
         await loadMailboxes(account)
         renameOnThreads(label.name, to: name, in: account)
+        return true
     }
 
     /// Deletes a label; the mail it was on stays. One already gone counts as deleted.
@@ -129,14 +134,18 @@ extension AppModel {
         }
     }
 
-    /// A label renamed (or gone, with nil) on every thread of the account shown.
+    /// A label renamed, the labels inside it with it (or gone, with nil), on every thread
+    /// of the account shown.
     private func renameOnThreads(_ old: String, to new: String?, in account: Account.ID) {
         for key in listings.keys where key.account == account || key.isEveryAccount {
             guard let threads = listings[key]?.threads else { continue }
             listings[key]?.threads = threads.map { thread in
                 guard thread.id.account == account else { return thread }
                 var thread = thread
-                thread.labels = thread.labels.compactMap { $0 == old ? new : $0 }
+                thread.labels = thread.labels.compactMap { name in
+                    guard let new else { return name == old ? nil : name }
+                    return LabelTree.renamed(name, from: old, to: new) ?? name
+                }
                 return thread
             }
         }
