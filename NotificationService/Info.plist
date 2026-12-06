@@ -5,6 +5,14 @@
 	<!-- Merged with the keys Xcode generates (INFOPLIST_KEY_* in project.yml). -->
 	<key>NSExtension</key>
 	<dict>
+		<!-- The sender's picture on an Outlook push's notification (SenderIntent). -->
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<key>IntentsSupported</key>
+			<array>
+				<string>INSendMessageIntent</string>
+			</array>
+		</dict>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.usernotifications.service</string>
 		<key>NSExtensionPrincipalClass</key>

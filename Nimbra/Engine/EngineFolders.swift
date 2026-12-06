@@ -34,4 +34,20 @@ nonisolated struct EngineFolders: Sendable, Equatable {
         values.isExcludedFromBackup = true
         try data.setResourceValues(values)
     }
+
+    /// Makes the App Group's engine folder (`AppGroup.engineFolder`) as `prepare` makes the
+    /// data folder: readable from the first unlock (a push's notification reads pictures
+    /// from it while the iPhone is locked) and out of backups. Nil without the App Group.
+    static func prepareShared(fileManager: FileManager = .default) throws -> URL? {
+        guard var folder = AppGroup.engineFolder else { return nil }
+        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try fileManager.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: folder.path(percentEncoded: false)
+        )
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
+        return folder
+    }
 }

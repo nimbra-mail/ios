@@ -92,7 +92,15 @@ final class SystemNotifier: Notifier {
             let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
             trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
         }
-        let request = UNNotificationRequest(identifier: notification.id, content: content, trigger: trigger)
+        let shown: UNNotificationContent = if let from = notification.sender, let picture = notification.picture, let thread = notification.thread {
+            await SenderIntent.content(
+                content, from: SenderIntent.Sender(name: from.name, address: from.address, picture: picture),
+                thread: NotificationID.thread(account: notification.account, thread: thread)
+            )
+        } else {
+            content
+        }
+        let request = UNNotificationRequest(identifier: notification.id, content: shown, trigger: trigger)
         try? await center.add(request)
     }
 

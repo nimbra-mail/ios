@@ -54,6 +54,8 @@ struct PushTests {
         let snapshot = PushSnapshot.load(from: app.pushStore.secrets)
         #expect(Set(snapshot?.accounts.values.map(\.accountID) ?? []) == ["g1", "o1"])
         #expect(snapshot?.notifications == true)
+        // The picture sources that are on, in order, for a push's sender picture.
+        #expect(snapshot?.pictureSourceIDs == [.apple, .business])
     }
 
     @Test func iOSIsAskedForTheTokenOnceARunAndOnlyWhenAllowed() async {
@@ -392,7 +394,8 @@ struct PushTests {
 
     @Test func aGraphPushReadsAsTheAppsOwnNotification() {
         let item = PushItem(
-            threadId: "t1", sender: "Ben", senderAddress: "ben@example.com", subject: "Lunch?", snippet: "Friday at one", timestampMs: 0
+            threadId: "t1", sender: "Ben", senderAddress: "ben@example.com", subject: "Lunch?", snippet: "Friday at one", timestampMs: 0,
+            authenticity: .pass
         )
         let alert = PushAlert.news(PushNews(cursor: nil, items: [item], more: 0, expired: false), account: outlook, sound: true)
         #expect(alert.title == "Ben")
@@ -457,5 +460,23 @@ struct PushTests {
         await app.answerNotification(id: "acct:o1:t2", action: SystemNotifier.markRead, delivered: "APNS-2")
         #expect(engine.calls.contains("apply t2 markRead"))
         #expect(notifier.delivered.isEmpty)
+    }
+
+    // MARK: Senders' pictures
+
+    @Test func aSnapshotWrittenBeforePictureSourcesStillReadsAndGivesNone() throws {
+        let old = Data(#"{"accounts":{"h1":{"accountID":"o1","address":"ana@outlook.com","blocked":[],"muted":false}},"notifications":true,"sound":true}"#.utf8)
+        let snapshot = try JSONDecoder().decode(PushSnapshot.self, from: old)
+        #expect(snapshot.accounts["h1"]?.accountID == "o1")
+        #expect(snapshot.pictureSourceIDs.isEmpty)
+    }
+
+    @Test func pictureSourcesKeepTheirOrderAndLeaveOutWhatIsUnknown() {
+        var snapshot = PushSnapshot()
+        snapshot.pictureSources = ["website", "someday", "gravatar"]
+        #expect(snapshot.pictureSourceIDs == [.website, .gravatar])
+        for id in [AvatarSourceId.apple, .business, .gravatar, .website] {
+            #expect(AvatarSourceId(snapshotID: id.snapshotID) == id)
+        }
     }
 }

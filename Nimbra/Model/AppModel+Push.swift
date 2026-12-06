@@ -245,13 +245,14 @@ extension AppModel {
             if let push = pushStore.account(account.id), push.registration != nil { pushed.append((account, push.hint)) }
         }
         let ids = pushed.map(\.account.id)
-        guard let (read, blocked) = await engine(work: { engine -> (Preferences, [String: [String]]) in
+        guard let (read, blocked, sources) = await engine(work: { engine -> (Preferences, [String: [String]], [AvatarSource]) in
             let blocked = Dictionary(uniqueKeysWithValues: ids.map { ($0, (try? engine.blockedSenders(accountId: $0)) ?? []) })
-            return (preferences ?? engine.preferences(), blocked)
+            return (preferences ?? engine.preferences(), blocked, engine.avatarSources())
         }) else { return }
         var snapshot = PushSnapshot()
         snapshot.notifications = read.notifications && notificationPermission == .allowed
         snapshot.sound = read.notificationSound
+        snapshot.pictureSources = sources.filter(\.enabled).map(\.id.snapshotID)
         for (account, hint) in pushed {
             snapshot.accounts[hint] = PushSnapshot.Account(
                 accountID: account.id, address: account.email, blocked: blocked[account.id] ?? [], muted: !notifies(account.id)
@@ -283,7 +284,7 @@ extension AppModel {
             let account = note.account
             guard let rows = await engine(for: account, work: { try $0.cachedThreads(accountId: account, mailbox: .inbox) }),
                   let row = rows.first(where: { $0.id == note.thread && $0.unread }) else { continue }
-            await notifier.post(MailNotification.thread(row, account: account, sound: preferences.notificationSound))
+            await notifier.post(await withPicture(MailNotification.thread(row, account: account, sound: preferences.notificationSound)))
         }
     }
 }

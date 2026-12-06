@@ -105,7 +105,7 @@ extension AppModel {
             guard !notes.isEmpty else { continue }
             switch notificationPermission {
             case .allowed:
-                for note in notes { await notifier.post(note) }
+                for note in await withPictures(notes) { await notifier.post(note) }
             case .notAsked where canAsk && !store.asked:
                 isAskingForNotifications = true
             default:
