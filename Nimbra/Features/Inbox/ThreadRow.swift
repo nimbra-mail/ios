@@ -11,8 +11,9 @@ struct ThreadRow: View {
     /// The pill after the sender instead of the first label: "Draft" in Drafts. Nil keeps
     /// the label.
     var pill: (name: String, dot: Color)?
-    /// Whether a label's pill shows (not inside that label's own list).
-    var showsLabel = true
+    /// The label whose own list this is: every row has it, so the pill shows the row's
+    /// next label instead (or none), as Gmail does.
+    var ownLabel: String?
     /// The time shown instead of the thread's (when a snooze or reminder comes back).
     var time: String?
     /// The avatar the row shows when it names no one (the account's, for a draft to no
@@ -98,7 +99,7 @@ struct ThreadRow: View {
             } else if let pill, !(inDrafts && namedSender == nil) {
                 // A draft to no one already says "Draft" in place of the sender.
                 LabelPill(name: pill.name, dot: pill.dot)
-            } else if showsLabel, let label = thread.labels.first {
+            } else if let label = thread.labels.first(where: { $0 != ownLabel }) {
                 LabelPill(name: label)
             }
             Spacer(minLength: 4)

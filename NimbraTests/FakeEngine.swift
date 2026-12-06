@@ -29,6 +29,8 @@ nonisolated final class FakeEngine: MailEngine {
         var withFiles: Set<String> = []
         /// The runs `attachmentFlags` was asked, apart from `calls` (it runs in the background).
         var filesAsked: [[String]] = []
+        /// The label ids `counts` was last asked about.
+        var countsAsked: [String] = []
         var added: NimbraCore.Account?
         /// The password `addImapAccount` or `updateImapPassword` was last given.
         var password: String?
@@ -363,6 +365,7 @@ nonisolated final class FakeEngine: MailEngine {
 
     func counts(accountId: String, labelIds: [String]) throws -> [LabelCount] {
         try record("counts \(accountId)", "counts")
+        state.withLock { $0.countsAsked = labelIds }
         return try cachedCounts(accountId: accountId)
     }
 

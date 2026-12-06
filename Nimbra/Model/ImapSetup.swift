@@ -49,6 +49,9 @@ final class ImapSetup {
     private(set) var jmapEmail: String?
     /// The person chose IMAP over the JMAP server found.
     var usesPassword = false
+    /// iCloud refused an iCloud+ custom domain under its own name: the servers step is open
+    /// on an empty User name, for the account's iCloud address.
+    private(set) var asksICloudAddress = false
 
     var isChecking: Bool { notice == .checking }
 
@@ -161,6 +164,7 @@ final class ImapSetup {
     func backToForm() {
         step = .form
         notice = nil
+        asksICloudAddress = false
     }
 
     /// The servers as typed.
@@ -176,8 +180,35 @@ final class ImapSetup {
             notice = nil
             isDone = true
         } catch {
-            notice = Self.failure(error)
+            if Self.iCloudWantsItsAddress(error, email: email, username: servers.username) {
+                // The servers step, filled in, with the User name emptied to type it.
+                fill(servers)
+                username = ""
+                step = .servers
+                asksICloudAddress = true
+                notice = .refused(PasswordRefusal(Self.iCloudCustomDomain, help: error.appPasswordHelp))
+            } else {
+                notice = Self.failure(error)
+            }
         }
+    }
+
+    /// What a refused iCloud sign-in says for an address on the person's own domain.
+    nonisolated static let iCloudCustomDomain = String(localized: "iCloud signs in an address on your own domain with your iCloud address, not this one. Type it as the User name below (it ends in @icloud.com, @me.com or @mac.com) and use an app-specific password from account.apple.com.")
+
+    /// iCloud refused a sign-in for an iCloud+ custom domain (the address is not an iCloud
+    /// one, though iCloud hosts its mail) under its own name: the address, or the part
+    /// before its @. iCloud takes only the account's iCloud address there. With another
+    /// name typed already, the password is what is wrong. As the Mac's `add_account.rs`.
+    nonisolated static func iCloudWantsItsAddress(_ error: MailError, email: String, username: String) -> Bool {
+        guard case .needsAppPassword(_, .apple) = error else { return false }
+        let email = email.trimmingCharacters(in: .whitespaces).lowercased()
+        let username = username.trimmingCharacters(in: .whitespaces).lowercased()
+        guard let at = email.lastIndex(of: "@") else { return false }
+        let local = String(email[..<at])
+        let domain = String(email[email.index(after: at)...])
+        let onICloud = ["icloud.com", "me.com", "mac.com"].contains(domain)
+        return !onICloud && (username == email || username == local)
     }
 
     private func addJmap(at discovery: JmapDiscovery, with app: AppModel) async {

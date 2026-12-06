@@ -142,9 +142,17 @@ struct MessageView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
-                Text(verbatim: MailDate.short(message.date))
+                // A message with files carries the list's paperclip beside its time, folded
+                // or open, in the same place so nothing moves as it opens.
+                if !message.attachments.isEmpty {
+                    AttachmentPill()
+                        .scaleEffect(isOpen ? 1 : Self.lineTimeScale, anchor: .trailing)
+                }
+                Text(verbatim: MailDate.sent(message.date))
                     .nimbraText(.footnote)
                     .foregroundStyle(isOpen ? Color.textTertiary : Color.textFaint)
+                    .lineLimit(1)
+                    .fixedSize()
                     .scaleEffect(isOpen ? 1 : Self.lineTimeScale, anchor: .trailing)
                 // The iPad's frame has none: there the header folds it all the same.
                 if toggle != nil { FoldMark(isOpen: isOpen) }

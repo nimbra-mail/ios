@@ -189,7 +189,10 @@ struct ImapSetupView: View {
         serverCard($setup.outgoing, host: .outgoingHost, port: .outgoingPort)
         GroupCard {
             FieldRow("User name", divider: false) {
-                TextField("User name", text: $setup.username, prompt: Text.fieldPrompt("Usually your address"))
+                TextField(
+                    "User name", text: $setup.username,
+                    prompt: setup.asksICloudAddress ? Text.fieldPrompt(verbatim: "you@icloud.com") : Text.fieldPrompt("Usually your address")
+                )
                     .textContentType(.username)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -269,6 +272,9 @@ struct ImapSetupView: View {
                 case .refused?, .useToken?: focus = secretFocus
                 default: break
                 }
+            } else if setup.asksICloudAddress, setup.username.isEmpty, !voiceOver {
+                // An iCloud+ custom domain: its iCloud address goes in the User name.
+                focus = .username
             }
         }
     }
