@@ -5,6 +5,8 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
+- A paperclip on each message with files, as on the Mac: in a thread, a message that carries files shows the list's paperclip beside its time, folded or open, in the same place so nothing moves as it opens.
+- iCloud+ custom domains can be added: when iCloud refuses an address on your own domain, Nimbra says iCloud signs it in with your iCloud address and opens the servers with the User name empty to type it, as on the Mac.
 - JMAP on servers other than Fastmail's, such as Stalwart: an address whose domain (or its `mail.` server) has JMAP signs in over it with the password, or an app password or API key, in the password field. Use IMAP instead keeps the old way in; Sign in again asks for the same. Fastmail still takes an API token (core 0.1.30).
 - iPad: keyboard shortcuts with a hardware keyboard, as on the Mac, listed in the menu bar and when ⌘ is held. R, A and F reply, reply all and forward; E is Done, H Snooze, ⌫ (also ⌦ and ⌘⌫) moves the thread to Trash, S stars, U marks unread or read, Z undoes; J and K (also ↓ and ↑) move to the next and previous thread, and the list scrolls to follow; Esc goes back from a thread shown on its own. ⌘N writes a new message, ⌘F searches, ⌘R checks for new mail. In Compose, ⌘↩ sends and Esc closes. Single keys never act while Compose, Search or Settings is open, and never take keys from text being typed.
 - Send as: each account can send from its other addresses. From lists them under their account, and a reply starts from the address its message was sent to; mail from one carries it, with its name, in From, and goes out through its account. Settings › Account › Addresses lists them: a Gmail account's come from Gmail's Send mail as by themselves, and any other account can have addresses typed in (New address) and removed with a swipe (core 0.1.24).
@@ -33,6 +35,10 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- Every message in a thread shows its time: today's the time, earlier ones the weekday, date and time, with the year for older mail, so two messages from one day no longer look alike. Rows show the year on mail from an earlier year.
+- Every folder gets its unread count in Mailboxes, not only an account's first 8.
+- In a label's mailbox, rows show their next label instead of none (every row there has the label itself).
+- With nimbra-core 0.1.32: Gmail forwards show the forwarded message; iCloud+ custom domains are known from their mail servers; one unreadable message no longer stops an IMAP folder (large iCloud mailboxes) from loading.
 - iPhone: All inboxes, and an account's Inbox opened from Mailboxes, show Inbox zero when they are empty, as the Inbox tab does, with its words following a pull to refresh.
 - iPad: an empty All inboxes shows Inbox zero, as an empty inbox does, and keeps checking for new mail while it shows.
 - Tapping a notification no longer sometimes closes Nimbra: iOS is told the tap was handled on the main thread, where it then updates the app's snapshot.

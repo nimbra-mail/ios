@@ -204,8 +204,9 @@ extension AppModel {
 
     // MARK: Helpers
 
-    /// The labels whose counts the app shows: the inbox, the split inbox, and the
-    /// account's first labels, as the Mac counts them.
+    /// The labels whose counts the app shows: the inbox, the split inbox, and every one of
+    /// the account's labels, as the Mac counts them (Gmail's engine asks about only its first
+    /// few, each count being a request of its own).
     private func countedLabels(_ account: Account.ID) -> [String] {
         let labels = (mailboxes[account] ?? []).compactMap { entry -> String? in
             if case .label(let id) = entry.mailbox { id } else { nil }
@@ -213,7 +214,7 @@ extension AppModel {
         return ["INBOX"] + (hasSplitInbox(account) ? SplitCategory.allCases.map(\.labelID) : [])
             // Mailboxes: Important's unread and Drafts' total, as 06 · Mailboxes shows them.
             + (hasSplitInbox(account) ? ["IMPORTANT"] : []) + ["DRAFT"]
-            + labels.prefix(8)
+            + labels
     }
 
     /// The account's labels' names, by id.

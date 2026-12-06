@@ -58,7 +58,7 @@ struct MailboxThreadLink: View {
         ThreadRow(
             thread: thread,
             pill: pill,
-            showsLabel: !isLabelList,
+            ownLabel: ownLabel,
             time: wakeTime,
             placeholder: app.account(thread.id.account)?.person,
             inDrafts: mailbox == .drafts,
@@ -73,8 +73,11 @@ struct MailboxThreadLink: View {
         return nil
     }
 
-    private var isLabelList: Bool {
-        if case .label = mailbox { true } else { false }
+    /// The label this list is, by name: in All inboxes, each account's label by that name.
+    private var ownLabel: String? {
+        guard case .label(let id) = mailbox else { return nil }
+        return app.labelNames(thread.id.account)[id]
+            ?? app.accounts.lazy.compactMap { app.labelNames($0.id)[id] }.first
     }
 
     /// When a snoozed thread or reminder comes back: "Fri 8:00 AM".
