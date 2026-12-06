@@ -62,12 +62,14 @@ nonisolated extension Mailbox {
     }
 
     /// The label id whose counts the row shows, and whether it shows the unread threads
-    /// or all of them (Drafts), as the Mac does. Nil: no count.
+    /// or all of them (Drafts), as the Mac does. Nil: no count (Trash, Sent, All Mail).
     var countedLabel: (id: String, unread: Bool)? {
         switch self {
         case .inbox: ("INBOX", true)
         case .split(let category): (SplitCategory(category).labelID, true)
         case .important: ("IMPORTANT", true)
+        // Spam's unread, so a real message caught as spam is seen, as on the Mac.
+        case .spam: ("SPAM", true)
         case .drafts: ("DRAFT", false)
         case .label(let id): (id, true)
         default: nil

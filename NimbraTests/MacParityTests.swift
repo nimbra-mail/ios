@@ -3,8 +3,8 @@ import NimbraCore
 import Testing
 @testable import Nimbra
 
-/// What the Mac app fixed in 0.1.31 to 0.1.33, on iOS: every folder counted, every message's
-/// time, and iCloud+ custom domains asked for their iCloud address.
+/// What the Mac app fixed in 0.1.31 to 0.1.35, on iOS: every folder counted, Spam's unread
+/// counted, every message's time, and iCloud+ custom domains asked for their iCloud address.
 @MainActor
 struct MacParityTests {
     // MARK: Counts
@@ -21,6 +21,18 @@ struct MacParityTests {
         let asked = engine.state.withLock { $0.countsAsked }
         #expect(asked.contains("INBOX"))
         #expect(folders.allSatisfy { asked.contains($0.id) })
+    }
+
+    @Test func spamShowsItsUnreadCount() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.counts["i1"] = [LabelCount(labelId: "SPAM", unread: 3, total: 5)] }
+        let app = Fixture.app(engine)
+        await app.start()
+        await app.refresh(ListingKey(account: "i1", mailbox: .inbox))
+        #expect(engine.state.withLock { $0.countsAsked }.contains("SPAM"))
+        #expect(app.count(.spam, in: "i1") == 3)
+        #expect(app.everyCount(.spam) == 3)
+        #expect(Mailbox.trash.countedLabel == nil && Mailbox.sent.countedLabel == nil)
     }
 
     // MARK: Times

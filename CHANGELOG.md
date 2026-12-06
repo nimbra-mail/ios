@@ -5,6 +5,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### New
+- Spam shows its unread count in Mailboxes, as on the Mac, so a real message caught as spam is not missed; with All inboxes, every account's are added up. Trash, Sent and All Mail still have no count (core 0.1.35).
 - Labels and folders as a tree, on every kind of account, as on the Mac: in Mailboxes a label inside another is set in under it, and the arrow after a label folds the labels inside it. Touch and hold a label for Edit…, New label inside… and Delete label…. Edit label names it and, under Nest under, picks the label it goes inside, or Top level; the labels inside it move along, folds and all, on your mail server or in Gmail too (core 0.1.33).
 - A paperclip on each message with files, as on the Mac: in a thread, a message that carries files shows the list's paperclip beside its time, folded or open, in the same place so nothing moves as it opens.
 - iCloud+ custom domains can be added: when iCloud refuses an address on your own domain, Nimbra says iCloud signs it in with your iCloud address and opens the servers with the User name empty to type it, as on the Mac.
@@ -36,6 +37,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- A large IMAP account shows its Inbox at once: the first time an account with many folders (a Gmail account with an app password and dozens of labels, say) opened, its Inbox waited for every folder. It now shows once the Inbox, Sent and Drafts are in, and the other folders' labels come onto the rows as they are read (core 0.1.34).
 - Every message in a thread shows its time: today's the time, earlier ones the weekday, date and time, with the year for older mail, so two messages from one day no longer look alike. Rows show the year on mail from an earlier year.
 - Every folder gets its unread count in Mailboxes, not only an account's first 8.
 - In a label's mailbox, rows show their next label instead of none (every row there has the label itself).

@@ -11,7 +11,7 @@ extension AppModel {
     }
 
     /// What a mailbox's row counts, as the Mac's sidebar does: unread in the inbox, its
-    /// categories, Important and labels; all of Drafts; the snoozed threads and reminders.
+    /// categories, Important, Spam and labels; all of Drafts; the snoozed threads and reminders.
     /// Zero shows nothing.
     func count(_ mailbox: Mailbox, in account: Account.ID) -> Int {
         switch mailbox {
