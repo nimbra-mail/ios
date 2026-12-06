@@ -212,8 +212,9 @@ extension AppModel {
             if case .label(let id) = entry.mailbox { id } else { nil }
         }
         return ["INBOX"] + (hasSplitInbox(account) ? SplitCategory.allCases.map(\.labelID) : [])
-            // Mailboxes: Important's unread and Drafts' total, as 06 · Mailboxes shows them.
-            + (hasSplitInbox(account) ? ["IMPORTANT"] : []) + ["DRAFT"]
+            // Mailboxes: Important's and Spam's unread and Drafts' total, as 06 · Mailboxes
+            // shows them.
+            + (hasSplitInbox(account) ? ["IMPORTANT"] : []) + ["DRAFT", "SPAM"]
             + labels
     }
 
