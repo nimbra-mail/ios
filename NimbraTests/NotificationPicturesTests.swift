@@ -62,6 +62,30 @@ struct NotificationPicturesTests {
         #expect(engine.state.withLock { $0.pictureRequests }.isEmpty)
     }
 
+    @Test func aSlowPictureNeverHoldsTheNotificationBack() async {
+        // A source that does not answer (a slow site): in the background, iOS would stop the
+        // app before the notification was posted.
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let gate = DispatchSemaphore(value: 0)
+        engine.state.withLock {
+            $0.pictures["ben@shop.com"] = SenderPicture(bytes: Self.png, kind: .png, source: .gravatar)
+            $0.pictureGate = gate
+        }
+        let app = Fixture.app(engine)
+        // `pictureWait` passes at once.
+        app.clock = AppClock(now: { .now }, sleep: { _ in })
+        let notifier = app.notifier as! FakeNotifier
+        notifier.status = .allowed
+        await app.start()
+        await app.loadNotificationSettings()
+        await app.checkForNewMail(canAsk: true)
+        engine.state.withLock { $0.changes["g1"] = news([Fixture.row("a", unread: true, from: "ben@shop.com", authenticity: .pass)]) }
+        await app.checkForNewMail(canAsk: true)
+        #expect(notifier.shown.first?.id == "acct:g1:a")
+        #expect(notifier.shown.first?.picture == nil)
+        gate.signal()
+    }
+
     @Test func mailThatFailedItsChecksGetsNoPicture() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock { $0.pictures["ben@shop.com"] = SenderPicture(bytes: Self.png, kind: .png, source: .gravatar) }
