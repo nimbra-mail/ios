@@ -94,6 +94,9 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func cachedThreads(accountId: String, mailbox: Mailbox) throws -> [NimbraCore.ThreadRow]
     /// Network.
     func refreshMailbox(accountId: String, mailbox: Mailbox) throws -> ThreadPage
+    /// Several threads' rows, fresh, in the order given; nil for a thread gone from the
+    /// account. Network.
+    func threadSummaries(accountId: String, threadIds: [String]) throws -> [NimbraCore.ThreadRow?]
     /// Network.
     func loadMore(accountId: String, mailbox: Mailbox, page: String) throws -> ThreadPage
     /// Whether a run of `mailbox`'s rows (as listed, newest first) has files attached, one

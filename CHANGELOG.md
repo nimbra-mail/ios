@@ -38,6 +38,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- A notification goes once its mail is read, archived or deleted elsewhere, also when the mail is too far down the inbox for the iPhone to list it: Nimbra asks the account about those threads when it brings the inbox up to date. Mail still unread in the inbox keeps its notification (core 0.1.40).
 - A large IMAP account shows its Inbox at once: the first time an account with many folders (a Gmail account with an app password and dozens of labels, say) opened, its Inbox waited for every folder. It now shows once the Inbox, Sent and Drafts are in, and the other folders' labels come onto the rows as they are read (core 0.1.34).
 - Every message in a thread shows its time: today's the time, earlier ones the weekday, date and time, with the year for older mail, so two messages from one day no longer look alike. Rows show the year on mail from an earlier year.
 - Every folder gets its unread count in Mailboxes, not only an account's first 8.

@@ -268,6 +268,11 @@ nonisolated final class SampleEngine: MailEngine {
             + names.map { MailboxEntry(mailbox: .label(id: Self.labelID($0)), section: .labels, name: $0) }
     }
 
+    func threadSummaries(accountId: String, threadIds: [String]) throws -> [NimbraCore.ThreadRow?] {
+        let rows = try cachedThreads(accountId: accountId, mailbox: .allMail)
+        return threadIds.map { id in rows.first { $0.id == id } }
+    }
+
     func cachedThreads(accountId: String, mailbox: Mailbox) throws -> [NimbraCore.ThreadRow] {
         _ = try account(accountId)
         return state.withLock { state in

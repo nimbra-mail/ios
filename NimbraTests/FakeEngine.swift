@@ -11,6 +11,9 @@ nonisolated final class FakeEngine: MailEngine {
         /// What Gmail lists as "Send mail as", by account (`refreshAliases`).
         var gmailAliases: [String: [NimbraCore.Alias]] = [:]
         var cached: [ListingKey: [NimbraCore.ThreadRow]] = [:]
+        /// Threads as the account has them now, by account then id (`threadSummaries`);
+        /// one not there is gone.
+        var remote: [String: [String: NimbraCore.ThreadRow]] = [:]
         /// What `refreshMailbox` brings (then kept as cached).
         var fresh: [ListingKey: ThreadPage] = [:]
         var more: [ListingKey: ThreadPage] = [:]
@@ -331,6 +334,11 @@ nonisolated final class FakeEngine: MailEngine {
         let labels = state.withLock { $0.labels[accountId, default: Self.travel] }
         return split + [MailboxEntry(mailbox: .starred, section: .mailboxes, name: nil)]
             + labels.map { MailboxEntry(mailbox: .label(id: $0.id), section: .labels, name: $0.name) }
+    }
+
+    func threadSummaries(accountId: String, threadIds: [String]) throws -> [NimbraCore.ThreadRow?] {
+        try record("summaries \(accountId) \(threadIds.joined(separator: ","))", "threadSummaries")
+        return state.withLock { state in threadIds.map { state.remote[accountId]?[$0] } }
     }
 
     func cachedThreads(accountId: String, mailbox: Mailbox) throws -> [NimbraCore.ThreadRow] {

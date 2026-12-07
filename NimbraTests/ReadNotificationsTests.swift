@@ -44,7 +44,9 @@ struct ReadNotificationsTests {
             Fixture.row("read", unread: false), Fixture.row("unread", unread: true),
             Fixture.row("back", unread: false), Fixture.row("reply", unread: false),
         ])
-        notifier.delivered = ["acct:g1:read", "acct:g1:unread", "acct:g1:back", "APNS-R", "acct:g1:gone"]
+        notifier.delivered = ["acct:g1:read", "acct:g1:unread", "acct:g1:back", "APNS-R", "acct:g1:older"]
+        // Not listed (the inbox keeps its newest), unread further down: it stays.
+        engine.state.withLock { $0.remote["g1"] = ["older": Fixture.row("older", unread: true)] }
         notifier.pushed = ["APNS-R": "acct:g1:reply"]
         notifier.returns = ["acct:g1:back"]
         // Shown after the inbox was last brought up to date: the reply is not listed yet.
@@ -57,8 +59,36 @@ struct ReadNotificationsTests {
 
         await app.refresh(inbox)
         await app.withdrawReadNotifications()
-        #expect(notifier.delivered == ["acct:g1:unread", "acct:g1:back", "APNS-R", "acct:g1:gone"])
+        #expect(notifier.delivered == ["acct:g1:unread", "acct:g1:back", "APNS-R", "acct:g1:older"])
         #expect(engine.calls.contains("refresh g1"))
+    }
+
+    @Test func mailNotListedGoesOnceReadArchivedOrDeletedElsewhere() async {
+        let (app, notifier, engine) = await signedIn([Fixture.row("listed", unread: true)])
+        notifier.delivered = ["acct:g1:read", "acct:g1:archived", "acct:g1:deleted", "acct:g1:unread", "acct:g1:listed"]
+        engine.state.withLock {
+            $0.remote["g1"] = [
+                "read": Fixture.row("read", unread: false),
+                "archived": Fixture.row("archived", unread: true, labels: []),
+                "unread": Fixture.row("unread", unread: true),
+            ]
+        }
+        await app.refresh(inbox)
+        await app.withdrawReadNotifications()
+        #expect(notifier.delivered == ["acct:g1:unread", "acct:g1:listed"])
+        // Only the threads the inbox does not list are asked about, in one call.
+        let asked = engine.calls.filter { $0.hasPrefix("summaries g1 ") }
+        #expect(asked.count == 1)
+        #expect(Set(asked.first?.dropFirst("summaries g1 ".count).split(separator: ",").map(String.init) ?? []) == ["read", "archived", "deleted", "unread"])
+    }
+
+    @Test func whenTheAccountCannotBeAskedTheNotificationsStay() async {
+        let (app, notifier, engine) = await signedIn([])
+        notifier.delivered = ["acct:g1:gone"]
+        engine.fail("threadSummaries", with: .Offline)
+        await app.refresh(inbox)
+        await app.withdrawReadNotifications()
+        #expect(notifier.delivered == ["acct:g1:gone"])
     }
 
     @Test func inTheBackgroundTheInboxIsBroughtUpToDateFirst() async {
