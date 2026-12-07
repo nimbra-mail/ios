@@ -26,6 +26,7 @@
     <a href="#features">Features</a> ·
     <a href="#get-it">Get it</a> ·
     <a href="#privacy">Privacy</a> ·
+    <a href="#telemetry">Telemetry</a> ·
     <a href="docs/development.md">Development</a> ·
     <a href="CONTRIBUTING.md">Contributing</a> ·
     <a href="https://discord.gg/ApBTVTSTBm">Discord</a>
@@ -77,6 +78,35 @@ Run the `Nimbra` scheme on an iOS 26 simulator. Any address with an IMAP passwor
   - **Website Icons** (off until you turn it on): the sender's company website sees your IP address. Never asked of personal mail providers.
 - **Account pictures stay here.** A picture you choose for an account is kept encrypted on the iPhone and never sent anywhere.
 - **Apple Contacts, only if you want it.** Off until you turn it on in Settings › Privacy & Security, which is when iOS asks. Your contacts are read on the iPhone, kept encrypted there and never sent anywhere; turning it off forgets them. Contact photos show on mail unless it failed DMARC.
+- **Telemetry: two anonymous counts, nothing else.** See [Telemetry](#telemetry) for exactly what is sent and how to turn it off.
+
+## Telemetry
+
+Nimbra counts two things, anonymously: how many iPhones and iPads open it each day, and how many times it's opened. Each time Nimbra comes to the front, it sends this one event to [PostHog](https://posthog.com), hosted in the EU:
+
+```json
+{
+  "api_key": "<Nimbra's PostHog project key: public, and can only send events>",
+  "event": "app_opened",
+  "distinct_id": "<random, new for every event>",
+  "properties": {
+    "first_today": true,
+    "app_version": "0.1.0",
+    "os": "ios",
+    "os_version": "26",
+    "$process_person_profile": false,
+    "$geoip_disable": true
+  }
+}
+```
+
+- `os` is `ios` (an iPad's too), as the desktop app's are `macos`, `windows` and `linux`, and `os_version` is the iOS major version.
+- `first_today` is true on the first open of the day on that device. Counting those gives daily users; counting every event gives opens. The day of the last open is kept on the device and never sent.
+- `distinct_id` is random and new every time, so two opens can't be linked to each other or to you. `$process_person_profile: false` tells PostHog to keep no profile, and `$geoip_disable: true` to skip working out where you are.
+- **Never sent:** your name, your addresses, your accounts or which providers you use, anything about your mail (senders, subjects, counts, labels), what you do in the app, crash data, or any ID that lasts beyond one event.
+- **Turn it off** in **Settings › Privacy & Security › Anonymous usage counts**. Nothing is sent from debug builds, test runs, builds made without `NIMBRA_POSTHOG_KEY` (any build you make yourself), or while you're offline.
+
+[`Nimbra/Background/UsageCounts.swift`](Nimbra/Background/UsageCounts.swift) is all of the code, and its tests fail if the event ever carries anything more.
 
 ## Documentation
 

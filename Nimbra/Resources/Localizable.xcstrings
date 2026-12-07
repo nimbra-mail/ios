@@ -13,6 +13,7 @@
     "Addresses" : {},
     "Addresses from your mail service’s identities stay in step with it and are changed there. Mail from an address typed here goes out through this account’s server, so the server has to allow it. Swipe left on one to remove it." : {},
     "All accounts" : {},
+    "Anonymous usage counts" : {},
     "AOL takes only an app password here, not your AOL password. Make one in AOL’s Account security settings and paste it in." : {
       "comment" : "Shown when AOL refuses a password: its mail servers take only an app password, made in AOL's Account security settings."
     },
@@ -197,6 +198,7 @@
     "Drink a glass of water. Then another." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Each time Nimbra opens it sends one count with the app and iOS versions: no ID, no address, nothing about your mail. It tells us how many people use Nimbra." : {},
     "Eat lunch away from every screen." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1167,6 +1169,7 @@
       "comment" : "Shown for a thread or draft without a subject."
     },
     "Up to date" : {},
+    "USAGE" : {},
     "Use a password instead" : {},
     "Use an API token instead" : {},
     "Use an app password from your Google Account, not your Google password." : {

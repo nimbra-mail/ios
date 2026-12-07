@@ -36,6 +36,9 @@ struct NimbraApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { flush() }
+            // MARK: Usage counts
+            // Each time Nimbra comes to the front: one anonymous count (`UsageCounts`).
+            if phase == .active { countOpen() }
         }
         // The hardware keyboard's shortcuts, in the iPad's menu bar.
         .commands { MailCommands(app: app) }
@@ -43,6 +46,12 @@ struct NimbraApp: App {
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) { [app] in
             await app.runBackgroundRefresh()
         }
+    }
+
+    /// One anonymous count of this open, off the main actor (`UsageCounts`).
+    private func countOpen() {
+        let version = String(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
+        Task.detached(priority: .utility) { await UsageCounts.live().opened(osVersion: version) }
     }
 
     /// Debug builds open a sheet straight away, for screenshots: `-Present add-account`

@@ -75,14 +75,22 @@ fi
 SPEC="project.yml"
 if [[ -f "$ROOT/project.local.yml" ]]; then SPEC="project.local.yml"; fi
 
+# Anonymous usage counts' PostHog key, as the Mac's releases get it (docs/ota.md); without
+# it the build counts nothing.
+POSTHOG_KEY="${NIMBRA_POSTHOG_KEY:-}"
+if [[ -z "$POSTHOG_KEY" && -f "$HOME/.config/nimbra/build.env" ]]; then
+  POSTHOG_KEY="$(sed -n 's/^NIMBRA_POSTHOG_KEY=//p' "$HOME/.config/nimbra/build.env" | tail -n 1 | tr -d "\"' ")"
+fi
+
 if [[ $BUILD == 1 ]]; then
   step "Archiving ($SPEC)"
+  [[ -n "$POSTHOG_KEY" ]] || echo "No NIMBRA_POSTHOG_KEY: this build counts no opens." >&2
   (cd "$ROOT" && xcodegen --spec "$SPEC" --quiet)
   rm -rf "$OUT/Nimbra.xcarchive" "$OUT/export"
   mkdir -p "$OUT"
   xcodebuild -project "$ROOT/Nimbra.xcodeproj" -scheme Nimbra -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$OUT/Nimbra.xcarchive" \
-    -allowProvisioningUpdates -quiet archive
+    -allowProvisioningUpdates -quiet archive NIMBRA_POSTHOG_KEY="$POSTHOG_KEY"
 
   step "Exporting the IPA"
   cat > "$OUT/ExportOptions.plist" <<EOF
