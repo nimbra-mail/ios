@@ -9,5 +9,9 @@ GOOGLE_IOS_CLIENT_ID =
 GOOGLE_REVERSED_CLIENT_ID =
 MICROSOFT_CLIENT_ID =
 
+// Anonymous usage counts' PostHog key: release builds are given it (scripts/serve-ipa.sh,
+// from ~/.config/nimbra/build.env, as the Mac's releases); empty, nothing is counted.
+NIMBRA_POSTHOG_KEY =
+
 #include "Push.xcconfig"
 #include? "OAuth.xcconfig"

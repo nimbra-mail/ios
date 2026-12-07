@@ -17,6 +17,9 @@ It prints the address, `https://<this Mac>.ts.net:8446`.
 1. **Archive:** a Release archive for `generic/platform=iOS` with automatic signing and `-allowProvisioningUpdates`
    (Xcode adds a new capability to the App ID by itself). It builds with `project.local.yml` while
    `scripts/local-core.sh` is on, else with `project.yml` and the released NimbraCore.
+   It is given the anonymous usage counts' PostHog key (`NIMBRA_POSTHOG_KEY`, from the environment or
+   `~/.config/nimbra/build.env`, as the Mac's releases), so the build counts its opens (`UsageCounts`); without it,
+   it counts nothing.
 2. **Export:** method `debugging` (development) for team `62TSR9B3L6`, with an over-the-air manifest whose URLs point
    at the served address. The IPA installs only on the iPhones registered on the team.
 3. **Page:** `scripts/ota/index.html`, the app's icon, `Nimbra.ipa` and `manifest.plist`, in `build/ota/site`
