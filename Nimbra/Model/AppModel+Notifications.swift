@@ -227,14 +227,6 @@ extension AppModel {
         await updateBadge()
     }
 
-    /// Opening Nimbra clears Notification Center: what it showed is in the inbox now, so
-    /// it is no longer news. New mail after this notifies again as it comes.
-    func clearDeliveredNotifications() async {
-        let delivered = await notifier.delivered().map(\.identifier)
-        guard !delivered.isEmpty else { return }
-        notifier.withdraw(pending: [], delivered: delivered)
-    }
-
     /// Takes away the new mail notifications of threads read elsewhere (another device,
     /// the web), as the inbox kept on the device lists them: only those shown before the
     /// inbox was last brought up to date, so a new reply to a thread read before is never
