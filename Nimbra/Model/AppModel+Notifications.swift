@@ -230,8 +230,11 @@ extension AppModel {
     /// Takes away the new mail notifications of threads read elsewhere (another device,
     /// the web), as the inbox kept on the device lists them: only those shown before the
     /// inbox was last brought up to date, so a new reply to a thread read before is never
-    /// taken for read. A thread it does not list is left alone, as mail not listed yet
-    /// looks the same; snoozes' returns stay, a thread snoozed read comes back read. Disk.
+    /// taken for read. The inbox keeps only its newest threads, so a thread it does not
+    /// list is asked of the account: it goes once read, out of the inbox (archived, Done,
+    /// moved) or deleted, and stays while it is unread in the inbox further down, or when
+    /// the account cannot be asked. Snoozes' returns stay, a thread snoozed read comes
+    /// back read. Disk, and the network only for the threads not listed.
     func withdrawReadNotifications() async {
         let delivered = await notifier.delivered().filter { !$0.isReturn }
         var byAccount: [Account.ID: [(identifier: String, thread: String)]] = [:]
@@ -243,8 +246,20 @@ extension AppModel {
         var gone: [String] = []
         for (account, notes) in byAccount where accounts.contains(where: { $0.id == account }) {
             guard let rows = await engine(for: account, work: { try $0.cachedThreads(accountId: account, mailbox: .inbox) }) else { continue }
-            let read = Set(rows.filter { !$0.unread }.map(\.id))
-            gone += notes.filter { read.contains($0.thread) }.map(\.identifier)
+            let listed = Dictionary(rows.map { ($0.id, $0.unread) }, uniquingKeysWith: { first, _ in first })
+            gone += notes.filter { listed[$0.thread] == false }.map(\.identifier)
+            var seen: Set<String> = []
+            let unlisted = notes.map(\.thread).filter { listed[$0] == nil && seen.insert($0).inserted }
+            guard !unlisted.isEmpty else { continue }
+            // Failing (offline, the server) only leaves them showing: it says nothing of the
+            // account, so it is never reported.
+            let fresh = await engine(for: account, work: { try? $0.threadSummaries(accountId: account, threadIds: unlisted) })
+            guard let fresh = fresh ?? nil, fresh.count == unlisted.count else { continue }
+            let settled = Set(zip(unlisted, fresh).compactMap { thread, row -> String? in
+                guard let row else { return thread }
+                return row.unread && row.labels.contains("INBOX") ? nil : thread
+            })
+            gone += notes.filter { settled.contains($0.thread) }.map(\.identifier)
         }
         guard !gone.isEmpty else { return }
         notifier.withdraw(pending: [], delivered: gone)
