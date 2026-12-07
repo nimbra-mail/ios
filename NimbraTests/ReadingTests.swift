@@ -29,6 +29,18 @@ struct ReadingTests {
         #expect(!allowed.contains("https:"))
     }
 
+    /// A diff's long lines wrap, so the page stays the phone's width and `mail_fit.js` has
+    /// no reason to shrink the mail (as it did GitHub's and CodeRabbit's until unreadable).
+    @Test func longCodeLinesWrapInsteadOfWideningTheMail() async throws {
+        let line = String(repeating: "data-track=\"github_clicked\" ", count: 20)
+        let mail = "<p>Hi</p><pre style=\"white-space:pre\"><code>\(line)</code></pre>"
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 402, height: 800))
+        view.loadHTMLString(MailDocument.html(mail, images: false), baseURL: nil)
+        while view.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        let wide = try #require(try await view.evaluateJavaScript("document.documentElement.scrollWidth") as? Double)
+        #expect(wide <= 402)
+    }
+
     @Test func linkTagsAreMadeInert() {
         let mail = #"<LINK rel="preconnect" href="https://t.example"><link/><Link\#thref=x><linked>ok</linked><p>link</p>"#
         let inert = MailDocument.withoutLinks(mail)
