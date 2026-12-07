@@ -5,7 +5,6 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### New
-- Opening Nimbra clears its notifications from Notification Center: what they showed is in the inbox by then. New mail that comes after notifies again, and snoozes still to come keep their time.
 - Senders' pictures on new-mail notifications, as Messages and Mail show them: the sender's picture beside the notification, with Nimbra's icon small on it, then the subject over the first words. The picture comes from the same sources as in the app, in their order and with their rules (none for mail that failed its checks, a brand logo only for mail that passed); a sender with no picture shows as before. Outlook and Microsoft 365 notifications show the picture the app has already found for that sender, read from the App Group, never asked of anyone by the notification itself (core's `PushPictures`).
 - Spam shows its unread count in Mailboxes, as on the Mac, so a real message caught as spam is not missed; with All inboxes, every account's are added up. Trash, Sent and All Mail still have no count (core 0.1.35).
 - Labels and folders as a tree, on every kind of account, as on the Mac: in Mailboxes a label inside another is set in under it, and the arrow after a label folds the labels inside it. Touch and hold a label for Edit…, New label inside… and Delete label…. Edit label names it and, under Nest under, picks the label it goes inside, or Top level; the labels inside it move along, folds and all, on your mail server or in Gmail too (core 0.1.33).
