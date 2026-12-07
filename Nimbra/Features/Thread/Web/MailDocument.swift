@@ -21,6 +21,10 @@ nonisolated enum MailDocument {
         + "html{padding:0 20px!important;-webkit-text-size-adjust:none!important;text-size-adjust:none!important}"
         + "body{margin:0!important}"
         + ":where(pre,code,tt){font-family:ui-monospace,Menlo,monospace;font-size:0.92em}"
+        // Code wraps, as Spark and Mail do. A diff's long lines (GitHub, CodeRabbit) would
+        // otherwise make the page several screens wide, and `mail_fit.js` would shrink
+        // the whole mail to that width until its text could not be read.
+        + "pre{white-space:pre-wrap!important;overflow-wrap:anywhere!important}"
         + ":where(img){max-width:100%;height:auto}"
 
     /// The full document for `body`: the policy first, so it lands in `<head>` and applies
