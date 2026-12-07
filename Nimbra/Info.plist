@@ -40,12 +40,12 @@
 			</array>
 		</dict>
 	</array>
-	<!-- From Config/OAuth.xcconfig; read by Nimbra/Engine/OAuthConfig.swift. Empty when
-	     the build has none. -->
 	<!-- Anonymous usage counts' PostHog key (UsageCounts): public, can only send events.
 	     Given at build time (NIMBRA_POSTHOG_KEY); empty, nothing is counted. -->
 	<key>NimbraPostHogKey</key>
 	<string>$(NIMBRA_POSTHOG_KEY)</string>
+	<!-- From Config/OAuth.xcconfig; read by Nimbra/Engine/OAuthConfig.swift. Empty when
+	     the build has none. -->
 	<key>NimbraGoogleClientID</key>
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
 	<key>NimbraMicrosoftClientID</key>
