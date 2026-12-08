@@ -9,10 +9,13 @@ struct ThreadMailboxMenu: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Button {
-            labelling = LabelRequest(thread: id, mode: .label)
-        } label: {
-            Label { Text("Label") } icon: { Image(NimbraIcon.tag.rawValue) }
+        // Where a label is a folder (IMAP, Microsoft), labelling moves the thread: Move to does it.
+        if app.account(id.account)?.kind.hasLabels != false {
+            Button {
+                labelling = LabelRequest(thread: id, mode: .label)
+            } label: {
+                Label { Text("Label") } icon: { Image(NimbraIcon.tag.rawValue) }
+            }
         }
         Button {
             labelling = LabelRequest(thread: id, mode: .move)

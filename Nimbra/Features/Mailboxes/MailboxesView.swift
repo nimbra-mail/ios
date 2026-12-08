@@ -302,28 +302,38 @@ struct MailboxesView: View {
             Button {
                 labelEdit = .new(account: account.id, thread: nil)
             } label: {
-                MailboxRow(icon: .plus, iconColor: .accentColor, title: Text("New label"), titleColor: .accentColor, divider: !shown.isEmpty)
+                MailboxRow(
+                    icon: .plus, iconColor: .accentColor,
+                    title: account.kind.hasLabels ? Text("New label") : Text("New folder"),
+                    titleColor: .accentColor, divider: !shown.isEmpty
+                )
             }
             .buttonStyle(.plain)
         }
         if names.contains(where: { $0.contains("/") }) {
-            GroupFootnote("The arrow folds the labels inside a label. Touch and hold a label to edit it, nest it, or make one inside it.")
+            GroupFootnote(account.kind.hasLabels
+                ? Text("The arrow folds the labels inside a label. Touch and hold a label to edit it, nest it, or make one inside it.")
+                : Text("The arrow folds the folders inside a folder. Touch and hold a folder to edit it, nest it, or make one inside it."))
         } else if !labels.isEmpty {
-            GroupFootnote("Touch and hold a label to edit it, nest it, or make one inside it.")
+            GroupFootnote(account.kind.hasLabels
+                ? Text("Touch and hold a label to edit it, nest it, or make one inside it.")
+                : Text("Touch and hold a folder to edit it, nest it, or make one inside it."))
         }
     }
 
-    /// A label's menu: Edit…, New label inside… and Delete label….
+    /// A label's menu: Edit…, New label inside… and Delete label… (folder, on IMAP and
+    /// Microsoft accounts).
     @ViewBuilder
     private func labelMenu(_ label: MailLabel, in account: Account.ID) -> some View {
+        let hasLabels = app.account(account)?.kind.hasLabels ?? true
         Button { labelEdit = .rename(label, account: account) } label: {
             Label { Text("Edit…") } icon: { Icon(.pen) }
         }
         Button { labelEdit = .new(account: account, thread: nil, inside: label.name) } label: {
-            Label { Text("New label inside…") } icon: { Icon(.plus) }
+            Label { hasLabels ? Text("New label inside…") : Text("New folder inside…") } icon: { Icon(.plus) }
         }
         Button(role: .destructive) { labelEdit = .delete(label, account: account) } label: {
-            Label { Text("Delete label…") } icon: { Icon(.trash) }
+            Label { hasLabels ? Text("Delete label…") : Text("Delete folder…") } icon: { Icon(.trash) }
         }
     }
 

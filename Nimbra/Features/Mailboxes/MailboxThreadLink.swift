@@ -102,7 +102,10 @@ struct MailboxThreadLink: View {
         } else if mailbox.restoringAction != nil {
             Button("Move to inbox") { Task { await app.moveToInbox(id) } }
         }
-        Button("Label…") { labelling = LabelRequest(thread: id, mode: .label) }
+        // Where a label is a folder (IMAP, Microsoft), labelling moves the thread: Move to does it.
+        if app.account(id.account)?.kind.hasLabels != false {
+            Button("Label…") { labelling = LabelRequest(thread: id, mode: .label) }
+        }
         Button("Move to…") { labelling = LabelRequest(thread: id, mode: .move) }
         Divider()
         if mailbox == .trash {

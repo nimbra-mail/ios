@@ -46,7 +46,11 @@ struct LabelsSheet: View {
                     Button {
                         labelEdit = .new(account: id.account, thread: id)
                     } label: {
-                        MailboxRow(icon: .plus, iconColor: .accentColor, title: Text("New label"), titleColor: .accentColor, divider: false)
+                        MailboxRow(
+                            icon: .plus, iconColor: .accentColor,
+                            title: app.account(id.account)?.kind.hasLabels == false ? Text("New folder") : Text("New label"),
+                            titleColor: .accentColor, divider: false
+                        )
                     }
                     .buttonStyle(.plain)
                 }

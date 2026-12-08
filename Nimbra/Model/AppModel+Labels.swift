@@ -82,7 +82,10 @@ extension AppModel {
         await loadMailboxes(account)
         listings[ListingKey(account: account, mailbox: .label(id: label.id))] = nil
         renameOnThreads(label.name, to: nil, in: account)
-        show(Toast(icon: .tag, text: String(localized: "Label deleted. The mail it was on is still there.")))
+        let folder = self.account(account)?.kind.hasLabels == false
+        show(Toast(icon: .tag, text: folder
+            ? String(localized: "Folder deleted. The mail it was on is still there.")
+            : String(localized: "Label deleted. The mail it was on is still there.")))
     }
 
     /// Puts a label on a thread, or takes it off. Network.
