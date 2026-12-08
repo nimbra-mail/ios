@@ -129,7 +129,7 @@ struct ImapSetupView: View {
                 showsPassword.toggle()
             } label: {
                 Icon(.eye)
-                    .foregroundStyle(showsPassword ? Color.accentColor : Color.textSecondary)
+                    .foregroundStyle(showsPassword ? Color.accent : Color.textSecondary)
                     .frame(width: 44, height: 44)
                     .contentShape(.rect)
             }
@@ -157,7 +157,7 @@ struct ImapSetupView: View {
     private var tokenHelp: some View {
         GroupCard {
             NoticeRow(
-                icon: .key, iconColor: .accentColor,
+                icon: .key, iconColor: .accent,
                 text: Text("Fastmail signs in with an API token, not your password. Make one in Fastmail’s settings and give it Mail access, and Email submission so Nimbra can send."),
                 textColor: .textSecondary,
                 link: (title: "Make an API token", label: "Make an API token in Fastmail’s settings", url: ImapSetup.fastmailTokens)
@@ -171,7 +171,7 @@ struct ImapSetupView: View {
             withAnimation(.smooth) { action() }
         }
         .nimbraText(.bodyMedium)
-        .foregroundStyle(Color.accentColor)
+        .foregroundStyle(Color.accent)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
     }
@@ -244,12 +244,12 @@ struct ImapSetupView: View {
             switch notice {
             case .checking:
                 NoticeRow(
-                    icon: .loader, iconColor: .accentColor,
+                    icon: .loader, iconColor: .accent,
                     text: setup.usesToken ? Text("Checking the API token…") : Text("Finding the servers and checking the password…"),
                     textColor: .textSecondary, spins: true
                 )
             case .useToken:
-                NoticeRow(icon: .key, iconColor: .accentColor, text: Text("This address signs in with an API token instead of a password."))
+                NoticeRow(icon: .key, iconColor: .accent, text: Text("This address signs in with an API token instead of a password."))
             case .notFound:
                 NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text("Nimbra could not find this account’s servers. Check them below."))
             case .failed(let message):

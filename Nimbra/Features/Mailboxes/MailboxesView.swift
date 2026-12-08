@@ -158,7 +158,7 @@ struct MailboxesView: View {
                     } label: {
                         Text("Edit")
                             .nimbraText(.subheadMedium)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.accent)
                     }
                     .buttonStyle(.plain)
                     .padding(.trailing, 4)
@@ -173,7 +173,7 @@ struct MailboxesView: View {
                         if let opensMailbox { opensMailbox(.allInboxes) } else { path.append(ListingKey.allInboxes) }
                     } label: {
                         MailboxRow(
-                            icon: .mail, iconColor: .accentColor, title: Text("All inboxes"), count: app.allInboxesUnread, divider: false,
+                            icon: .mail, iconColor: .accent, title: Text("All inboxes"), count: app.allInboxesUnread, divider: false,
                             iconSlot: 28
                         )
                             .background {
@@ -213,7 +213,7 @@ struct MailboxesView: View {
                             .frame(height: FloatingChrome.itemSize - 8)
                     }
                     .buttonStyle(.glassProminent)
-                    .tint(Color.accentColor)
+                    .tint(Color.accent)
                 } else {
                     AppearanceButton()
                         .chromeGlass()
@@ -303,9 +303,9 @@ struct MailboxesView: View {
                 labelEdit = .new(account: account.id, thread: nil)
             } label: {
                 MailboxRow(
-                    icon: .plus, iconColor: .accentColor,
+                    icon: .plus, iconColor: .accent,
                     title: account.kind.hasLabels ? Text("New label") : Text("New folder"),
-                    titleColor: .accentColor, divider: !shown.isEmpty
+                    titleColor: .accent, divider: !shown.isEmpty
                 )
             }
             .buttonStyle(.plain)

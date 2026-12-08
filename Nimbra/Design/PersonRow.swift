@@ -36,7 +36,7 @@ struct PersonRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if isChecked {
                 Icon(.check, size: 20)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.accent)
             }
         }
         .padding(.vertical, 10)

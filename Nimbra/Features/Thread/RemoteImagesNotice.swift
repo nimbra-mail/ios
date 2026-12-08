@@ -16,7 +16,7 @@ struct RemoteImagesNotice: View {
             Button(action: load) {
                 Text("Load images")
                     .nimbraText(.subheadMedium)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.accent)
                     .frame(minHeight: 44)
                     .contentShape(.rect)
             }

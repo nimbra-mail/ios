@@ -30,7 +30,7 @@ struct SendLaterSheet: View {
                 GroupCard {
                     ForEach(Array(times.enumerated()), id: \.element) { index, time in
                         let when = Date(milliseconds: time.atMs)
-                        GroupRow(icon: time.kind.icon, iconColor: .accentColor, title: Text(time.kind.title), divider: index > 0) {
+                        GroupRow(icon: time.kind.icon, iconColor: .accent, title: Text(time.kind.title), divider: index > 0) {
                             Text(verbatim: time.kind.label(when))
                                 .nimbraText(.subhead)
                                 .foregroundStyle(Color.textTertiary)
@@ -50,7 +50,7 @@ struct SendLaterSheet: View {
                     if picksDate {
                         DatePicker("Send at", selection: $date, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
                             .datePickerStyle(.graphical)
-                            .tint(Color.accentColor)
+                            .tint(Color.accent)
                             .padding(.horizontal, 12)
                         Button("Send later") {
                             schedule(date)

@@ -19,7 +19,7 @@ struct PrimaryButton: View {
                 .foregroundStyle(Color.onAccent)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(.brandButton, in: .rect(cornerRadius: 14))
-                .shadow(color: Color.accentColor.opacity(0.35), radius: 6, y: 8)
+                .shadow(color: Color.accent.opacity(0.35), radius: 6, y: 8)
                 .contentShape(.rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)

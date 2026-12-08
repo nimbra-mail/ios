@@ -19,7 +19,7 @@ struct BlockedSenderRow: View {
             Button(action: unblock) {
                 Text("Unblock")
                     .nimbraText(.subhead)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.accent)
                     .frame(minHeight: 44)
                     .contentShape(.rect)
             }

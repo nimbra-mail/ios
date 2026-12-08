@@ -15,7 +15,7 @@ struct ListRow<Trailing: View>: View {
     let trailing: Trailing
 
     init(
-        _ title: Text, icon: NimbraIcon? = nil, titleColor: Color = .textPrimary, iconColor: Color = .accentColor,
+        _ title: Text, icon: NimbraIcon? = nil, titleColor: Color = .textPrimary, iconColor: Color = .accent,
         divider: Bool = true, iconSlot: CGFloat? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
         self.iconSlot = iconSlot

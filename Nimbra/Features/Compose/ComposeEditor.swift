@@ -13,14 +13,15 @@ struct ComposeEditor: UIViewRepresentable {
     let editor: ComposeEditorModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.themeColors) private var themeColors
 
     func makeUIView(context: Context) -> WKWebView {
         editor.makeWebView()
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
-        // Colors and sizes follow the appearance and Dynamic Type.
-        editor.applyTheme(colorScheme: colorScheme, dynamicTypeSize: dynamicTypeSize)
+        // Colors and sizes follow the appearance, the theme's colours and Dynamic Type.
+        editor.applyTheme(colorScheme: colorScheme, colors: themeColors, dynamicTypeSize: dynamicTypeSize)
     }
 }
 
@@ -99,11 +100,13 @@ final class ComposeEditorModel: NSObject {
 
     func blur() { run("nimbra.blur()") }
 
-    /// The app's colors and type at the current appearance and Dynamic Type size.
-    func applyTheme(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+    /// The app's colors and type at the current appearance, theme colours and Dynamic Type
+    /// size.
+    func applyTheme(colorScheme: ColorScheme, colors: ThemeColors, dynamicTypeSize: DynamicTypeSize) {
         let traits = UITraitCollection { traits in
             traits.userInterfaceStyle = colorScheme == .dark ? .dark : .light
             traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+            traits.themeColors = colors
         }
         func css(_ color: UIColor) -> String {
             var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
@@ -115,11 +118,11 @@ final class ComposeEditorModel: NSObject {
             return "\(metrics.scaledValue(for: value, compatibleWith: traits))px"
         }
         let theme = [
-            "--text": css(UIColor(resource: .textPrimary)),
-            "--dim": css(UIColor(resource: .textTertiary)),
-            "--faint": css(UIColor(resource: .textFaint)),
-            "--accent": css(UIColor(resource: .accent)),
-            "--line": css(UIColor(resource: .borderStrong)),
+            "--text": css(.textPrimary),
+            "--dim": css(.textTertiary),
+            "--faint": css(.textFaint),
+            "--accent": css(.accent),
+            "--line": css(.borderStrong),
             "--size": px(.reading, NimbraTextStyle.reading.size),
             "--leading": px(.reading, NimbraTextStyle.reading.lineHeight),
             "--tracking": "\(NimbraTextStyle.reading.tracking)px",

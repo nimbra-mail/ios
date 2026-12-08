@@ -124,7 +124,7 @@ struct SignatureEditorView: View {
                             .foregroundStyle(Color.textSecondary)
                         Button("Edit in HTML") { mode = .html }
                             .nimbraText(.subheadMedium)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.accent)
                     }
                     .padding(.vertical, 8)
                 }
@@ -147,7 +147,7 @@ struct SignatureEditorView: View {
                     }
                 }
                 .nimbraText(.reading)
-                .tint(Color.accentColor)
+                .tint(Color.accent)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 8)
@@ -159,7 +159,7 @@ struct SignatureEditorView: View {
         .padding(.bottom, 10)
         .background(Color.surfaceHover, in: .rect(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.borderSubtle))
-        .tint(Color.accentColor)
+        .tint(Color.accent)
     }
 
     // MARK: Content
@@ -226,7 +226,7 @@ struct SignatureEditorView: View {
         if case .ranges(let ranges) = selection.indices(in: text), !ranges.isEmpty {
             text.transformAttributes(in: &selection) { container in
                 container.link = url
-                container.foregroundColor = .accentColor
+                container.foregroundColor = .accent
                 container.underlineStyle = .single
             }
         } else {

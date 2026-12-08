@@ -70,7 +70,7 @@ struct ThreadRow: View {
         .overlay(alignment: .topLeading) {
             if thread.isUnread {
                 Circle()
-                    .fill(Color.accentColor)
+                    .fill(Color.accent)
                     .frame(width: 7, height: 7)
                     .offset(x: 7, y: 29)
                     .accessibilityHidden(true)

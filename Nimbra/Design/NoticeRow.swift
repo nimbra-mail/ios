@@ -37,7 +37,7 @@ struct NoticeRow: View {
                     Link(destination: link.url) {
                         Text(link.title)
                             .nimbraText(.subheadMedium)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.accent)
                             .frame(minHeight: 44)
                             .contentShape(.rect)
                     }

@@ -14,7 +14,7 @@ struct SettingsToggleRow: View {
         ListRow(title, icon: icon, divider: divider, iconSlot: iconSlot) {
             Toggle(isOn: $isOn) { title }
                 .labelsHidden()
-                .tint(Color.accentColor)
+                .tint(Color.accent)
         }
         .accessibilityRepresentation {
             Toggle(isOn: $isOn) { title }

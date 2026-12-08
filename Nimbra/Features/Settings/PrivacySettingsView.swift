@@ -34,7 +34,7 @@ struct PrivacySettingsView: View {
                 AppleContactsRow()
                 if app.systemContacts.choosesContacts {
                     Button { picksContacts = true } label: {
-                        ListRow(Text("Choose contacts"), icon: .users, titleColor: .accentColor)
+                        ListRow(Text("Choose contacts"), icon: .users, titleColor: .accent)
                     }
                     .buttonStyle(.plain)
                 }
@@ -102,7 +102,7 @@ struct PrivacySettingsView: View {
             case .notAllowed:
                 NoticeRow(icon: .alert, iconColor: .accentRose, text: Text("Nimbra is not allowed to read your contacts. You can allow it in Settings."))
                 Button(action: openSettings) {
-                    ListRow(Text("Open Settings"), icon: .settings, titleColor: .accentColor)
+                    ListRow(Text("Open Settings"), icon: .settings, titleColor: .accent)
                 }
                 .buttonStyle(.plain)
             case .readFailed:
@@ -110,7 +110,7 @@ struct PrivacySettingsView: View {
                 Button {
                     Task { await app.retrySystemContacts() }
                 } label: {
-                    ListRow(Text("Try Again"), icon: .reload, titleColor: .accentColor)
+                    ListRow(Text("Try Again"), icon: .reload, titleColor: .accent)
                 }
                 .buttonStyle(.plain)
                 .disabled(app.systemContacts.isSyncing)
@@ -140,7 +140,7 @@ private struct AppleContactsRow: View {
             Task { await app.setSystemContactsOn(on) }
         }
         HStack(spacing: 12) {
-            Icon(.users).foregroundStyle(Color.accentColor)
+            Icon(.users).foregroundStyle(Color.accent)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Apple Contacts")
                     .nimbraText(.body)
@@ -153,7 +153,7 @@ private struct AppleContactsRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Toggle(isOn: isOn) { Text("Apple Contacts") }
                 .labelsHidden()
-                .tint(Color.accentColor)
+                .tint(Color.accent)
                 .disabled(contacts.isAsking || contacts.problem == .unavailable)
         }
         .padding(.horizontal, 16)

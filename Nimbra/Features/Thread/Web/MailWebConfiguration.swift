@@ -49,11 +49,14 @@ enum MailWebConfiguration {
         }
     }
 
-    /// `dark_mail.js` with the page colour it darkens to set to `bg/list` (Dark), from the
-    /// colour set rather than written twice.
-    static func darkScript() -> String? {
+    /// `dark_mail.js` with the page colour it darkens to set to `bg/list` (Dark) in the
+    /// theme's colours, from the colour set rather than written twice.
+    static func darkScript(colors: ThemeColors = .saved) -> String? {
         guard let source = script("dark_mail") else { return nil }
-        let surface = UIColor(resource: .bgList).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        let surface = UIColor.bgList.resolvedColor(with: UITraitCollection { traits in
+            traits.userInterfaceStyle = .dark
+            traits.themeColors = colors
+        })
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         guard surface.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return source }
         let rgb = [red, green, blue].map { String(Int(($0 * 255).rounded())) }.joined(separator: ", ")

@@ -22,7 +22,7 @@ struct SignatureFormattingBar: View {
     private func tool(_ icon: NimbraIcon, _ label: LocalizedStringResource, isOn: Bool, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Icon(icon, size: 18)
-                .foregroundStyle(isOn ? Color.accentColor : Color.textPrimary)
+                .foregroundStyle(isOn ? Color.accent : Color.textPrimary)
                 .frame(width: 46, height: 44)
                 .background(isOn ? Color.surfaceSelected : .clear, in: .capsule)
                 .contentShape(.capsule)

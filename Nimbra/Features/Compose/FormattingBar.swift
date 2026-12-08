@@ -48,7 +48,7 @@ struct FormattingBar: View {
 
     private func face(_ icon: NimbraIcon, isOn: Bool) -> some View {
         Icon(icon, size: 18)
-            .foregroundStyle(isOn ? Color.accentColor : Color.textPrimary)
+            .foregroundStyle(isOn ? Color.accent : Color.textPrimary)
             .frame(width: 46, height: 44)
             .background(isOn ? Color.surfaceSelected : .clear, in: .capsule)
             .contentShape(.capsule)

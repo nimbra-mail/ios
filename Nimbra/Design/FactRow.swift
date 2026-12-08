@@ -12,7 +12,7 @@ struct FactRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Icon(icon)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.accent)
                 // On the title's first line (Body, 24 pt).
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {

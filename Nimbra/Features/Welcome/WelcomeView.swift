@@ -39,7 +39,7 @@ struct WelcomeView: View {
                 Color.bgList
                 // A soft sky behind the icon, like the desktop's first screen.
                 RadialGradient(
-                    colors: [Color.accentColor.opacity(0.34), Color.accentRose.opacity(0.08), .clear],
+                    colors: [Color.accent.opacity(0.34), Color.accentRose.opacity(0.08), .clear],
                     center: glowCenter, startRadius: 0,
                     endRadius: isPadRegular ? 420 : 260
                 )
@@ -180,7 +180,7 @@ struct WelcomeView: View {
             }
             Button("Use another address") { app.addingAccount = .otherAddress }
                 .nimbraText(.bodyMedium)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.accent)
                 .padding(.top, 2)
             Text("Private by default. No ads, no tracking.")
                 .nimbraText(.footnote)

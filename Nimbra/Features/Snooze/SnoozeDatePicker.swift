@@ -30,7 +30,7 @@ struct SnoozeDatePicker: View {
         VStack(spacing: 0) {
             DatePicker("Day", selection: $day, in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date)
                 .datePickerStyle(.graphical)
-                .tint(Color.accentColor)
+                .tint(Color.accent)
                 .padding(.horizontal, 12)
 
             HStack(spacing: 12) {
