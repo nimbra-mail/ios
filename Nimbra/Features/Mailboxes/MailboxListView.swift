@@ -103,7 +103,9 @@ struct MailboxListView: View {
                     if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {
                         Divider()
                         Button("Edit…") { labelEdit = .rename(label, account: key.account) }
-                        Button("Delete label…", role: .destructive) { labelEdit = .delete(label, account: key.account) }
+                        Button(role: .destructive) { labelEdit = .delete(label, account: key.account) } label: {
+                            app.account(key.account)?.kind.hasLabels == false ? Text("Delete folder…") : Text("Delete label…")
+                        }
                     }
                 } label: {
                     Label { Text("More") } icon: { Icon(.more) }

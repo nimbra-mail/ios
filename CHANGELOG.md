@@ -39,6 +39,8 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- IMAP accounts show a first page after one fetch, however large the folder, notice a dropped connection in seconds rather than a minute, and give a slow sign-in a second try beside it. A message you send shows in Sent at once, and servers that file it there late no longer end up with two copies (thanks, [kwinchester531](https://github.com/kwinchester531)). From core 0.1.45.
+- Deleting a label on a JMAP account (Fastmail, say) no longer says it is removed from Gmail.
 - IMAP accounts are faster on slow connections: signing in takes fewer round trips, the Inbox shows sooner the first time (in one test on a link where each round trip took a second, after 11 seconds instead of 20), and opening a thread no longer waits behind mail fetched ahead in the background (core 0.1.44).
 - iCloud folders open after a message was read: on iCloud and other servers that report changes early, a folder could fail to open with an `Unexpected Response` error (core 0.1.44).
 - Errors from IMAP and JMAP accounts no longer say Gmail: a message no longer on the server was reported as a Gmail error (core 0.1.44).
@@ -96,6 +98,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- Folders on IMAP and Microsoft accounts, as on the Mac: where a message is in one folder, the app says folder everywhere (New folder, Edit folder, New folder inside…, Delete folder…, the folder name and the note after deleting one), and the Label action is gone from the thread's menu and a row's menu, as Move to does the same there. Gmail and JMAP accounts keep labels.
 - **Post-quantum encryption for mail connections** (nimbra-core 0.1.23). IMAP and SMTP use post-quantum key exchange (X25519MLKEM768) with servers that support it, as Gmail and Fastmail do, and the usual exchange with the rest. Checking mail after the app has sat idle (woken by a push, say) no longer fails as if offline (nimbra-core 0.1.22).
 - All inboxes and the merged Inbox no longer tag each row with its account's domain, as on the Mac: a row shows its first label instead.
 - Blocked senders: Unblock asks first, naming the address, and says what changes: their mail comes to the inbox and notifies again, while what was already blocked stays in the Blocked label.

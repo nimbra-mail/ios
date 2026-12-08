@@ -147,8 +147,12 @@ struct SidebarView: View {
                 }
                 .contextMenu {
                     Button("Edit…") { labelEdit = .rename(label, account: account.id) }
-                    Button("New label inside…") { labelEdit = .new(account: account.id, thread: nil, inside: label.name) }
-                    Button("Delete label…", role: .destructive) { labelEdit = .delete(label, account: account.id) }
+                    Button { labelEdit = .new(account: account.id, thread: nil, inside: label.name) } label: {
+                        account.kind.hasLabels ? Text("New label inside…") : Text("New folder inside…")
+                    }
+                    Button(role: .destructive) { labelEdit = .delete(label, account: account.id) } label: {
+                        account.kind.hasLabels ? Text("Delete label…") : Text("Delete folder…")
+                    }
                 }
             }
         }

@@ -52,7 +52,9 @@ struct LabelEditSheet: View {
     }
 
     private var nameField: some View {
-        TextField(text: $name, prompt: .fieldPrompt("Label name")) { Text("Label name") }
+        TextField(text: $name, prompt: hasLabels ? Text.fieldPrompt("Label name") : Text.fieldPrompt("Folder name")) {
+            hasLabels ? Text("Label name") : Text("Folder name")
+        }
             .nimbraText(.body)
             .foregroundStyle(Color.textPrimary)
             .tint(Color.accentColor)
@@ -136,7 +138,17 @@ struct LabelEditSheet: View {
     }
 
     private var title: Text {
-        isNew ? Text("New label") : Text("Edit label")
+        switch (isNew, hasLabels) {
+        case (true, true): Text("New label")
+        case (false, true): Text("Edit label")
+        case (true, false): Text("New folder")
+        case (false, false): Text("Edit folder")
+        }
+    }
+
+    /// Labels (Gmail, JMAP) or folders (IMAP, Microsoft): the words follow the account.
+    private var hasLabels: Bool {
+        app.account(account)?.kind.hasLabels ?? true
     }
 
     /// Where it is (Edit: its path as it will be), or where it is made (New: "In …").
@@ -158,9 +170,13 @@ struct LabelEditSheet: View {
                 return Text(verbatim: where_)
             case 1:
                 let child = TreeName.own(inside[0].name, in: label.name)
-                return Text("\(child), the label inside it, moves along, folds and all. \(where_)")
+                return hasLabels
+                    ? Text("\(child), the label inside it, moves along, folds and all. \(where_)")
+                    : Text("\(child), the folder inside it, moves along, folds and all. \(where_)")
             default:
-                return Text("The \(inside.count) labels inside it move along, folds and all. \(where_)")
+                return hasLabels
+                    ? Text("The \(inside.count) labels inside it move along, folds and all. \(where_)")
+                    : Text("The \(inside.count) folders inside it move along, folds and all. \(where_)")
             }
         case .new(_, let thread, _):
             let made: String
