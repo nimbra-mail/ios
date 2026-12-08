@@ -45,7 +45,7 @@ struct AddAccountView: View {
                         action: otherAddress
                     ) {
                         Icon(.mail, size: 20)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.accent)
                     }
                     .arrival(arrived, order: 4, reduceMotion: reduceMotion)
                 }
@@ -116,7 +116,7 @@ struct AddAccountView: View {
     /// Welcome's sky: violet into rose behind the fan, fading before the cards.
     private var glow: some View {
         RadialGradient(
-            colors: [Color.accentColor.opacity(0.32), Color.accentRose.opacity(0.10), .clear],
+            colors: [Color.accent.opacity(0.32), Color.accentRose.opacity(0.10), .clear],
             center: .center, startRadius: 0, endRadius: 220
         )
         .frame(width: 520, height: 420)

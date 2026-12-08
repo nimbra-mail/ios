@@ -21,12 +21,12 @@ struct AddressesView: View {
                     }
                     if account.kind == .gmail {
                         Button { openURL(Self.gmailSendAs(account)) } label: {
-                            ListRow(Text("Open Gmail settings"), icon: .settings, titleColor: .accentColor)
+                            ListRow(Text("Open Gmail settings"), icon: .settings, titleColor: .accent)
                         }
                         .buttonStyle(.plain)
                     } else {
                         NavigationLink(value: SettingsRoute.newAddress(account.id)) {
-                            ListRow(Text("New address"), icon: .plus, titleColor: .accentColor)
+                            ListRow(Text("New address"), icon: .plus, titleColor: .accent)
                         }
                         .buttonStyle(.plain)
                     }

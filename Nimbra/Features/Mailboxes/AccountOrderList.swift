@@ -34,10 +34,10 @@ struct AccountOrderList: View {
                     app.addingAccount = .providers
                 } label: {
                     HStack(spacing: 16) {
-                        Icon(.plus).foregroundStyle(Color.accentColor)
+                        Icon(.plus).foregroundStyle(Color.accent)
                         Text("Add account")
                             .nimbraText(.body)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.accent)
                     }
                     .padding(.leading, 4)
                 }

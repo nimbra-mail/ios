@@ -139,9 +139,12 @@ struct ReadingTests {
     }
 
     @Test func theDarkScriptIsTheMacsWithTheListColour() throws {
-        let dark = try #require(MailWebConfiguration.darkScript())
+        let dark = try #require(MailWebConfiguration.darkScript(colors: .nimbra))
         // bg/list (Dark) is #0E0E14.
         #expect(dark.contains("const SURFACE = [14, 14, 20];"))
+        // In another theme's colours, its own dark list: Nord's #2E3440.
+        let nord = try #require(MailWebConfiguration.darkScript(colors: .nord))
+        #expect(nord.contains("const SURFACE = [46, 52, 64];"))
         // It only reads computed colours and sets inline ones: no network, no messages out.
         for call in ["fetch(", "XMLHttpRequest", "postMessage", "webkit.messageHandlers", "innerHTML", "location"] {
             #expect(!dark.contains(call), "\(call)")

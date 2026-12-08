@@ -29,7 +29,7 @@ struct ToastView: View {
                     Text(action.title)
                         .nimbraText(.subheadMedium)
                         .fixedSize()
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.accent)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
                         .background(Color.surfaceSelected, in: .capsule)
@@ -68,7 +68,7 @@ private struct CountdownBar: View {
             let total = max(window.upperBound.timeIntervalSince(window.lowerBound), 0.001)
             GeometryReader { proxy in
                 Rectangle()
-                    .fill(Color.accentColor)
+                    .fill(Color.accent)
                     .frame(width: proxy.size.width * min(1, left / total))
             }
             .frame(height: 3)

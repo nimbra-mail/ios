@@ -32,14 +32,14 @@ struct SplitChips: View {
                 if unread > 0 {
                     Text(unread, format: .number)
                         .nimbraText(.caption)
-                        .foregroundStyle(isSelected ? Color.accentColor : Color.textTertiary)
+                        .foregroundStyle(isSelected ? Color.accent : Color.textTertiary)
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background(isSelected ? Color.surfaceSelected : Color.surfaceHover, in: .capsule)
             .overlay(
-                Capsule().strokeBorder(isSelected ? Color.accentColor.opacity(0.45) : Color.borderSubtle)
+                Capsule().strokeBorder(isSelected ? Color.accent.opacity(0.45) : Color.borderSubtle)
             )
             .animation(.smooth, value: isSelected)
         }

@@ -24,7 +24,7 @@ struct SnoozeSheet: View {
                 title
                 GroupCard {
                     ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
-                        GroupRow(icon: choice.icon, iconColor: .accentColor, title: Text(choice.title), divider: index > 0) {
+                        GroupRow(icon: choice.icon, iconColor: .accent, title: Text(choice.title), divider: index > 0) {
                             Text(verbatim: SnoozeTimeText.hint(choice.until, now: .now))
                                 .nimbraText(.subhead)
                                 .foregroundStyle(Color.textTertiary)
@@ -52,7 +52,7 @@ struct SnoozeSheet: View {
                                 .foregroundStyle(Color.textPrimary)
                         }
                     }
-                    .tint(Color.accentColor)
+                    .tint(Color.accent)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
                     .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }

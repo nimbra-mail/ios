@@ -217,7 +217,7 @@ struct ThreadView: View {
                     .foregroundStyle(Color.textSecondary)
                 Button("Try again") { Task { await app.loadMessages(id) } }
                     .buttonStyle(.bordered)
-                    .tint(Color.accentColor)
+                    .tint(Color.accent)
             }
         } else {
             // The messages are coming: a few lines in their place.

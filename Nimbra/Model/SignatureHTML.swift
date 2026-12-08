@@ -101,7 +101,7 @@ nonisolated enum SignatureHTML {
     /// underline is the link's, not written as `<u>`).
     static func styleLink(_ text: inout AttributedString, _ url: URL) {
         text.link = url
-        text.foregroundColor = .accentColor
+        text.foregroundColor = .accent
         text.underlineStyle = .single
     }
 

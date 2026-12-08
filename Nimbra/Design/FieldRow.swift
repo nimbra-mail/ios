@@ -28,7 +28,7 @@ struct FieldRow<Field: View, Accessory: View>: View {
             field
                 .nimbraText(.body)
                 .foregroundStyle(Color.textPrimary)
-                .tint(Color.accentColor)
+                .tint(Color.accent)
                 .frame(maxWidth: .infinity, alignment: .leading)
             accessory
         }

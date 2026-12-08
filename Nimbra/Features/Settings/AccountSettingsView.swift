@@ -95,7 +95,7 @@ struct AccountSettingsView: View {
                 .buttonStyle(.plain)
             }
             NavigationLink(value: SettingsRoute.signature(account: account.id, id: nil)) {
-                ListRow(Text("New signature"), icon: .plus, titleColor: .accentColor, divider: !signatures.isEmpty)
+                ListRow(Text("New signature"), icon: .plus, titleColor: .accent, divider: !signatures.isEmpty)
             }
             .buttonStyle(.plain)
         }
@@ -121,7 +121,7 @@ struct AccountSettingsView: View {
             Button {
                 Task { await app.signIn(with: provider, again: accountID, authenticate: webAuthenticationSession.authenticator) }
             } label: {
-                ListRow(Text("Sign in again"), icon: .reload, titleColor: .accentColor, divider: false)
+                ListRow(Text("Sign in again"), icon: .reload, titleColor: .accent, divider: false)
             }
             .buttonStyle(.plain)
             .disabled(app.isSigningIn)
@@ -144,7 +144,7 @@ struct AccountSettingsView: View {
                     await app.askAccountPhoto(accountID)
                 }
             } label: {
-                ListRow(Text("Sign in again"), icon: .reload, titleColor: .accentColor)
+                ListRow(Text("Sign in again"), icon: .reload, titleColor: .accent)
             }
             .buttonStyle(.plain)
             .disabled(app.isSigningIn)
@@ -168,6 +168,6 @@ private struct ChoosePictureLabel: View {
     var body: some View {
         Text("Choose a picture")
             .nimbraText(.subhead)
-            .foregroundStyle(Color.accentColor)
+            .foregroundStyle(Color.accent)
     }
 }

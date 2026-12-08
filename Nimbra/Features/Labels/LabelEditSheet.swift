@@ -57,7 +57,7 @@ struct LabelEditSheet: View {
         }
             .nimbraText(.body)
             .foregroundStyle(Color.textPrimary)
-            .tint(Color.accentColor)
+            .tint(Color.accent)
             .textInputAutocapitalization(.words)
             .submitLabel(.done)
             .focused($isNaming)
@@ -88,7 +88,7 @@ struct LabelEditSheet: View {
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                if isChosen { Icon(.check).foregroundStyle(Color.accentColor) }
+                if isChosen { Icon(.check).foregroundStyle(Color.accent) }
             }
             .padding(.leading, 16 + 22 * CGFloat(depth))
             .padding(.trailing, 16)

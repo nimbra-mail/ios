@@ -29,7 +29,7 @@ struct SignatureMenu: View {
                         .nimbraText(.body)
                     Spacer(minLength: 0)
                 }
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.accent)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
                 .contentShape(.rect)
@@ -50,7 +50,7 @@ struct SignatureMenu: View {
                 Spacer(minLength: 12)
                 if checked {
                     Icon(.check, size: 18)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.accent)
                 }
             }
             .padding(.horizontal, 16)

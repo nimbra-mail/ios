@@ -27,7 +27,7 @@ struct LabelsSheet: View {
                                 dismiss()
                                 Task { await app.moveToInbox(id) }
                             } label: {
-                                MailboxRow(icon: .inbox, iconColor: .accentColor, title: Text("Inbox"), divider: false)
+                                MailboxRow(icon: .inbox, iconColor: .accent, title: Text("Inbox"), divider: false)
                             }
                             .buttonStyle(.plain)
                         }
@@ -47,9 +47,9 @@ struct LabelsSheet: View {
                         labelEdit = .new(account: id.account, thread: id)
                     } label: {
                         MailboxRow(
-                            icon: .plus, iconColor: .accentColor,
+                            icon: .plus, iconColor: .accent,
                             title: app.account(id.account)?.kind.hasLabels == false ? Text("New folder") : Text("New label"),
-                            titleColor: .accentColor, divider: false
+                            titleColor: .accent, divider: false
                         )
                     }
                     .buttonStyle(.plain)
@@ -105,7 +105,7 @@ struct LabelsSheet: View {
                     .foregroundStyle(Color.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if request.mode == .label, isApplied {
-                    Icon(.done).foregroundStyle(Color.accentColor)
+                    Icon(.done).foregroundStyle(Color.accent)
                 }
             }
             .padding(.horizontal, 16)

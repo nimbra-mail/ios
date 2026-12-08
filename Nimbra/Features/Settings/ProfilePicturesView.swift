@@ -52,7 +52,7 @@ struct ProfilePicturesView: View {
             Task { await app.setAvatarSource(source.id, enabled: enabled) }
         }
         return HStack(spacing: 12) {
-            Icon(source.id.icon).foregroundStyle(Color.accentColor)
+            Icon(source.id.icon).foregroundStyle(Color.accent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(source.id.title)
                     .nimbraText(.body)
@@ -65,7 +65,7 @@ struct ProfilePicturesView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Toggle(isOn: isOn) { Text(source.id.title) }
                 .labelsHidden()
-                .tint(Color.accentColor)
+                .tint(Color.accent)
         }
         .padding(.vertical, 5)
         .accessibilityRepresentation {

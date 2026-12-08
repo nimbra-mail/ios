@@ -32,7 +32,7 @@ struct ImapSignInAgain: View {
                     showsPassword.toggle()
                 } label: {
                     Icon(.eye)
-                        .foregroundStyle(showsPassword ? Color.accentColor : Color.textSecondary)
+                        .foregroundStyle(showsPassword ? Color.accent : Color.textSecondary)
                         .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
@@ -52,7 +52,7 @@ struct ImapSignInAgain: View {
         } else if isToken {
             GroupCard {
                 NoticeRow(
-                    icon: .key, iconColor: .accentColor,
+                    icon: .key, iconColor: .accent,
                     text: Text("Fastmail stopped taking this account’s API token. Make a new one with Mail access, and Email submission so Nimbra can send."),
                     textColor: .textSecondary,
                     link: (title: "Make an API token", label: "Make an API token in Fastmail’s settings", url: ImapSetup.fastmailTokens)

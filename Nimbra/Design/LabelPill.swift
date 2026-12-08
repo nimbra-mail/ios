@@ -4,7 +4,7 @@ import SwiftUI
 /// inboxes, rose for a draft).
 struct LabelPill: View {
     let name: String
-    var dot = Color.accentColor
+    var dot = Color.accent
 
     var body: some View {
         HStack(spacing: 6) {

@@ -20,7 +20,7 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
                 Button(action: app.addAccountFromSettings) {
-                    ListRow(Text("Add account"), icon: .plus, titleColor: .accentColor, divider: !app.accounts.isEmpty, iconSlot: 28)
+                    ListRow(Text("Add account"), icon: .plus, titleColor: .accent, divider: !app.accounts.isEmpty, iconSlot: 28)
                 }
                 .buttonStyle(.plain)
             }

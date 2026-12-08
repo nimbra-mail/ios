@@ -14,16 +14,16 @@ struct SidebarRow<Leading: View>: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 leading()
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.textPrimary)
+                    .foregroundStyle(isSelected ? Color.accent : Color.textPrimary)
                 title
                     .nimbraText(.body)
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.textPrimary)
+                    .foregroundStyle(isSelected ? Color.accent : Color.textPrimary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if count > 0 {
                     Text(count, format: .number)
                         .nimbraText(.subhead)
-                        .foregroundStyle(isSelected ? Color.accentColor : Color.textTertiary)
+                        .foregroundStyle(isSelected ? Color.accent : Color.textTertiary)
                 }
             }
             .padding(.leading, 12)
