@@ -43,6 +43,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- iPad: the sidebar's section names (Accounts, Split Inbox, Mailbox, Labels) are easy to read again over the colours behind the sidebar.
 - **Deleted messages stay out of a conversation.** A message you deleted, or one in Spam, no longer comes back into a conversation when someone replies to it: the conversation shows only the messages in the mailbox it is open in, as Gmail does, with a line such as "1 deleted message" and Show to see the others in place (core 0.1.52). Thanks, [kwinchester531](https://github.com/kwinchester531), for the report.
 - Senders' and accounts' pictures show alone, with no coloured circle behind them, under the same thin ring as initials. A round logo drawn inside a square of another colour, as GitHub's is, loses that square, so no uneven rim shows around it.
 - A new Gmail account no longer runs into Gmail's limit. Right after signing in, Nimbra read your past mail for people at full speed beside the inbox, until Gmail asked it to slow down and held everything back; that reading now waits its turn (core 0.1.48).

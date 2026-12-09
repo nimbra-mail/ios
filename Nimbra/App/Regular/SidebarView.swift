@@ -179,7 +179,7 @@ struct SidebarView: View {
     }
 
     private func header(_ title: LocalizedStringKey) -> some View {
-        SectionHeader(title)
+        SectionHeader(title, color: .textTertiary)
             .padding(.leading, 8)
             .padding(.top, 14)
             .padding(.bottom, 4)
