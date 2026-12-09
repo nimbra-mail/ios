@@ -19,14 +19,16 @@ struct AvatarView: View {
     var body: some View {
         ZStack {
             if let image {
-                // The picture alone: no tone behind it and no ring over it, so its edge is
-                // its own. A logo with clear parts sits on white, as it was drawn to.
+                // The picture with no tone behind it, so nothing shows past its edge; the
+                // ring over it as over the initials. A logo with clear parts sits on white,
+                // as it was drawn to.
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
                     .frame(width: size, height: size)
                     .background(Color.onAccent)
                     .clipShape(.circle)
+                    .overlay { ring }
                     .transition(.opacity)
             } else {
                 Circle()
@@ -36,10 +38,7 @@ struct AvatarView: View {
                             .font(.custom("Geist-SemiBold", fixedSize: initialsSize ?? size * 0.36))
                             .foregroundStyle(Color.onAccent)
                     }
-                    // The kit's hairline ring: 1.43 pt on 40.
-                    .overlay {
-                        Circle().strokeBorder(Color.onAccent.opacity(Self.ringOpacity), lineWidth: size / 28)
-                    }
+                    .overlay { ring }
                     .transition(.opacity)
             }
         }
@@ -47,5 +46,11 @@ struct AvatarView: View {
         // On whether there is a picture, not on the image: images compare by their data.
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: image != nil)
         .accessibilityHidden(true)
+    }
+
+    /// The kit's hairline ring, the same on the initials and on a picture, as the desktop
+    /// lays it over both: white at 18%, 1.43 pt on 40.
+    private var ring: some View {
+        Circle().strokeBorder(Color.onAccent.opacity(Self.ringOpacity), lineWidth: size / 28)
     }
 }
