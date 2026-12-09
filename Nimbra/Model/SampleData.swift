@@ -17,9 +17,22 @@ nonisolated enum SampleData {
     static let jordan = Person(name: "Jordan Pike", email: "jordan@pike.dev", tone: .sky)
 
     /// A Gmail account (with the split inbox) and one with its own servers.
-    static let work = Account(id: "sample-work", email: "luan@riangle.com", kind: .gmail, isDefault: true, aliases: gmailAliases)
-    /// The work account's verified "Send mail as" address in Gmail.
-    static let gmailAliases = [Account.Alias(address: "info@riangle.com", name: "Luan Gjokaj", fromGmail: true)]
+    static let work = Account(
+        id: "sample-work", email: "luan@riangle.com", kind: .gmail, isDefault: true, aliases: gmailAliases,
+        replyTo: "hello@riangle.com", gmailSignature: true
+    )
+    /// The work account's verified "Send mail as" addresses in Gmail: one Gmail sends,
+    /// one on another domain it sends too (so it may be treated as spam), and one it sends
+    /// through that domain's own server.
+    static let gmailAliases: [Account.Alias] = {
+        var gjokaj = Account.Alias(address: "luan@gjokaj.dev", name: "Luan Gjokaj", fromGmail: true)
+        gjokaj.replyTo = "desk@gjokaj.dev"
+        gjokaj.gmailSignature = true
+        gjokaj.unaligned = true
+        var studio = Account.Alias(address: "studio@gjokaj.dev", name: "Gjokaj Studio", fromGmail: true)
+        studio.relay = "smtp.gjokaj.dev"
+        return [Account.Alias(address: "info@riangle.com", name: "Luan Gjokaj", fromGmail: true), gjokaj, studio]
+    }()
     static let personal = Account(
         id: "sample-personal", email: "luan@example.com", kind: .imap,
         aliases: [Account.Alias(address: "hello@example.com", name: "Luan Gjokaj")]

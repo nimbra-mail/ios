@@ -15,6 +15,9 @@ nonisolated struct SampleSettings {
         SignatureInfo(id: "sample-signature-short", accountId: SampleData.work.id, name: "Short", html: "<div>Luan</div>", isDefault: false),
     ]
     var nextID = 1
+    /// What each alias's signature follows, by account then lowercased address; none
+    /// there follows the account's default.
+    var aliasSignatures: [String: [String: AliasSignatureChoice]] = [:]
     var avatarSources = SampleData.avatarSources
     /// The pictures chosen for the sample accounts (Settings › Accounts). Debug builds
     /// start with one chosen for the work account: `-AccountPicture chosen`.
@@ -84,5 +87,41 @@ nonisolated extension SampleEngine {
                 state.signatures[index].isDefault = state.signatures[index].id == signatureId
             }
         }
+    }
+
+    func signatureFor(accountId: String, from: String?) -> SignatureInfo? {
+        let choice = from.map { aliasSignature(accountId: accountId, address: $0) }
+        let signatures = signatures(accountId: accountId)
+        guard let choice, !choice.followsAccount else { return signatures.first(where: \.isDefault) }
+        return choice.signatureId.flatMap { id in signatures.first { $0.id == id } }
+    }
+
+    func aliasSignature(accountId: String, address: String) -> AliasSignatureChoice {
+        let follows = AliasSignatureChoice(followsAccount: true, signatureId: nil)
+        let choice = settings.withLock { $0.aliasSignatures[accountId]?[address.lowercased()] } ?? follows
+        // A chosen signature that is gone follows the account again, as the engine does.
+        if let id = choice.signatureId, !signatures(accountId: accountId).contains(where: { $0.id == id }) { return follows }
+        return choice
+    }
+
+    func setAliasSignature(accountId: String, address: String, followAccount: Bool, signatureId: String?) throws {
+        settings.withLock { state in
+            state.aliasSignatures[accountId, default: [:]][address.lowercased()] =
+                followAccount ? nil : AliasSignatureChoice(followsAccount: false, signatureId: signatureId)
+        }
+    }
+
+    /// The sample Gmail signature for the address, as Gmail would hand it over.
+    func importGmailSignature(accountId: String, address: String) throws -> String {
+        let id = try addSignature(accountId: accountId)
+        try updateSignature(signatureId: id, name: address, html: "<div>Luan Gjokaj</div><div>\(address)</div>")
+        let own = accounts().first { $0.id == accountId }?.email.caseInsensitiveCompare(address) == .orderedSame
+        if own {
+            try setDefaultSignature(accountId: accountId, signatureId: id)
+        } else {
+            try setAliasSignature(accountId: accountId, address: address, followAccount: false, signatureId: id)
+        }
+        tookGmailSignature(accountId: accountId, address: address, own: own)
+        return id
     }
 }

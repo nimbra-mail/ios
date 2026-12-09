@@ -3,6 +3,7 @@ import SwiftUI
 /// 08 · Settings · Addresses: the addresses an account sends from, its own first ("Main"),
 /// then its aliases. A Gmail account lists Gmail's "Send mail as" ones, changed in Gmail;
 /// any account can have addresses typed in here (New address), removed with a swipe.
+/// Each opens its own screen (`AddressView`): how it is sent and its signature.
 struct AddressesView: View {
     let accountID: Account.ID
     @Environment(AppModel.self) private var app
@@ -15,7 +16,10 @@ struct AddressesView: View {
             SettingsScreen(title: Text("Addresses")) {
                 SectionHeader("SEND FROM")
                 GroupCard {
-                    AddressRow(address: account.email, name: account.person.name, value: Text("Main"), divider: false)
+                    NavigationLink(value: SettingsRoute.address(account.id, account.email)) {
+                        AddressRow(address: account.email, detail: ownDetail(account), value: Text("Main"), divider: false)
+                    }
+                    .buttonStyle(.plain)
                     ForEach(account.aliases, id: \.address) { alias in
                         aliasRow(alias, in: account)
                     }
@@ -40,7 +44,7 @@ struct AddressesView: View {
     private func footnote(_ account: Account) -> GroupFootnote {
         switch account.kind {
         case .gmail:
-            GroupFootnote("These come from Send mail as in Gmail and stay in step with it. Gmail checks that an address is yours first, and Nimbra picks it up when it is ready.")
+            GroupFootnote("These come from Send mail as in Gmail and stay in step with it. Tap an address to see how Gmail sends it and choose the signature it starts with.")
         case .jmap:
             GroupFootnote("Addresses from your mail service’s identities stay in step with it and are changed there. Mail from an address typed here goes out through this account’s server, so the server has to allow it. Swipe left on one to remove it.")
         case .microsoft, .imap:
@@ -48,8 +52,21 @@ struct AddressesView: View {
         }
     }
 
-    /// Where a listed alias comes from, on its row.
+    /// Under the account's own address: where its replies go, else who it is.
+    private func ownDetail(_ account: Account) -> Text {
+        account.replyTo.isEmpty ? Text(verbatim: account.person.name) : Text("Replies go to \(account.replyTo)")
+    }
+
+    /// Under an alias: a warning when its mail may be treated as spam, else its name.
+    private func detail(_ alias: Account.Alias) -> (Text, Color)? {
+        if alias.unaligned { return (Text("May be treated as spam"), .accentAmber) }
+        return alias.name.isEmpty ? nil : (Text(verbatim: alias.name), .textTertiary)
+    }
+
+    /// Where a listed alias comes from, on its row: the server Gmail sends it through, or
+    /// Gmail itself.
     private func source(_ alias: Account.Alias, in account: Account) -> Text? {
+        if !alias.relay.isEmpty { return Text("Via \(alias.relay)") }
         if alias.fromGmail { return Text("From Gmail") }
         if alias.fromServer { return account.isFastmail ? Text("From Fastmail") : Text("From server") }
         return nil
@@ -59,7 +76,11 @@ struct AddressesView: View {
     /// one is removed here with a swipe (or VoiceOver's action).
     @ViewBuilder
     private func aliasRow(_ alias: Account.Alias, in account: Account) -> some View {
-        let row = AddressRow(address: alias.address, name: alias.name, value: source(alias, in: account))
+        let detail = detail(alias)
+        let row = NavigationLink(value: SettingsRoute.address(account.id, alias.address)) {
+            AddressRow(address: alias.address, detail: detail?.0, detailColor: detail?.1 ?? .textTertiary, value: source(alias, in: account))
+        }
+        .buttonStyle(.plain)
         if alias.isListed {
             row
         } else {
@@ -84,7 +105,7 @@ struct AddressesView: View {
     }
 
     /// Gmail's Accounts settings, where Send mail as is, for this account.
-    private static func gmailSendAs(_ account: Account) -> URL {
+    static func gmailSendAs(_ account: Account) -> URL {
         let user = account.email.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "0"
         return URL(string: "https://mail.google.com/mail/u/\(user)/#settings/accounts")
             ?? URL(string: "https://mail.google.com/mail/u/0/#settings/accounts")!
@@ -92,10 +113,12 @@ struct AddressesView: View {
 }
 
 /// An address the account sends from (the kit's Account Row without a photo): the address,
-/// the name it goes with, and what it is on the right.
+/// a line under it (its name, where replies go, or a warning), what it is on the right, and
+/// the chevron that opens it.
 private struct AddressRow: View {
     let address: String
-    let name: String
+    let detail: Text?
+    var detailColor: Color = .textTertiary
     let value: Text?
     var divider = true
 
@@ -106,19 +129,21 @@ private struct AddressRow: View {
                     .nimbraText(.body)
                     .foregroundStyle(Color.textPrimary)
                     .truncationMode(.middle)
-                if !name.isEmpty {
-                    Text(verbatim: name)
+                if let detail {
+                    detail
                         .nimbraText(.footnote)
-                        .foregroundStyle(Color.textTertiary)
+                        .foregroundStyle(detailColor)
                 }
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             if let value { ListRowValue(value) }
+            ListRowChevron()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(minHeight: 63)
+        .contentShape(.rect)
         .overlay(alignment: .top) {
             if divider { Rectangle().fill(Color.borderSubtle).frame(height: 1) }
         }

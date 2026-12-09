@@ -8,6 +8,8 @@ nonisolated enum SettingsRoute: Hashable {
     /// The addresses the account sends from (Send as), and adding one.
     case addresses(Account.ID)
     case newAddress(Account.ID)
+    /// One address the account sends from: how it is sent and its signature.
+    case address(Account.ID, String)
     case notifications
     case blockedSenders
     case appearance
@@ -17,7 +19,7 @@ nonisolated enum SettingsRoute: Hashable {
 
     #if DEBUG
     /// Debug builds open a screen of Settings at launch, for screenshots:
-    /// `-Present settings -SettingsScreen account|signed-out|signature|addresses|addresses-imap|new-address|notifications|appearance|profile-pictures|privacy|about`
+    /// `-Present settings -SettingsScreen account|signed-out|signature|addresses|addresses-imap|address|new-address|notifications|appearance|profile-pictures|privacy|about`
     /// (`signed-out`: the account with its own servers, its password refused).
     static var atLaunch: [SettingsRoute] {
         let account = SampleData.work.id
@@ -27,6 +29,7 @@ nonisolated enum SettingsRoute: Hashable {
         case "signature": [.account(account), .signature(account: account, id: "sample-signature-work")]
         case "addresses": [.account(account), .addresses(account)]
         case "addresses-imap": [.account(SampleData.personal.id), .addresses(SampleData.personal.id)]
+        case "address": [.account(account), .addresses(account), .address(account, "luan@gjokaj.dev")]
         case "new-address": [.account(SampleData.personal.id), .addresses(SampleData.personal.id), .newAddress(SampleData.personal.id)]
         case "notifications": [.notifications]
         case "appearance": [.appearance]

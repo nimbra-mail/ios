@@ -97,14 +97,33 @@ nonisolated final class SampleEngine: MailEngine {
         }
     }
 
-    /// The sample Gmail account lists its "Send mail as" address again, as Gmail would.
+    /// Gmail's signature for the address is one of the account's now: no longer offered.
+    func tookGmailSignature(accountId: String, address: String, own: Bool) {
+        state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { return }
+            if own { state.accounts[index].gmailSignature = false }
+            for alias in state.accounts[index].aliases.indices
+            where state.accounts[index].aliases[alias].address.caseInsensitiveCompare(address) == .orderedSame {
+                state.accounts[index].aliases[alias].gmailSignature = false
+            }
+        }
+    }
+
+    /// The sample Gmail account lists its "Send mail as" addresses again, as Gmail would.
     func refreshAliases(accountId: String) throws -> [NimbraCore.Alias] {
         let account = try state.withLock { state in
             guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { throw Self.unknownAccount }
             if state.accounts[index].kind == .gmail {
-                let typed = state.accounts[index].aliases.filter { !$0.fromGmail }
+                let before = state.accounts[index].aliases
+                let typed = before.filter { !$0.fromGmail }
                     .filter { typed in !SampleData.gmailAliases.contains { $0.address.caseInsensitiveCompare(typed.address) == .orderedSame } }
-                state.accounts[index].aliases = SampleData.gmailAliases + typed
+                // A Gmail signature taken in already stays taken.
+                let listed = SampleData.gmailAliases.map { alias in
+                    var alias = alias
+                    if let kept = before.first(where: { $0.address == alias.address }) { alias.gmailSignature = alias.gmailSignature && kept.gmailSignature }
+                    return alias
+                }
+                state.accounts[index].aliases = listed + typed
             }
             return state.accounts[index]
         }
@@ -834,9 +853,16 @@ nonisolated final class SampleEngine: MailEngine {
         }
         return NimbraCore.Account(
             id: account.id, email: account.email, kind: kind, isDefault: account.isDefault,
-            aliases: account.aliases.map { NimbraCore.Alias(address: $0.address, name: $0.name, fromGmail: $0.fromGmail, fromServer: $0.fromServer) },
+            aliases: account.aliases.map {
+                NimbraCore.Alias(
+                    address: $0.address, name: $0.name, fromGmail: $0.fromGmail, fromServer: $0.fromServer, relay: $0.relay,
+                    replyTo: $0.replyTo, gmailDefault: $0.gmailDefault, gmailSignature: $0.gmailSignature, unaligned: $0.unaligned
+                )
+            },
             fastmail: account.isFastmail,
-            jmapPassword: false
+            jmapPassword: false,
+            replyTo: account.replyTo,
+            gmailSignature: account.gmailSignature
         )
     }
 

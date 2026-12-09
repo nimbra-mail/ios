@@ -10,6 +10,8 @@ nonisolated final class FakeEngine: MailEngine {
         var accounts: [NimbraCore.Account] = []
         /// What Gmail lists as "Send mail as", by account (`refreshAliases`).
         var gmailAliases: [String: [NimbraCore.Alias]] = [:]
+        /// What each alias's signature follows, by account then lowercased address.
+        var aliasSignatures: [String: [String: AliasSignatureChoice]] = [:]
         var cached: [ListingKey: [NimbraCore.ThreadRow]] = [:]
         /// Threads as the account has them now, by account then id (`threadSummaries`);
         /// one not there is gone.
@@ -768,6 +770,48 @@ nonisolated final class FakeEngine: MailEngine {
         state.withLock { state in
             for account in state.signatures.keys { state.signatures[account]?.removeAll { $0.id == signatureId } }
         }
+    }
+
+    func signatureFor(accountId: String, from: String?) -> SignatureInfo? {
+        let list = signatures(accountId: accountId)
+        guard let from, from.caseInsensitiveCompare(accounts().first { $0.id == accountId }?.email ?? "") != .orderedSame
+        else { return list.first(where: \.isDefault) }
+        let choice = aliasSignature(accountId: accountId, address: from)
+        if choice.followsAccount { return list.first(where: \.isDefault) }
+        return choice.signatureId.flatMap { id in list.first { $0.id == id } }
+    }
+
+    func aliasSignature(accountId: String, address: String) -> AliasSignatureChoice {
+        state.withLock { $0.aliasSignatures[accountId]?[address.lowercased()] }
+            ?? AliasSignatureChoice(followsAccount: true, signatureId: nil)
+    }
+
+    func setAliasSignature(accountId: String, address: String, followAccount: Bool, signatureId: String?) throws {
+        try record("setAliasSignature \(address) \(followAccount ? "account" : signatureId ?? "none")", "setAliasSignature")
+        state.withLock {
+            $0.aliasSignatures[accountId, default: [:]][address.lowercased()] =
+                followAccount ? nil : AliasSignatureChoice(followsAccount: false, signatureId: signatureId)
+        }
+    }
+
+    func importGmailSignature(accountId: String, address: String) throws -> String {
+        try record("importGmailSignature \(address)", "importGmailSignature")
+        let id = try addSignature(accountId: accountId)
+        let own = accounts().first { $0.id == accountId }?.email.caseInsensitiveCompare(address) == .orderedSame
+        state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { return }
+            if own { state.accounts[index].gmailSignature = false }
+            for alias in state.accounts[index].aliases.indices
+            where state.accounts[index].aliases[alias].address.caseInsensitiveCompare(address) == .orderedSame {
+                state.accounts[index].aliases[alias].gmailSignature = false
+            }
+        }
+        if own {
+            try setDefaultSignature(accountId: accountId, signatureId: id)
+        } else {
+            try setAliasSignature(accountId: accountId, address: address, followAccount: false, signatureId: id)
+        }
+        return id
     }
 
     func setDefaultSignature(accountId: String, signatureId: String?) throws {

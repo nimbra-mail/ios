@@ -36,6 +36,10 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
     /// The other addresses it sends from, in the order they are offered: typed in Settings
     /// or, for Gmail, its verified "Send mail as" ones. Never its own address.
     var aliases: [Alias]
+    /// Where replies to mail from its own address go, as Gmail says; empty for none.
+    var replyTo: String
+    /// Gmail keeps a signature for its own address that is not one of the account's yet.
+    var gmailSignature: Bool
 
     /// Another address the account sends from: mail from it carries it (and its name) in
     /// From, and goes out through the account.
@@ -48,6 +52,17 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         /// One of a JMAP account's identities, rather than typed in: it is made or removed
         /// at the provider.
         let fromServer: Bool
+        /// The SMTP server Gmail sends it through ("smtp.example.com"); empty when Gmail
+        /// sends it itself.
+        var relay: String = ""
+        /// Where replies to its mail go, as Gmail says; empty for none.
+        var replyTo: String = ""
+        /// Gmail's default address: new messages start from it.
+        var gmailDefault = false
+        /// Gmail keeps a signature for it that is not one of the account's yet.
+        var gmailSignature = false
+        /// Gmail sends it itself from another domain: some recipients may treat it as spam.
+        var unaligned = false
 
         init(address: String, name: String = "", fromGmail: Bool = false, fromServer: Bool = false) {
             self.address = address
@@ -58,19 +73,29 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
 
         init(_ alias: NimbraCore.Alias) {
             self.init(address: alias.address, name: alias.name, fromGmail: alias.fromGmail, fromServer: alias.fromServer)
+            relay = alias.relay
+            replyTo = alias.replyTo
+            gmailDefault = alias.gmailDefault
+            gmailSignature = alias.gmailSignature
+            unaligned = alias.unaligned
         }
 
         /// Listed by the provider (Gmail or a JMAP server): removed there, not here.
         var isListed: Bool { fromGmail || fromServer }
     }
 
-    init(id: String, email: String, kind: Kind, isDefault: Bool = false, aliases: [Alias] = [], isFastmail: Bool = false) {
+    init(
+        id: String, email: String, kind: Kind, isDefault: Bool = false, aliases: [Alias] = [], isFastmail: Bool = false,
+        replyTo: String = "", gmailSignature: Bool = false
+    ) {
         self.id = id
         self.email = email
         self.kind = kind
         self.isFastmail = kind == .jmap && isFastmail
         self.isDefault = isDefault
         self.aliases = aliases
+        self.replyTo = replyTo
+        self.gmailSignature = gmailSignature
     }
 
     init(_ account: NimbraCore.Account) {
@@ -82,9 +107,14 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         }
         self.init(
             id: account.id, email: account.email, kind: kind, isDefault: account.isDefault,
-            aliases: account.aliases.map(Alias.init), isFastmail: account.fastmail
+            aliases: account.aliases.map(Alias.init), isFastmail: account.fastmail,
+            replyTo: account.replyTo, gmailSignature: account.gmailSignature
         )
     }
+
+    /// The alias new messages start from: Gmail's default address, when it is an alias.
+    /// Nil for the account's own.
+    var newMessageAlias: Alias? { aliases.first(where: \.gmailDefault) }
 
     /// Every address it sends from: its own first, then its aliases.
     var addresses: [String] { [email] + aliases.map(\.address) }
