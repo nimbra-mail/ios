@@ -29,6 +29,9 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
     /// The account's own copy of what the user wrote (its Sent or Drafts): it shows the
     /// account's picture with no check.
     var ownCopy = false
+    /// In Trash or Spam (nil anywhere else): a conversation sets it aside outside that
+    /// mailbox, as Gmail does (`MailThread.aside`).
+    var bin: MessageBin?
 
     init(
         id: String = UUID().uuidString, from: Person, to: [Person], cc: [Person] = [], bcc: [Person] = [],
@@ -70,6 +73,7 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
             authenticity: message.authenticity,
             ownCopy: message.ownCopy
         )
+        bin = message.bin
     }
 
     /// Everyone it went to that the others could see: To, then Cc.
