@@ -41,6 +41,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- A new Gmail account no longer runs into Gmail's limit. Right after signing in, Nimbra read your past mail for people at full speed beside the inbox, until Gmail asked it to slow down and held everything back; that reading now waits its turn (core 0.1.48).
 - IMAP accounts show a first page after one fetch, however large the folder, notice a dropped connection in seconds rather than a minute, and give a slow sign-in a second try beside it. A message you send shows in Sent at once, and servers that file it there late no longer end up with two copies (thanks, [kwinchester531](https://github.com/kwinchester531)). From core 0.1.45.
 - Deleting a label on a JMAP account (Fastmail, say) no longer says it is removed from Gmail.
 - IMAP accounts are faster on slow connections: signing in takes fewer round trips, the Inbox shows sooner the first time (in one test on a link where each round trip took a second, after 11 seconds instead of 20), and opening a thread no longer waits behind mail fetched ahead in the background (core 0.1.44).
