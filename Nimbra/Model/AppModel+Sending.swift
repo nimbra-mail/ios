@@ -97,6 +97,7 @@ extension AppModel {
         case .sent:
             reached(account)
             show(Toast(icon: .send, text: String(localized: "Message sent.")))
+            await doneAfterAnswer(item.composer)
         case .waitingForConnection:
             await engine(for: account) { $0.waitForConnection(send: send) }
             isOffline = true
@@ -130,6 +131,13 @@ extension AppModel {
         case .notWaiting:
             break
         }
+    }
+
+    /// Settings › Composing: a sent reply or forward marks the conversation it answers
+    /// done, as Done does, when it is still listed in an inbox.
+    func doneAfterAnswer(_ composer: Composer) async {
+        guard preferences.doneAfterAnswer, let answered = composer.answers, isListedInInbox(answered) else { return }
+        await markDone(answered)
     }
 
     private func present(again composer: Composer) {

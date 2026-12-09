@@ -29,6 +29,7 @@ extension AppModel {
         }
         guard let started else { return }
         let composer = Composer(kind: answer.composerKind, from: thread.account)
+        composer.answers = thread
         composer.to = started.to
         // Reply-all keeps who was on Cc, and on the account's own message who was on Bcc.
         composer.cc = started.cc

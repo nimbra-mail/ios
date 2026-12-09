@@ -61,6 +61,9 @@ final class Composer: Identifiable {
     var kept: [AttachmentInfo] = []
     var files: [File] = []
     var reply: ReplyRef?
+    /// The conversation a reply or forward answers: marked done once it is sent when
+    /// Settings › Composing says so (`doneAfterAnswer`).
+    var answers: MailThread.ID?
     /// A reply's own account and its thread there, once From changed: from another account
     /// it goes without the thread (its reply headers still thread it for whoever gets it),
     /// and back home it has it again, as on the Mac.

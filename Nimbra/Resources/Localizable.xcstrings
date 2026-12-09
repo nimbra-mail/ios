@@ -181,6 +181,7 @@
     "Done" : {
       "comment" : "Marks a thread done, out of the inbox: a thread row's swipe action and the thread's bottom bar."
     },
+    "Done after reply or forward" : {},
     "Doodle in the margins. It counts as thinking." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
