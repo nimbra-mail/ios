@@ -193,15 +193,15 @@ struct SenderPicturesTests {
         await app.loadAvatarSources()
 
         // Apple Contacts is off: not listed, and it keeps its place through a move.
-        #expect(app.shownAvatarSources.map(\.id) == [.business, .gravatar, .website])
+        #expect(app.shownAvatarSources.map(\.id) == [.business, .gravatar, .website, .google])
         await app.moveAvatarSources(from: [2], to: 0)
-        #expect(app.shownAvatarSources.map(\.id) == [.website, .business, .gravatar])
-        #expect(app.avatarSources.map(\.id) == [.apple, .website, .business, .gravatar])
-        #expect(engine.avatarSources().map(\.id) == [.apple, .website, .business, .gravatar])
+        #expect(app.shownAvatarSources.map(\.id) == [.website, .business, .gravatar, .google])
+        #expect(app.avatarSources.map(\.id) == [.apple, .website, .business, .gravatar, .google])
+        #expect(engine.avatarSources().map(\.id) == [.apple, .website, .business, .gravatar, .google])
 
         engine.fail("setAvatarSources", with: .Failed(message: "Disk full"))
         await app.moveAvatarSources(from: [0], to: 3)
-        #expect(app.avatarSources.map(\.id) == [.apple, .website, .business, .gravatar])
+        #expect(app.avatarSources.map(\.id) == [.apple, .website, .business, .gravatar, .google])
         #expect(app.alert == .failed("Disk full"))
 
         await app.moveAvatarSources(from: [1], to: 1)
@@ -290,7 +290,7 @@ struct SenderPicturesTests {
         }
         // The engine's defaults: logos only until Gravatar is turned on.
         #expect(engine.cachedSenderPictures(requests: requests).map { $0?.source } == [.business, nil, nil])
-        try? engine.setAvatarSources(sources: engine.avatarSources().map { AvatarSource(id: $0.id, enabled: $0.id != .website) })
+        try? engine.setAvatarSources(sources: engine.avatarSources().map { AvatarSource(id: $0.id, enabled: ![.website, .google].contains($0.id)) })
         #expect(engine.cachedSenderPictures(requests: requests).map { $0?.source } == [.business, .gravatar, nil])
         #expect(engine.cachedSenderPictures(requests: [SenderPictureRequest(address: SampleData.stripe.email, authenticity: .fail, pixels: 64)]) == [nil])
     }

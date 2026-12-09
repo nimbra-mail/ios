@@ -475,7 +475,7 @@ struct PushTests {
         var snapshot = PushSnapshot()
         snapshot.pictureSources = ["website", "someday", "gravatar"]
         #expect(snapshot.pictureSourceIDs == [.website, .gravatar])
-        for id in [AvatarSourceId.apple, .business, .gravatar, .website] {
+        for id in [AvatarSourceId.apple, .business, .gravatar, .website, .google] {
             #expect(AvatarSourceId(snapshotID: id.snapshotID) == id)
         }
     }
