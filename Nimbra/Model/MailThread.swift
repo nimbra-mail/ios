@@ -30,6 +30,10 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
     var hasAttachments: Bool?
     /// Its messages, oldest first, once read. Empty in a listing.
     var messages: [Message]
+    /// The messages it sets aside where it is open, oldest first: in Trash or Spam
+    /// when it is open elsewhere, and the others when it is open in Trash or Spam
+    /// ("1 deleted message", shown on asking).
+    var aside: [Message] = []
 
     init(
         id: ID, subject: String, sender: Person?, snippet: String, date: Date, messageCount: Int,
@@ -82,6 +86,23 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
     }
 
     var latest: Message? { messages.last }
+
+    /// The thread with the messages it sets aside shown among the others.
+    var withAside: MailThread {
+        var thread = self
+        thread.messages = (messages + aside).sorted { $0.date < $1.date }
+        thread.aside = []
+        return thread
+    }
+
+    /// Lays out `all` (oldest first) for where the thread is open: Trash or Spam (`bin`)
+    /// shows only its messages there, anywhere else (nil) sets those aside. When none would
+    /// show (messages kept before they said where they are), all do.
+    mutating func arrange(_ all: [Message], in bin: MessageBin?) {
+        let shown = all.filter { $0.bin == bin }
+        messages = shown.isEmpty ? all : shown
+        aside = shown.isEmpty ? [] : all.filter { $0.bin != bin }
+    }
 
     /// Whether `person`'s latest message here was vouched for: what their picture may be.
     /// Someone it was only sent to is `unknown`.

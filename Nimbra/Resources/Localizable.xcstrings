@@ -1,6 +1,116 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld deleted messages" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld deleted message"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld deleted messages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld messages in Spam" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld message in Spam"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messages in Spam"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld messages in Trash or Spam" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld message in Trash or Spam"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messages in Trash or Spam"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld messages not in Spam" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld message not in Spam"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messages not in Spam"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld messages not in Trash" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld message not in Trash"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messages not in Trash"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld new" : {},
     "(you)" : {},
     "A company's own logo, only on mail proven to come from it." : {},
@@ -421,6 +531,7 @@
     "Have a slow breakfast tomorrow." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Hide" : {},
     "Hide API token" : {},
     "Hide list" : {
       "comment" : "iPad in landscape, once the sidebar is hidden, and iPhone Duo open: the Sidebar button over a thread, which hides the list and leaves the thread on its own."
@@ -945,6 +1056,7 @@
     "Sharpen a pencil and use it." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Show" : {},
     "Show API token" : {},
     "Show list" : {
       "comment" : "iPhone Duo open: the Sidebar button over a thread shown alone, which brings the list back."

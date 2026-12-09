@@ -126,7 +126,7 @@ extension AppModel {
             return
         }
         var thread = opened[id] ?? summary
-        thread.messages = read.messages.map(Message.init)
+        thread.arrange(read.messages.map(Message.init), in: bin(openedIn: id))
         thread.messageCount = thread.messages.count
         if let latest = thread.messages.last { thread.sender = latest.from }
         opened[id] = thread
@@ -223,6 +223,16 @@ extension AppModel {
         listings.contains { key, listing in
             let inbox = if case .split = key.mailbox { true } else { key.mailbox == .inbox }
             return inbox && listing.threads.contains { $0.id == id }
+        }
+    }
+
+    /// Which messages a thread shows where it is open: in Trash only those in Trash, in Spam
+    /// only those in Spam, anywhere else neither (`MailThread.arrange`).
+    func bin(openedIn id: MailThread.ID) -> MessageBin? {
+        switch outsideInbox(id) {
+        case .trash: .trash
+        case .spam: .spam
+        default: nil
         }
     }
 

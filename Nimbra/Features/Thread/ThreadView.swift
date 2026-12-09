@@ -31,6 +31,8 @@ struct ThreadView: View {
     // MARK: Mailboxes
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
+    /// The messages the thread sets aside here are shown among the others.
+    @State private var showingAside = false
     /// Where the subject ends, in the page's content.
     @State private var subjectBottom: CGFloat = .infinity
     /// The subject has scrolled under the top bar: the bar shows it instead.
@@ -65,7 +67,7 @@ struct ThreadView: View {
     private var page: some View {
         Group {
             if let thread = app.thread(id) {
-                content(thread)
+                content(showingAside ? thread.withAside : thread)
                     .onAppear { wasShown = true }
             } else {
                 // Done, trashed or snoozed from here: the thread has left the mailbox. (Before
@@ -114,6 +116,7 @@ struct ThreadView: View {
                     people: thread.participants, messageCount: max(thread.messageCount, thread.messages.count),
                     authenticity: thread.senderAuthenticity(of:), ownCopy: thread.wroteOwnCopy
                 )
+                asideLine(app.thread(id) ?? thread)
                 messages(thread)
             }
             .frame(maxWidth: layout.maxWidth ?? .infinity, alignment: .leading)
@@ -194,6 +197,41 @@ struct ThreadView: View {
         .quickLookPreview($previewURL)
         .task(id: id) { await app.open(id) }
         .onDisappear { AttachmentFiles.remove(for: id) }
+    }
+
+    /// What the thread sets aside here, in a line with Show (or Hide), as Gmail does: "1
+    /// deleted message", "2 messages in Spam", or in Trash "1 message not in Trash".
+    @ViewBuilder
+    private func asideLine(_ thread: MailThread) -> some View {
+        let count = thread.aside.count
+        if count > 0 {
+            HStack(spacing: 12) {
+                Icon(app.bin(openedIn: id) == nil ? .trash : .inbox)
+                    .foregroundStyle(Color.textSecondary)
+                Text(verbatim: Self.asideText(thread.aside, openIn: app.bin(openedIn: id)))
+                    .nimbraText(.subhead)
+                    .foregroundStyle(Color.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button(showingAside ? "Hide" : "Show") {
+                    withAnimation(.smooth(duration: 0.3)) { showingAside.toggle() }
+                }
+                .buttonStyle(.bordered)
+                .tint(Color.accent)
+            }
+        }
+    }
+
+    /// The line's words for the messages set aside, where the thread is open (`bin`).
+    static func asideText(_ aside: [Message], openIn bin: MessageBin?) -> String {
+        let count = aside.count
+        switch bin {
+        case .trash: return String(localized: "\(count) messages not in Trash")
+        case .spam: return String(localized: "\(count) messages not in Spam")
+        case nil:
+            if aside.allSatisfy({ $0.bin == .trash }) { return String(localized: "\(count) deleted messages") }
+            if aside.allSatisfy({ $0.bin == .spam }) { return String(localized: "\(count) messages in Spam") }
+            return String(localized: "\(count) messages in Trash or Spam")
+        }
     }
 
     /// The most messages a conversation lays out while folded (each mail view is a web view).
