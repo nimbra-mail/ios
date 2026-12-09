@@ -197,6 +197,46 @@ struct SendingTests {
 
     // MARK: Helpers
 
+    // MARK: Done after reply or forward
+
+    @Test func aSentReplyMarksItsConversationDoneWhenChosen() async throws {
+        for chosen in [true, false] {
+            let engine = FakeEngine(accounts: [Fixture.imap])
+            let clock = TestClock()
+            engine.state.withLock {
+                $0.undoSendSeconds = 0
+                $0.now = clock.now.milliseconds
+                $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a"), Fixture.row("b")]
+            }
+            let app = Fixture.app(engine)
+            app.clock = clock.clock
+            await app.start()
+            app.preferences.doneAfterAnswer = chosen
+            let composer = Composer(kind: .reply, from: "i1")
+            composer.answers = MailThread.ID(account: "i1", thread: "a")
+            composer.to = ["ana@example.com"]
+            composer.text = "Thanks!"
+            app.presentedComposer = composer
+            await app.send(composer)
+            #expect(app.toast?.text == "Message sent.")
+            #expect(engine.calls.contains("apply a done") == chosen)
+            #expect(app.inboxThreads.map(\.id.thread) == (chosen ? ["b"] : ["a", "b"]))
+        }
+    }
+
+    @Test func anUndoneReplyLeavesItsConversationInTheInbox() async throws {
+        let (app, engine, clock) = await started()
+        app.preferences.doneAfterAnswer = true
+        let composer = writing(app)
+        composer.answers = MailThread.ID(account: "g1", thread: "a")
+        let sending = Task { await app.send(composer) }
+        #expect(await eventually { app.outbox.count == 1 })
+        #expect(await app.undoSend(app.outbox[0].id))
+        clock.advance(by: .seconds(10))
+        await sending.value
+        #expect(!engine.calls.contains { $0.hasPrefix("apply") })
+    }
+
     private func started(undo: UInt32 = 10) async -> (AppModel, FakeEngine, TestClock) {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         let clock = TestClock()

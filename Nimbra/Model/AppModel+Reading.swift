@@ -217,6 +217,15 @@ extension AppModel {
         await removeUndoably(id, .trash, message: String(localized: "Moved to trash"))
     }
 
+    /// Whether the thread is listed in an inbox (its account's, a split category, or every
+    /// account's).
+    func isListedInInbox(_ id: MailThread.ID) -> Bool {
+        listings.contains { key, listing in
+            let inbox = if case .split = key.mailbox { true } else { key.mailbox == .inbox }
+            return inbox && listing.threads.contains { $0.id == id }
+        }
+    }
+
     /// The mailbox a thread is listed in, other than an inbox, Starred or a split
     /// category: where Move to Inbox applies. Nil when it is in an inbox.
     func outsideInbox(_ id: MailThread.ID) -> Mailbox? {
