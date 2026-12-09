@@ -2,9 +2,10 @@ import SwiftUI
 
 /// 08 · Settings · Address: one address an account sends from. Sending says how Gmail
 /// sends it (itself or through the address's own server), where replies go and whether new
-/// messages start from it, with a warning when its mail may be treated as spam. Signature
-/// chooses what its mail starts with: for an alias the account's default, none or one of
-/// the account's signatures; for the account's own address, the account's default. Gmail's
+/// messages start from it, with a warning (the app's callout) when its mail may be
+/// treated as spam. Signature chooses what its mail starts with: for an alias the
+/// account's default, none or one of the account's signatures; for the account's own
+/// address, the account's default. Gmail's
 /// own signature for it can be taken in.
 struct AddressView: View {
     let accountID: Account.ID
@@ -42,6 +43,14 @@ struct AddressView: View {
                         ListRowValue(alias.map { $0.relay.isEmpty ? Text("Gmail") : Text(verbatim: $0.relay) } ?? Text("Gmail"))
                     }
                 }
+                if let alias, alias.unaligned {
+                    // The app's callout, in amber: its mail may be treated as spam.
+                    NoticeRow(
+                        icon: .alert, iconColor: .accentAmber,
+                        text: Text("Gmail sends this address from its own servers, so some recipients may treat it as spam. In Gmail, send it through its own SMTP server, or add Gmail to \(Self.domain(of: alias.address))’s SPF and DKIM."),
+                        divider: true
+                    )
+                }
                 if !replyTo.isEmpty {
                     ListRow(Text("Replies go to"), divider: gmail) { ListRowValue(Text(verbatim: replyTo)) }
                 }
@@ -54,12 +63,6 @@ struct AddressView: View {
                     }
                     .buttonStyle(.plain)
                 }
-            }
-            if let alias, alias.unaligned {
-                GroupFootnote(
-                    Text("Gmail sends this address from its own servers, so some recipients may treat it as spam. In Gmail, send it through its own SMTP server, or add Gmail to \(Self.domain(of: alias.address))’s SPF and DKIM."),
-                    color: .accentAmber
-                )
             }
         }
     }
