@@ -82,6 +82,21 @@ if [[ -z "$POSTHOG_KEY" && -f "$HOME/.config/nimbra/build.env" ]]; then
   POSTHOG_KEY="$(sed -n 's/^NIMBRA_POSTHOG_KEY=//p' "$HOME/.config/nimbra/build.env" | tail -n 1 | tr -d "\"' ")"
 fi
 
+# The OAuth client ids (Config/OAuth.xcconfig) are gitignored, so a worktree has none: take
+# the main checkout's. A build without them cannot renew any sign-in, so the iPhone it is
+# installed on has to sign in to every Google and Microsoft account again.
+OAUTH="$ROOT/Config/OAuth.xcconfig"
+if [[ $BUILD == 1 && ! -f "$OAUTH" ]]; then
+  MAIN="$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)")"
+  if [[ "$MAIN" != "$ROOT" && -f "$MAIN/Config/OAuth.xcconfig" ]]; then
+    cp "$MAIN/Config/OAuth.xcconfig" "$OAUTH"
+    echo "Took Config/OAuth.xcconfig from $MAIN." >&2
+  else
+    echo "No Config/OAuth.xcconfig: this build could not renew any sign-in (docs/development.md, \"Sign-in\")." >&2
+    exit 1
+  fi
+fi
+
 if [[ $BUILD == 1 ]]; then
   step "Archiving ($SPEC)"
   [[ -n "$POSTHOG_KEY" ]] || echo "No NIMBRA_POSTHOG_KEY: this build counts no opens." >&2
@@ -91,6 +106,15 @@ if [[ $BUILD == 1 ]]; then
   xcodebuild -project "$ROOT/Nimbra.xcodeproj" -scheme Nimbra -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$OUT/Nimbra.xcarchive" \
     -allowProvisioningUpdates -quiet archive NIMBRA_POSTHOG_KEY="$POSTHOG_KEY"
+
+  # Never serve a build without the client ids: installing it signs every account out.
+  for key in NimbraGoogleClientID NimbraMicrosoftClientID; do
+    value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$OUT/Nimbra.xcarchive/Products/Applications/Nimbra.app/Info.plist" 2>/dev/null || true)"
+    if [[ -z "$value" || "$value" == '$('* ]]; then
+      echo "The build has no $key (Config/OAuth.xcconfig): not serving it." >&2
+      exit 1
+    fi
+  done
 
   step "Exporting the IPA"
   cat > "$OUT/ExportOptions.plist" <<EOF
