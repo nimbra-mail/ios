@@ -407,6 +407,7 @@
     "Go watch the trains, or the boats, or the planes." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Google Icons" : {},
     "Gravatar" : {
       "comment" : "Profile pictures: a source, the Gravatar service. A product name: do not translate."
     },
@@ -1095,6 +1096,7 @@
     "The name people see with this address. Mail you send from it goes out through this account’s server." : {},
     "The photo on a person's card in your contacts. Read on this iPhone and never sent anywhere." : {},
     "The picture people set on Gravatar. Gravatar gets a hash of their address, which can be matched to it, and your IP address." : {},
+    "The same icon as Google keeps it, for websites that turn apps away. Google sees the sender's domain and your IP address." : {},
     "The server did not take that API token. Check it, or make a new one." : {},
     "The server stopped taking this account’s password. Enter it again, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone." : {},
     "The token is kept in the Keychain on this iPhone." : {},

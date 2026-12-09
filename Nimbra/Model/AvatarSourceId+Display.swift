@@ -10,6 +10,7 @@ nonisolated extension AvatarSourceId {
         case .business: "Business Logos"
         case .gravatar: "Gravatar"
         case .website: "Website Icons"
+        case .google: "Google Icons"
         }
     }
 
@@ -19,6 +20,7 @@ nonisolated extension AvatarSourceId {
         case .business: "A company's own logo, only on mail proven to come from it."
         case .gravatar: "The picture people set on Gravatar. Gravatar gets a hash of their address, which can be matched to it, and your IP address."
         case .website: "The icon of the sender's company website. That website sees your IP address."
+        case .google: "The same icon as Google keeps it, for websites that turn apps away. Google sees the sender's domain and your IP address."
         }
     }
 
@@ -28,6 +30,7 @@ nonisolated extension AvatarSourceId {
         case .business: .mail
         case .gravatar: .user
         case .website: .link
+        case .google: .search
         }
     }
 }

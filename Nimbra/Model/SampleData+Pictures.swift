@@ -23,12 +23,13 @@ nonisolated extension SampleData {
         "pike.dev": SamplePicture(color: 0xB45309, mark: .square),
     ]
 
-    /// The engine's defaults: Apple Contacts and Business Logos on, Gravatar and Website Icons off.
+    /// The engine's defaults: Apple Contacts and Business Logos on, Gravatar, Website Icons and Google Icons off.
     static let avatarSources = [
         AvatarSource(id: .apple, enabled: true),
         AvatarSource(id: .business, enabled: true),
         AvatarSource(id: .gravatar, enabled: false),
         AvatarSource(id: .website, enabled: false),
+        AvatarSource(id: .google, enabled: false),
     ]
 
     /// The demo's mail all passed its checks, except what the accounts sent themselves.
@@ -52,7 +53,7 @@ nonisolated extension SampleData {
             case .apple: authenticity != .fail && systemAddresses.contains(address) ? systemContactPhotos[address] : nil
             case .business: authenticity == .pass ? businessLogos[address] : nil
             case .gravatar: gravatars[address]
-            case .website: websiteIcons[domain]
+            case .website, .google: websiteIcons[domain]
             }
             if let found { return (picture: found, source: source.id) }
         }

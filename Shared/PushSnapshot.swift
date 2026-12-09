@@ -52,11 +52,12 @@ nonisolated extension AvatarSourceId {
         case .business: "business"
         case .gravatar: "gravatar"
         case .website: "website"
+        case .google: "google"
         }
     }
 
     init?(snapshotID: String) {
-        guard let id = [AvatarSourceId.apple, .business, .gravatar, .website].first(where: { $0.snapshotID == snapshotID }) else { return nil }
+        guard let id = [AvatarSourceId.apple, .business, .gravatar, .website, .google].first(where: { $0.snapshotID == snapshotID }) else { return nil }
         self = id
     }
 }
