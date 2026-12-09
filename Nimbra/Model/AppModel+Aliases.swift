@@ -63,25 +63,91 @@ extension AppModel {
     func refreshListedAliases() async {
         let listing = accounts.filter { $0.kind == .gmail || $0.kind == .jmap }.map(\.id)
         guard !listing.isEmpty else { return }
-        var changed = false
+        var reachedAny = false
         for account in listing {
-            let before = self.account(account)?.aliases ?? []
-            guard let listed = await engine(for: account, work: { try $0.refreshAliases(accountId: account) }) else { continue }
+            guard await engine(for: account, work: { try $0.refreshAliases(accountId: account) }) != nil else { continue }
             reached(account)
-            if listed.map(Account.Alias.init) != before { changed = true }
+            reachedAny = true
         }
-        if changed { await reloadAliases() }
+        // Gmail's reply-to and signature for the account's own address come with the
+        // listing too, so it is read again even when no alias changed.
+        if reachedAny { await reloadAliases() }
     }
 
     /// The accounts' aliases as the engine keeps them now, in place, without listing their
     /// mailboxes again.
     func reloadAliases() async {
         guard let list = await engine(work: { $0.accounts() }) else { return }
-        let aliases = Dictionary(list.map { ($0.id, $0.aliases.map(Account.Alias.init)) }, uniquingKeysWith: { first, _ in first })
+        let kept = Dictionary(list.map { ($0.id, Account($0)) }, uniquingKeysWith: { first, _ in first })
         for index in accounts.indices {
-            if let kept = aliases[accounts[index].id], kept != accounts[index].aliases {
-                accounts[index].aliases = kept
+            guard let account = kept[accounts[index].id] else { continue }
+            if account.aliases != accounts[index].aliases { accounts[index].aliases = account.aliases }
+            if account.replyTo != accounts[index].replyTo { accounts[index].replyTo = account.replyTo }
+            if account.gmailSignature != accounts[index].gmailSignature { accounts[index].gmailSignature = account.gmailSignature }
+        }
+    }
+}
+
+// MARK: An address's signature
+
+/// What mail from an address starts with (08 · Settings · Address › Signature).
+nonisolated enum AddressSignature: Hashable, Sendable {
+    /// The account's default (an alias only).
+    case accountDefault
+    case none
+    case signature(String)
+
+    init(_ choice: AliasSignatureChoice) {
+        if choice.followsAccount {
+            self = .accountDefault
+        } else {
+            self = choice.signatureId.map(Self.signature) ?? .none
+        }
+    }
+}
+
+extension AppModel {
+    /// What the address starts with: for an alias its own choice, for the account's own
+    /// address the account's default (nil: Settings has not read the signatures yet).
+    func addressSignature(_ address: String, in account: Account) async -> AddressSignature? {
+        if account.alias(address) == nil {
+            guard let list = signatures[account.id] else { return nil }
+            return list.first(where: \.isDefault).map { .signature($0.id) } ?? AddressSignature.none
+        }
+        let id = account.id
+        return await engine(for: id) { $0.aliasSignature(accountId: id, address: address) }.map(AddressSignature.init)
+    }
+
+    /// Chooses what mail from the address starts with. For the account's own address it
+    /// is the account's default. Whether it was kept; a failure is in `alert`.
+    @discardableResult
+    func setAddressSignature(_ choice: AddressSignature, for address: String, in account: Account) async -> Bool {
+        let id = account.id
+        let done: Void?
+        if account.alias(address) == nil {
+            let signature: String? = if case .signature(let chosen) = choice { chosen } else { nil }
+            done = await engine(for: id, report: true) { try $0.setDefaultSignature(accountId: id, signatureId: signature) }
+            await loadSignatures(id)
+        } else {
+            let (follows, signature): (Bool, String?) = switch choice {
+            case .accountDefault: (true, nil)
+            case .none: (false, nil)
+            case .signature(let chosen): (false, chosen)
+            }
+            done = await engine(for: id, report: true) {
+                try $0.setAliasSignature(accountId: id, address: address, followAccount: follows, signatureId: signature)
             }
         }
+        return done != nil
+    }
+
+    /// Makes the signature Gmail keeps for the address one of the account's, and what
+    /// mail from the address starts with. Whether it was taken; a failure is in `alert`.
+    @discardableResult
+    func importGmailSignature(for address: String, in account: Account.ID) async -> Bool {
+        let taken = await engine(for: account, report: true) { try $0.importGmailSignature(accountId: account, address: address) }
+        await loadSignatures(account)
+        await reloadAliases()
+        return taken != nil
     }
 }

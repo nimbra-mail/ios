@@ -297,6 +297,19 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func deleteSignature(signatureId: String) throws
     /// `nil`: no signature by default. Disk.
     func setDefaultSignature(accountId: String, signatureId: String?) throws
+    /// The signature a message from `from` starts with: the alias's own when one was
+    /// chosen, else the account's default. `from`: an alias's address, or nil (or the
+    /// account's own) for the account's. Memory only.
+    func signatureFor(accountId: String, from: String?) -> SignatureInfo?
+    /// What was chosen for the alias: its account's default, or its own signature or none.
+    /// Memory only.
+    func aliasSignature(accountId: String, address: String) -> AliasSignatureChoice
+    /// Mail from the alias starts with its account's default (`followAccount`), else with
+    /// `signatureId` (nil: none). Disk.
+    func setAliasSignature(accountId: String, address: String, followAccount: Bool, signatureId: String?) throws
+    /// Makes Gmail's signature for `address` one of the account's: the alias's own, or the
+    /// account's default for its own address. Its id. Disk.
+    func importGmailSignature(accountId: String, address: String) throws -> String
 }
 
 nonisolated extension Engine: MailEngine {

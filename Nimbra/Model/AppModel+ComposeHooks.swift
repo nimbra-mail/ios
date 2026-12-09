@@ -8,11 +8,13 @@ import NimbraCore
 extension AppModel {
     // MARK: Opening the composer
 
-    /// A new, empty message from the account shown, with its default signature.
+    /// A new, empty message from the account shown, from Gmail's default address (as in
+    /// Gmail), with that address's signature.
     func compose() async {
         guard let from = defaultFrom else { return }
         let composer = Composer(kind: .new, from: from)
-        composer.signature = await defaultSignature(for: from)
+        composer.alias = account(from)?.newMessageAlias
+        composer.signature = await startingSignature(for: from, alias: composer.alias)
         present(composer)
     }
 
@@ -100,10 +102,12 @@ extension AppModel {
         guard phase == .signedIn, let from = defaultFrom,
               let mailto = parseMailto(link: url.absoluteString) else { return false }
         let composer = Composer(mailto: mailto, from: from)
+        let alias = account(from)?.newMessageAlias
+        composer.alias = alias
         present(composer)
         Task {
-            let signature = await defaultSignature(for: from)
-            if composer.signature == nil, composer.from == from { composer.signature = signature }
+            let signature = await startingSignature(for: from, alias: alias)
+            if composer.signature == nil, composer.from == from, composer.alias == alias { composer.signature = signature }
         }
         return true
     }

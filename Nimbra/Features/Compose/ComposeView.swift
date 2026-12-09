@@ -126,7 +126,11 @@ struct ComposeView: View {
             NavigationStack {
                 AddressesView(accountID: composer.from)
                     .navigationDestination(for: SettingsRoute.self) { route in
-                        if case .newAddress(let account) = route { NewAddressView(accountID: account) }
+                        switch route {
+                        case .newAddress(let account): NewAddressView(accountID: account)
+                        case .address(let account, let address): AddressView(accountID: account, address: address)
+                        default: EmptyView()
+                        }
                     }
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {

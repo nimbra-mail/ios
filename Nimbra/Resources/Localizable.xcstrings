@@ -8,6 +8,7 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Account and settings" : {},
+    "Account default" : {},
     "Add address" : {},
     "Address" : {},
     "Addresses" : {},
@@ -287,6 +288,8 @@
     "Give yourself the afternoon off, if you can." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Gmail" : {},
+    "Gmail sends this address from its own servers, so some recipients may treat it as spam. In Gmail, send it through its own SMTP server, or add Gmail to %@’s SPF and DKIM." : {},
     "Go barefoot at home for an evening." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -689,12 +692,15 @@
     "Mark as unread" : {
       "comment" : "Keyboard (iPad menu bar, U): marks the thread shown as unread."
     },
+    "May be treated as spam" : {},
     "Me" : {
       "comment" : "The reader's name for a message from one of your own accounts sent without a name."
     },
     "Message" : {
       "comment" : "Keyboard (iPad menu bar): the menu of what to do with the thread shown (Reply, Done, Move to trash…)."
     },
+    "Messages from this address start with this signature." : {},
+    "Messages from this address start with this signature. Use Gmail’s signature adds the one Gmail keeps for it to this account’s signatures." : {},
     "Move to trash" : {
       "comment" : "Moves a thread to Trash, with Undo: the thread's menu and the keyboard's ⌫."
     },
@@ -706,6 +712,8 @@
     "New message" : {
       "comment" : "Keyboard (iPad menu bar, ⌘N): writes a new message."
     },
+    "New messages" : {},
+    "New messages, replies and forwards from this address start with the account’s default signature." : {},
     "Next thread" : {
       "comment" : "iPad: the thread bar moves to the thread below in the list."
     },
@@ -726,6 +734,7 @@
     "No content" : {
       "comment" : "Shown in place of a message with nothing in it."
     },
+    "No signature" : {},
     "Notice how far you’ve come this year." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -887,6 +896,8 @@
     "Remove %@?" : {},
     "Remove address" : {},
     "Remove picture" : {},
+    "Replies go to" : {},
+    "Replies go to %@" : {},
     "Reply" : {
       "comment" : "Answers the thread's latest message: the thread bar (iPad) and the keyboard's R."
     },
@@ -922,6 +933,8 @@
     "Send" : {},
     "SEND FROM" : {},
     "Send new messages from" : {},
+    "SENDING" : {},
+    "Sent by" : {},
     "Sent to someone unseen" : {
       "comment" : "Search tip: what bcc: finds."
     },
@@ -943,6 +956,7 @@
     "Sign in again" : {},
     "Sign in again so Microsoft shares it. Until then, you can choose a picture of your own." : {},
     "Sign in to this account again to get its new mail the moment it arrives." : {},
+    "SIGNATURE" : {},
     "Sing in the shower. Loudly." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1012,6 +1026,7 @@
     "Start a list of words you love." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Start from it" : {},
     "Start it badly. You can fix it later." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1100,7 +1115,7 @@
     "The server did not take that API token. Check it, or make a new one." : {},
     "The server stopped taking this account’s password. Enter it again, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone." : {},
     "The token is kept in the Keychain on this iPhone." : {},
-    "These come from Send mail as in Gmail and stay in step with it. Gmail checks that an address is yours first, and Nimbra picks it up when it is ready." : {},
+    "These come from Send mail as in Gmail and stay in step with it. Tap an address to see how Gmail sends it and choose the signature it starts with." : {},
     "Think about a teacher who mattered." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1177,9 +1192,11 @@
     "Use an app password from your Google Account, not your Google password." : {
       "comment" : "Shown when Gmail refuses a Google account's own password: it takes only an app password once 2-Step Verification is on."
     },
+    "Use Gmail’s signature" : {},
     "Use IMAP instead" : {},
     "Use JMAP instead" : {},
     "Used on All inboxes and for links from other apps. On a single account, its own address is used." : {},
+    "Via %@" : {},
     "Visit a bookshop and buy the cover you like most." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },

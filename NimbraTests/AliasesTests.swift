@@ -133,7 +133,82 @@ struct AliasesTests {
         #expect(MailThread.shownFrom(Person(name: "", email: "info@example.com"), own: app.ownAddresses, drafts: false) == String(localized: "Me"))
     }
 
+    // MARK: Gmail's Send mail as
+
+    @Test func aNewMessageStartsFromGmailsDefaultAddressWithItsSignature() async throws {
+        let (app, engine) = await gmailSendAs()
+        try engine.setAliasSignature(accountId: "g1", address: "desk@example.com", followAccount: false, signatureId: "s2")
+        await app.compose()
+        let composer = try #require(app.composer)
+        #expect(composer.alias?.address == "desk@example.com")
+        #expect(composer.signature?.id == "s2")
+    }
+
+    @Test func anotherAddressOfTheSameAccountTakesItsSignature() async throws {
+        let (app, engine) = await gmailSendAs()
+        try engine.setAliasSignature(accountId: "g1", address: "desk@example.com", followAccount: false, signatureId: nil)
+        let composer = Composer(kind: .new, from: "g1")
+        composer.signature = Composer.Signature(id: "s1", html: "<div>Ana</div>")
+        app.present(composer)
+        let desk = try #require(app.account("g1")?.alias("desk@example.com"))
+        await app.setFrom("g1", alias: desk, for: composer)
+        #expect(composer.signature == nil)
+        await app.setFrom("g1", for: composer)
+        #expect(composer.signature?.id == "s1")
+        // One chosen in the composer stays.
+        composer.signature = Composer.Signature(id: "s2", html: "<div>Short</div>")
+        let info = try #require(app.account("g1")?.alias("info@example.com"))
+        await app.setFrom("g1", alias: info, for: composer)
+        #expect(composer.signature?.id == "s2")
+    }
+
+    @Test func anAddressChoosesItsSignatureAndTakesGmailsIn() async throws {
+        let (app, engine) = await gmailSendAs()
+        await app.loadSignatures("g1")
+        let account = try #require(app.account("g1"))
+        #expect(account.replyTo == "hello@example.com")
+        #expect(account.alias("desk@example.com")?.unaligned == true)
+        #expect(await app.addressSignature("desk@example.com", in: account) == .accountDefault)
+        #expect(await app.addressSignature("ana@gmail.com", in: account) == .signature("s1"))
+
+        await app.setAddressSignature(.signature("s2"), for: "desk@example.com", in: account)
+        #expect(await app.addressSignature("desk@example.com", in: account) == .signature("s2"))
+        // The account's own address sets the account's default.
+        await app.setAddressSignature(.none, for: "ana@gmail.com", in: account)
+        #expect(engine.calls.contains("setDefaultSignature g1 none"))
+
+        await app.importGmailSignature(for: "desk@example.com", in: "g1")
+        let taken = try #require(app.signatures["g1"]?.last)
+        #expect(app.account("g1")?.alias("desk@example.com")?.gmailSignature == false)
+        #expect(await app.addressSignature("desk@example.com", in: try #require(app.account("g1"))) == .signature(taken.id))
+    }
+
     // MARK: Helpers
+
+    /// A Gmail account whose Gmail settings send new messages from desk@ (on another
+    /// domain, with a reply-to and a signature in Gmail), with two signatures.
+    private func gmailSendAs() async -> (AppModel, FakeEngine) {
+        let desk = NimbraCore.Alias(
+            address: "desk@example.com", name: "Desk", fromGmail: true, fromServer: false, relay: "",
+            replyTo: "help@example.com", gmailDefault: true, gmailSignature: true, unaligned: true
+        )
+        let account = NimbraCore.Account(
+            id: "g1", email: "ana@gmail.com", kind: .gmail, isDefault: true, aliases: [Self.info, desk],
+            replyTo: "hello@example.com", gmailSignature: true
+        )
+        let engine = FakeEngine(accounts: [account])
+        engine.state.withLock {
+            $0.signatures["g1"] = [
+                SignatureInfo(id: "s1", accountId: "g1", name: "Work", html: "<div>Ana</div>", isDefault: true),
+                SignatureInfo(id: "s2", accountId: "g1", name: "Short", html: "<div>Short</div>", isDefault: false),
+            ]
+        }
+        let app = Fixture.app(engine)
+        app.clock = TestClock().clock
+        await app.start()
+        return (app, engine)
+    }
+
 
     private static let gmailWithAlias = NimbraCore.Account(
         id: "g1", email: "ana@gmail.com", kind: .gmail, isDefault: true, aliases: [info]

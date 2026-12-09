@@ -151,24 +151,24 @@ extension AppModel {
 
     // MARK: From and the signature
 
-    /// Sends the message from another account or one of its aliases (From), with that
-    /// account's default signature when it had its old account's default. Another address
-    /// of the same account changes only From: the draft stays where it is.
+    /// Sends the message from another account or one of its aliases (From), with the
+    /// signature the new address starts with when it had the one the old address starts
+    /// with (or none). Another address of the same account keeps the draft where it is.
     func setFrom(_ account: Account.ID, alias: Account.Alias? = nil, for composer: Composer) async {
-        guard composer.from != account else {
-            guard composer.alias != alias else { return }
-            composer.alias = alias
+        let old = composer.from
+        let oldAlias = composer.alias
+        guard old != account || oldAlias != alias else { return }
+        let oldStart = await startingSignature(for: old, alias: oldAlias)
+        composer.alias = alias
+        composer.from = account
+        if composer.signature == nil || composer.signature?.id == oldStart?.id {
+            composer.signature = await startingSignature(for: account, alias: alias)
+        }
+        guard old != account else {
             composerChanged(composer)
             return
         }
-        composer.alias = alias
-        let old = composer.from
-        let oldDefault = await defaultSignature(for: old)
-        composer.from = account
         composer.followReplyHome(from: old)
-        if composer.signature == nil || composer.signature?.id == oldDefault?.id {
-            composer.signature = await defaultSignature(for: account)
-        }
         if let draft = composer.draftID, !composer.isSaving {
             // Its draft moves with it: out of the old account's Drafts.
             composer.draftID = nil
@@ -190,8 +190,12 @@ extension AppModel {
         composerChanged(composer)
     }
 
-    func defaultSignature(for account: Account.ID) async -> Composer.Signature? {
-        await signatures(for: account).first(where: \.isDefault).map { Composer.Signature(id: $0.id, html: $0.html) }
+    /// The signature a message from the account, or from its alias, starts with: the
+    /// alias's own when one was chosen, else the account's default. Memory.
+    func startingSignature(for account: Account.ID, alias: Account.Alias?) async -> Composer.Signature? {
+        let from = alias?.address
+        return await engine(for: account) { $0.signatureFor(accountId: account, from: from) }?
+            .map { Composer.Signature(id: $0.id, html: $0.html) }
     }
 
     // MARK: Addresses
