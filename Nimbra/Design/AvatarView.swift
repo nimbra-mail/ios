@@ -1,9 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// A person's initials on their tone's gradient, as the desktop draws them, and their
-/// picture over them once there is one: the initials show at once and the picture fades in
-/// (without the fade under Reduce Motion). Decorative: the name beside it is what is read.
+/// A person's initials on their tone's gradient, as the desktop draws them, until their
+/// picture arrives; then the picture alone, crossfading in (no fade under Reduce Motion).
+/// Decorative: the name beside it is what is read.
 struct AvatarView: View {
     let person: Person
     /// The picture, decoded at its size.
@@ -17,32 +17,35 @@ struct AvatarView: View {
     static let ringOpacity = 0.18
 
     var body: some View {
-        Circle()
-            .fill(person.tone.gradient)
-            .frame(width: size, height: size)
-            .overlay {
-                Text(verbatim: person.initials)
-                    .font(.custom("Geist-SemiBold", fixedSize: initialsSize ?? size * 0.36))
-                    .foregroundStyle(Color.onAccent)
+        ZStack {
+            if let image {
+                // The picture alone: no tone behind it and no ring over it, so its edge is
+                // its own. A logo with clear parts sits on white, as it was drawn to.
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .background(Color.onAccent)
+                    .clipShape(.circle)
+                    .transition(.opacity)
+            } else {
+                Circle()
+                    .fill(person.tone.gradient)
+                    .overlay {
+                        Text(verbatim: person.initials)
+                            .font(.custom("Geist-SemiBold", fixedSize: initialsSize ?? size * 0.36))
+                            .foregroundStyle(Color.onAccent)
+                    }
+                    // The kit's hairline ring: 1.43 pt on 40.
+                    .overlay {
+                        Circle().strokeBorder(Color.onAccent.opacity(Self.ringOpacity), lineWidth: size / 28)
+                    }
+                    .transition(.opacity)
             }
-            .overlay {
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: size, height: size)
-                        // A logo with clear parts sits on white, as it was drawn to.
-                        .background(Color.onAccent)
-                        .clipShape(.circle)
-                        .transition(.opacity)
-                }
-            }
-            // The kit's hairline ring, over the initials and the picture alike: 1.43 pt on 40.
-            .overlay {
-                Circle().strokeBorder(Color.onAccent.opacity(Self.ringOpacity), lineWidth: size / 28)
-            }
-            // On whether there is a picture, not on the image: images compare by their data.
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: image != nil)
-            .accessibilityHidden(true)
+        }
+        .frame(width: size, height: size)
+        // On whether there is a picture, not on the image: images compare by their data.
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: image != nil)
+        .accessibilityHidden(true)
     }
 }
