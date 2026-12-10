@@ -346,6 +346,10 @@ struct ThreadView: View {
         Button { answer(.replyAll) } label: {
             Label { Text("Reply all") } icon: { Icon(.replyAll) }
         }
+        // The latest message as it arrived, an .eml; Forward itself is in the action bar.
+        Button { answer(.forwardAsAttachment) } label: {
+            Label { Text("Forward as attachment") } icon: { Icon(.clip) }
+        }
         Button { Task { await app.keepUnread(id) } } label: {
             Label { Text("Mark as unread") } icon: { Icon(.mail) }
         }

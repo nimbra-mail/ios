@@ -23,6 +23,12 @@
         }
       }
     },
+    "%lld files" : {
+      "comment" : "Compose: under the attachments, how many, while no file's size is known yet (a message forwarded as an attachment)."
+    },
+    "%lld files · %@ of 25 MB" : {
+      "comment" : "Compose: under the attachments, how many and the size they take of the 25 MB limit."
+    },
     "%lld messages in Spam" : {
       "localizations" : {
         "en" : {
@@ -113,6 +119,12 @@
     },
     "%lld new" : {},
     "(you)" : {},
+    "1 file" : {
+      "comment" : "Compose: under the one attachment, while its size is not known yet (a message forwarded as an attachment)."
+    },
+    "1 file · %@ of 25 MB" : {
+      "comment" : "Compose: under the one attachment, the size it takes of the 25 MB limit."
+    },
     "A company's own logo, only on mail proven to come from it." : {},
     "A duck somewhere is having a lovely day. Join it." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -371,6 +383,9 @@
     },
     "Forward" : {
       "comment" : "Forwards the thread's latest message: the thread bar (iPad) and the keyboard's F."
+    },
+    "Forward as attachment" : {
+      "comment" : "Forwards the thread's latest message as it arrived, attached as an .eml file: the thread's More menu and the keyboard's Shift-F."
     },
     "From Fastmail" : {},
     "From Gmail" : {},

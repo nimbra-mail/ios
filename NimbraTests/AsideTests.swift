@@ -9,7 +9,7 @@ import Testing
 struct AsideTests {
     private static func message(_ id: String, at seconds: Int64, bin: MessageBin?) -> MailMessage {
         MailMessage(
-            from: NimbraCore.Person(name: "Ana Lima", address: "ana@example.com"), to: [], cc: [], bcc: [], replyTo: nil,
+            key: "", from: NimbraCore.Person(name: "Ana Lima", address: "ana@example.com"), to: [], cc: [], bcc: [], replyTo: nil,
             sender: "Ana Lima", address: "ana@example.com", others: [], messageId: "<\(id)@example.com>",
             timestampMs: 1_800_000_000_000 + seconds * 1000, snippet: id, blocks: [], text: id, html: nil,
             attachments: [], unsubscribe: nil, authenticity: .unknown, ownCopy: false, bin: bin

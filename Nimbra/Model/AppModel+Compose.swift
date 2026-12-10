@@ -247,7 +247,8 @@ extension Answer {
         switch self {
         case .reply: .reply
         case .replyAll: .replyAll
-        case .forward: .forward
+        // Composed as a forward: only what it starts with differs.
+        case .forward, .forwardAsAttachment: .forward
         }
     }
 }
