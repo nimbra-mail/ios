@@ -19,7 +19,7 @@
     <img src="https://img.shields.io/badge/UI-SwiftUI-8b7cff?style=flat" alt="SwiftUI" />
     <img src="https://img.shields.io/badge/status-early-555?style=flat" alt="Early" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3da639?style=flat" alt="MIT license" /></a>
-    <a href="https://discord.gg/PrwU5TmgMx"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
+    <a href="https://nimbra.me/discord"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -29,7 +29,7 @@
     <a href="#telemetry">Telemetry</a> ·
     <a href="docs/development.md">Development</a> ·
     <a href="CONTRIBUTING.md">Contributing</a> ·
-    <a href="https://discord.gg/PrwU5TmgMx">Discord</a>
+    <a href="https://nimbra.me/discord">Discord</a>
   </p>
 </div>
 
@@ -119,7 +119,7 @@ Nimbra counts two things, anonymously: how many iPhones and iPads open it each d
 Bug fixes are welcome; for anything bigger, start a discussion first. [CONTRIBUTING.md](CONTRIBUTING.md) has how to
 run it, what a good change looks like, and the commit style ([Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)).
 Found a security problem? Report it privately: see [SECURITY.md](SECURITY.md).
-Questions or ideas? Talk to us on [Discord](https://discord.gg/PrwU5TmgMx).
+Questions or ideas? Talk to us on [Discord](https://nimbra.me/discord).
 
 ## License
 
