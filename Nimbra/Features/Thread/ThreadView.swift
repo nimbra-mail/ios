@@ -178,7 +178,7 @@ struct ThreadView: View {
                 Task { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) }
             }
         }
-        .confirmationDialog(Text(verbatim: link?.host() ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { url in
+        .confirmationDialog(Text(verbatim: link?.shownHost ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { url in
             Button("Open in Safari") { openURL(url) }
             Button("Copy Link") { UIPasteboard.general.url = url }
             Button("Cancel", role: .cancel) {}
@@ -186,10 +186,10 @@ struct ThreadView: View {
             Text(verbatim: url.absoluteString)
         }
         .confirmationDialog("Unsubscribe", isPresented: isPresent($unsubscribePage), titleVisibility: .visible, presenting: unsubscribePage) { url in
-            Button("Open \(url.host() ?? "")") { openURL(url) }
+            Button("Open \(url.shownHost)") { openURL(url) }
             Button("Cancel", role: .cancel) {}
         } message: { url in
-            Text("Opens \(url.host() ?? "") in your browser to unsubscribe.")
+            Text("Opens \(url.shownHost) in your browser to unsubscribe.")
         }
         // MARK: Mailboxes
         .sheet(item: $labelling) { LabelsSheet(request: $0) }

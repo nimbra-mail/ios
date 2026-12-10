@@ -33,3 +33,10 @@ nonisolated enum MailNavigation: Equatable {
         }
     }
 }
+
+nonisolated extension URL {
+    /// The host as it is shown before a link opens: a look-alike in other letters in its
+    /// `xn--` form, as the address under it, and never percent-encoded. As the Mac's link
+    /// pill shows it.
+    var shownHost: String { host(percentEncoded: false) ?? "" }
+}

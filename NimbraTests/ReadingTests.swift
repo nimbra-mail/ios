@@ -80,6 +80,19 @@ struct ReadingTests {
         #expect(MailNavigation.decide(nil, tapped: true, mainFrame: true, pendingLoads: 1) == .cancel)
     }
 
+    @Test func aLinkShowsItsRealHost() throws {
+        // A look-alike in other letters (a Cyrillic а) shows as what it is, as the address under it.
+        let lookalike = try #require(URL(string: "https://\u{430}pple.com/login"))
+        #expect(lookalike.shownHost == "xn--pple-43d.com")
+        // A name before an @ is not the host.
+        let named = try #require(URL(string: "https://bank.example@evil.test/x"))
+        #expect(named.shownHost == "evil.test")
+        let plain = try #require(URL(string: "https://example.com/a"))
+        #expect(plain.shownHost == "example.com")
+        let mail = try #require(URL(string: "mailto:a@example.com"))
+        #expect(mail.shownHost == "")
+    }
+
     @Test func theImageSchemeAsksForHttpsImagesOnly() throws {
         let image = try #require(URL(string: "nimbra-image:https://a.example/x.png?s=1"))
         #expect(RemoteImageScheme.remoteURL(image) == "https://a.example/x.png?s=1")
