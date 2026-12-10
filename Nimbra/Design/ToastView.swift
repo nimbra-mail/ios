@@ -57,8 +57,9 @@ struct ToastView: View {
     }
 }
 
-/// The time left, as a bar in the accent along the toast's foot that shortens to nothing
-/// when the time is up. Its value is the seconds left, for VoiceOver.
+/// The time left, as a bar (`progress`: the accent, the text colour in Mono) along the
+/// toast's foot that shortens to nothing when the time is up. Its value is the seconds
+/// left, for VoiceOver.
 private struct CountdownBar: View {
     let window: ClosedRange<Date>
 
@@ -68,7 +69,7 @@ private struct CountdownBar: View {
             let total = max(window.upperBound.timeIntervalSince(window.lowerBound), 0.001)
             GeometryReader { proxy in
                 Rectangle()
-                    .fill(Color.accent)
+                    .fill(Color.progress)
                     .frame(width: proxy.size.width * min(1, left / total))
             }
             .frame(height: 3)

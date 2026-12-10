@@ -169,6 +169,12 @@ nonisolated extension UIColor {
         }
     }
 
+    /// A progress bar's fill (Undo send's countdown): the accent, or in Mono, whose accent
+    /// is grey in dark mode, the text colour, so the bar shows as on the Mac (`bar_fill`).
+    static let progress = UIColor { traits in
+        (traits.themeColors == .mono ? textPrimary : accent).resolvedColor(with: traits)
+    }
+
     /// A stop of the primary fill (`BrandGradient`): Nimbra's own colour (`nimbra`), else
     /// the theme's (`themed`), its two ends or a step between them.
     static func brand(nimbra: UInt32, _ themed: @escaping @Sendable (ThemeValues) -> UInt32) -> UIColor {
@@ -209,6 +215,7 @@ nonisolated extension Color {
     static var horizon: Color { Color(uiColor: .horizon) }
     static var onAccent: Color { Color(uiColor: .onAccent) }
     static var scrim: Color { Color(uiColor: .scrim) }
+    static var progress: Color { Color(uiColor: .progress) }
 }
 
 nonisolated extension ShapeStyle where Self == Color {
