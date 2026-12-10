@@ -9,7 +9,7 @@
   <p><strong>Blazing fast mail. No bloat.</strong></p>
 
   <p>
-    The iPhone companion to <a href="https://github.com/nimbra-mail/desktop">Nimbra for Mac</a>, written in SwiftUI with Liquid Glass.<br />
+    A native email app for iPhone, and the companion to <a href="https://github.com/nimbra-mail/desktop">Nimbra for Mac</a>, written in SwiftUI with Liquid Glass.<br />
     Split inbox, snooze, signatures per account, and your mail kept on your iPhone.
   </p>
 
