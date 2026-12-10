@@ -53,6 +53,9 @@ struct MailCommands: Commands {
             Button("Forward") { answer(.forward) }
                 .keyboardShortcut("f", modifiers: [])
                 .disabled(shown == nil)
+            Button("Forward as attachment") { answer(.forwardAsAttachment) }
+                .keyboardShortcut("f", modifiers: .shift)
+                .disabled(shown == nil)
             Divider()
             Button("Done") { shown?.done() }
                 .keyboardShortcut("e", modifiers: [])

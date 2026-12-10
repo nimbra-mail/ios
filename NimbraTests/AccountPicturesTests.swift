@@ -128,7 +128,7 @@ struct AccountPicturesTests {
 
     @Test func aMessageKeepsWhetherItIsTheAccountsOwnCopy() {
         let message = Message(MailMessage(
-            from: NimbraCore.Person(name: "Ana", address: "ana@gmail.com"), to: [], cc: [], bcc: [], replyTo: nil,
+            key: "", from: NimbraCore.Person(name: "Ana", address: "ana@gmail.com"), to: [], cc: [], bcc: [], replyTo: nil,
             sender: "Ana", address: "ana@gmail.com", others: [], messageId: "m", timestampMs: 0,
             snippet: "", blocks: [], text: "", html: nil, attachments: [], unsubscribe: nil, authenticity: .unknown, ownCopy: true
         ))

@@ -582,9 +582,37 @@ nonisolated final class SampleEngine: MailEngine {
 
     // MARK: Reading (files, images, Preferences)
 
-    /// A small PDF that says what it stands for, for any attachment.
+    /// A small PDF that says what it stands for, for any attachment; for a whole message
+    /// (`originalAttachmentId`), a short one as it would arrive.
     func downloadAttachment(accountId: String, messageId: String, attachmentId: String) throws -> Data {
-        SampleFiles.pdf(title: attachmentId)
+        guard attachmentId == Self.originalAttachmentId else { return SampleFiles.pdf(title: attachmentId) }
+        let found = state.withLock { state in
+            (state.items.map(\.thread) + state.filed.map(\.thread)).lazy.compactMap { thread in
+                thread.messages.first { $0.id == messageId }.map { (subject: thread.subject, message: $0) }
+            }.first
+        }
+        guard let (subject, message) = found else { throw NimbraError.NotFound }
+        let headers = [
+            "From: \(message.from.name) <\(message.from.email)>",
+            "To: \(message.to.map(\.email).joined(separator: ", "))",
+            "Subject: \(subject)",
+            "Content-Type: text/plain; charset=utf-8",
+        ]
+        return Data((headers.joined(separator: "\r\n") + "\r\n\r\n" + message.body + "\r\n").utf8)
+    }
+
+    /// The attachment id that stands for a whole message as it arrived (the engine's
+    /// `mail::ORIGINAL`).
+    nonisolated static let originalAttachmentId = "nimbra-original"
+
+    /// A message as an attachment, as the engine gives it to forward: an `.eml` named after
+    /// the subject, its size unknown until it is downloaded.
+    private static func original(_ message: Message, subject: String) -> AttachmentInfo {
+        let name = subject.trimmingCharacters(in: .whitespaces)
+        return AttachmentInfo(
+            messageId: message.id, attachmentId: originalAttachmentId,
+            name: "\(name.isEmpty ? "Message" : name).eml", mime: "message/rfc822", size: 0
+        )
     }
 
     /// A picture drawn here: the sample mail never reaches the web.
@@ -680,18 +708,22 @@ nonisolated final class SampleEngine: MailEngine {
         case .reply: [latest?.from.email].compactMap(\.self)
         case .replyAll:
             ((isOwn ? [] : [latest?.from].compactMap(\.self)) + (latest?.to ?? [])).map(\.email).filter { $0 != own }
-        case .forward: []
+        case .forward, .forwardAsAttachment: []
         }
+        let isForward = kind == .forward || kind == .forwardAsAttachment
         let cc = kind == .replyAll ? (latest?.cc ?? []).map(\.email).filter { $0 != own && !to.contains($0) } : []
         let bcc = kind == .replyAll && isOwn ? (latest?.bcc ?? []).map(\.email) : []
-        let prefix = kind == .forward ? "Fwd: " : "Re: "
+        let prefix = isForward ? "Fwd: " : "Re: "
         let subject = thread.subject.hasPrefix(prefix) ? thread.subject : prefix + thread.subject
-        let quoted = latest.map { "On \(dateText), \($0.from.name) wrote:\n\n" + $0.body }
-        let kept = kind == .forward ? (latest.map(Self.message)?.attachments ?? []) : []
+        // As the engine does: as an attachment, the message itself (its files inside it)
+        // and nothing quoted.
+        let asAttachment = kind == .forwardAsAttachment ? latest.map { Self.original($0, subject: thread.subject) } : nil
+        let quoted = asAttachment != nil ? nil : latest.map { "On \(dateText), \($0.from.name) wrote:\n\n" + $0.body }
+        let kept = asAttachment.map { [$0] } ?? (isForward ? (latest.map(Self.message)?.attachments ?? []) : [])
         return DraftStart(
             subject: subject, to: to.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }, cc: cc, bcc: bcc,
             quoted: quoted, kept: kept,
-            reply: kind == .forward ? nil : latest.map { ReplyRef(threadId: threadId, messageId: $0.id) },
+            reply: isForward ? nil : latest.map { ReplyRef(threadId: threadId, messageId: $0.id) },
             signature: signatures(accountId: accountId).first(where: \.isDefault),
             from: Self.sentTo(latest, of: answering)
         )
@@ -900,7 +932,7 @@ nonisolated final class SampleEngine: MailEngine {
     private static func message(_ message: Message) -> MailMessage {
         let person = { (p: Person) in NimbraCore.Person(name: p.name, address: p.email) }
         return MailMessage(
-            from: person(message.from), to: message.to.map(person), cc: message.cc.map(person), bcc: message.bcc.map(person),
+            key: message.id, from: person(message.from), to: message.to.map(person), cc: message.cc.map(person), bcc: message.bcc.map(person),
             replyTo: message.replyTo.map(person),
             sender: message.from.name, address: message.from.email, others: message.recipients.map(\.email),
             messageId: message.id, timestampMs: message.date.milliseconds, snippet: message.preview,

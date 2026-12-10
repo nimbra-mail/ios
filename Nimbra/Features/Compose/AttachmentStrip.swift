@@ -31,9 +31,13 @@ struct AttachmentStrip: View {
         .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }
     }
 
-    /// "2 files · 5.1 MB of 25 MB".
+    /// "2 files · 5.1 MB of 25 MB"; only how many while none has a known size (a message
+    /// forwarded as an attachment is measured once it is downloaded, on sending).
     private var summary: String {
         let count = composer.kept.count + composer.files.count
+        guard composer.attachmentBytes > 0 else {
+            return count == 1 ? String(localized: "1 file") : String(localized: "\(count) files")
+        }
         let used = composer.attachmentBytes.formatted(.byteCount(style: .file))
         // The limit is 25 MiB; it is called 25 MB, as on the Mac.
         return count == 1
@@ -42,7 +46,8 @@ struct AttachmentStrip: View {
     }
 }
 
-/// One file: its tile (a picture's in sky, any other in rose), name, kind and size, and ✕.
+/// One file: its tile (a picture's in sky, any other in rose), name, kind and size (when
+/// known), and ✕.
 struct AttachmentTile: View {
     let name: String
     let mime: String
@@ -62,7 +67,7 @@ struct AttachmentTile: View {
                     .nimbraText(.subheadMedium)
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(1)
-                Text(verbatim: "\(kind) · \(size.formatted(.byteCount(style: .file)))")
+                Text(verbatim: details)
                     .nimbraText(.caption)
                     .foregroundStyle(Color.textTertiary)
             }
@@ -83,6 +88,12 @@ struct AttachmentTile: View {
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.borderSubtle))
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: Text("Remove")) { remove() }
+    }
+
+    /// "PDF · 1.2 MB"; the kind alone while the size is not known (0: a message forwarded
+    /// as an attachment, until it is downloaded).
+    private var details: String {
+        size > 0 ? "\(kind) · \(size.formatted(.byteCount(style: .file)))" : kind
     }
 
     /// "PDF": the extension, else what the type says.

@@ -394,7 +394,7 @@ nonisolated final class FakeEngine: MailEngine {
         try record("read \(threadId)", "readThread")
         if let thread = state.withLock({ $0.threads[threadId] }) { return thread }
         let message = MailMessage(
-            from: NimbraCore.Person(name: "Ana Lima", address: "ana@example.com"), to: [], cc: [], bcc: [], replyTo: nil,
+            key: "", from: NimbraCore.Person(name: "Ana Lima", address: "ana@example.com"), to: [], cc: [], bcc: [], replyTo: nil,
             sender: "Ana Lima", address: "ana@example.com", others: [], messageId: "<m1@example.com>",
             timestampMs: 1_800_000_000_000, snippet: "Friday?", blocks: [], text: "Friday at noon?", html: nil,
             attachments: [], unsubscribe: nil, authenticity: .unknown, ownCopy: false
