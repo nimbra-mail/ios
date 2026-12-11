@@ -267,13 +267,17 @@ extension AppModel {
             return (key: key, index: index, thread: listing.threads[index])
         }
         let before = listings
+        // Back in the inbox: no longer kept out of it, only out of where it now left.
+        forgetLeft(id)
         for place in places { listings[place.key]?.threads.removeAll { $0.id == id } }
+        noteLeft(id, from: places.map(\.key))
         let outcome = await engine(for: id.account, report: true) {
             try $0.moveToInbox(accountId: id.account, threadId: id.thread, from: from)
         }
         switch outcome {
         case nil:
             listings = before
+            forgetLeft(id)
             return nil
         case .done: reached(id.account)
         // Offline: it waits on the device and is made once the server can be reached.
@@ -311,6 +315,7 @@ extension AppModel {
     /// Undo: the thread is listed where it was at once, and the engine makes the inverse
     /// (queued while offline). Refused, it is taken out again.
     func undo(_ removal: Removal) async {
+        forgetLeft(removal.id)
         for place in removal.places where listings[place.key]?.threads.contains(where: { $0.id == removal.id }) == false {
             let threads = listings[place.key]?.threads ?? []
             listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))

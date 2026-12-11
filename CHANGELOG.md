@@ -44,6 +44,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- **Mail you marked done stays gone.** A conversation marked done, trashed, snoozed or blocked could come back into the inbox (All inboxes too) a moment later, when a check for mail ran while Gmail still listed it there. It now stays out until Gmail has caught up, and Undo still brings it back at once.
 - **A forwarded newsletter keeps its layout and background colour.** A forwarded designed email now keeps its columns at their exact widths and its background colour, so it no longer arrives squeezed or on white (core 0.1.56).
 - **The Undo send bar shows in Mono.** In Mono's dark mode the bar along the Sending toast was grey on a dark toast. In Mono it is now drawn in the text's colour, white in dark mode and black in light, as on the Mac.
 - **A link's site shows as it really is.** Before a link opens, the sheet's title showed a site written in other letters (a look-alike such as "аpple.com") as unreadable %-codes. It now shows it in its `xn--` form, as the address under it does, and as the Mac's link pill shows it. The same goes for the site named when you unsubscribe.
