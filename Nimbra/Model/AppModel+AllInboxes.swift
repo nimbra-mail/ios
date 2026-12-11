@@ -63,7 +63,7 @@ extension AppModel {
             let names = labelNamesByAccount
             // All inboxes is the engine's every inbox; its own call says so.
             if let rows = await engine(work: { try mailbox == .inbox ? $0.cachedAllInboxes() : $0.cachedEveryMailbox(mailbox: mailbox) }) {
-                listings[key] = Listing(threads: rows.map { Self.thread($0, names: names) })
+                listings[key] = Listing(threads: keepingOutLeft(rows.map { Self.thread($0, names: names) }, in: key, fresh: false))
                 askAttachmentFlags(key)
             }
         }
@@ -92,7 +92,9 @@ extension AppModel {
         if page.failedAccounts == 0 { isOffline = false }
         let names = labelNamesByAccount
         var listing = listings[key] ?? Listing()
-        listing.threads = page.threads.map { Self.thread($0, names: names) }
+        // An account that could not be reached is missing from the page, so only a whole
+        // page says what left is gone.
+        listing.threads = keepingOutLeft(page.threads.map { Self.thread($0, names: names) }, in: key, fresh: page.failedAccounts == 0)
         // A full page from some account means it may have more.
         let byAccount = Dictionary(grouping: page.threads, by: { $0.accountId ?? "" })
         listing.nextPage = byAccount.values.contains { $0.count >= Int(perAccount) } ? String(perAccount) : nil

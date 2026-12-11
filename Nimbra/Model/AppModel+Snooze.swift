@@ -32,6 +32,7 @@ extension AppModel {
         }
         guard done != nil else {
             listings = before
+            forgetLeft(id)
             return nil
         }
         await loadSnoozed(id.account)
@@ -66,6 +67,7 @@ extension AppModel {
         }
         guard done != nil else { return }
         reached(id.account)
+        forgetLeft(id)
         if let undo {
             for (key, index) in undo.places where listings[key] != nil {
                 guard listings[key]?.threads.contains(where: { $0.id == id }) == false else { continue }

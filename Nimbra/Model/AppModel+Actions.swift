@@ -52,7 +52,9 @@ extension AppModel {
             try $0.apply(accountId: id.account, threadId: id.thread, action: action)
         }
         switch outcome {
-        case nil: (listings, opened, searchResults) = before
+        case nil:
+            (listings, opened, searchResults) = before
+            if removes { forgetLeft(id) }
         case .done: reached(id.account)
         // Offline: it waits on the device and is made once the server can be reached.
         case .queued: isOffline = true
@@ -79,11 +81,15 @@ extension AppModel {
         if let index = searchResults.firstIndex(where: { $0.id == id }) { change(&searchResults[index]) }
     }
 
-    /// Takes a thread out of every listing (Done, snoozed).
+    /// Takes a thread out of every listing (Done, snoozed), and keeps it out of what those
+    /// listings bring back until the server's agree (`AppModel+Left`).
     func remove(_ id: MailThread.ID) {
+        var from: [ListingKey] = []
         for key in listings.keys where key.account == id.account || key.isEveryAccount {
+            if listings[key]?.threads.contains(where: { $0.id == id }) == true { from.append(key) }
             listings[key]?.threads.removeAll { $0.id == id }
         }
+        noteLeft(id, from: from)
         opened[id] = nil
         searchResults.removeAll { $0.id == id }
     }

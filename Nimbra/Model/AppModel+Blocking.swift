@@ -49,6 +49,7 @@ extension AppModel {
         }
         guard done != nil else {
             (listings, opened, searchResults) = before
+            forgetLeft(id)
             return
         }
         reached(id.account)
@@ -91,8 +92,10 @@ extension AppModel {
         }
         // MARK: Push
         await writePushSnapshot()
-        if thread != nil {
+        if let thread {
             reached(account)
+            // Back in the inbox: no longer kept out of it.
+            forgetLeft(MailThread.ID(account: account, thread: thread))
             await showInbox()
         }
     }

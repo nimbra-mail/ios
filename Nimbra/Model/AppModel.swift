@@ -53,6 +53,9 @@ final class AppModel {
     @ObservationIgnored var isPlaceRestored = false
     /// The listings loaded so far, by account and mailbox.
     var listings: [ListingKey: Listing] = [:]
+    /// Threads that left a listing here and are kept out of what it brings back, until
+    /// the server's listing agrees (`AppModel+Left`).
+    @ObservationIgnored var left: [LeftListing] = []
     /// Each account's mailboxes in order, as the engine lists them.
     var mailboxes: [Account.ID: [MailboxEntry]] = [:]
     /// Unread threads by account, then label id ("INBOX", "CATEGORY_PERSONAL", a label's id).

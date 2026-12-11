@@ -107,7 +107,8 @@ extension AppModel {
         let names = labelNames(key.account)
         guard let rows = await engine(for: key.account, work: { try $0.cachedThreads(accountId: key.account, mailbox: key.mailbox) }) else { return }
         var listing = listings[key] ?? Listing()
-        listing.threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
+        let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
+        listing.threads = keepingOutLeft(threads, in: key, fresh: false)
         listings[key] = listing
         askAttachmentFlags(key)
     }
@@ -143,7 +144,8 @@ extension AppModel {
         setCounts(counts, for: key.account)
         let names = labelNames(key.account)
         var listing = listings[key] ?? Listing()
-        listing.threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
+        let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
+        listing.threads = keepingOutLeft(threads, in: key, fresh: true)
         if !listing.isFresh || listing.nextPage == nil { listing.nextPage = page.nextPage }
         listing.isFresh = true
         listings[key] = listing
@@ -160,7 +162,8 @@ extension AppModel {
         let names = labelNames(key.account)
         var threads = listings[key]?.threads ?? []
         let known = Set(threads.map(\.id))
-        threads += more.threads.map { MailThread(row: $0, account: key.account, labelNames: names) }.filter { !known.contains($0.id) }
+        let added = more.threads.map { MailThread(row: $0, account: key.account, labelNames: names) }.filter { !known.contains($0.id) }
+        threads += keepingOutLeft(added, in: key, fresh: false)
         listings[key]?.threads = threads
         listings[key]?.nextPage = more.nextPage
         askAttachmentFlags(key)
