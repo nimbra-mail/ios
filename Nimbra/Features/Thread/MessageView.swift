@@ -104,7 +104,11 @@ struct MessageView: View {
     @ViewBuilder
     private var bodyParts: some View {
         if hidesImages {
-            RemoteImagesNotice { app.imagesAllowed.insert(message.id) }
+            RemoteImagesNotice(choices: app.alwaysLoadChoices(message)) {
+                app.imagesAllowed.insert(message.id)
+            } always: { choice in
+                Task { await app.alwaysLoadImages(choice, for: message) }
+            }
         }
         content
             .environment(\.mailTextScale, app.preferences.textSize.scale)

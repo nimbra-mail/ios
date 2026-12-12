@@ -927,7 +927,7 @@ nonisolated enum Fixture {
     }
 
     static let preferences = Preferences(
-        notifications: true, originalView: true, loadImages: false, darkEmails: true, markRead: .open,
+        notifications: true, originalView: true, loadImages: false, imagesFrom: [], darkEmails: true, markRead: .open,
         checkEverySeconds: 60, undoSendSeconds: 10, quoteReplies: true, badge: true, notificationSound: true,
         newestFirst: false, subjectOwnLine: true, textSize: .default, secureDns: true
     )

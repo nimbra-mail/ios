@@ -4,7 +4,9 @@ import NimbraCore
 #if DEBUG
 /// The demo launch's parity screens, for screenshots: `-InboxFilter unread` (02 · Inbox ·
 /// Unread), `-SubjectOwnLine NO` (02 · Inbox · Subject beside), `-EveryAccount YES`
-/// (06 · Mailboxes · Every account), `-NewestFirst YES`, `-TextSize large` and
+/// (06 · Mailboxes · Every account), `-NewestFirst YES`, `-TextSize large`, `-LoadImages off`
+/// (remote images held back), `-ImagesFrom stripe.com,ana@example.com` (senders whose images
+/// always load) and
 /// `-OpenThread first` (03 · Thread, opened from the Inbox; with `-CloseThread YES`, closed
 /// again 2.5 s later).
 extension AppModel {
@@ -15,6 +17,10 @@ extension AppModel {
         if defaults.bool(forKey: "NewestFirst") { preferences.newestFirst = true }
         if let size = defaults.string(forKey: "TextSize"), let picked = TextSize.allCases.first(where: { "\($0)" == size }) {
             preferences.textSize = picked
+        }
+        if defaults.string(forKey: "LoadImages") == "off" { preferences.loadImages = false }
+        if let list = defaults.string(forKey: "ImagesFrom") {
+            preferences.imagesFrom = list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
         }
         showsEveryAccount = defaults.bool(forKey: "EveryAccount")
         let shown = preferences
