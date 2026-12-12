@@ -6,9 +6,12 @@ import NimbraCore
 extension AppModel {
     // MARK: Preferences
 
-    /// Reads the preferences the engine keeps. Disk.
-    func loadPreferences() async {
-        if let read = await engine(work: { $0.preferences() }) { preferences = read }
+    /// Reads the preferences the engine keeps; whether they could be read. Disk.
+    @discardableResult
+    func loadPreferences() async -> Bool {
+        guard let read = await engine(work: { $0.preferences() }) else { return false }
+        preferences = read
+        return true
     }
 
     /// Changes one preference: shown at once, kept by the engine, and put back when the

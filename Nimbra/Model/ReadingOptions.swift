@@ -8,6 +8,9 @@ nonisolated struct ReadingOptions: Equatable, Sendable {
     var originalView = true
     /// Remote images load in the original view without asking.
     var loadImages = true
+    /// Senders and domains whose remote images load although `loadImages` is off, when
+    /// their message passed DMARC (`Preferences.imagesFrom`).
+    var imagesFrom: [String] = []
     /// In dark mode, light emails get a dark page.
     var darkEmails = true
     /// How long a thread stays open before it counts as read; nil: only when the person says so.
@@ -18,6 +21,7 @@ nonisolated struct ReadingOptions: Equatable, Sendable {
     init(_ preferences: Preferences, markReadAfterMs: UInt32?) {
         originalView = preferences.originalView
         loadImages = preferences.loadImages
+        imagesFrom = preferences.imagesFrom
         darkEmails = preferences.darkEmails
         markReadAfter = markReadAfterMs.map { .milliseconds(Int64($0)) }
     }

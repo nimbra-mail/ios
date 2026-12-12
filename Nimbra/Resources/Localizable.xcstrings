@@ -136,6 +136,8 @@
     "Addresses" : {},
     "Addresses from your mail service’s identities stay in step with it and are changed there. Mail from an address typed here goes out through this account’s server, so the server has to allow it. Swipe left on one to remove it." : {},
     "All accounts" : {},
+    "Always from %@" : {},
+    "Always load images from" : {},
     "Anonymous usage counts" : {},
     "AOL takes only an app password here, not your AOL password. Make one in AOL’s Account security settings and paste it in." : {
       "comment" : "Shown when AOL refuses a password: its mail servers take only an app password, made in AOL's Account security settings."
@@ -327,6 +329,7 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Edit addresses…" : {},
+    "Everyone at this domain" : {},
     "Fastmail" : {},
     "Fastmail signs in with an API token, not your password. Make one in Fastmail’s settings and give it Mail access, and Email submission so Nimbra can send." : {},
     "Fastmail stopped taking this account’s API token. Make a new one with Mail access, and Email submission so Nimbra can send." : {},
@@ -861,6 +864,7 @@
     "No content" : {
       "comment" : "Shown in place of a message with nothing in it."
     },
+    "No senders yet." : {},
     "No signature" : {},
     "Notice how far you’ve come this year." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -882,6 +886,7 @@
     "One more permission" : {
       "comment" : "The alert when Gmail needs its full mail access to delete for good."
     },
+    "Only mail that proves it comes from them loads its images. To add a sender, open their message and choose Load images." : {},
     "Open %@" : {},
     "Open Gmail settings" : {},
     "Open Settings" : {},
@@ -1249,6 +1254,7 @@
     },
     "This account can’t do that." : {},
     "This address signs in with an API token instead of a password." : {},
+    "This message only" : {},
     "This server has JMAP. Sign in with your password, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone." : {},
     "Tidy one drawer. Just one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."

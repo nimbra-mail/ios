@@ -14,12 +14,14 @@ nonisolated enum SettingsRoute: Hashable {
     case blockedSenders
     case appearance
     case profilePictures
+    /// The senders and domains whose remote images always load.
+    case imagesFrom
     case privacy
     case about
 
     #if DEBUG
     /// Debug builds open a screen of Settings at launch, for screenshots:
-    /// `-Present settings -SettingsScreen account|signed-out|signature|addresses|addresses-imap|address|new-address|notifications|appearance|profile-pictures|privacy|about`
+    /// `-Present settings -SettingsScreen account|signed-out|signature|addresses|addresses-imap|address|new-address|notifications|appearance|profile-pictures|images-from|privacy|about`
     /// (`signed-out`: the account with its own servers, its password refused).
     static var atLaunch: [SettingsRoute] {
         let account = SampleData.work.id
@@ -34,6 +36,7 @@ nonisolated enum SettingsRoute: Hashable {
         case "notifications": [.notifications]
         case "appearance": [.appearance]
         case "profile-pictures": [.appearance, .profilePictures]
+        case "images-from": [.appearance, .imagesFrom]
         case "privacy": [.privacy]
         case "about": [.about]
         default: []

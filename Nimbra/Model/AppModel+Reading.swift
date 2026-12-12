@@ -168,10 +168,46 @@ extension AppModel {
         if otherView.contains(message.id) { otherView.remove(message.id) } else { otherView.insert(message.id) }
     }
 
-    /// Whether a message's remote images load: the original view follows Preferences, the
-    /// reader asks every time, as on the Mac. "Load images" allows them for the session.
+    /// Whether a message's remote images load: the original view follows Preferences (Load
+    /// remote images, or a sender whose images always load and whose message passed DMARC:
+    /// the engine's `imagesLoad`), the reader asks every time, as on the Mac. The user's own
+    /// copies follow the plain setting. "Load images" allows them for the session.
     func loadsImages(_ message: Message) -> Bool {
-        imagesAllowed.contains(message.id) || (showsOriginal(message) && readingOptions.loadImages)
+        if imagesAllowed.contains(message.id) { return true }
+        guard showsOriginal(message) else { return false }
+        if message.ownCopy { return readingOptions.loadImages }
+        var rule = preferences
+        rule.loadImages = readingOptions.loadImages
+        rule.imagesFrom = readingOptions.imagesFrom
+        return imagesLoad(preferences: rule, address: message.from.email, authenticity: message.authenticity)
+    }
+
+    /// What "Always from" adds to the senders whose images always load for this message:
+    /// its address, and its domain. Empty unless the message passed DMARC (a forged sender
+    /// is never trusted), is someone else's, and its sender is not listed already.
+    func alwaysLoadChoices(_ message: Message) -> [ImagesSource] {
+        guard message.authenticity == .pass, !message.ownCopy,
+              !imagesListed(imagesFrom: readingOptions.imagesFrom, address: message.from.email) else { return [] }
+        return [false, true].compactMap { wholeDomain in
+            imagesEntry(address: message.from.email, wholeDomain: wholeDomain).map { ImagesSource(entry: $0, wholeDomain: wholeDomain) }
+        }
+    }
+
+    /// Always loads remote images from the message's sender or their domain: added to
+    /// Preferences (read again first, so nothing else changes), and the message's load at once.
+    func alwaysLoadImages(_ source: ImagesSource, for message: Message) async {
+        guard alwaysLoadChoices(message).contains(source) else { return }
+        imagesAllowed.insert(message.id)
+        guard await loadPreferences(), !preferences.imagesFrom.contains(source.entry) else { return }
+        await setPreference(\.imagesFrom, preferences.imagesFrom + [source.entry])
+        readingOptions.imagesFrom = preferences.imagesFrom
+    }
+
+    /// Stops always loading remote images from these senders and domains (Settings).
+    func removeImagesFrom(_ entries: [String]) async {
+        guard await loadPreferences() else { return }
+        await setPreference(\.imagesFrom, preferences.imagesFrom.filter { !entries.contains($0) })
+        readingOptions.imagesFrom = preferences.imagesFrom
     }
 
     /// One remote image, through the engine (https on a public host only), kept for the

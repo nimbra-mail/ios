@@ -29,7 +29,7 @@ nonisolated struct SampleSettings {
 nonisolated extension Preferences {
     /// What the engine starts with (`nimbra-core`'s `settings.rs`), as on the Mac.
     static let standard = Preferences(
-        notifications: true, originalView: true, loadImages: true, darkEmails: true, markRead: .open,
+        notifications: true, originalView: true, loadImages: true, imagesFrom: [], darkEmails: true, markRead: .open,
         checkEverySeconds: 30, undoSendSeconds: 6, quoteReplies: true, doneAfterAnswer: false, badge: true, notificationSound: true,
         newestFirst: false, subjectOwnLine: true, textSize: .default, secureDns: true
     )
