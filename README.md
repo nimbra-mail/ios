@@ -91,7 +91,7 @@ Nimbra counts two things, anonymously: how many iPhones and iPads open it each d
   "distinct_id": "<random, new for every event>",
   "properties": {
     "first_today": true,
-    "app_version": "0.1.0",
+    "app_version": "1.0",
     "os": "ios",
     "os_version": "26",
     "$process_person_profile": false,

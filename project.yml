@@ -24,7 +24,7 @@ settings:
     # Everything is main-actor isolated unless it says otherwise.
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Signed by Xcode for the team (push, the App Group and the shared Keychain need it).
     DEVELOPMENT_TEAM: 62TSR9B3L6
