@@ -19,7 +19,9 @@ struct MailboxThreadLink: View {
     /// The thread a swipe is snoozing, its sheet up (the list's).
     @Binding var snoozing: MailThread.ID?
     @Environment(AppModel.self) private var app
-    private var swipeSettings = SwipeSettings()
+    /// Not private: a private stored property would make the memberwise init private on
+    /// older Swift compilers (Xcode 26), which callers need.
+    var swipeSettings = SwipeSettings()
 
     var body: some View {
         Group {

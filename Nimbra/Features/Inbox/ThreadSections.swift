@@ -17,7 +17,9 @@ struct ThreadSections: View {
     /// Never set: the inbox has no Delete forever (only Trash does).
     @State private var deleting: MailThread.ID?
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
-    private var swipeSettings = SwipeSettings()
+    /// Not private: a private stored property would make the memberwise init private on
+    /// older Swift compilers (Xcode 26), which callers need.
+    var swipeSettings = SwipeSettings()
 
     var body: some View {
         let layout = ThreadGroup.inbox(threads, starredFirst: inboxType == .starredFirst)
