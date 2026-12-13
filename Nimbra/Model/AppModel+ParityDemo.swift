@@ -8,7 +8,7 @@ import NimbraCore
 /// (remote images held back), `-ImagesFrom stripe.com,ana@example.com` (senders whose images
 /// always load) and
 /// `-OpenThread first` (03 · Thread, opened from the Inbox; with `-CloseThread YES`, closed
-/// again 2.5 s later).
+/// again 2.5 s later), or a sample thread by its id (`-OpenThread offsite`).
 extension AppModel {
     func startParityDemo() {
         let defaults = UserDefaults.standard
@@ -27,10 +27,11 @@ extension AppModel {
         Task { await engine { try $0.setPreferences(preferences: shown) } }
         // `-OpenThread first`: the Inbox's first thread opens a moment after launch, as a
         // tapped row would (the tab bar giving way to the thread's bar).
-        if defaults.string(forKey: "OpenThread") == "first" {
+        if let open = defaults.string(forKey: "OpenThread") {
             Task {
                 try? await Task.sleep(for: .seconds(2))
-                if let first = inboxThreads.first { notifiedThread = NotifiedThread(id: first.id) }
+                let thread = open == "first" ? inboxThreads.first : inboxThreads.first { $0.id.thread == open }
+                if let thread { notifiedThread = NotifiedThread(id: thread.id) }
             }
         }
     }

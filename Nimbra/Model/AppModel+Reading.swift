@@ -253,6 +253,18 @@ extension AppModel {
         await removeUndoably(id, .trash, message: String(localized: "Moved to trash"))
     }
 
+    /// Reports a thread as spam, with Undo (Not spam); it leaves the open mailbox. Network.
+    @discardableResult
+    func reportSpam(_ id: MailThread.ID) async -> Removal? {
+        await removeUndoably(id, .spam, message: String(localized: "Reported as spam"))
+    }
+
+    /// Whether a thread can be reported as spam where it is: not from Spam or Trash.
+    func canReportSpam(_ id: MailThread.ID) -> Bool {
+        let place = outsideInbox(id)
+        return place != .spam && place != .trash
+    }
+
     /// Whether the thread is listed in an inbox (its account's, a split category, or every
     /// account's).
     func isListedInInbox(_ id: MailThread.ID) -> Bool {

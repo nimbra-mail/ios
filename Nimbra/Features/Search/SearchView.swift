@@ -5,7 +5,9 @@ import SwiftUI
 /// threads the device has listed at once, then the server's (Gmail's search words) merged
 /// in, more as the list scrolls. Picking a person searches their mail. The field's clear
 /// button empties it; with nothing typed, the search tips (Gmail's search words, which the
-/// engine also understands for an account with its own servers).
+/// engine also understands for an account with its own servers). Trash and Spam are left
+/// out unless their switch is on (`in:anywhere`). Find related opens it with its search
+/// (`AppModel.searchRequest`).
 struct SearchView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -13,11 +15,17 @@ struct SearchView: View {
     @State private var query = DemoLaunch.string("SearchQuery") ?? ""
     /// An opened thread's subject over the bar (`BarSubjectRow`).
     @State private var barSubject = BarSubject()
+    /// Trash and Spam are searched too (the Mac's switch of that name). Debug builds can
+    /// open with it on: `-SearchAnywhere YES`.
+    @State private var anywhere = DemoLaunch.bool("SearchAnywhere")
+    /// The results' threads opened, so a Find related search from one comes back to its list.
+    @State private var path: [MailThread.ID] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    anywhereSwitch
                     if query.trimmingCharacters(in: .whitespaces).isEmpty {
                         tips
                     } else {
@@ -32,14 +40,22 @@ struct SearchView: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search mail"))
             .navigationDestination(for: MailThread.ID.self) { ThreadView(id: $0) }
-            .task(id: query) {
+            .task(id: Asked(query: query, anywhere: anywhere)) {
                 // The device's matches and people at once; the server once typing pauses.
-                guard let account = app.accountID else { return }
+                guard let account = app.searchedAccount else { return }
                 app.searchResults = app.localMatches(query, in: account)
                 await app.findPeople(query)
                 do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-                await app.find(query)
+                await app.find(query, anywhere: anywhere)
             }
+            .onChange(of: app.searchRequest, initial: true) { _, request in
+                guard let request else { return }
+                // Find related: its search, on the list of results.
+                query = request.query
+                path = []
+                app.searchRequest = nil
+            }
+            .onDisappear { app.searchAccount = nil }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
@@ -60,7 +76,7 @@ struct SearchView: View {
             overline("CONVERSATIONS")
             ForEach(app.searchResults) { thread in
                 NavigationLink(value: thread.id) {
-                    ThreadRow(thread: thread)
+                    ThreadRow(thread: thread, showsPlace: true)
                 }
                 .buttonStyle(.plain)
             }
@@ -78,7 +94,7 @@ struct SearchView: View {
             ProgressView()
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                .task { await app.findMore(query) }
+                .task { await app.findMore(query, anywhere: anywhere) }
         } else if app.searchResults.isEmpty, app.people.isEmpty {
             VStack(spacing: 6) {
                 Text("No results")
@@ -94,6 +110,29 @@ struct SearchView: View {
             .padding(.top, 60)
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// The Trash and Spam switch, as a chip over the results (the Mac's search panel has it
+    /// beside its accounts).
+    private var anywhereSwitch: some View {
+        Button {
+            anywhere.toggle()
+        } label: {
+            ChipLabel(title: Text("Trash and Spam"), icon: .trash, isSelected: anywhere)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityAddTraits(anywhere ? .isSelected : [])
+        .accessibilityHint(Text("Search Trash and Spam too"))
+    }
+
+    /// What a search asks: rerun when either changes.
+    private struct Asked: Equatable {
+        let query: String
+        let anywhere: Bool
     }
 
     /// The search words, as the Mac's finder lists them.

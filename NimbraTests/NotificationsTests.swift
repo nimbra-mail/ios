@@ -266,6 +266,50 @@ struct NotificationsTests {
         #expect(!engine.calls.contains { $0.contains("more") })
     }
 
+    @Test func deleteFromANotificationMovesItToTrash() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a"), Fixture.row("b")] }
+        let (app, notifier) = await signedIn(engine)
+        notifier.delivered = ["acct:i1:a"]
+
+        await app.answerNotification(id: "acct:i1:a", action: SystemNotifier.trash)
+        #expect(engine.calls.contains("apply a trash"))
+        #expect(app.inboxThreads.map(\.id.thread) == ["b"])
+        #expect(notifier.delivered.isEmpty)
+    }
+
+    // MARK: Buttons
+
+    @Test func notificationsShowDoneAndMarkReadUntilChosen() async {
+        let (app, notifier) = await signedIn(FakeEngine(accounts: [Fixture.imap]))
+        #expect(app.notificationButtons == [.done, .markRead])
+
+        app.setNotificationButton(.trash, on: true)
+        #expect(app.notificationButtons == [.done, .markRead, .trash])
+        #expect(notifier.buttons == [.done, .markRead, .trash])
+        app.setNotificationButton(.done, on: false)
+        #expect(app.notificationButtons == [.markRead, .trash])
+        #expect(notifier.buttons == [.markRead, .trash])
+        // Turning one on again puts it back in its place.
+        app.setNotificationButton(.done, on: true)
+        #expect(app.notificationButtons == [.done, .markRead, .trash])
+        app.setNotificationButton(.markRead, on: false)
+        app.setNotificationButton(.done, on: false)
+        app.setNotificationButton(.trash, on: false)
+        #expect(app.notificationButtons.isEmpty)
+        #expect(notifier.buttons == [])
+    }
+
+    @Test func savedButtonsKeepTheirOrderAndLeaveOutWhatIsUnknown() {
+        #expect(NotificationButton.saved(["trash", "snooze", "done", "trash"]) == [.done, .trash])
+        #expect(NotificationButton.saved([]).isEmpty)
+        #expect(NotificationButton.setting(.markRead, on: true, in: [.trash, .done]) == [.done, .markRead, .trash])
+        #expect(NotificationButton.setting(.trash, on: false, in: [.trash]).isEmpty)
+        // The identifiers notifications shown before this version carry.
+        #expect(NotificationButton.done.identifier == "done")
+        #expect(NotificationButton.markRead.identifier == "read")
+    }
+
     @Test func tappingOpensTheThread() async {
         let engine = FakeEngine(accounts: [Fixture.imap])
         engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a")] }

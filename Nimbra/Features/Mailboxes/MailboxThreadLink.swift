@@ -2,7 +2,8 @@ import NimbraCore
 import SwiftUI
 
 /// A thread in a mailbox's list: the kit's Thread Row as that mailbox shows it, opening the
-/// thread (a draft opens in the composer), with the Mac's row actions in its context menu.
+/// thread (a draft opens in the composer), with the Mac's row actions in its context menu
+/// (`ThreadRowMenu`).
 /// It swipes as the Inbox's rows do (`ThreadSwipes`, as chosen in Settings) where those
 /// apply: Done and Snooze in an inbox, Done as Move to inbox in Done, Spam and Trash, and in
 /// Trash, Trash as Delete forever (asked first, by the list).
@@ -18,7 +19,6 @@ struct MailboxThreadLink: View {
     /// The thread a swipe is snoozing, its sheet up (the list's).
     @Binding var snoozing: MailThread.ID?
     @Environment(AppModel.self) private var app
-    @Environment(\.openURL) private var openURL
     private var swipeSettings = SwipeSettings()
 
     var body: some View {
@@ -31,7 +31,7 @@ struct MailboxThreadLink: View {
             }
         }
         .buttonStyle(.plain)
-        .contextMenu { menu }
+        .contextMenu { ThreadRowMenu(thread: thread, mailbox: mailbox, labelling: $labelling, deleting: $deleting) }
         // Over the buttons as it slides away from them.
         .background(Color.bgList)
         .swipeRow(
@@ -86,39 +86,5 @@ struct MailboxThreadLink: View {
         return Calendar.current.isDateInToday(date)
             ? date.formatted(date: .omitted, time: .shortened)
             : date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
-    }
-
-    @ViewBuilder
-    private var menu: some View {
-        let id = thread.id
-        Button(thread.isUnread ? "Mark as read" : "Mark as unread") {
-            Task { thread.isUnread ? await app.markRead(id) : await app.markUnread(id) }
-        }
-        Button(thread.isStarred ? "Remove star" : "Star") {
-            Task { await app.toggleStar(id) }
-        }
-        if mailbox.isInboxLike {
-            Button("Mark done") { Task { await app.markDone(id) } }
-        } else if mailbox.restoringAction != nil {
-            Button("Move to inbox") { Task { await app.moveToInbox(id) } }
-        }
-        // Where a label is a folder (IMAP, Microsoft), labelling moves the thread: Move to does it.
-        if app.account(id.account)?.kind.hasLabels != false {
-            Button("Label…") { labelling = LabelRequest(thread: id, mode: .label) }
-        }
-        Button("Move to…") { labelling = LabelRequest(thread: id, mode: .move) }
-        Divider()
-        if mailbox == .trash {
-            Button("Delete forever", role: .destructive) { deleting = id }
-        } else {
-            Button("Move to trash", role: .destructive) { Task { await app.trash(id) } }
-        }
-        if mailbox != .spam, mailbox != .trash {
-            Button("Report spam", role: .destructive) { Task { await app.reportSpam(id) } }
-        }
-        if let gmail = app.gmailURL(for: id) {
-            Divider()
-            Button("Open in Gmail") { openURL(gmail) }
-        }
     }
 }

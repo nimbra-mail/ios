@@ -187,10 +187,19 @@
     "Account and settings" : {},
     "Account default" : {},
     "Add address" : {},
+    "Add to Calendar" : {
+      "comment" : "Thread: on a calendar invitation (.ics) attachment, tapped or in its menu: opens the system's new event sheet filled from it."
+    },
     "Address" : {},
     "Addresses" : {},
     "Addresses from your mail service’s identities stay in step with it and are changed there. Mail from an address typed here goes out through this account’s server, so the server has to allow it. Swipe left on one to remove it." : {},
+    "Adds the event to your calendar" : {
+      "comment" : "Thread: VoiceOver hint on a calendar invitation (.ics) attachment."
+    },
     "All accounts" : {},
+    "All mail with %@" : {
+      "comment" : "Find related, in a conversation's menus: search all mail exchanged with a person. The argument is their email address."
+    },
     "Always from %@" : {},
     "Always load images from" : {},
     "Anonymous usage counts" : {},
@@ -799,9 +808,15 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "MAIL" : {},
+    "Mail from %@" : {
+      "comment" : "Find related, in a conversation's menus: search mail a person sent. The argument is their email address."
+    },
     "Mail from these addresses goes out through this account’s server, so the server has to allow them. Swipe left on an address to remove it." : {},
     "MAIL ON THIS IPHONE" : {},
     "Mail is shown safely" : {},
+    "Mail with this subject" : {
+      "comment" : "Find related, in a conversation's menus: search mail whose subject has the same words."
+    },
     "Mailbox" : {
       "comment" : "Keyboard (iPad menu bar): the menu to move through the list, search and check for new mail."
     },
@@ -960,6 +975,9 @@
     "Notice what you’re grateful for, out loud." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "NOTIFICATION BUTTONS" : {
+      "comment" : "Settings › Notifications: the heading over the switches for the buttons a new mail's notification shows (Done, Mark as read, Delete)."
+    },
     "Off" : {},
     "On" : {},
     "One more permission" : {
@@ -1013,6 +1031,9 @@
     },
     "Play a song on any instrument, badly." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "Press a notification to use its buttons without opening Nimbra." : {
+      "comment" : "Settings › Notifications: under the notification buttons' switches."
     },
     "Pretend the fridge light is applause." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1121,6 +1142,12 @@
     "Reply to %@" : {
       "comment" : "iPad: the quick reply under a thread shown on its own; the sender's name."
     },
+    "Report spam" : {
+      "comment" : "A conversation's menus and the iPad's Message menu (key !): moves it to Spam, with Undo."
+    },
+    "Reported as spam" : {
+      "comment" : "Toast after a conversation was reported as spam, with Undo."
+    },
     "Reset to saved signature" : {
       "comment" : "Compose: the signature menu's item, once the signature was edited for this message: puts the signature saved in Settings back."
     },
@@ -1146,6 +1173,9 @@
     "Search" : {},
     "Search mail" : {
       "comment" : "iPad: the sidebar's search field."
+    },
+    "Search Trash and Spam too" : {
+      "comment" : "Search: VoiceOver hint on the Trash and Spam switch."
     },
     "Send" : {},
     "SEND FROM" : {},
@@ -1367,6 +1397,9 @@
     },
     "Trash" : {
       "comment" : "A swipe action on a thread's row (its button's short label): moves the thread to Trash."
+    },
+    "Trash and Spam" : {
+      "comment" : "Search: the switch that searches Trash and Spam too."
     },
     "Treat yourself to the fancy pen." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."

@@ -25,21 +25,43 @@ extension AppModel {
             .map(\.self)
     }
 
-    /// Searches the account shown: the device's matches at once, then the server's first
-    /// page. Network.
-    func find(_ query: String) async {
-        let query = query.trimmingCharacters(in: .whitespaces)
-        guard let account = accountID, !query.isEmpty else {
+    /// The account Search looks in: a Find related search's thread's, else the one shown.
+    var searchedAccount: Account.ID? { searchAccount ?? accountID }
+
+    /// Opens Search on `related` mail of a thread (Find related, as on the Mac), in the
+    /// thread's account. Nothing for a thread without what it needs.
+    func findRelated(_ related: RelatedMail, of id: MailThread.ID, person: String? = nil) {
+        guard let thread = thread(id),
+              let query = related.query(person: person ?? relatedPerson(of: thread), subject: thread.subject) else { return }
+        searchAccount = id.account == accountID ? nil : id.account
+        searchRequest = SearchRequest(query: query)
+        isSearching = true
+    }
+
+    /// The person a thread's related mail is about (`RelatedMail.person`): its sender
+    /// unless that is the user, else the first other person on it.
+    func relatedPerson(of thread: MailThread) -> String? {
+        RelatedMail.person(
+            sender: thread.sender?.email, others: thread.participants.map(\.email), isOwn: isOwnAddress
+        )
+    }
+
+    /// Searches the account shown (or a Find related search's): the device's matches at
+    /// once, then the server's first page, in Trash and Spam too when `anywhere`. Network.
+    func find(_ typed: String, anywhere: Bool = false) async {
+        let typed = typed.trimmingCharacters(in: .whitespaces)
+        let query = SearchAnywhere.query(typed, anywhere: anywhere)
+        guard let account = searchedAccount, !typed.isEmpty else {
             searchResults = []
             searchNextPage = nil
             isFinding = false
             return
         }
-        let local = localMatches(query, in: account)
+        let local = localMatches(typed, in: account)
         searchResults = local
         searchNextPage = nil
         // One letter is too little to ask the server about.
-        guard query.count >= 2 else { return }
+        guard typed.count >= 2 else { return }
         isFinding = true
         defer { isFinding = false }
         let names = labelNames(account)
@@ -53,9 +75,9 @@ extension AppModel {
     }
 
     /// The server's next page of results. Network.
-    func findMore(_ query: String) async {
-        let query = query.trimmingCharacters(in: .whitespaces)
-        guard let account = accountID, let next = searchNextPage, !isFinding else { return }
+    func findMore(_ typed: String, anywhere: Bool = false) async {
+        let query = SearchAnywhere.query(typed.trimmingCharacters(in: .whitespaces), anywhere: anywhere)
+        guard let account = searchedAccount, let next = searchNextPage, !isFinding else { return }
         isFinding = true
         defer { isFinding = false }
         let names = labelNames(account)
@@ -64,6 +86,13 @@ extension AppModel {
         searchResults += page.threads.map { MailThread(row: $0, account: account, labelNames: names) }.filter { !known.contains($0.id) }
         searchNextPage = page.nextPage
     }
+}
+
+/// A search asked for from elsewhere: its words, and an id of its own, so the same search
+/// asked for twice runs twice.
+nonisolated struct SearchRequest: Equatable, Sendable {
+    let query: String
+    let id = UUID()
 }
 
 /// A search tip shown while the search field is empty: what to type, and what it finds.

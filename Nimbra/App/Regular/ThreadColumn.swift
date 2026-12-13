@@ -137,6 +137,7 @@ struct ThreadColumn: View {
             snooze: { isSnoozing = true },
             // In Trash it would be for good: that asks first, from the thread's menu.
             trash: app.outsideInbox(id) == .trash ? nil : { leave(id) { await app.trash(id) } },
+            spam: app.canReportSpam(id) ? { leave(id) { await app.reportSpam(id) } } : nil,
             back: isFullScreen ? back : nil
         )
     }

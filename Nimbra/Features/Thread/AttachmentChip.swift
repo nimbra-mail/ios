@@ -3,7 +3,8 @@ import UniformTypeIdentifiers
 
 /// A file under a message: its tile, name, kind and size. Tapping it downloads it into a
 /// protected file and opens it in Quick Look (which can share it); holding it offers
-/// Quick Look and Share.
+/// Quick Look and Share. A calendar invitation (.ics) opens Add to Calendar instead, the
+/// system's event sheet filled from it (desktop #428), and keeps Quick Look in its menu.
 struct AttachmentChip: View {
     let attachment: Attachment
     let thread: MailThread.ID
@@ -11,18 +12,43 @@ struct AttachmentChip: View {
     let preview: (URL) -> Void
     @Environment(AppModel.self) private var app
     @State private var isDownloading = false
+    /// The invitation being added to a calendar, its sheet up.
+    @State private var invite: CalendarInvite?
+
+    private var isInvite: Bool {
+        CalendarInvite.isInvite(name: attachment.name, mime: attachment.mime)
+    }
 
     var body: some View {
-        Button(action: open) { chip }
+        Button {
+            if isInvite { addToCalendar() } else { open() }
+        } label: { chip }
             .buttonStyle(.plain)
             .disabled(isDownloading)
             .contextMenu {
+                if isInvite {
+                    Button(action: addToCalendar) {
+                        Label { Text("Add to Calendar") } icon: { Icon(.calendar) }
+                    }
+                }
                 Button(action: open) {
                     Label { Text("Quick Look") } icon: { Icon(.eye) }
                 }
                 ShareLink(item: download, preview: SharePreview(Text(verbatim: attachment.name)))
             }
-            .accessibilityHint(Text("Opens the file"))
+            .accessibilityHint(hint)
+            .sheet(isPresented: isAdding) {
+                if let invite { AddToCalendarSheet(invite: invite).ignoresSafeArea() }
+            }
+    }
+
+    private var hint: Text {
+        isInvite ? Text("Adds the event to your calendar") : Text("Opens the file")
+    }
+
+    /// Add to Calendar is up while there is an invitation to add.
+    private var isAdding: Binding<Bool> {
+        Binding { invite != nil } set: { if !$0 { invite = nil } }
     }
 
     private var chip: some View {
@@ -62,6 +88,23 @@ struct AttachmentChip: View {
         Task {
             defer { isDownloading = false }
             if let url = await app.attachmentFile(attachment, in: thread) { preview(url) }
+        }
+    }
+
+    /// Downloads the invitation and opens Add to Calendar with its event; a file with no
+    /// event in it opens in Quick Look.
+    private func addToCalendar() {
+        guard !isDownloading else { return }
+        isDownloading = true
+        Task {
+            defer { isDownloading = false }
+            guard let url = await app.attachmentFile(attachment, in: thread) else { return }
+            let text = (try? Data(contentsOf: url)).flatMap { String(data: $0, encoding: .utf8) ?? String(data: $0, encoding: .isoLatin1) }
+            if let found = text.flatMap(CalendarInvite.parse) {
+                invite = found
+            } else {
+                preview(url)
+            }
         }
     }
 

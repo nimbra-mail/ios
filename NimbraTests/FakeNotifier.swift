@@ -51,6 +51,11 @@ final class FakeNotifier: Notifier {
     }
 
     func setBadge(_ count: Int) async { badge = count }
+
+    /// The buttons last registered (`setButtons`), nil until then.
+    private(set) var buttons: [NotificationButton]?
+
+    func setButtons(_ buttons: [NotificationButton]) { self.buttons = buttons }
 }
 
 final class FakeRefreshScheduler: RefreshScheduler {

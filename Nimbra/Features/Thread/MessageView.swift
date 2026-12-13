@@ -90,7 +90,7 @@ struct MessageView: View {
     /// from none to its own and clipped, so the text under it slides down with it rather
     /// than the card sliding over the header.
     private var details: some View {
-        MessageDetails(message: message)
+        MessageDetails(message: message, thread: thread)
             .padding(.bottom, 14)
             // Its own height always, the frame cutting it short.
             .fixedSize(horizontal: false, vertical: true)

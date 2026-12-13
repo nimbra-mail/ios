@@ -277,6 +277,19 @@ extension AppModel {
         await withdrawReadNotifications()
     }
 
+    // MARK: Buttons
+
+    /// The buttons new-mail notifications show, as chosen in Settings.
+    var notificationButtons: [NotificationButton] { notificationStore.buttons }
+
+    /// Shows `button` on new-mail notifications, or not: kept, and the notifications'
+    /// category registered again, for the next one (and a push's) to show.
+    func setNotificationButton(_ button: NotificationButton, on: Bool) {
+        let buttons = NotificationButton.setting(button, on: on, in: notificationStore.buttons)
+        notificationStore.buttons = buttons
+        notifier.setButtons(buttons)
+    }
+
     // MARK: Badge
 
     /// The app icon's number from the engine: unread in every inbox, 0 when it is off.
@@ -287,7 +300,7 @@ extension AppModel {
 
     // MARK: Answers
 
-    /// Done or Mark as read on a notification, without opening the app (iOS gives it a few
+    /// Done, Mark as read or Delete on a notification, without opening the app (iOS gives it a few
     /// seconds in the background), or a tap that opens its thread. A snooze that is due is
     /// brought back first, so Done leaves it done rather than snoozed.
     /// `subject` is the thread's as the notification showed it; `delivered` the
@@ -299,14 +312,18 @@ extension AppModel {
         guard let thread = about.thread else { return }
         let threadID = MailThread.ID(account: about.account, thread: thread)
         switch action {
-        case SystemNotifier.done, SystemNotifier.markRead:
-            let change: ThreadAction = action == SystemNotifier.done ? .done : .markRead
+        case SystemNotifier.done, SystemNotifier.markRead, SystemNotifier.trash:
+            let change: ThreadAction = switch action {
+            case SystemNotifier.done: .done
+            case SystemNotifier.trash: .trash
+            default: .markRead
+            }
             let outcome = await engine(for: about.account) { engine in
                 _ = try? engine.wakeDue(accountId: about.account)
                 return try engine.apply(accountId: about.account, threadId: thread, action: change)
             }
             guard outcome != nil else { return }
-            if change == .done { remove(threadID) } else { update(threadID) { $0.isUnread = false } }
+            if change == .markRead { update(threadID) { $0.isUnread = false } } else { remove(threadID) }
             notifier.withdraw(pending: [], delivered: Array(Set([id, delivered ?? id])))
             await updateBadge()
             await flush()

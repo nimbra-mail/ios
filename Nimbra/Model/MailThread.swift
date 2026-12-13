@@ -34,6 +34,9 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
     /// when it is open elsewhere, and the others when it is open in Trash or Spam
     /// ("1 deleted message", shown on asking).
     var aside: [Message] = []
+    /// The mailbox it is in, from its row's labels (`Mailbox.found`), for a search result's
+    /// pill. Nil when the row did not say.
+    var place: Mailbox?
 
     init(
         id: ID, subject: String, sender: Person?, snippet: String, date: Date, messageCount: Int,
@@ -83,6 +86,7 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
             authenticity: row.authenticity,
             hasAttachments: row.hasAttachments
         )
+        place = Mailbox.found(labels: row.labels)
     }
 
     var latest: Message? { messages.last }

@@ -1,6 +1,6 @@
 import UserNotifications
 
-/// Takes the answers to Nimbra's notifications: Done and Mark as read (run in the
+/// Takes the answers to Nimbra's notifications: Done, Mark as read and Delete (run in the
 /// background, the app not opened), a tap (opens the thread in the Inbox), and shows banners while
 /// Nimbra is in front, as the Mac does. Set as the center's delegate at launch, before the
 /// app finishes launching, so an answer that starts the app is not lost.
@@ -15,7 +15,7 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate {
     func start() {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        notifier.registerCategories()
+        notifier.registerCategories(app.notificationStore.buttons)
     }
 
     // Both answers take iOS's completion handler and call it on the main actor. The `async`

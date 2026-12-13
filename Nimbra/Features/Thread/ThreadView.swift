@@ -410,6 +410,7 @@ struct ThreadView: View {
                 Label { Text("Unsubscribe") } icon: { Icon(.ban) }
             }
         }
+        RelatedMailItems(id: id, only: [.subject])
         Divider()
         if app.outsideInbox(id) != nil {
             Button { Task { await app.moveToInbox(id) } } label: {
@@ -428,6 +429,11 @@ struct ThreadView: View {
         } else {
             Button(role: .destructive) { Task { await app.trash(id) } } label: {
                 Label { Text("Move to trash") } icon: { Icon(.trash) }
+            }
+        }
+        if app.canReportSpam(id) {
+            Button(role: .destructive) { Task { await app.reportSpam(id) } } label: {
+                Label { Text("Report spam") } icon: { Icon(.ban) }
             }
         }
     }

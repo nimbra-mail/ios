@@ -25,23 +25,7 @@ struct SplitChips: View {
         return Button {
             Task { await app.selectSplit(category) }
         } label: {
-            HStack(spacing: 6) {
-                Text(category?.title ?? "Inbox")
-                    .nimbraText(.subheadMedium)
-                    .foregroundStyle(isSelected ? Color.textPrimary : Color.textSecondary)
-                if unread > 0 {
-                    Text(unread, format: .number)
-                        .nimbraText(.caption)
-                        .foregroundStyle(isSelected ? Color.accent : Color.textTertiary)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(isSelected ? Color.surfaceSelected : Color.surfaceHover, in: .capsule)
-            .overlay(
-                Capsule().strokeBorder(isSelected ? Color.accent.opacity(0.45) : Color.borderSubtle)
-            )
-            .animation(.smooth, value: isSelected)
+            ChipLabel(title: Text(category?.title ?? "Inbox"), count: unread, isSelected: isSelected)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

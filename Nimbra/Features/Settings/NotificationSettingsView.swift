@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// 08 · Settings · Notifications: whether new mail notifies, with a sound, the badge, and
-/// which accounts notify. What is notified is Notifications' own work; this screen keeps
+/// 08 · Settings · Notifications: whether new mail notifies, with a sound, the badge, which
+/// accounts notify, and the buttons a notification shows (the Mac's Notification buttons). What is notified is Notifications' own work; this screen keeps
 /// the switches (the engine's preferences, and `notifies` for each account).
 struct NotificationSettingsView: View {
     @Environment(AppModel.self) private var app
+    /// The buttons shown, as kept (`notificationButtons`, not observed: the app's defaults).
+    @State private var buttons = NotificationButton.standard
 
     var body: some View {
         SettingsScreen(title: Text("Notifications")) {
@@ -26,7 +28,22 @@ struct NotificationSettingsView: View {
                 }
             }
             .disabled(!app.preferences.notifications)
-            GroupFootnote("Press a notification to mark it done or read without opening Nimbra.")
+
+            SectionHeader("NOTIFICATION BUTTONS")
+            GroupCard {
+                ForEach(Array(NotificationButton.allCases.enumerated()), id: \.element) { index, button in
+                    SettingsToggleRow(
+                        title: Text(verbatim: SystemNotifier.title(button)), icon: SystemNotifier.icon(button), divider: index > 0,
+                        isOn: Binding { buttons.contains(button) } set: { on in
+                            app.setNotificationButton(button, on: on)
+                            buttons = app.notificationButtons
+                        }
+                    )
+                }
+            }
+            .disabled(!app.preferences.notifications)
+            GroupFootnote("Press a notification to use its buttons without opening Nimbra.")
         }
+        .onAppear { buttons = app.notificationButtons }
     }
 }

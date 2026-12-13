@@ -12,6 +12,8 @@ struct ThreadKeys {
     let snooze: () -> Void
     /// Nil in Trash, where it would be for good: that asks first, from the thread's menu.
     let trash: (() -> Void)?
+    /// Report spam (the Mac's `!`); nil in Spam and Trash.
+    var spam: (() -> Void)?
     /// Back to the list from the thread shown on its own (03 · Thread); nil beside it.
     let back: (() -> Void)?
 }
@@ -66,6 +68,9 @@ struct MailCommands: Commands {
             Button("Move to trash") { shown?.trash?() }
                 .keyboardShortcut(.delete, modifiers: [])
                 .disabled(shown?.trash == nil)
+            Button("Report spam") { shown?.spam?() }
+                .keyboardShortcut("!", modifiers: [])
+                .disabled(shown?.spam == nil)
             Divider()
             Button(thread?.isStarred == true ? "Unstar" : "Star") {
                 guard let id = shown?.id else { return }

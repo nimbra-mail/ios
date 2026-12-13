@@ -88,3 +88,19 @@ nonisolated extension SplitCategory {
         }
     }
 }
+
+nonisolated extension Mailbox {
+    /// The mailbox a search result is in, as the Mac's search shows it (desktop's
+    /// `list::mailbox_of`), from the labels every account gives a thread (an IMAP account's
+    /// folders are given Gmail's): where it really is first (Trash, Spam), then Inbox,
+    /// Drafts, Sent, and otherwise Done. A thread with no labels at all is not guessed at.
+    static func found(labels: [String]) -> Mailbox? {
+        guard !labels.isEmpty else { return nil }
+        if labels.contains("TRASH") { return .trash }
+        if labels.contains("SPAM") { return .spam }
+        if labels.contains("INBOX") { return .inbox }
+        if labels.contains("DRAFT") { return .drafts }
+        if labels.contains("SENT") { return .sent }
+        return .done
+    }
+}

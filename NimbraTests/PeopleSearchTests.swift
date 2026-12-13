@@ -88,12 +88,27 @@ struct PeopleSearchTests {
         func found(_ query: String) throws -> Set<String> {
             try Set(engine.search(accountId: SampleData.work.id, query: query, page: nil, limit: 20).threads.map(\.id))
         }
-        // Ana wrote the offsite and is only copied on the launch plan.
+        // Ana wrote the offsite and is only copied on the launch plan; the user wrote back.
         let ana = try #require(engine.peopleSearchQuery(address: SampleData.ana.email))
-        #expect(try found(ana) == ["launch", "offsite"])
+        #expect(try found(ana) == ["launch", "offsite", "sent-offsite"])
         #expect(try found("WITH:\"Ana@Northwind.studio\" deck") == ["launch"])
-        // Elena's mail to Jonah, and not hers on the other account.
-        #expect(try found("with:\(SampleData.elena.email)") == ["audit"])
+        // Elena's mail to Jonah, and the notes marked done; not hers on the other account.
+        #expect(try found("with:\(SampleData.elena.email)") == ["audit", "kickoff"])
+    }
+
+    @Test func theSampleSearchesTrashAndSpamOnlyAnywhere() throws {
+        let engine = SampleEngine()
+        func found(_ query: String) throws -> [String: [String]] {
+            let rows = try engine.search(accountId: SampleData.work.id, query: query, page: nil, limit: 20).threads
+            return Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.labels.filter { $0 == $0.uppercased() }) })
+        }
+        #expect(try found("subject:Q4 subject:launch").keys.sorted() == ["launch", "sent-launch"])
+        let anywhere = try found("subject:Q4 subject:launch in:anywhere")
+        #expect(anywhere.keys.sorted() == ["launch", "sent-launch", "spam-prize", "trash-launch"])
+        // Each row says where it is, as the engine's do.
+        #expect(Nimbra.MailThread(row: try #require(engine.search(accountId: SampleData.work.id, query: "first draft in:anywhere", page: nil, limit: 20).threads.first), account: SampleData.work.id).place == .trash)
+        #expect(try found("from:\(SampleData.mira.email)").keys.contains("launch"))
+        #expect(try !found("from:\(SampleData.mira.email)").keys.contains("sent-launch"))
     }
 
 }

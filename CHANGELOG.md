@@ -5,6 +5,11 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### New
+- **Report spam.** A conversation's More menu and the inbox row's long-press menu now have Report spam, with Undo in the toast that follows, as on the Mac (`!` with a hardware keyboard on iPad). It is not offered in Spam or Trash.
+- **Find related mail.** Mail from, All mail with and Mail with this subject open Search on the mail that goes with a conversation: the subject from a conversation's More menu, the person from their name in a message's details, and all three from a row's long-press menu.
+- **Search Trash and Spam too.** A Trash and Spam switch in Search looks there as well, and each result that is not in the inbox shows where it is: Trash, Spam, Sent, Drafts or Done (core 0.1.65).
+- **Choose the buttons on new-mail notifications.** Settings › Notifications › Notification buttons picks which of Done, Mark as read and Delete a notification offers when pressed. Done and Mark as read are on until you change them.
+- **Add an invitation to Calendar.** Tap a calendar invitation attached to a message to see the event and add it to your calendar.
 - **Choose your swipe actions.** Settings › Swipe Actions picks what swiping a conversation does, as on the Mac: Swipe right, Swipe left and Full swipe left can each be Done, Snooze, Trash, Read, Star or None. They start as before, Done to the right and Snooze then Trash to the left.
 - **Starred first.** Settings › Appearance › Inbox type can put your starred conversations in a section of their own above the rest of the Inbox, in each account, its split categories and All inboxes.
 - **Long conversations fold their middle.** In a conversation of five or more messages, the ones between the first and the last two fold into one line, "3 hidden messages", with who sent them. Tap it to show them all.

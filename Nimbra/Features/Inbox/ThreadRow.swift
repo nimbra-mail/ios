@@ -23,6 +23,9 @@ struct ThreadRow: View {
     var inDrafts = false
     /// Listed in Sent or Drafts: the account's own copies, which show the user's picture.
     var ownCopies = false
+    /// A search result shows the mailbox it is in (`MailThread.place`) in the label's
+    /// place, when that is not the inbox, as the Mac's search does.
+    var showsPlace = false
     /// In a list beside the thread (iPad, Duo): the thread shown there; nil on the iPhone.
     @Environment(\.selectedThread) private var selectedThread
 
@@ -99,6 +102,8 @@ struct ThreadRow: View {
             } else if let pill, !(inDrafts && namedSender == nil) {
                 // A draft to no one already says "Draft" in place of the sender.
                 LabelPill(name: pill.name, dot: pill.dot)
+            } else if showsPlace, let place = thread.place, place != .inbox, let title = place.title {
+                LabelPill(name: String(localized: title), icon: place.icon)
             } else if let label = thread.labels.first(where: { $0 != ownLabel }) {
                 LabelPill(name: label)
             }

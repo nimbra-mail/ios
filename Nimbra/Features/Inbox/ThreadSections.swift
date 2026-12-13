@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Threads under TODAY and EARLIER (with Starred first, the starred ones under STARRED above
 /// them, under EVERYTHING ELSE), each row swiping as chosen in Settings (`ThreadSwipes`), one
-/// open at a time.
+/// open at a time, with the Mac's row menu on a long press (`ThreadRowMenu`).
 struct ThreadSections: View {
     let threads: [MailThread]
     @Environment(AppModel.self) private var app
@@ -12,6 +12,10 @@ struct ThreadSections: View {
     @State private var openRow: String?
     /// The thread a swipe is snoozing, its sheet up.
     @State private var snoozing: MailThread.ID?
+    /// The Labels sheet, from a row's menu.
+    @State private var labelling: LabelRequest?
+    /// Never set: the inbox has no Delete forever (only Trash does).
+    @State private var deleting: MailThread.ID?
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
     private var swipeSettings = SwipeSettings()
 
@@ -30,6 +34,7 @@ struct ThreadSections: View {
         }
         .padding(.bottom, 24)
         .snoozesThread($snoozing, app: app)
+        .sheet(item: $labelling) { LabelsSheet(request: $0) }
         #if DEBUG
         // `-SwipeDemo leading|trailing|full`: the first row opens its swipe, for screenshots.
         .onAppear {
@@ -60,6 +65,7 @@ struct ThreadSections: View {
                 ThreadRow(thread: thread)
             }
             .buttonStyle(.plain)
+            .contextMenu { ThreadRowMenu(thread: thread, mailbox: .inbox, labelling: $labelling, deleting: $deleting) }
             // Over the buttons as it slides away from them.
             .background(Color.bgList)
             .swipeRow(

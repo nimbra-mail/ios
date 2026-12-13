@@ -4,9 +4,12 @@ import UIKit
 /// The details card under an open message's header (03 · Thread · Details): From, To, Cc,
 /// Bcc (on the account's own messages), Reply-To and the date. Each label sits in a 64 pt
 /// column beside its value, and each person is a name over an address, so long addresses
-/// never run into each other. Long-pressing an address offers to copy it.
+/// never run into each other. Long-pressing an address offers to copy it, and for someone
+/// else, to find their mail (Find related, as on the Mac).
 struct MessageDetails: View {
     let message: Message
+    /// The thread it is in, whose account Find related searches.
+    let thread: MailThread.ID
     @Environment(AppModel.self) private var app
 
     /// The kit's spacing: between fields, between people in one field, label to value.
@@ -92,6 +95,9 @@ struct MessageDetails: View {
                 UIPasteboard.general.string = person.email
             } label: {
                 Label { Text("Copy address") } icon: { Icon(.copy) }
+            }
+            if !isMine {
+                RelatedMailItems(id: thread, only: [.from, .with], person: person.email)
             }
         }
         .accessibilityElement(children: .combine)

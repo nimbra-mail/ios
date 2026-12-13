@@ -72,6 +72,11 @@ final class AppModel {
     /// The last search's results.
     var searchResults: [MailThread] = []
     var isSearching = false
+    /// A search asked for from elsewhere (Find related), for Search to run: it opens with it,
+    /// or takes it in while open.
+    var searchRequest: SearchRequest?
+    /// The account a Find related search looks in, when not the one shown; nil otherwise.
+    var searchAccount: Account.ID?
     /// The add-account sheet, while it is up.
     var addingAccount: AddAccountStart?
 

@@ -23,6 +23,8 @@ protocol Notifier: AnyObject {
     func delivered() async -> [DeliveredNotification]
     func withdraw(pending: [String], delivered: [String])
     func setBadge(_ count: Int) async
+    /// The buttons a new mail's notification shows (Settings › Notifications).
+    func setButtons(_ buttons: [NotificationButton])
 }
 
 /// A notification still in Notification Center.
@@ -37,32 +39,56 @@ nonisolated struct DeliveredNotification: Equatable, Sendable {
     let isReturn: Bool
 }
 
-/// The notification center, with the thread category's Done and Mark as read.
+/// The notification center, with the thread category's buttons: Done, Mark as read and
+/// Delete, as Settings › Notifications chooses.
 final class SystemNotifier: Notifier {
     nonisolated static let category = PushAlert.threadCategory
-    nonisolated static let done = "done"
-    nonisolated static let markRead = "read"
+    nonisolated static let done = NotificationButton.done.identifier
+    nonisolated static let markRead = NotificationButton.markRead.identifier
+    nonisolated static let trash = NotificationButton.trash.identifier
     /// Nimbra's chime, the Mac's (Resources/mail.caf).
     private static let sound = UNNotificationSoundName("mail.caf")
 
     private var center: UNUserNotificationCenter { .current() }
 
-    /// The actions on a thread's notification. They run without opening the app, after
-    /// the device is unlocked: they change mail.
-    func registerCategories() {
-        let done = UNNotificationAction(
-            identifier: Self.done, title: String(localized: "Done"), options: [.authenticationRequired],
-            icon: UNNotificationActionIcon(templateImageName: "done")
-        )
-        let read = UNNotificationAction(
-            identifier: Self.markRead, title: String(localized: "Mark as read"), options: [.authenticationRequired],
-            icon: UNNotificationActionIcon(templateImageName: "mail")
-        )
+    /// The actions on a thread's notification, the ones chosen in Settings. They run without
+    /// opening the app, after the device is unlocked: they change mail. A push's notification
+    /// names the same category, so it shows the same buttons.
+    func registerCategories(_ buttons: [NotificationButton]) {
+        let actions = buttons.map { button in
+            UNNotificationAction(
+                identifier: button.identifier, title: Self.title(button),
+                options: button == .trash ? [.authenticationRequired, .destructive] : [.authenticationRequired],
+                icon: UNNotificationActionIcon(templateImageName: Self.icon(button).rawValue)
+            )
+        }
         let thread = UNNotificationCategory(
-            identifier: Self.category, actions: [done, read], intentIdentifiers: [],
+            identifier: Self.category, actions: actions, intentIdentifiers: [],
             hiddenPreviewsBodyPlaceholder: String(localized: "New message"), options: []
         )
         center.setNotificationCategories([thread])
+    }
+
+    func setButtons(_ buttons: [NotificationButton]) {
+        registerCategories(buttons)
+    }
+
+    /// A button's words, on the notification and in Settings.
+    nonisolated static func title(_ button: NotificationButton) -> String {
+        switch button {
+        case .done: String(localized: "Done")
+        case .markRead: String(localized: "Mark as read")
+        case .trash: String(localized: "Delete")
+        }
+    }
+
+    /// A button's glyph from the kit.
+    nonisolated static func icon(_ button: NotificationButton) -> NimbraIcon {
+        switch button {
+        case .done: .done
+        case .markRead: .mail
+        case .trash: .trash
+        }
     }
 
     func permission() async -> NotificationPermission {

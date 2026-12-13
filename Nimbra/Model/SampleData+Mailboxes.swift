@@ -13,6 +13,7 @@ nonisolated extension SampleData {
 
     static let tap = Person(name: "TAP Air Portugal", email: "booking@flytap.com", tone: .sky)
     static let airbnb = Person(name: "Airbnb", email: "automated@airbnb.com", tone: .rose)
+    static let prize = Person(name: "Rewards Desk", email: "rewards@prize-desk.example", tone: .amber)
 
     /// Each account's labels, in Gmail's order (by name) as 15 · Labels lists them.
     static let labels: [Account.ID: [String]] = [
@@ -60,6 +61,11 @@ nonisolated extension SampleData {
             Filed(thread: thread(personal, "airbnb", "Reservation confirmed", airbnb,
                                  "Alfama loft, December 3 to 6. Your host is Inês.", at(8, 10)), mailbox: .done)
                 .labelled("Travel"),
+            // Search's Trash and Spam switch finds these.
+            Filed(thread: thread(work, "trash-launch", "Q4 launch plan, first draft", mira,
+                                 "The first pass at the deck. Superseded by the final one.", at(9, 15)), mailbox: .trash),
+            Filed(thread: thread(work, "spam-prize", "Your Q4 launch reward is waiting", prize,
+                                 "Claim your reward before Friday. Click the link to confirm your details.", at(2, 4, 12)), mailbox: .spam),
         ]
     }
 

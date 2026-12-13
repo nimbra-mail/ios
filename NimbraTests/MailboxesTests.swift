@@ -165,6 +165,37 @@ struct MailboxesTests {
         #expect(!app.isInboxZero(all))
     }
 
+    // MARK: Spam
+
+    @Test func reportsSpamWithUndo() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let inbox = ListingKey(account: "g1", mailbox: .inbox)
+        engine.state.withLock { $0.cached[inbox] = [Fixture.row("t1"), Fixture.row("t2")] }
+        let app = await app(engine)
+        let id = MailThread.ID(account: "g1", thread: "t1")
+        #expect(app.canReportSpam(id))
+
+        let removal = await app.reportSpam(id)
+        #expect(engine.calls.contains("apply t1 spam"))
+        #expect(app.inboxThreads.map(\.id.thread) == ["t2"])
+        #expect(app.toast?.text == "Reported as spam")
+        #expect(app.toast?.action != nil)
+
+        // Undo: Not spam, back where it was.
+        await app.undo(removal!)
+        #expect(engine.calls.contains("apply t1 notSpam"))
+        #expect(app.inboxThreads.map(\.id.thread) == ["t1", "t2"])
+    }
+
+    @Test func spamAndTrashOfferNoReportSpam() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = await app(engine)
+        app.listings[ListingKey(account: "g1", mailbox: .spam)] = Listing(threads: [Nimbra.MailThread(row: Fixture.row("s"), account: "g1")])
+        app.listings[ListingKey(account: "g1", mailbox: .trash)] = Listing(threads: [Nimbra.MailThread(row: Fixture.row("t"), account: "g1")])
+        #expect(!app.canReportSpam(MailThread.ID(account: "g1", thread: "s")))
+        #expect(!app.canReportSpam(MailThread.ID(account: "g1", thread: "t")))
+    }
+
     // MARK: Blocking
 
     @Test func blocksTheSenderAndUndoPutsItBack() async {

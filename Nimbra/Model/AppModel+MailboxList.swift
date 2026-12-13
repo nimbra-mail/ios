@@ -80,9 +80,4 @@ extension AppModel {
     func loadMoreListing(_ key: ListingKey) async {
         if key.isEveryAccount { await loadMoreEvery(key.mailbox) } else { await loadMore(key) }
     }
-
-    /// Reports a thread as spam. Network.
-    func reportSpam(_ id: MailThread.ID) async {
-        await act(id, .spam, removes: true)
-    }
 }

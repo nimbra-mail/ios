@@ -99,7 +99,11 @@ nonisolated enum SampleData {
                 subject: "Lisbon offsite",
                 messages: [Message(
                     from: ana, to: [me], date: today(7, 38), body: "Flights booked. Everyone lands Thursday afternoon, dinner at eight.",
-                    attachments: [Attachment(name: "Lisbon-Itinerary.pdf", kind: "PDF", size: .init(value: 320, unit: .kilobytes))]
+                    attachments: [
+                        Attachment(name: "Lisbon-Itinerary.pdf", kind: "PDF", size: .init(value: 320, unit: .kilobytes)),
+                        // A calendar invitation: Add to Calendar (`CalendarInvite`).
+                        Attachment(name: "Offsite-dinner.ics", kind: "ICS", size: .init(value: 1, unit: .kilobytes), mime: "text/calendar"),
+                    ]
                 )],
                 labels: ["Travel"], isStarred: true
             ), category: .primary),

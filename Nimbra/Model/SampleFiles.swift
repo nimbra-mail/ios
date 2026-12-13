@@ -27,4 +27,28 @@ nonisolated enum SampleFiles {
     // belong to the main actor, and the sample engine draws on its own threads.
     private static let rose = ColorResource(name: "AccentRose", bundle: .main)
     private static let sky = ColorResource(name: "AccentSky", bundle: .main)
+
+    /// A calendar invitation (iCalendar) for an event of two hours, the next day at 8 PM
+    /// after `date`, as a sample .ics attachment.
+    static func ics(title: String, at date: Date, calendar: Calendar = .current) -> Data {
+        let day = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)) ?? date
+        let start = calendar.date(bySettingHour: 20, minute: 0, second: 0, of: day) ?? day
+        let end = start.addingTimeInterval(2 * 60 * 60)
+        let stamp = { (date: Date) in
+            let format = DateFormatter()
+            format.locale = Locale(identifier: "en_US_POSIX")
+            format.timeZone = TimeZone(identifier: "UTC")
+            format.dateFormat = "yyyyMMdd'T'HHmmss'Z'"
+            return format.string(from: date)
+        }
+        let lines = [
+            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nimbra//Sample//EN", "METHOD:REQUEST",
+            "BEGIN:VEVENT", "UID:offsite-dinner@nimbra.sample", "DTSTAMP:\(stamp(date))",
+            "DTSTART:\(stamp(start))", "DTEND:\(stamp(end))", "SUMMARY:\(title)",
+            "LOCATION:Alfama, Lisbon", "DESCRIPTION:Dinner at eight for the whole team.",
+            "ORGANIZER;CN=Ana Petrović:mailto:ana@northwind.studio",
+            "END:VEVENT", "END:VCALENDAR",
+        ]
+        return Data((lines.joined(separator: "\r\n") + "\r\n").utf8)
+    }
 }

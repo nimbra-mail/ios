@@ -19,6 +19,7 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         static let asked = "Notifications.Asked"
         static let scheduled = "Notifications.ScheduledReturns"
         static let waiting = "Notifications.WaitingForPush"
+        static let buttons = "Notifications.Buttons"
         static func cursor(_ account: Account.ID) -> String { "Notifications.Cursor.\(account)" }
     }
 
@@ -45,6 +46,13 @@ nonisolated final class NotificationStore: @unchecked Sendable {
     var waitingForPush: [WaitingNote] {
         get { defaults.data(forKey: Key.waiting).flatMap { try? JSONDecoder().decode([WaitingNote].self, from: $0) } ?? [] }
         set { defaults.set(newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue), forKey: Key.waiting) }
+    }
+
+    /// The buttons new-mail notifications show (Settings › Notifications), Done and Mark as
+    /// read until chosen. Kept here: the engine's `Preferences` do not carry them.
+    var buttons: [NotificationButton] {
+        get { defaults.stringArray(forKey: Key.buttons).map(NotificationButton.saved) ?? NotificationButton.standard }
+        set { defaults.set(newValue.map(\.rawValue), forKey: Key.buttons) }
     }
 
     /// Where `check_for_changes` reads from next for an account.
