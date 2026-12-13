@@ -23,6 +23,8 @@ struct NotificationAskSheet: View {
                 .nimbraText(.title)
                 .foregroundStyle(Color.textPrimary)
                 .multilineTextAlignment(.center)
+                // Wraps rather than cutting off where the words run longer (Russian).
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text("One quiet notification for each new conversation, with the sender and subject. Mark it done or read right from there. Blocked senders never notify.")
                 .nimbraText(.subhead)

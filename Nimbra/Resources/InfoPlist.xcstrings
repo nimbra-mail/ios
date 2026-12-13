@@ -5,10 +5,154 @@
       "comment" : "Privacy - Contacts Usage Description: why Nimbra reads Apple Contacts, shown when it asks for them.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra čte kontakty v tomto iPhonu, aby navrhovala adresy, hledala lidi a zobrazovala jejich fotky. Kontakty zůstávají v tomto iPhonu a nikam se neodesílají."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra læser dine kontakter på denne iPhone for at foreslå adresser, finde personer i søgning og vise deres billeder. Dine kontakter bliver på denne iPhone og sendes aldrig nogen steder hen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra liest deine Kontakte auf diesem iPhone, um Adressen vorzuschlagen, Personen in der Suche zu finden und ihre Fotos zu zeigen. Deine Kontakte bleiben auf diesem iPhone und werden nie irgendwohin gesendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Nimbra διαβάζει τις επαφές σας σε αυτό το iPhone για να προτείνει διευθύνσεις, να βρίσκει άτομα στην αναζήτηση και να εμφανίζει τις φωτογραφίες τους. Οι επαφές σας μένουν σε αυτό το iPhone και δεν στέλνονται ποτέ πουθενά."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Nimbra reads your contacts on this iPhone to suggest addresses, find people in search and show their photos. Your contacts stay on this iPhone and are never sent anywhere."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra lee tus contactos de este iPhone para sugerir direcciones, encontrar personas en la búsqueda y mostrar sus fotos. Tus contactos se quedan en este iPhone y nunca se envían a ningún sitio."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra lukee tämän iPhonen yhteystietoja ehdottaakseen osoitteita, löytääkseen ihmisiä haussa ja näyttääkseen heidän kuvansa. Yhteystietosi pysyvät tässä iPhonessa, eikä niitä lähetetä minnekään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra lit les contacts de cet iPhone pour suggérer des adresses, trouver des personnes dans la recherche et afficher leurs photos. Vos contacts restent sur cet iPhone et ne sont jamais envoyés nulle part."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Nimbra beolvassa az iPhone névjegyeit, hogy címeket javasoljon, személyeket találjon a keresésben, és megjelenítse a fotóikat. A névjegyei ezen az iPhone-on maradnak, és sosem kerülnek sehová."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra legge i contatti su questo iPhone per suggerire indirizzi, trovare persone nella ricerca e mostrare le loro foto. I tuoi contatti restano su questo iPhone e non vengono mai inviati da nessuna parte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbraは、アドレスの候補を表示し、検索で人を見つけ、写真を表示するために、このiPhoneの連絡先を読み取ります。連絡先はこのiPhoneから出ることはなく、どこにも送信されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra는 주소를 제안하고, 검색에서 사람을 찾고, 사진을 표시하기 위해 이 iPhone의 연락처를 읽습니다. 연락처는 이 iPhone에만 머물며 어디에도 전송되지 않습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra leser kontaktene dine på denne iPhonen for å foreslå adresser, finne personer i søk og vise bildene deres. Kontaktene dine blir på denne iPhonen og sendes aldri noe sted."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra leest je contacten op deze iPhone om adressen voor te stellen, personen te vinden bij het zoeken en hun foto’s te tonen. Je contacten blijven op deze iPhone en worden nooit ergens heen gestuurd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra odczytuje kontakty na tym iPhonie, aby podpowiadać adresy, znajdować osoby w wyszukiwaniu i pokazywać ich zdjęcia. Twoje kontakty zostają na tym iPhonie i nigdy nie są nigdzie wysyłane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra lê os contatos deste iPhone para sugerir endereços, encontrar pessoas na busca e mostrar as fotos delas. Seus contatos ficam neste iPhone e nunca são enviados a lugar nenhum."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra lê os contactos deste iPhone para sugerir endereços, encontrar pessoas na pesquisa e mostrar as fotos delas. Os seus contactos ficam neste iPhone e nunca são enviados para lado nenhum."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra citește contactele de pe acest iPhone pentru a sugera adrese, a găsi persoane în căutare și a le afișa pozele. Contactele rămân pe acest iPhone și nu sunt trimise niciodată nicăieri."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra читает контакты на этом iPhone, чтобы подсказывать адреса, находить людей в поиске и показывать их фото. Ваши контакты остаются на этом iPhone и никуда не отправляются."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra lexon kontaktet tuaja në këtë iPhone për të sugjeruar adresa, për të gjetur njerëz në kërkim dhe për të shfaqur fotot e tyre. Kontaktet tuaja mbeten në këtë iPhone dhe nuk dërgohen kurrë askund."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra läser dina kontakter på den här iPhonen för att föreslå adresser, hitta personer i sökningar och visa deras foton. Dina kontakter stannar på den här iPhonen och skickas aldrig någonstans."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra, adres önermek, aramada kişileri bulmak ve fotoğraflarını göstermek için bu iPhone’daki kişilerinizi okur. Kişileriniz bu iPhone’da kalır ve hiçbir yere gönderilmez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra читає контакти на цьому iPhone, щоб підказувати адреси, знаходити людей у пошуку й показувати їхні фото. Ваші контакти залишаються на цьому iPhone і нікуди не надсилаються."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 会读取这台 iPhone 上的通讯录，以便建议地址、在搜索中查找联系人并显示其照片。你的通讯录会留在这台 iPhone 上，从不发送到任何地方。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 會讀取這部 iPhone 上的聯絡人，以便建議地址、在搜尋中找到聯絡人並顯示其照片。你的聯絡人會留在這部 iPhone 上，絕不會傳送到任何地方。"
           }
         }
       }

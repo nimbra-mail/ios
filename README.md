@@ -52,6 +52,7 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **Inbox zero.** The aurora and a line for the day when a category is empty.
 - **Senders' pictures.** Business logos, Gravatar and website icons over the initials, from the sources you turn on, in the order you choose. Your own mail shows your account's picture: one you choose, or your Gmail or Outlook photo.
 - **People in search.** The people you write with as you type; pick one for all the mail exchanged with them.
+- **Your language.** Nimbra speaks 25 languages, the same as on the Mac, and follows your iPhone's language or the one you pick for it in Settings.
 - **Liquid Glass and Dynamic Type.** The tab bar, the actions and the formatting bar are the system's glass; text follows the size you set; light and dark throughout.
 
 ## Get it

@@ -18,6 +18,8 @@ struct NavTitle: View {
                     .textCase(.uppercase)
                     .nimbraText(.overline)
                     .foregroundStyle(subtitleColor)
+                    // A long weekday ("ВОСКРЕСЕНЬЕ, 13 ДЕК.") shrinks a little before it cuts off.
+                    .minimumScaleFactor(0.8)
             }
         }
         .lineLimit(1)

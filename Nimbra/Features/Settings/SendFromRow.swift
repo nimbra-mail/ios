@@ -24,14 +24,17 @@ struct SendFromRow: View {
                 HStack(spacing: 12) {
                     AccountAvatar(account: current, size: 28)
                     VStack(alignment: .leading, spacing: 0) {
+                        // Wraps where a language says it at length (Russian), as the
+                        // switches' titles do; the address keeps to one line.
                         Text("Send new messages from")
                             .nimbraText(.body)
                             .foregroundStyle(Color.textPrimary)
+                            .lineLimit(2)
                         Text(verbatim: current.email)
                             .nimbraText(.footnote)
                             .foregroundStyle(Color.textTertiary)
+                            .lineLimit(1)
                     }
-                    .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Icon(.updown, size: 16).foregroundStyle(Color.textFaint)
                 }

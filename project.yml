@@ -6,6 +6,9 @@ options:
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
+  # English is the source; the other 24 languages come from the string catalogs
+  # (Nimbra/Resources/*.xcstrings), which XcodeGen reads into the project's knownRegions.
+  developmentLanguage: en
 # The mail engine (Rust, github.com/nimbra-mail/core): its Swift package at a release, which
 # downloads the prebuilt NimbraFFI.xcframework from that release. Pinned exactly, like the
 # Mac app's tag. To build against a local checkout in ../core instead, run
