@@ -37,8 +37,9 @@ extension AppModel {
         await syncPush()
     }
 
-    /// A silent push from the server: renew the account's push, or check Gmail for new
-    /// mail. Whether there was something to do.
+    /// A silent push from the server: renew the account's push, check Gmail for new mail,
+    /// or check a Microsoft account pushed for every folder. Whether there was something
+    /// to do.
     func pushArrived(_ payload: PushPayload) async -> Bool {
         switch payload.kind {
         case .graphMessage:
@@ -53,7 +54,23 @@ extension AppModel {
             guard let account = pushStore.account(hint: payload.hint, among: accounts.map(\.id)) else { return false }
             await syncPush(renewing: [account])
             return true
+        case .folderChange:
+            return await checkPushedFolders(hint: payload.hint)
         }
+    }
+
+    /// Microsoft's every-folder wake: the account's changes, with only the mail filed
+    /// outside the inbox notified (its inbox mail came as the inbox push's alerts, so it is
+    /// held back as `checkForNewMail` holds it). Whether the account was found.
+    private func checkPushedFolders(hint: String) async -> Bool {
+        do throws(MailError) { try await openEngine() } catch { return false }
+        if accounts.isEmpty { await reloadAccounts() }
+        await loadNotificationSettings()
+        guard let account = pushStore.account(hint: hint, among: accounts.map(\.id)) else { return false }
+        await checkForNewMail(canAsk: false, only: [account])
+        await updateBadge()
+        await flush()
+        return true
     }
 
     // MARK: Keeping in line
@@ -128,6 +145,11 @@ extension AppModel {
         pushStore.forget(id)
         pushNeedsConsent.remove(id)
         await writePushSnapshot()
+    }
+
+    /// The accounts pushed now (a registration kept).
+    var pushedAccounts: Set<Account.ID> {
+        Set(accounts.map(\.id).filter { pushStore.account($0)?.registration != nil })
     }
 
     /// Whether the account's new mail is shown by its push (Microsoft, while live): the

@@ -107,22 +107,46 @@ nonisolated final class PushStore: @unchecked Sendable {
         var registration: Registration?
     }
 
-    /// `PushRegistration`, as kept.
+    /// `PushRegistration`, as kept. One kept before every folder could be pushed reads as
+    /// the inbox's alone (`allFolders` false, no second subscription).
     nonisolated struct Registration: Codable, Equatable, Sendable {
         let graph: Bool
         let expiresAtMs: Int64
         let cursor: String?
         let subscriptionID: String?
+        /// Every folder is pushed now, not only the inbox.
+        let allFolders: Bool
+        /// Microsoft's second subscription, to the whole mailbox, while every folder is pushed.
+        let foldersSubscriptionID: String?
 
         init(_ registration: PushRegistration) {
             graph = registration.provider == .graph
             expiresAtMs = registration.expiresAtMs
             cursor = registration.cursor
             subscriptionID = registration.subscriptionId
+            allFolders = registration.allFolders
+            foldersSubscriptionID = registration.foldersSubscriptionId
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case graph, expiresAtMs, cursor, subscriptionID, allFolders, foldersSubscriptionID
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            graph = try container.decode(Bool.self, forKey: .graph)
+            expiresAtMs = try container.decode(Int64.self, forKey: .expiresAtMs)
+            cursor = try container.decodeIfPresent(String.self, forKey: .cursor)
+            subscriptionID = try container.decodeIfPresent(String.self, forKey: .subscriptionID)
+            allFolders = try container.decodeIfPresent(Bool.self, forKey: .allFolders) ?? false
+            foldersSubscriptionID = try container.decodeIfPresent(String.self, forKey: .foldersSubscriptionID)
         }
 
         var engine: PushRegistration {
-            PushRegistration(provider: graph ? .graph : .gmail, expiresAtMs: expiresAtMs, cursor: cursor, subscriptionId: subscriptionID)
+            PushRegistration(
+                provider: graph ? .graph : .gmail, expiresAtMs: expiresAtMs, cursor: cursor, subscriptionId: subscriptionID,
+                allFolders: allFolders, foldersSubscriptionId: foldersSubscriptionID
+            )
         }
 
         var expires: Date { Date(milliseconds: expiresAtMs) }

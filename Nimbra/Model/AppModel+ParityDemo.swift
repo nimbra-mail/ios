@@ -23,6 +23,7 @@ extension AppModel {
         // As `SampleSettings` starts them, so the preferences written back below keep them.
         if defaults.string(forKey: "ReaderImages") == "off" { preferences.readerImages = false }
         if defaults.bool(forKey: "BadgeAllFolders") { preferences.badgeAllFolders = true }
+        if defaults.bool(forKey: "NotifyAllFolders") { preferences.notifyAllFolders = true }
         if let list = defaults.string(forKey: "ImagesFrom") {
             preferences.imagesFrom = list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
         }

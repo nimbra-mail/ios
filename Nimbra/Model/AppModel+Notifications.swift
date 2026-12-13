@@ -63,19 +63,20 @@ extension AppModel {
 
     /// Preferences changed (notifications, their sound, the badge): the badge and the
     /// scheduled returns follow them.
-    func notificationPreferencesChanged() async {
+    /// `renewingPush`: accounts whose push is registered again (Notify about changed).
+    func notificationPreferencesChanged(renewingPush: Set<Account.ID> = []) async {
         await updateBadge()
         await scheduleSnoozeReturns()
         // MARK: Push: notifications off stops every account's push.
-        await syncPush()
+        await syncPush(renewing: renewingPush)
     }
 
     // MARK: New mail
 
-    /// Asks every account's server what is new since the last look and notifies about it.
-    /// `canAsk`: in front, the first new mail brings up 16 · Ask when Nimbra never asked.
-    /// Network.
-    func checkForNewMail(canAsk: Bool) async {
+    /// Asks every account's server (or `only` those) what is new since the last look and
+    /// notifies about it. `canAsk`: in front, the first new mail brings up 16 · Ask when
+    /// Nimbra never asked. Network.
+    func checkForNewMail(canAsk: Bool, only: Set<Account.ID>? = nil) async {
         guard !isCheckingMail, !accounts.isEmpty else {
             PushLog.logger.notice("check: skipped, already checking \(self.isCheckingMail, privacy: .public)")
             return
@@ -84,7 +85,7 @@ extension AppModel {
         defer { isCheckingMail = false }
         guard let preferences = await engine(work: { $0.preferences() }) else { return }
         let store = notificationStore
-        for account in accounts.map(\.id) {
+        for account in accounts.map(\.id) where only?.contains(account) ?? true {
             let cursor = store.cursor(account)
             guard let result = await checkForChanges(account, cursor: cursor) else {
                 PushLog.logger.notice("check: an account failed")
@@ -98,10 +99,12 @@ extension AppModel {
                 await refresh(key)
             }
             var notes = MailNotification.newMail(result, account: account, muted: !notifies(account), sound: preferences.notificationSound)
-            // MARK: Push: a live Microsoft push shows this account's new mail itself.
+            // MARK: Push: a live Microsoft push shows this account's new inbox mail itself;
+            // what was filed in its own folders (Notify about: All folders) is the app's to show.
             if pushShows(account), !notes.isEmpty {
-                holdForPush(result.named, account: account)
-                notes = []
+                let (inbox, elsewhere) = MailNotification.split(result)
+                holdForPush(inbox, account: account)
+                notes = MailNotification.newMail(elsewhere, account: account, muted: !notifies(account), sound: preferences.notificationSound)
             }
             PushLog.logger.notice("check: \(notes.count, privacy: .public) to post, permission \(String(describing: self.notificationPermission), privacy: .public)")
             guard !notes.isEmpty else { continue }

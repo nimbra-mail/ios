@@ -143,9 +143,10 @@ nonisolated enum InboxType: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// What the app icon's number counts, as on the Mac: unread in the inboxes, or in the
-/// user's own folders and labels too (`Preferences.badgeAllFolders`).
-nonisolated enum BadgeCountChoice: CaseIterable, Identifiable, Sendable {
+/// The inboxes, or the user's own folders and labels too, as on the Mac: what the app
+/// icon's number counts (`Preferences.badgeAllFolders`) and what new mail notifies
+/// (`Preferences.notifyAllFolders`).
+nonisolated enum FoldersChoice: CaseIterable, Identifiable, Sendable {
     case inbox
     case allFolders
 

@@ -35,7 +35,9 @@ extension AppModel {
             // Counted at once, so the badge has them before the next check for mail.
             for account in accounts.map(\.id) { await countUnreadElsewhere(account) }
         }
-        await notificationPreferencesChanged()
+        // MARK: Push: every pushed account registered again for what it notifies about.
+        let renewing = keyPath as AnyKeyPath == \Preferences.notifyAllFolders ? pushedAccounts : []
+        await notificationPreferencesChanged(renewingPush: renewing)
     }
 
     // MARK: Signatures

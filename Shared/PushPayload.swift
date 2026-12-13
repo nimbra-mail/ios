@@ -11,6 +11,10 @@ nonisolated struct PushPayload: Equatable, Sendable {
         case gmailChange(historyID: String?)
         /// The server asks the app to renew the account's push (a silent push).
         case renew
+        /// Microsoft, every folder: something changed in the whole mailbox (a silent push,
+        /// coalesced: the relay cannot tell the folder). The app checks for changes and
+        /// notifies only what is new outside the inbox; the inbox's came as alerts.
+        case folderChange
     }
 
     let kind: Kind
@@ -30,6 +34,8 @@ nonisolated struct PushPayload: Equatable, Sendable {
             kind = .gmailChange(historyID: n["h"] as? String)
         case "r":
             kind = .renew
+        case "f":
+            kind = .folderChange
         default:
             return nil
         }

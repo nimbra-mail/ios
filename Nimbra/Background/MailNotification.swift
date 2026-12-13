@@ -66,6 +66,20 @@ nonisolated struct MailNotification: Equatable, Sendable {
         return notes
     }
 
+    /// A check's new mail split by where it came: the inbox's, and the mail filed in the
+    /// user's own folders and labels (`newUnreadElsewhere`, only while Preferences notify
+    /// about all folders) as a result of its own, named and counted as `newMail` shows it.
+    /// The engine names and counts both together; the elsewhere part keeps its named
+    /// threads and counts the rest of its own.
+    static func split(_ result: SyncResult) -> (inbox: [NimbraCore.ThreadRow], elsewhere: SyncResult) {
+        let filed = Set(result.newUnreadElsewhere)
+        let named = result.named.filter { filed.contains($0.id) }
+        var elsewhere = result
+        elsewhere.named = named
+        elsewhere.moreNew = UInt32(max(filed.count - named.count, 0))
+        return (result.named.filter { !filed.contains($0.id) }, elsewhere)
+    }
+
     /// One new thread: sender, subject and the snippet, as the lock screen in Figma shows.
     static func thread(_ row: NimbraCore.ThreadRow, account: Account.ID, sound: Bool) -> MailNotification {
         let owner = row.accountId ?? account

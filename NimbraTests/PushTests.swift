@@ -388,6 +388,140 @@ struct PushTests {
         #expect(waiting == [b])
     }
 
+    // MARK: Every folder
+
+    @Test func aRegistrationKeepsWhatEveryFolderAddsAndOneKeptBeforeReadsAsTheInbox() throws {
+        let both = PushRegistration(
+            provider: .graph, expiresAtMs: 1_800_000_000_000, cursor: nil, subscriptionId: "sub-o1",
+            allFolders: true, foldersSubscriptionId: "sub-o1-all"
+        )
+        let kept = PushStore.Registration(both)
+        let read = try JSONDecoder().decode(PushStore.Registration.self, from: JSONEncoder().encode(kept))
+        #expect(read == kept)
+        #expect(read.engine == both)
+
+        // In the store, as an account's push.
+        let store = PushStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!, secrets: MemorySecrets())
+        store.setAccount(PushStore.AccountPush(hint: "h1", registration: kept), for: "o1")
+        #expect(store.account("o1")?.registration?.engine == both)
+
+        // Written by a build before every folder could be pushed.
+        let old = Data(#"{"graph":true,"expiresAtMs":1800000000000,"subscriptionID":"sub-o1"}"#.utf8)
+        let before = try JSONDecoder().decode(PushStore.Registration.self, from: old)
+        #expect(!before.allFolders)
+        #expect(before.foldersSubscriptionID == nil)
+        #expect(before.engine == PushRegistration(provider: .graph, expiresAtMs: 1_800_000_000_000, cursor: nil, subscriptionId: "sub-o1"))
+    }
+
+    @Test func notifyAboutAllFoldersRenewsEveryPushedAccountAndKeepsWhatItAnswers() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.microsoft, Fixture.imap])
+        let (app, _) = await signedIn(engine)
+        await app.pushTokenArrived(token)
+        engine.state.withLock {
+            $0.pushAnswers["o1"] = PushRegistration(
+                provider: .graph, expiresAtMs: 1_800_600_000_000, cursor: nil, subscriptionId: "sub-o1",
+                allFolders: true, foldersSubscriptionId: "sub-o1-all"
+            )
+        }
+        await app.setPreference(\.notifyAllFolders, true)
+        #expect(engine.state.withLock { $0.preferences.notifyAllFolders })
+        #expect(engine.calls.contains("renewPush g1"))
+        #expect(engine.calls.contains("renewPush o1"))
+        #expect(!engine.calls.contains("renewPush i1"))
+        let kept = app.pushStore.account("o1")?.registration
+        #expect(kept?.allFolders == true)
+        #expect(kept?.foldersSubscriptionID == "sub-o1-all")
+        // Renewing hands the engine what was kept, the second subscription included.
+        let renewals = engine.calls.filter { $0.hasPrefix("renewPush") }.count
+        await app.setPreference(\.notifyAllFolders, false)
+        #expect(engine.calls.filter { $0.hasPrefix("renewPush") }.count == renewals + 2)
+    }
+
+    @Test func aFoldersPushNotifiesOnlyTheMailFiledOutsideTheInbox() async {
+        let engine = FakeEngine(accounts: [Fixture.microsoft, Fixture.imap])
+        let (app, notifier) = await signedIn(engine)
+        await app.pushTokenArrived(token)
+        let hint = try! #require(app.pushStore.account("o1")?.hint)
+        // The inbox's t1 came as the inbox push's alert; f1 and f2 were filed in folders,
+        // with one more filed the engine did not name.
+        let t1 = Fixture.row("t1", unread: true)
+        let f1 = Fixture.row("f1", unread: true, labels: ["Receipts"])
+        let f2 = Fixture.row("f2", unread: true, labels: ["Travel"])
+        engine.state.withLock { state in
+            state.changes["o1"] = SyncResult(
+                cursor: "c2", changedThreads: ["t1", "f1", "f2", "f3"], newUnreadInbox: ["t1"],
+                named: [t1, f1, f2], moreNew: 2, notify: true, expired: false, newUnreadElsewhere: ["f1", "f2", "f3"]
+            )
+        }
+        let payload = try! #require(PushPayload(userInfo: ["aps": ["content-available": 1], "n": ["v": 1, "p": "f", "a": hint]]))
+        #expect(await app.pushArrived(payload))
+        // Only the pushed account was asked.
+        #expect(engine.calls.contains("check o1 -"))
+        #expect(!engine.calls.contains { $0.hasPrefix("check i1") })
+        #expect(notifier.shown.map(\.id) == ["acct:o1:f1", "acct:o1:f2", "acct:o1:more"])
+        #expect(notifier.shown.last?.body == "1 more new message")
+        // The same look and buttons as the inbox's.
+        #expect(notifier.shown.first == MailNotification.thread(f1, account: "o1", sound: true))
+        #expect(notifier.shown.first?.hasActions == true)
+        // The inbox's waits for its push, as a check holds it.
+        #expect(app.notificationStore.waitingForPush.map(\.id) == ["acct:o1:t1"])
+        #expect(app.notificationStore.cursor("o1") == "c2")
+
+        // A push for no account kept here does nothing.
+        let stranger = try! #require(PushPayload(userInfo: ["n": ["v": 1, "p": "f", "a": "unknown"]]))
+        #expect(await app.pushArrived(stranger) == false)
+    }
+
+    @Test func aFoldersPushForAMutedAccountShowsNothing() async {
+        let engine = FakeEngine(accounts: [Fixture.microsoft])
+        let (app, notifier) = await signedIn(engine)
+        await app.pushTokenArrived(token)
+        let hint = try! #require(app.pushStore.account("o1")?.hint)
+        app.notificationsMuted.insert("o1")
+        app.notificationStore.muted = ["o1"]
+        engine.state.withLock { state in
+            state.changes["o1"] = SyncResult(
+                cursor: "c2", changedThreads: ["f1"], newUnreadInbox: [], named: [Fixture.row("f1", unread: true, labels: ["Receipts"])],
+                moreNew: 0, notify: true, expired: false, newUnreadElsewhere: ["f1"]
+            )
+        }
+        #expect(await app.pushArrived(try! #require(PushPayload(userInfo: ["n": ["v": 1, "p": "f", "a": hint]]))))
+        #expect(notifier.shown.isEmpty)
+    }
+
+    @Test func withoutPushTheCheckNotifiesFiledMailWithTheInboxs() async {
+        // An account with its own servers: the background refresh's check names both.
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        let (app, notifier) = await signedIn(engine)
+        let t1 = Fixture.row("t1", unread: true)
+        let f1 = Fixture.row("f1", unread: true, labels: ["Receipts"])
+        engine.state.withLock { state in
+            state.changes["i1"] = SyncResult(
+                cursor: "c2", changedThreads: ["t1", "f1"], newUnreadInbox: ["t1"], named: [t1, f1],
+                moreNew: 0, notify: true, expired: false, newUnreadElsewhere: ["f1"]
+            )
+        }
+        await app.checkForNewMail(canAsk: false)
+        #expect(notifier.shown.map(\.id) == ["acct:i1:t1", "acct:i1:f1"])
+    }
+
+    @Test func aCheckSplitsTheInboxsMailFromWhatWasFiled() {
+        let t1 = Fixture.row("t1", unread: true)
+        let f1 = Fixture.row("f1", unread: true, labels: ["Receipts"])
+        let result = SyncResult(
+            cursor: "c", changedThreads: [], newUnreadInbox: ["t1", "t2"], named: [t1, f1],
+            moreNew: 3, notify: true, expired: false, newUnreadElsewhere: ["f1", "f2", "f3"]
+        )
+        let (inbox, elsewhere) = MailNotification.split(result)
+        #expect(inbox == [t1])
+        #expect(elsewhere.named == [f1])
+        #expect(elsewhere.moreNew == 2)
+        // Nothing filed (Notify about: Inbox): nothing elsewhere.
+        let plain = SyncResult(cursor: "c", changedThreads: [], newUnreadInbox: ["t1"], named: [t1], moreNew: 0, notify: true, expired: false)
+        #expect(MailNotification.split(plain).inbox == [t1])
+        #expect(MailNotification.newMail(MailNotification.split(plain).elsewhere, account: "o1", muted: false, sound: true).isEmpty)
+    }
+
     // MARK: The extension's words
 
     private let outlook = PushSnapshot.Account(accountID: "o1", address: "ana@outlook.com")
@@ -429,6 +563,12 @@ struct PushTests {
         #expect(PushPayload(userInfo: ["aps": ["content-available": 1], "n": ["v": 1, "p": "g", "a": "h1", "h": "42"]])?.kind == .gmailChange(historyID: "42"))
         #expect(PushPayload(userInfo: ["n": ["v": 1, "p": "r", "a": "h1"]])?.kind == .renew)
         #expect(PushPayload(userInfo: ["n": ["v": 1, "p": "r", "a": "h1"]])?.hint == "h1")
+        // Microsoft, every folder: a silent wake naming only the account.
+        let folders = PushPayload(userInfo: ["aps": ["content-available": 1], "n": ["v": 1, "p": "f", "a": "h1"]])
+        #expect(folders?.kind == .folderChange)
+        #expect(folders?.hint == "h1")
+        #expect(PushPayload(userInfo: ["n": ["v": 1, "p": "f"]]) == nil)
+        #expect(PushPayload(userInfo: ["n": ["v": 1, "p": "x", "a": "h1"]]) == nil)
         // Not Nimbra's, another version, no hint, a Graph push without its message.
         #expect(PushPayload(userInfo: ["aps": ["alert": "hi"]]) == nil)
         #expect(PushPayload(userInfo: ["n": ["v": 2, "p": "r", "a": "h1"]]) == nil)

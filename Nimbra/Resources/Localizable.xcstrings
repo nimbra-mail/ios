@@ -219,7 +219,7 @@
     },
     "All accounts" : {},
     "All folders" : {
-      "comment" : "Settings › Notifications › Badge counts: unread mail in the user's own folders and labels too."
+      "comment" : "Settings › Notifications › Badge counts and Notify about: the user's own folders and labels too, not only the inboxes."
     },
     "All mail with %@" : {
       "comment" : "Find related, in a conversation's menus: search all mail exchanged with a person. The argument is their email address."
@@ -776,7 +776,7 @@
       "comment" : "Settings › Backup: picks a backup file to import."
     },
     "Inbox" : {
-      "comment" : "The Inbox mailbox's name; in Settings › Notifications › Badge counts, unread mail in the inboxes only."
+      "comment" : "The Inbox mailbox's name; in Settings › Notifications › Badge counts and Notify about, the inboxes only."
     },
     "Inbox type" : {
       "comment" : "Settings › Appearance: Default, or Starred first (the Inbox's starred threads in their own section at the top)."
@@ -1130,10 +1130,19 @@
     "NOTIFICATION BUTTONS" : {
       "comment" : "Settings › Notifications: the heading over the switches for the buttons a new mail's notification shows (Done, Mark as read, Delete)."
     },
+    "Notify about" : {
+      "comment" : "Settings › Notifications: which mail notifies (Inbox, or All folders), as on the Mac."
+    },
     "Off" : {},
     "On" : {},
     "On this iPhone" : {
       "comment" : "Settings › an account: Storage: the row with the size the account takes on this device."
+    },
+    "One for each new conversation in your inboxes and your own folders and labels, with the sender and subject. Never Spam, Trash or Sent, and blocked senders never notify." : {
+      "comment" : "Settings › Notifications: the note under the first group while Notify about is All folders."
+    },
+    "One for each new conversation in your inboxes and your own folders and labels, with the sender and subject. Never Spam, Trash or Sent, and blocked senders never notify. The badge counts your own folders and labels too." : {
+      "comment" : "Settings › Notifications: the note under the first group while Notify about and Badge counts are both All folders."
     },
     "One for each new conversation in your inboxes, with the sender and subject. Blocked senders never notify. The badge counts your own folders and labels too, never Spam, Trash or Sent." : {
       "comment" : "Settings › Notifications: the note under the first group while Badge counts is All folders."

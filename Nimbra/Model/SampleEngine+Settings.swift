@@ -5,11 +5,13 @@ import Synchronization
 /// The sample engine's preferences and signatures, kept in memory as the engine keeps them
 /// on disk: the defaults the Mac starts with, and two signatures for the work account.
 nonisolated struct SampleSettings {
-    /// The defaults, with the demo launch's `-ReaderImages off` and `-BadgeAllFolders YES`.
+    /// The defaults, with the demo launch's `-ReaderImages off`, `-BadgeAllFolders YES` and
+    /// `-NotifyAllFolders YES`.
     var preferences: Preferences = {
         var preferences = Preferences.standard
         if DemoLaunch.string("ReaderImages") == "off" { preferences.readerImages = false }
         if DemoLaunch.bool("BadgeAllFolders") { preferences.badgeAllFolders = true }
+        if DemoLaunch.bool("NotifyAllFolders") { preferences.notifyAllFolders = true }
         return preferences
     }()
     var signatures: [SignatureInfo] = [

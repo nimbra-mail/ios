@@ -104,7 +104,11 @@ Extension opens no engine: it reads `PushSnapshot` (shared Keychain) and calls `
 notification as the app would (`PushAlert`: the same `acct:` id, in `userInfo`, so a tap opens the thread) and records
 it in the App Group's `NotificationLedger`. For an account whose Microsoft push is live, the app's own check holds back
 what it finds (`PushOwnership`) and shows only what the push has not shown ten minutes after the mail came. Gmail's push
-is silent and runs the background refresh's work.
+is silent and runs the background refresh's work. Notify about: All folders (`Preferences.notifyAllFolders`) registers every pushed account again
+(`syncPush(renewing:)`), and the registration keeps what it covers (`allFolders`, Microsoft's second subscription
+`foldersSubscriptionID`). Microsoft's every-folder push is a silent wake (`"p":"f"`): the app checks that account and
+shows only what was filed outside the inbox (`MailNotification.split`), holding the inbox's for its alert as any check
+does.
 
 **Sample data.** `SampleEngine` serves `SampleData` as the engine would. It backs previews
 (`AppModel.sample()`), the unit tests' host app, and the debug-only `-SignedIn YES` demo launch for screenshots
