@@ -58,6 +58,8 @@ its own file:
 | `AppModel+AllInboxes.swift`   | All inboxes: every account's inbox merged, a page more as it scrolls         |
 | `AppModel+AttachmentFlags.swift` | Paperclips on Gmail rows: asked in the background after a page lands, a run of 50 at a time, one call per account |
 | `AppModel+Labels.swift`       | Labels: list, create, rename, delete, put on or take off, Move to            |
+| `AppModel+Selection.swift`    | Selecting threads in a list: pick, Shift to extend, Select all (pages load), what the bar offers (`BulkOptions`) |
+| `AppModel+BulkActions.swift`  | Actions on a selection as one job: batches through `applyMany`/`relabelMany`, progress and Cancel in the toast, failures put back, Undo as one inverse job |
 | `AppModel+Blocking.swift`     | Block and unblock senders, the blocked list                                  |
 | `AppModel+MailboxList.swift`  | Mailboxes' sections and counts, snooze times, the mailbox lists              |
 | `AppModel+Refresh.swift`      | `refreshAll`, `stayCurrent` (watch or interval), `flush`                     |

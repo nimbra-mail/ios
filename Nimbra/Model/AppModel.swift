@@ -88,6 +88,21 @@ final class AppModel {
     var toast: Toast?
     /// The undo the toast up offers (`show(_:undo:)`), by its action's id.
     @ObservationIgnored var toastUndos: [UUID: @MainActor () async -> Void] = [:]
+
+    // MARK: Selection
+
+    /// Threads picked in a list to act on together, while selecting (`AppModel+Selection`).
+    var selection: ThreadSelection?
+    /// Actions on many conversations, one after another: the last one started
+    /// (`AppModel+BulkActions`).
+    @ObservationIgnored var bulkTail: Task<Void, Never>?
+    /// Those running or waiting their turn, by id, and those asked to stop.
+    @ObservationIgnored var bulkRuns: [UUID: Task<BulkResult, Never>] = [:]
+    @ObservationIgnored var bulkStops: Set<UUID> = []
+    /// Those whose Undo was tapped while they ran: undone as soon as they stop.
+    @ObservationIgnored var bulkUndoAsked: Set<UUID> = []
+    /// Threads sent to the server in one call, at most (the engine's advice: a few hundred).
+    @ObservationIgnored var bulkBatchSize = 100
     /// Pending draft saves, by composer (debounced; `AppModel+Compose`).
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
     /// Drafts saved here, by every thread Drafts may list them under: Gmail puts a draft

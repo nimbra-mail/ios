@@ -59,6 +59,8 @@ struct InboxView: View {
                 }
             }
             .scrollPosition($scroll)
+            // MARK: Selection: the actions' bar where the tab bar was.
+            .selectsThreads(in: app.inboxKey, sitsOnTabBar: true)
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
             .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
@@ -86,6 +88,11 @@ struct InboxView: View {
         // The bar's items, drawn over the stack so they stay in place and morph into a
         // thread's on a push (see `InboxHeader`).
         .overlay(alignment: .top) {
+            if app.isSelecting(in: app.inboxKey), path.isEmpty {
+                SelectionHeaderRow()
+                    .accessibilitySortPriority(1)
+                    .transition(.opacity)
+            } else {
             InboxHeaderRow(header: header) {
                 if !path.isEmpty { path.removeLast() }
             } listLeading: {
@@ -99,7 +106,9 @@ struct InboxView: View {
             }
             // Before the page under it, as the bar's items were.
             .accessibilitySortPriority(1)
+            }
         }
+        .animation(.smooth(duration: 0.25), value: app.isSelecting(in: app.inboxKey))
         // A tapped notification opens its thread here, as a tap on its row does.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }

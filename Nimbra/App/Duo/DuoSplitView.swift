@@ -253,6 +253,7 @@ private struct DuoInboxColumn<Sky: View>: View {
     @State private var opened: [MailThread.ID] = []
     /// The header row over the stack, as on the iPhone.
     @State private var header = InboxHeader()
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         NavigationStack(path: $opened) {
@@ -269,6 +270,12 @@ private struct DuoInboxColumn<Sky: View>: View {
         .environment(\.selectThread, selection.map { selection in { selection.wrappedValue = $0 } })
         .environment(header)
         .overlay(alignment: .top) {
+            // MARK: Selection: Cancel, how many, Select all, as on the iPhone.
+            if app.isSelecting(in: app.inboxKey), opened.isEmpty {
+                SelectionHeaderRow()
+                    .accessibilitySortPriority(1)
+                    .transition(.opacity)
+            } else {
             InboxHeaderRow(header: header) {
                 if !opened.isEmpty { opened.removeLast() }
             } listLeading: {
@@ -281,7 +288,9 @@ private struct DuoInboxColumn<Sky: View>: View {
                 InboxToolbar.More()
             }
             .accessibilitySortPriority(1)
+            }
         }
+        .animation(.smooth(duration: 0.25), value: app.isSelecting(in: app.inboxKey))
     }
 }
 

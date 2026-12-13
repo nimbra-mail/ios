@@ -48,7 +48,34 @@ struct ListColumn: View {
 
     // MARK: Bar
 
+    /// The list's key, where it is selected in.
+    private var key: ListingKey? {
+        switch list {
+        case .inbox: app.inboxKey
+        case .listing(let key): key
+        }
+    }
+
+    @ViewBuilder
     private var bar: some View {
+        if app.isSelecting(in: key) {
+            // MARK: Selection: how many are picked, Select all and Cancel.
+            HStack(spacing: 8) {
+                SelectionTitle()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                SelectAllButton()
+                CancelSelectionButton()
+            }
+            .padding(.leading, 20)
+            .padding(.trailing, 12)
+            .frame(height: 44)
+            .padding(.bottom, 8)
+        } else {
+            listBar
+        }
+    }
+
+    private var listBar: some View {
         HStack(spacing: 8) {
             if isSidebarHidden {
                 GlassIconButton(icon: .sidebar, label: sidebarButton.label, action: sidebarButton.action)
@@ -91,6 +118,9 @@ struct ListColumn: View {
     @ViewBuilder
     private var more: some View {
         @Bindable var app = app
+        if let key, !app.selectableThreads(in: key).isEmpty {
+            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
+        }
         if list == .inbox {
             // All or only the unread, as the list's filter was.
             Picker(selection: $app.inboxFilter) {

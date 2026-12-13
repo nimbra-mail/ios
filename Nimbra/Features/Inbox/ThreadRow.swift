@@ -28,13 +28,21 @@ struct ThreadRow: View {
     var showsPlace = false
     /// In a list beside the thread (iPad, Duo): the thread shown there; nil on the iPhone.
     @Environment(\.selectedThread) private var selectedThread
+    /// While threads are being selected: whether this one is (`SelectingRow`); nil otherwise.
+    @Environment(\.rowCheck) private var check
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            if let check {
+                // Centred on the avatar beside it.
+                SelectionCheck(isOn: check)
+                    .padding(.top, (Self.avatarSize - SelectionCheck.size) / 2)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
             if let sender = namedSender {
-                SenderAvatar(person: sender, authenticity: thread.authenticity, ownCopy: ownCopies, size: 40)
+                SenderAvatar(person: sender, authenticity: thread.authenticity, ownCopy: ownCopies, size: Self.avatarSize)
             } else if let placeholder {
-                AvatarView(person: placeholder, size: 40)
+                AvatarView(person: placeholder, size: Self.avatarSize)
             }
             VStack(alignment: .leading, spacing: 2) {
                 // The pill is left out where the row is too narrow for it (a list beside
@@ -66,7 +74,7 @@ struct ThreadRow: View {
         .padding(.trailing, 20)
         .padding(.vertical, 12)
         .background {
-            if let selected = selectedThread, selected == thread.id {
+            if check == true || (selectedThread != nil && selectedThread == thread.id) {
                 RoundedRectangle(cornerRadius: 16).fill(Color.surfaceSelected)
             }
         }
@@ -82,7 +90,15 @@ struct ThreadRow: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(thread.isUnread ? Text("Unread") : Text(verbatim: ""))
-        .accessibilityAddTraits(selectedThread.flatMap { $0 } == thread.id ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private static let avatarSize: CGFloat = 40
+
+    /// Picked while selecting, else the thread shown beside the list.
+    private var isSelected: Bool {
+        if let check { return check }
+        return selectedThread.flatMap { $0 } == thread.id
     }
 
     /// The sender, the count, the pill and the time.

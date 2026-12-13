@@ -19,6 +19,9 @@ struct MailboxListView: View {
     @State private var openRow: String?
     @State private var snoozing: MailThread.ID?
     @Environment(\.listInset) private var listInset
+    /// Beside a thread (iPad, Duo): no tabs under the list, so the selection's bar sits at
+    /// its foot.
+    @Environment(\.selectThread) private var selectThread
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
 
@@ -45,7 +48,7 @@ struct MailboxListView: View {
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, openRow: $openRow, snoozing: $snoozing)
+                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, openRow: $openRow, snoozing: $snoozing, listKey: key)
                         }
                     }
                     if listing?.nextPage != nil {
@@ -78,6 +81,8 @@ struct MailboxListView: View {
             return (app.listings[key]?.threads ?? []).count { !before.contains($0.id) }
         }
         .snoozesThread($snoozing, app: app)
+        // MARK: Selection: the actions' bar where the tab bar was (at the list's foot beside a thread).
+        .selectsThreads(in: key, sitsOnTabBar: selectThread == nil)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .scrolledBarBlur()
         .followsSelectedThread()
@@ -94,7 +99,26 @@ struct MailboxListView: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        // MARK: Selection: Cancel takes Back's place.
+        .navigationBarBackButtonHidden(app.isSelecting(in: key))
         .toolbar {
+            if app.isSelecting(in: key) {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        withAnimation(.smooth(duration: 0.25)) { app.endSelecting() }
+                    } label: {
+                        Label { Text("Cancel") } icon: { Icon(.x) }
+                    }
+                }
+                ToolbarItem(placement: .principal) {
+                    SelectionTitle()
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(app.isAllSelected ? "Deselect all" : "Select all") {
+                        if app.isAllSelected { app.deselectAll() } else { Task { await app.selectAll() } }
+                    }
+                }
+            } else {
             ToolbarItem(placement: .principal) {
                 NavTitle(title: Text(title), subtitle: subtitle)
             }
@@ -108,6 +132,9 @@ struct MailboxListView: View {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    if !threads.isEmpty {
+                        Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
+                    }
                     Button("Mark all as read") { Task { await markAllRead(threads) } }
                     if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {
                         Divider()
@@ -119,6 +146,7 @@ struct MailboxListView: View {
                 } label: {
                     Label { Text("More") } icon: { Icon(.more) }
                 }
+            }
             }
         }
         .task(id: key) {

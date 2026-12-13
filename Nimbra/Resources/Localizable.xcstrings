@@ -1955,7 +1955,159 @@
     "The arrow folds the labels inside a label. Touch and hold a label to edit it, nest it, or make one inside it." : {},
     "Top level" : {},
     "Touch and hold a label to edit it, nest it, or make one inside it." : {},
-    "Unfold" : {}
+    "Unfold" : {},
+    "Select" : {
+      "comment" : "Starts selecting conversations in a list: a row's long-press menu and the list's More menu."
+    },
+    "Select conversations" : {
+      "comment" : "Top bar title while selecting, before any conversation is picked."
+    },
+    "%lld selected" : {
+      "comment" : "Top bar title while selecting: how many conversations are picked."
+    },
+    "Select all" : {
+      "comment" : "Picks every conversation in the list while selecting."
+    },
+    "Deselect all" : {
+      "comment" : "Unpicks every conversation while selecting."
+    },
+    "Actions on selected conversations" : {
+      "comment" : "VoiceOver's name for the bar of actions shown while selecting."
+    },
+    "Progress" : {
+      "comment" : "VoiceOver's name for the ring showing how much of an action on many conversations has gone out."
+    },
+    "Delete %lld forever?" : {
+      "comment" : "Asked before deleting the selected conversations in Trash for good."
+    },
+    "They are deleted from the server for good. This can’t be undone." : {
+      "comment" : "Under the question before deleting selected conversations for good."
+    },
+    "Selected the first %lld." : {
+      "comment" : "Select all stops at this many conversations."
+    },
+    "Undoing %lld…" : {
+      "comment" : "Toast while Undo reverses an action on many conversations."
+    },
+    "Marking %lld done…" : {
+      "comment" : "Toast while an action on many conversations runs."
+    },
+    "Moving %lld to trash…" : {
+      "comment" : "Toast while an action on many conversations runs."
+    },
+    "Reporting %lld as spam…" : {
+      "comment" : "Toast while an action on many conversations runs."
+    },
+    "Marking %lld as read…" : {
+      "comment" : "Toast while an action on many conversations runs."
+    },
+    "Marking %lld as unread…" : {
+      "comment" : "Toast while an action on many conversations runs."
+    },
+    "Starring %lld…" : {
+      "comment" : "Toast while an action on many conversations runs."
+    },
+    "Removing the star from %lld…" : {
+      "comment" : "Toast while an action on many conversations runs."
+    },
+    "Restoring %lld…" : {
+      "comment" : "Toast while conversations go back from Trash."
+    },
+    "Moving %lld to inbox…" : {
+      "comment" : "Toast while an action on many conversations runs."
+    },
+    "Labelling %lld “%@”…" : {
+      "comment" : "Toast while a label goes on many conversations. %@ is the label's name."
+    },
+    "Taking “%@” off %lld…" : {
+      "comment" : "Toast while a label comes off many conversations. %@ is the label's name."
+    },
+    "Moving %lld to “%@”…" : {
+      "comment" : "Toast while many conversations move to a label or folder. %@ is its name."
+    },
+    "Snoozing %lld…" : {
+      "comment" : "Toast while many conversations are snoozed."
+    },
+    "%lld marked done" : {
+      "comment" : "Toast after an action on many conversations."
+    },
+    "%lld moved to trash" : {
+      "comment" : "Toast after an action on many conversations."
+    },
+    "%lld reported as spam" : {
+      "comment" : "Toast after an action on many conversations."
+    },
+    "%lld marked as read" : {
+      "comment" : "Toast after an action on many conversations."
+    },
+    "%lld marked as unread" : {
+      "comment" : "Toast after an action on many conversations."
+    },
+    "%lld starred" : {
+      "comment" : "Toast after an action on many conversations."
+    },
+    "Star removed from %lld" : {
+      "comment" : "Toast after an action on many conversations."
+    },
+    "%lld restored" : {
+      "comment" : "Toast after conversations went back from Trash."
+    },
+    "%lld moved to inbox" : {
+      "comment" : "Toast after an action on many conversations."
+    },
+    "%lld labelled “%@”" : {
+      "comment" : "Toast after a label went on many conversations. %@ is the label's name."
+    },
+    "“%@” taken off %lld" : {
+      "comment" : "Toast after a label came off many conversations. %@ is the label's name."
+    },
+    "%lld moved to “%@”" : {
+      "comment" : "Toast after many conversations moved to a label or folder. %@ is its name."
+    },
+    "%lld reminders for %@ if nobody replies" : {
+      "comment" : "Toast after many conversations were set as reminders. %@ is when (\"Fri 8:00 AM\")."
+    },
+    "%lld snoozed until %@" : {
+      "comment" : "Toast after many conversations were snoozed. %@ is when (\"Fri 8:00 AM\")."
+    },
+    "Undone" : {
+      "comment" : "Toast after Undo reversed all of an action on many conversations."
+    },
+    "%lld undone" : {
+      "comment" : "Toast after Undo reversed part of an action on many conversations."
+    },
+    "%lld stopped before they went out" : {
+      "comment" : "Toast: Cancel stopped this many conversations before they were sent; they are back where they were."
+    },
+    "%lld couldn’t be changed: %@" : {
+      "comment" : "Toast: the server refused this many conversations. %@ is why."
+    },
+    "%lld deleted forever" : {
+      "comment" : "Toast after deleting many conversations for good."
+    },
+    "%lld conversations" : {
+      "comment" : "How many conversations are selected (the Snooze and Labels sheets' line).",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conversation"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conversations"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }

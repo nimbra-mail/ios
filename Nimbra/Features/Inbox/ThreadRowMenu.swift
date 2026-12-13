@@ -12,11 +12,17 @@ struct ThreadRowMenu: View {
     @Binding var labelling: LabelRequest?
     /// Delete forever, asked first by the list (`deletesForever`); only in Trash.
     @Binding var deleting: MailThread.ID?
+    /// Starts selecting in the list with this row picked; nil where the list cannot select.
+    var select: (() -> Void)?
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         let id = thread.id
+        if let select {
+            Button("Select", action: select)
+            Divider()
+        }
         Button(thread.isUnread ? "Mark as read" : "Mark as unread") {
             Task { thread.isUnread ? await app.markRead(id) : await app.markUnread(id) }
         }

@@ -75,6 +75,11 @@ nonisolated final class FakeEngine: MailEngine {
         var markReadAfterMs: UInt32? = 0
         /// What `apply` answers when it does not fail.
         var outcome: ActionOutcome = .done
+        /// What `applyMany` and `relabelMany` answer for a thread, by id (else as `outcome`).
+        var manyOutcomes: [String: ThreadOutcome] = [:]
+        /// Holds each `applyMany` and `relabelMany` until signalled, once it said it started.
+        var manyGate: DispatchSemaphore?
+        var manyStarted: AsyncStream<[String]>.Continuation?
         var files: [String: Data] = [:]
         // MARK: Notifications
         var preferences = Fixture.preferences
@@ -491,6 +496,30 @@ nonisolated final class FakeEngine: MailEngine {
     func apply(accountId: String, threadId: String, action: ThreadAction) throws -> ActionOutcome {
         try record("apply \(threadId) \(action)", "apply")
         return state.withLock { $0.outcome }
+    }
+
+    func applyMany(accountId: String, threadIds: [String], action: ThreadAction) throws -> [ThreadOutcome] {
+        holdMany(threadIds)
+        try record("applyMany \(threadIds.joined(separator: ",")) \(action)", "applyMany")
+        return manyOutcomes(threadIds)
+    }
+
+    func relabelMany(accountId: String, threadIds: [String], add: [String], remove: [String]) throws -> [ThreadOutcome] {
+        holdMany(threadIds)
+        try record("relabelMany \(threadIds.joined(separator: ",")) +\(add) -\(remove)", "relabelMany")
+        return manyOutcomes(threadIds)
+    }
+
+    private func holdMany(_ threadIds: [String]) {
+        let (gate, started) = state.withLock { ($0.manyGate, $0.manyStarted) }
+        started?.yield(threadIds)
+        gate?.wait()
+    }
+
+    private func manyOutcomes(_ threadIds: [String]) -> [ThreadOutcome] {
+        state.withLock { state in
+            threadIds.map { state.manyOutcomes[$0] ?? (state.outcome == .queued ? .queued : .done) }
+        }
     }
 
     func learnContacts(accountId: String) throws -> Bool {

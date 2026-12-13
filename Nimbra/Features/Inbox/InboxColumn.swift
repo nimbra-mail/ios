@@ -107,6 +107,8 @@ struct InboxList: View {
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        // MARK: Selection: the actions' bar at the list's foot (no tabs beside a thread).
+        .selectsThreads(in: app.inboxKey, sitsOnTabBar: false)
         .followsSelectedThread()
         .background {
             if threads.isEmpty, listing?.isFresh == true {

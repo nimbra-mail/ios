@@ -8,6 +8,9 @@ nonisolated struct Toast: Identifiable, Equatable, Sendable {
         case undoSend(UUID)
         /// Runs the undo given to `AppModel.show(_:undo:)` (Done, a block, a snooze).
         case undo(UUID)
+        /// Stops what a running action on many conversations has not sent yet
+        /// (`AppModel.show(_:undo:cancel:)`); the toast stays up.
+        case cancel(UUID)
     }
 
     let id = UUID()
@@ -18,16 +21,22 @@ nonisolated struct Toast: Identifiable, Equatable, Sendable {
     var duration: Duration?
     /// The time its action has (Undo send's window): the toast shows it running out.
     var countdown: ClosedRange<Date>?
+    /// Cancel, before `action`, while an action on many conversations runs.
+    var cancel: Action?
+    /// How much of an action on many conversations has gone out (0 to 1): a ring takes the
+    /// icon's place while it runs.
+    var progress: Double?
 
     init(
         icon: NimbraIcon, text: String, action: Action? = nil, duration: Duration? = .seconds(4),
-        countdown: ClosedRange<Date>? = nil
+        countdown: ClosedRange<Date>? = nil, progress: Double? = nil
     ) {
         self.icon = icon
         self.text = text
         self.action = action
         self.duration = duration
         self.countdown = countdown
+        self.progress = progress
     }
 
     /// What a notice that says what happened to someone's mail stays for.

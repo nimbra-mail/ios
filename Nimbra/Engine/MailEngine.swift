@@ -133,6 +133,8 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func deleteLabel(accountId: String, labelId: String) throws
     /// Network.
     func relabel(accountId: String, threadId: String, add: [String], remove: [String]) throws
+    /// `relabel` for a selection, one outcome for each thread, in order. Network.
+    func relabelMany(accountId: String, threadIds: [String], add: [String], remove: [String]) throws -> [ThreadOutcome]
     /// Network.
     func moveToLabel(accountId: String, threadId: String, labelId: String, from: Mailbox) throws
     /// Network.
@@ -226,6 +228,9 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
 
     /// Network; queued when offline.
     func apply(accountId: String, threadId: String, action: ThreadAction) throws -> ActionOutcome
+    /// `apply` for a selection: one outcome for each thread, in order (done, queued while
+    /// offline, or failed with why). A few hundred at most a call. Network.
+    func applyMany(accountId: String, threadIds: [String], action: ThreadAction) throws -> [ThreadOutcome]
     /// Deletes a thread for good, from the server too (Gmail may need `NeedsFullAccess`
     /// first: Google's full mail access). Network.
     func deleteThread(accountId: String, threadId: String) throws

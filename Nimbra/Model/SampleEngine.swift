@@ -746,6 +746,29 @@ nonisolated final class SampleEngine: MailEngine {
         }
     }
 
+    /// One thread at a time, as a server without batches does: a thread not there fails alone.
+    func applyMany(accountId: String, threadIds: [String], action: ThreadAction) throws -> [ThreadOutcome] {
+        threadIds.map { id in
+            Self.outcome { _ = try apply(accountId: accountId, threadId: id, action: action) }
+        }
+    }
+
+    func relabelMany(accountId: String, threadIds: [String], add: [String], remove: [String]) throws -> [ThreadOutcome] {
+        threadIds.map { id in
+            Self.outcome { try relabel(accountId: accountId, threadId: id, add: add, remove: remove) }
+        }
+    }
+
+    /// One thread's outcome in a selection: done, or failed with the words shown for it.
+    private static func outcome(_ work: () throws -> Void) -> ThreadOutcome {
+        do {
+            try work()
+            return .done
+        } catch {
+            return .failed(reason: MailError(error).message)
+        }
+    }
+
     /// The sample mail's people are known already: nothing more to learn.
     func learnContacts(accountId: String) throws -> Bool { false }
     func contactScanPauseSeconds() -> UInt32 { 30 }

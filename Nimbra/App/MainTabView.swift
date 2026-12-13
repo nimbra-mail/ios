@@ -115,22 +115,22 @@ struct MainTabView: View {
     private static let widestPhone: CGFloat = 440
 }
 
-/// Whether an open thread shows the tabs' toast, over its action bar where the tab bar
-/// was (the toast would sit on the bar otherwise).
+/// Whether an open thread, or a list's selection bar, shows the tabs' toast over its
+/// action bar where the tab bar was (the toast would sit on the bar otherwise).
 @Observable
 final class ThreadToastHost {
     fileprivate(set) var isShown = false
-    /// The thread showing it, so one left late never takes it from the next one.
-    @ObservationIgnored private var owner: MailThread.ID?
+    /// The thread (or list) showing it, so one left late never takes it from the next one.
+    @ObservationIgnored private var owner: AnyHashable?
 
-    func show(by thread: MailThread.ID) {
-        owner = thread
+    func show(by owner: some Hashable) {
+        self.owner = AnyHashable(owner)
         if !isShown { isShown = true }
     }
 
-    func leave(by thread: MailThread.ID) {
-        guard owner == thread else { return }
-        owner = nil
+    func leave(by owner: some Hashable) {
+        guard self.owner == AnyHashable(owner) else { return }
+        self.owner = nil
         isShown = false
     }
 }

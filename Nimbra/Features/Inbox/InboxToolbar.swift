@@ -139,6 +139,10 @@ enum InboxToolbar {
                     Text("Show")
                 }
                 .pickerStyle(.inline)
+                // MARK: Selection
+                if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
+                    Button("Select") { app.beginSelecting(in: key) }
+                }
                 Button("Mark all as read") { Task { await app.markAllRead() } }
             } label: {
                 ChromeIcon(icon: .more)

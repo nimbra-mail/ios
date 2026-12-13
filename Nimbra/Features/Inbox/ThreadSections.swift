@@ -60,23 +60,36 @@ struct ThreadSections: View {
     }
 
     private func rows(_ threads: [MailThread]) -> some View {
-        ForEach(threads) { thread in
+        let key = app.inboxKey
+        let selecting = app.isSelecting(in: key)
+        return ForEach(threads) { thread in
             let id = thread.id
             let swipes = ThreadSwipes.row(thread, in: .inbox, swipes: swipeSettings.swipes, app: app) { snoozing = id }
-            ThreadLink(id: id) {
-                ThreadRow(thread: thread)
+            Group {
+                // MARK: Selection: a tap picks the row; it neither opens nor swipes.
+                if selecting {
+                    SelectingRow(id: id) { ThreadRow(thread: thread) }
+                } else {
+                    ThreadLink(id: id) {
+                        ThreadRow(thread: thread)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        ThreadRowMenu(thread: thread, mailbox: .inbox, labelling: $labelling, deleting: $deleting, select: key.map { key -> () -> Void in
+                            { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
+                        })
+                    }
+                }
             }
-            .buttonStyle(.plain)
-            .contextMenu { ThreadRowMenu(thread: thread, mailbox: .inbox, labelling: $labelling, deleting: $deleting) }
             // Over the buttons as it slides away from them.
             .background(Color.bgList)
             .swipeRow(
                 id: ThreadSwipes.key(id),
                 openRow: $openRow,
-                leading: swipes.leading,
-                trailing: swipes.trailing,
-                fullSwipeLeading: swipes.fullSwipeLeading,
-                fullSwipeTrailing: swipes.fullSwipeTrailing
+                leading: selecting ? [] : swipes.leading,
+                trailing: selecting ? [] : swipes.trailing,
+                fullSwipeLeading: swipes.fullSwipeLeading && !selecting,
+                fullSwipeTrailing: swipes.fullSwipeTrailing && !selecting
             )
         }
     }

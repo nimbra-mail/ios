@@ -18,14 +18,20 @@ struct MailboxThreadLink: View {
     @Binding var openRow: String?
     /// The thread a swipe is snoozing, its sheet up (the list's).
     @Binding var snoozing: MailThread.ID?
+    /// The list the row is in, where it is picked while selecting.
+    var listKey: ListingKey?
     @Environment(AppModel.self) private var app
     /// Not private: a private stored property would make the memberwise init private on
     /// older Swift compilers (Xcode 26), which callers need.
     var swipeSettings = SwipeSettings()
 
     var body: some View {
+        let selecting = app.isSelecting(in: listKey)
         Group {
-            if mailbox == .drafts {
+            // MARK: Selection: a tap picks the row; it neither opens nor swipes.
+            if selecting {
+                SelectingRow(id: thread.id) { row }
+            } else if mailbox == .drafts {
                 // A draft opens in the composer (Compose's `openDraft`).
                 Button { Task { await app.openDraft(thread: thread.id) } } label: { row }
             } else {
@@ -33,17 +39,24 @@ struct MailboxThreadLink: View {
             }
         }
         .buttonStyle(.plain)
-        .contextMenu { ThreadRowMenu(thread: thread, mailbox: mailbox, labelling: $labelling, deleting: $deleting) }
+        .contextMenu {
+            if !selecting {
+                ThreadRowMenu(thread: thread, mailbox: mailbox, labelling: $labelling, deleting: $deleting, select: listKey.map { key -> () -> Void in
+                    let id = thread.id
+                    return { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
+                })
+            }
+        }
         // Over the buttons as it slides away from them.
         .background(Color.bgList)
         .swipeRow(
             id: ThreadSwipes.key(thread.id),
             openRow: $openRow,
-            leading: swipes.leading,
-            trailing: swipes.trailing,
-            fullSwipeLeading: swipes.fullSwipeLeading,
+            leading: selecting ? [] : swipes.leading,
+            trailing: selecting ? [] : swipes.trailing,
+            fullSwipeLeading: swipes.fullSwipeLeading && !selecting,
             // Delete forever asks first: never on a full swipe.
-            fullSwipeTrailing: swipes.fullSwipeTrailing
+            fullSwipeTrailing: swipes.fullSwipeTrailing && !selecting
         )
     }
 

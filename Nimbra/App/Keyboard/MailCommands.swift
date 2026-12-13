@@ -129,7 +129,8 @@ struct MailCommands: Commands {
 
 /// The keys iPadOS keeps for itself, for the thread shown (`PriorityKeys`): ⌫ ⌦ and ⌘⌫
 /// move it to Trash, ↓ and ↑ go to the next and previous thread (J and K), and Esc goes
-/// back to the list from the thread on its own.
+/// back to the list from the thread on its own. While selecting, Esc cancels and ⌘A
+/// selects all.
 struct MailKeyAlternates: View {
     @Environment(AppModel.self) private var app
     @FocusedValue(\.threadKeys) private var keys
@@ -147,6 +148,12 @@ struct MailKeyAlternates: View {
         if let next = keys?.next { actions[.init(input: UIKeyCommand.inputDownArrow)] = next }
         if let previous = keys?.previous { actions[.init(input: UIKeyCommand.inputUpArrow)] = previous }
         if let back = keys?.back { actions[.init(input: UIKeyCommand.inputEscape)] = back }
+        // MARK: Selection: Esc cancels, ⌘A picks every row (the system's Select All is the
+        // text's, so it is taken here only while selecting).
+        if app.mailIsInFront, app.selection != nil {
+            actions[.init(input: UIKeyCommand.inputEscape)] = { app.endSelecting() }
+            actions[.init(input: "a", modifiers: .command)] = { Task { await app.selectAll() } }
+        }
         return PriorityKeys(actions: actions)
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)

@@ -15,13 +15,34 @@ struct ToastView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Icon(toast.icon, size: 18)
-                .foregroundStyle(toast.icon == .wifiOff ? Color.accentAmber : Color.textSecondary)
+            if let progress = toast.progress {
+                // An action on many conversations, going out: how much has.
+                ProgressRing(progress: progress, size: 18)
+            } else {
+                Icon(toast.icon, size: 18)
+                    .foregroundStyle(toast.icon == .wifiOff ? Color.accentAmber : Color.textSecondary)
+            }
             Text(verbatim: toast.text)
                 .nimbraText(.subheadMedium)
                 .foregroundStyle(Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 12)
+            // Cancel, quieter than Undo beside it (Figma: Action queue · Toast).
+            if let cancel = toast.cancel {
+                Button {
+                    act(cancel)
+                } label: {
+                    Text(cancel.title)
+                        .nimbraText(.subheadMedium)
+                        .fixedSize()
+                        .foregroundStyle(Color.textSecondary)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .layoutPriority(1)
+            }
             if let action = toast.action {
                 Button {
                     act(action)
@@ -40,7 +61,7 @@ struct ToastView: View {
             }
         }
         .padding(.leading, 18)
-        .padding(.trailing, toast.action == nil ? 18 : 6)
+        .padding(.trailing, toast.action == nil && toast.cancel == nil ? 18 : 6)
         .padding(.vertical, 6)
         .frame(minHeight: 56)
         .overlay(alignment: .bottom) {
@@ -84,6 +105,7 @@ private extension Toast.Action {
     var title: LocalizedStringKey {
         switch self {
         case .undoSend, .undo: "Undo"
+        case .cancel: "Cancel"
         }
     }
 }
