@@ -325,12 +325,16 @@ private struct ToastInset: ViewModifier {
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .bottom) {
-                if let toast = app.toast {
-                    ToastView(toast: toast) { action in
-                        Task { await app.run(action) }
+                VStack(spacing: 0) {
+                    // MARK: First sync: where the toast sits, while none is up.
+                    if app.toast == nil { FirstSyncNotice(key: app.inboxKey) }
+                    if let toast = app.toast {
+                        ToastView(toast: toast) { action in
+                            Task { await app.run(action) }
+                        }
+                        .id(toast.id)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                    .id(toast.id)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.smooth(duration: 0.25), value: app.toast)

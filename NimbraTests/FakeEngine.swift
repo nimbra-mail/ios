@@ -18,6 +18,10 @@ nonisolated final class FakeEngine: MailEngine {
         var remote: [String: [String: NimbraCore.ThreadRow]] = [:]
         /// What `refreshMailbox` brings (then kept as cached).
         var fresh: [ListingKey: ThreadPage] = [:]
+        /// Holds each `refreshMailbox` until signalled, once it said it started (a slow
+        /// first download).
+        var refreshGate: DispatchSemaphore?
+        var refreshStarted: AsyncStream<String>.Continuation?
         var more: [ListingKey: ThreadPage] = [:]
         var counts: [String: [LabelCount]] = [:]
         var discovery: Discovery = .unknown
@@ -349,6 +353,9 @@ nonisolated final class FakeEngine: MailEngine {
 
     func refreshMailbox(accountId: String, mailbox: Mailbox) throws -> ThreadPage {
         let key = ListingKey(account: accountId, mailbox: mailbox)
+        let (gate, started) = state.withLock { ($0.refreshGate, $0.refreshStarted) }
+        started?.yield(accountId)
+        gate?.wait()
         try record("refresh \(accountId)", "refreshMailbox")
         return state.withLock { state in
             let page = state.fresh[key] ?? ThreadPage(threads: state.cached[key] ?? [], nextPage: nil)
@@ -958,6 +965,7 @@ nonisolated enum Fixture {
         app.refreshScheduler = FakeRefreshScheduler()
         app.notificationStore = NotificationStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.placeStore = PlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        app.firstSyncStore = FirstSyncStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         // MARK: Push
         // Never the Keychain, the App Group or iOS's APNs registration.
         app.pushStore = PushStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!, secrets: MemorySecrets())

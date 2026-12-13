@@ -160,6 +160,8 @@ nonisolated extension UIColor {
     static let horizon = UIColor(resource: ColorResource(name: "Horizon", bundle: .main))
     static let onAccent = UIColor(resource: ColorResource(name: "OnAccent", bundle: .main))
     static let scrim = UIColor(resource: ColorResource(name: "Scrim", bundle: .main))
+    /// A floating card's shadow, as the Mac's popups cast it (the first-sync card).
+    static let shadow = UIColor(resource: ColorResource(name: "Shadow", bundle: .main))
 
     /// A label's tag tint, by place (violet, amber, rose, sky, mint). Mono tints every
     /// label with secondary text, as the Mac does.
@@ -215,6 +217,7 @@ nonisolated extension Color {
     static var horizon: Color { Color(uiColor: .horizon) }
     static var onAccent: Color { Color(uiColor: .onAccent) }
     static var scrim: Color { Color(uiColor: .scrim) }
+    static var shadow: Color { Color(uiColor: .shadow) }
     static var progress: Color { Color(uiColor: .progress) }
 }
 

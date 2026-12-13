@@ -21,6 +21,12 @@ nonisolated final class SampleEngine: MailEngine {
         /// Each account's labels by name, in order.
         var labels: [String: [String]] = [:]
         var blocked: [String: [String]] = [:]
+        // MARK: First sync
+        /// The demo's first sync (`-FirstSync YES`): no inbox kept yet, until the first
+        /// listing of one is done.
+        var unlisted = false
+        /// When that first listing ends, once one has started.
+        var listedAt: Date?
     }
 
     private let state: Mutex<State>
@@ -35,14 +41,21 @@ nonisolated final class SampleEngine: MailEngine {
     /// The cards handed over (`SampleEngine+SystemContacts`): none until Apple Contacts is on.
     let systemContacts = Mutex<[SystemContact]>([])
 
-    init(accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false, signedOut: Set<String> = []) {
+    /// How long the demo's first listing of the inbox takes (`-FirstSync YES`).
+    static let firstSyncHold: TimeInterval = 8
+
+    init(
+        accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false, signedOut: Set<String> = [],
+        firstSync: Bool = false
+    ) {
         let ids = Set(accounts.map(\.id))
         state = Mutex(State(
             accounts: accounts, items: items,
             snoozed: SampleData.reminders().filter { ids.contains($0.accountId ?? "") },
             filed: SampleData.filed().filter { ids.contains($0.thread.id.account) },
             labels: SampleData.labels.filter { ids.contains($0.key) },
-            blocked: SampleData.blocked.filter { ids.contains($0.key) }
+            blocked: SampleData.blocked.filter { ids.contains($0.key) },
+            unlisted: firstSync
         ))
         self.offline = offline
         self.signedOut = signedOut
@@ -295,6 +308,7 @@ nonisolated final class SampleEngine: MailEngine {
     func cachedThreads(accountId: String, mailbox: Mailbox) throws -> [NimbraCore.ThreadRow] {
         _ = try account(accountId)
         return state.withLock { state in
+            if state.unlisted, Self.isInbox(mailbox) { return [] }
             let snoozed = Set(state.snoozed.map(\.threadId))
             let inboxes = state.items
                 .filter { $0.thread.id.account == accountId && !snoozed.contains($0.thread.id.thread) }
@@ -325,7 +339,28 @@ nonisolated final class SampleEngine: MailEngine {
     func refreshMailbox(accountId: String, mailbox: Mailbox) throws -> ThreadPage {
         if offline { throw NimbraError.Offline }
         if signedOut.contains(accountId) { throw NimbraError.SignedOut(accountId: accountId) }
+        if Self.isInbox(mailbox) { holdFirstListing() }
         return ThreadPage(threads: try cachedThreads(accountId: accountId, mailbox: mailbox), nextPage: nil)
+    }
+
+    /// The inbox or one of its categories: what the demo's first sync has not kept yet.
+    private static func isInbox(_ mailbox: Mailbox) -> Bool {
+        if case .split = mailbox { return true }
+        return mailbox == .inbox
+    }
+
+    /// The demo's first listing of the inbox (`-FirstSync YES`) takes `firstSyncHold`, as
+    /// a large mailbox's first download would; every inbox is kept once it is done. Blocks
+    /// the engine thread, as a slow server does.
+    private func holdFirstListing() {
+        let ends: Date? = state.withLock { state in
+            guard state.unlisted else { return nil }
+            if state.listedAt == nil { state.listedAt = Date().addingTimeInterval(Self.firstSyncHold) }
+            return state.listedAt
+        }
+        guard let ends else { return }
+        Thread.sleep(until: ends)
+        state.withLock { $0.unlisted = false }
     }
 
     func loadMore(accountId: String, mailbox: Mailbox, page: String) throws -> ThreadPage {
@@ -404,6 +439,7 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func allInboxes(perAccount: UInt32) throws -> AllInboxesPage {
+        holdFirstListing()
         let rows = try cachedAllInboxes()
         let unread = Dictionary(grouping: rows.filter(\.unread), by: { $0.accountId ?? "" })
         let accounts = state.withLock { $0.accounts }

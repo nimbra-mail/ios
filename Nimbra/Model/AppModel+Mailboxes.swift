@@ -120,6 +120,9 @@ extension AppModel {
         listings[key, default: Listing()].isRefreshing = true
         defer { listings[key]?.isRefreshing = false }
         let started = clock.now()
+        // MARK: First sync
+        let isInbox = key.mailbox == .inbox
+        if isInbox { await checkFirstSync(key.account) }
 
         let labelIDs = countedLabels(key.account)
         let fetched = await engine(for: key.account) { engine -> (ThreadPage, [NimbraCore.ThreadRow], [MailboxEntry], [LabelCount]) in
@@ -137,6 +140,7 @@ extension AppModel {
                 ?? engine.cachedCounts(accountId: key.account)
             return (page, rows, boxes, counts)
         }
+        if isInbox { finishFirstSync(key.account, loaded: fetched != nil) }
         guard let (page, rows, boxes, counts) = fetched else { return }
         reached(key.account)
         if key.mailbox == .inbox { inboxCurrentSince[key.account] = started }

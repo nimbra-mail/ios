@@ -63,13 +63,21 @@ struct MainTabView: View {
         // MARK: Sending
         // Notices (sending, undo) sit just above the tab bar.
         .safeAreaInset(edge: .bottom) {
-            // A thread shows it over its action bar instead (`ThreadToastHost`).
-            if let toast = app.toast, !toastHost.isShown {
-                ToastView(toast: toast) { action in
-                    Task { await app.run(action) }
+            VStack(spacing: 0) {
+                // MARK: First sync
+                // Where the toast sits, while none is up; an open thread has mail, so not
+                // over its bar.
+                if app.toast == nil, !toastHost.isShown {
+                    FirstSyncNotice(key: app.inboxKey)
                 }
-                .id(toast.id)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                // A thread shows it over its action bar instead (`ThreadToastHost`).
+                if let toast = app.toast, !toastHost.isShown {
+                    ToastView(toast: toast) { action in
+                        Task { await app.run(action) }
+                    }
+                    .id(toast.id)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
         }
         .animation(.smooth(duration: 0.25), value: app.toast)

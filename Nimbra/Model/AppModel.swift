@@ -56,6 +56,11 @@ final class AppModel {
     /// Threads that left a listing here and are kept out of what it brings back, until
     /// the server's listing agrees (`AppModel+Left`).
     @ObservationIgnored var left: [LeftListing] = []
+    /// Accounts whose inbox is loading for the first time: nothing kept on this device and
+    /// never listed here (`AppModel+FirstSync`).
+    var firstSyncing: Set<Account.ID> = []
+    /// The accounts whose inbox this device has listed once, kept across launches.
+    @ObservationIgnored var firstSyncStore = FirstSyncStore()
     /// Each account's mailboxes in order, as the engine lists them.
     var mailboxes: [Account.ID: [MailboxEntry]] = [:]
     /// Unread threads by account, then label id ("INBOX", "CATEGORY_PERSONAL", a label's id).
@@ -296,14 +301,17 @@ final class AppModel {
 
     /// The sample mail, signed in or at Welcome: previews and the demo launch.
     /// `appleContacts`: the demo's Apple Contacts (`-AppleContacts on|denied|failed`), off
-    /// by default as for everyone.
+    /// by default as for everyone. `firstSync`: nothing kept yet, and the first listing
+    /// held a while (`-FirstSync YES`, the first-sync card).
     static func sample(
-        signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], appleContacts: SampleContactSource.Demo = .off
+        signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], appleContacts: SampleContactSource.Demo = .off,
+        firstSync: Bool = false
     ) -> AppModel {
-        let engine = SampleEngine(accounts: signedIn ? SampleData.accounts : [], offline: offline, signedOut: signedOut)
+        let engine = SampleEngine(accounts: signedIn ? SampleData.accounts : [], offline: offline, signedOut: signedOut, firstSync: firstSync)
         let contacts = SystemContacts(source: SampleContactSource(demo: appleContacts), isOn: appleContacts.isOn)
         let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled), contacts: contacts)
         app.placeStore = .nowhere
+        app.firstSyncStore = .nowhere
         // MARK: Push: the sample accounts are not pushed; nothing in the Keychain.
         app.pushStore = PushStore(defaults: UserDefaults(suiteName: "sample.push") ?? .standard, secrets: MemorySecrets())
         app.notificationLedger = NotificationLedger(defaults: UserDefaults(suiteName: "sample.push") ?? .standard)

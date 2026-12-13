@@ -80,7 +80,9 @@ struct NimbraApp: App {
             let signedOut: Set<Account.ID> = UserDefaults.standard.string(forKey: "SettingsScreen") == "signed-out" ? [SampleData.personal.id] : []
             let app = AppModel.sample(
                 offline: UserDefaults.standard.bool(forKey: "Offline"), signedOut: signedOut,
-                appleContacts: UserDefaults.standard.string(forKey: "AppleContacts").flatMap(SampleContactSource.Demo.init) ?? .off
+                appleContacts: UserDefaults.standard.string(forKey: "AppleContacts").flatMap(SampleContactSource.Demo.init) ?? .off,
+                // MARK: First sync: `-FirstSync YES`, nothing kept and the first listing held.
+                firstSync: UserDefaults.standard.bool(forKey: "FirstSync")
             )
             app.addingAccount = presentedAtLaunch
             // MARK: Compose

@@ -695,6 +695,12 @@
     "Listen to someone tell a long story." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Loading %@ for the first time…" : {
+      "comment" : "First sync card: an account's mail coming down for the first time, while the inbox has nothing yet. The argument is the service: Gmail or Outlook."
+    },
+    "Loading your mail for the first time…" : {
+      "comment" : "First sync card: an account's mail coming down for the first time, while the inbox has nothing yet (IMAP, JMAP, or every account at once)."
+    },
     "Look at old photos and remember one good day." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },

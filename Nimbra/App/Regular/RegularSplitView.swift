@@ -65,15 +65,21 @@ struct RegularSplitView: View {
         // MARK: Sending
         // Notices (sending, undo) at the foot of the screen.
         .overlay(alignment: .bottom) {
-            if let toast = app.toast {
-                ToastView(toast: toast) { action in
-                    Task { await app.run(action) }
+            VStack(spacing: 0) {
+                // MARK: First sync: where the toast sits, while none is up.
+                if let toast = app.toast {
+                    ToastView(toast: toast) { action in
+                        Task { await app.run(action) }
+                    }
+                    .frame(maxWidth: 480)
+                    .id(toast.id)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else {
+                    FirstSyncNotice(key: firstSyncKey)
+                        .frame(maxWidth: 480)
                 }
-                .frame(maxWidth: 480)
-                .padding(.bottom, 12)
-                .id(toast.id)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            .padding(.bottom, 12)
         }
         .animation(.smooth(duration: 0.25), value: app.toast)
         // MARK: Keyboard
@@ -138,6 +144,15 @@ struct RegularSplitView: View {
             .ignoresSafeArea(edges: .bottom)
             .padding(.top, -12)
             .transition(.move(edge: .leading).combined(with: .opacity))
+    }
+
+    /// The listing the first-sync card speaks for: the account's inbox, or the list shown
+    /// (All inboxes, every account's).
+    private var firstSyncKey: ListingKey? {
+        switch list {
+        case .inbox: app.inboxKey
+        case .listing(let key): key
+        }
     }
 
     private var listColumn: some View {

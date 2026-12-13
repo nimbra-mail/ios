@@ -90,6 +90,8 @@ extension AppModel {
             try mailbox == .inbox ? $0.allInboxes(perAccount: perAccount) : $0.everyMailbox(mailbox: mailbox, perAccount: perAccount)
         }) else { return }
         if page.failedAccounts == 0 { isOffline = false }
+        // MARK: First sync
+        if mailbox == .inbox { finishFirstSyncs(page) }
         let names = labelNamesByAccount
         var listing = listings[key] ?? Listing()
         // An account that could not be reached is missing from the page, so only a whole
