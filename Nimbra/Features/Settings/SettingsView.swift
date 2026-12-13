@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 08 · Settings: the accounts, how mail is checked, notifications and blocked senders,
 /// composing (the account new messages come from, undo send, quoting), the swipe actions,
-/// appearance, privacy and security, and About.
+/// the settings backup, appearance, privacy and security, and About.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -90,6 +90,9 @@ struct SettingsView: View {
             }
             GroupFootnote("A full swipe runs the button at the edge.")
 
+            // MARK: Backup, as on the Mac
+            BackupGroup()
+
             SectionHeader("APP")
             GroupCard {
                 NavigationLink(value: SettingsRoute.appearance) {
@@ -115,6 +118,8 @@ struct SettingsView: View {
             }
             GroupFootnote("Mail and sign-ins stay on this iPhone, encrypted.")
         }
+        // Debug builds start at the end, for screenshots of Backup: `-SettingsAt bottom`.
+        .defaultScrollAnchor(DemoLaunch.string("SettingsAt") == "bottom" ? .bottom : nil)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button { dismiss() } label: {

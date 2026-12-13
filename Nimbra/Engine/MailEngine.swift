@@ -199,6 +199,29 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Disk.
     func preferences() -> Preferences
 
+    // MARK: Nickname, colours, storage and backup
+
+    /// What the account is called where accounts are listed; empty shows the address
+    /// again. Never sent with mail. Disk.
+    func setAccountNickname(accountId: String, nickname: String) throws
+    /// One of `colorPalette()`'s (`#rrggbb`), or nil for the app's own. Disk.
+    func setAccountColor(accountId: String, color: String?) throws
+    /// A label's colour (`#rrggbb` from `colorPalette()`), or nil for none: on Gmail's
+    /// server, else on this device. The label after it. Network (Gmail), else disk.
+    func setLabelColor(accountId: String, labelId: String, color: String?) throws -> NimbraCore.Label
+    /// What each account takes on this device. Disk.
+    func storage() -> [AccountStorage]
+    /// Clears one account's kept mail; the sign-in and settings stay. Disk.
+    func clearAccountMail(accountId: String) throws
+    /// The settings backup's bytes (JSON), with no password or token. Memory only.
+    func exportSettings() throws -> Data
+    /// What importing `bytes` would do, changing nothing; a file that is not a backup is
+    /// `Invalid` with words to show. Memory only.
+    func reviewSettingsBackup(bytes: Data) throws -> BackupReview
+    /// Imports a backup: accounts here take what it has, the ones it has a connection for
+    /// are added signed out. Disk.
+    func importSettingsBackup(bytes: Data) throws -> BackupReview
+
     // MARK: Actions
 
     /// Network; queued when offline.

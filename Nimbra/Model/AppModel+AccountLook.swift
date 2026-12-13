@@ -1,0 +1,110 @@
+import Foundation
+import NimbraCore
+
+/// An account's name and colour, a label's colour, and what each account keeps on this
+/// iPhone (Settings › an account), as the Mac's account page and label sheet have them.
+extension AppModel {
+    /// The colours an account or a label can be given, in the Mac's order (Gmail's own).
+    var palette: [PaletteColor] { Self.palette }
+
+    nonisolated static let palette = NimbraCore.colorPalette()
+
+    // MARK: Name and colour
+
+    /// What the account is called where accounts are listed ("Work"); empty shows its
+    /// domain again. Shown at once, then as the engine kept it (one line, trimmed, held
+    /// to a length); put back when it is refused. Disk.
+    func setAccountNickname(_ id: Account.ID, _ nickname: String) async {
+        let nickname = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let index = accounts.firstIndex(where: { $0.id == id }), accounts[index].nickname != nickname else { return }
+        let before = accounts[index].nickname
+        accounts[index].nickname = nickname
+        guard await engine(for: id, report: true, work: { try $0.setAccountNickname(accountId: id, nickname: nickname) }) != nil else {
+            if let index = accounts.firstIndex(where: { $0.id == id }) { accounts[index].nickname = before }
+            return
+        }
+        await rereadLook(id)
+    }
+
+    /// The account's colour, one of `palette`'s, or nil for the app's own. Disk.
+    func setAccountColor(_ id: Account.ID, _ color: String?) async {
+        guard let index = accounts.firstIndex(where: { $0.id == id }), accounts[index].color != color else { return }
+        let before = accounts[index].color
+        accounts[index].color = color
+        guard await engine(for: id, report: true, work: { try $0.setAccountColor(accountId: id, color: color) }) != nil else {
+            if let index = accounts.firstIndex(where: { $0.id == id }) { accounts[index].color = before }
+            return
+        }
+        await rereadLook(id)
+    }
+
+    /// The account's nickname and colour as the engine kept them.
+    private func rereadLook(_ id: Account.ID) async {
+        guard let kept = await engine(work: { $0.accounts().first { $0.id == id } }) ?? nil,
+              let index = accounts.firstIndex(where: { $0.id == id }) else { return }
+        accounts[index].nickname = kept.nickname
+        accounts[index].color = kept.color
+    }
+
+    // MARK: Label colours
+
+    /// A label's colour, or nil for none: in Gmail too where Gmail keeps label colours,
+    /// else on this iPhone. Shown at once, put back when refused. Whether it was kept.
+    /// Network (Gmail), else disk.
+    @discardableResult
+    func setLabelColor(_ label: MailLabel, _ color: String?, in account: Account.ID) async -> Bool {
+        guard label.color != color else { return true }
+        let before = mailboxes[account]
+        mailboxes[account] = before?.map { entry in
+            guard case .label(let id) = entry.mailbox, id == label.id else { return entry }
+            var entry = entry
+            entry.color = color
+            return entry
+        }
+        guard await engine(for: account, report: true, work: {
+            try $0.setLabelColor(accountId: account, labelId: label.id, color: color)
+        }) != nil else {
+            mailboxes[account] = before
+            return false
+        }
+        reached(account)
+        await loadMailboxes(account)
+        return true
+    }
+
+    /// The colour of the account's label with this name (`#rrggbb`), for its pill's dot;
+    /// nil for none (the pill's accent).
+    func labelColor(named name: String, in account: Account.ID) -> String? {
+        (mailboxes[account] ?? []).first { $0.section == .labels && $0.name == name }?.color
+    }
+
+    // MARK: Storage
+
+    /// What each account takes on this iPhone, read again. Disk.
+    func loadStorage() async {
+        guard let list = await engine(work: { $0.storage() }) else { return }
+        accountStorage = Dictionary(list.map { ($0.accountId, $0.bytes) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Clears what one account keeps on this iPhone, as Privacy's Clear does for every
+    /// account: its lists and threads, snoozes and reminders kept here, what waits for
+    /// the connection, its blocked senders and learnt addresses. Its mail on the server,
+    /// its sign-in and its settings stay; its mailboxes download again as they are opened.
+    /// Whether it was cleared. Disk.
+    @discardableResult
+    func clearAccountMail(_ id: Account.ID) async -> Bool {
+        guard !clearingAccounts.contains(id) else { return false }
+        clearingAccounts.insert(id)
+        defer { clearingAccounts.remove(id) }
+        guard await engine(for: id, report: true, work: { try $0.clearAccountMail(accountId: id) }) != nil else { return false }
+        listings = listings.filter { $0.key.account != id }
+        opened = opened.filter { $0.key.account != id }
+        snoozedThreads[id] = nil
+        blockedSenders[id] = nil
+        // A chosen picture stays; the provider's comes back as the engine has it.
+        if !chosenPictures.contains(id) { accountPhotos[id] = nil }
+        await loadStorage()
+        if accountID == id || showsEveryAccount { await showInbox() }
+        return true
+    }
+}

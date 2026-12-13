@@ -107,7 +107,9 @@ struct ThreadView: View {
             VStack(alignment: .leading, spacing: 18) {
                 if !thread.labels.isEmpty {
                     HStack(spacing: 6) {
-                        ForEach(thread.labels, id: \.self) { LabelPill(name: $0) }
+                        ForEach(thread.labels, id: \.self) { label in
+                            LabelPill(name: label, dot: Color(engineHex: app.labelColor(named: label, in: thread.id.account)) ?? .accent)
+                        }
                     }
                 }
                 SubjectTitle(subject: thread.shownSubject)

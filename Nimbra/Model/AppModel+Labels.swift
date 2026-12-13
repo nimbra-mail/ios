@@ -12,7 +12,7 @@ extension AppModel {
         return (mailboxes[account] ?? []).compactMap { entry in
             guard entry.section == .labels, case .label(let id) = entry.mailbox else { return nil }
             defer { index += 1 }
-            return MailLabel(id: id, name: entry.name ?? id, index: index)
+            return MailLabel(id: id, name: entry.name ?? id, index: index, color: entry.color)
         }
     }
 
@@ -46,7 +46,7 @@ extension AppModel {
         reached(account)
         await loadMailboxes(account)
         show(Toast(icon: .tag, text: String(localized: "Created “\(made.name)”.")))
-        return labels(account).first { $0.id == made.id } ?? MailLabel(id: made.id, name: made.name, index: 0)
+        return labels(account).first { $0.id == made.id } ?? MailLabel(id: made.id, name: made.name, index: 0, color: made.color)
     }
 
     /// Renames a label by its path, here and on the server: "Parent/Name" moves it inside

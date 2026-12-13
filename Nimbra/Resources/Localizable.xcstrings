@@ -4,6 +4,12 @@
     "%@ and %@" : {
       "comment" : "Thread: the two senders of the hidden messages by first name, after “from”."
     },
+    "%@ are not on this iPhone: add them, then import again to bring back their signatures." : {
+      "comment" : "Settings › Backup › Import, the review before importing: the argument lists the addresses the file cannot add (\"a, b and c\")."
+    },
+    "%@ is not on this iPhone: add it, then import again to bring back its signatures." : {
+      "comment" : "Settings › Backup › Import, the review before importing: the argument is the one address the file cannot add."
+    },
     "%@, %@ and %@" : {
       "comment" : "Thread: the three senders of the hidden messages by first name, after “from”."
     },
@@ -186,9 +192,15 @@
     },
     "Account and settings" : {},
     "Account default" : {},
+    "ACCOUNTS ON THIS IPHONE" : {
+      "comment" : "Settings › Backup › Import, the review before importing: the heading over the file's accounts that are on this device."
+    },
     "Add address" : {},
     "Add to Calendar" : {
       "comment" : "Thread: on a calendar invitation (.ics) attachment, tapped or in its menu: opens the system's new event sheet filled from it."
+    },
+    "ADDED, SIGNED OUT" : {
+      "comment" : "Settings › Backup › Import, the review before importing: the heading over the accounts the file adds, signed out."
     },
     "Address" : {},
     "Addresses" : {},
@@ -263,6 +275,9 @@
     "Back to Inbox" : {
       "comment" : "iPad: the thread shown on its own goes back to the list."
     },
+    "BACKUP" : {
+      "comment" : "Settings › Backup: the heading over Export and Import."
+    },
     "Bake something and give half away." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -271,6 +286,9 @@
     },
     "Be the person your houseplant thinks you are." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "Blue" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
     },
     "Breathe in for four, out for six. Twice." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -285,6 +303,15 @@
     "Check for new mail" : {},
     "Checking mail" : {},
     "Checking the API token…" : {},
+    "Clear this account’s mail" : {
+      "comment" : "Settings › an account: Storage: the button that clears the account's mail kept on this device."
+    },
+    "Clear this account’s mail?" : {
+      "comment" : "Settings › an account: the title of the alert before clearing the account's kept mail."
+    },
+    "COLOR" : {
+      "comment" : "Settings › an account: and the Edit label sheet: the heading over the colour swatches."
+    },
     "COMPOSING" : {},
     "CONTACTS" : {},
     "Call a friend while you walk." : {
@@ -400,6 +427,9 @@
     "EVERYTHING ELSE" : {
       "comment" : "Inbox with Starred first: the heading over the threads that are not starred (shown in capitals, as the Mac's)."
     },
+    "Export…" : {
+      "comment" : "Settings › Backup: writes a backup file of the settings where the user picks."
+    },
     "Fastmail" : {},
     "Fastmail signs in with an API token, not your password. Make one in Fastmail’s settings and give it Mail access, and Email submission so Nimbra can send." : {},
     "Fastmail stopped taking this account’s API token. Make a new one with Mail access, and Email submission so Nimbra can send." : {},
@@ -460,6 +490,9 @@
     "Forward as attachment" : {
       "comment" : "Forwards the thread's latest message as it arrived, attached as an .eml file: the thread's More menu and the keyboard's Shift-F."
     },
+    "Frees about %@. Its mail stays on the server and downloads again as needed. The account stays signed in." : {
+      "comment" : "Settings › an account: the alert before clearing the account's kept mail. The argument is a size, such as 48.3 MB."
+    },
     "from %@" : {
       "comment" : "Thread: after how many messages are hidden, who sent them (a sender's first name, or the names joined as “Mira and Jonah”)."
     },
@@ -494,6 +527,9 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Gmail" : {},
+    "Gmail keeps its color, so it shows there too." : {
+      "comment" : "Edit label sheet: under the colour swatches, for a Gmail account."
+    },
     "Gmail sends this address from its own servers, so some recipients may treat it as spam. In Gmail, send it through its own SMTP server, or add Gmail to %@’s SPF and DKIM." : {},
     "Go barefoot at home for an evening." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -619,6 +655,12 @@
     "Gravatar" : {
       "comment" : "Profile pictures: a source, the Gravatar service. A product name: do not translate."
     },
+    "Gray" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
+    "Green" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
     "Has attachments" : {
       "comment" : "VoiceOver: a thread row's paperclip, after its subject. The thread has files attached."
     },
@@ -647,6 +689,18 @@
     },
     "iCloud signs in an address on your own domain with your iCloud address, not this one. Type it as the User name below (it ends in @icloud.com, @me.com or @mac.com) and use an app-specific password from account.apple.com." : {},
     "iCloud takes only an app-specific password here, not your Apple Account password. Make one at account.apple.com, under Sign-In and Security, and paste it in." : {},
+    "Imported from “%@”." : {
+      "comment" : "Settings › Backup: after importing. The argument is the file's name."
+    },
+    "Imported from “%@”. Add %@, then import again to bring back its signatures." : {
+      "comment" : "Settings › Backup: after importing, one account in the file is not on this device. The arguments are the file's name and the address."
+    },
+    "Imported from “%@”. Add %@, then import again to bring back their signatures." : {
+      "comment" : "Settings › Backup: after importing, several accounts in the file are not on this device. The arguments are the file's name and the addresses (\"a, b and c\")."
+    },
+    "Import…" : {
+      "comment" : "Settings › Backup: picks a backup file to import."
+    },
     "Inbox type" : {
       "comment" : "Settings › Appearance: Default, or Starred first (the Inbox's starred threads in their own section at the top)."
     },
@@ -656,8 +710,20 @@
     "Invite someone for dinner." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "It also adds %@, signed out: sign in once it is done." : {
+      "comment" : "Settings › Backup › Import, the review before importing: the argument lists the accounts added (\"a, b and c\"): passwords and sign-ins are never in the file."
+    },
+    "It could not be opened: %@" : {
+      "comment" : "Settings › Backup: the file picked to import could not be read. The argument is the system's reason."
+    },
     "It is deleted from the server for good. This can’t be undone." : {
       "comment" : "The alert before a thread is deleted for good."
+    },
+    "Its color is kept on this iPhone." : {
+      "comment" : "Edit label sheet: under the colour swatches, for an account whose server keeps no label colours."
+    },
+    "Its mail stays on the server and downloads again as needed. The account stays signed in." : {
+      "comment" : "Settings › an account: under Storage."
     },
     "JMAP" : {},
     "Learn a card trick." : {
@@ -922,10 +988,16 @@
     },
     "Messages from this address start with this signature." : {},
     "Messages from this address start with this signature. Use Gmail’s signature adds the one Gmail keeps for it to this account’s signatures." : {},
+    "Mint" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
     "Move to trash" : {
       "comment" : "Moves a thread to Trash, with Undo: the thread's menu and the keyboard's ⌫."
     },
     "Name" : {},
+    "NAME" : {
+      "comment" : "Settings › an account: the heading over the Name field (what the account is called where accounts are listed)."
+    },
     "Name a cloud. Don’t tell anyone which one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -960,6 +1032,9 @@
     "None" : {
       "comment" : "Settings › Swipe Actions: no button in that place."
     },
+    "NOT ON THIS IPHONE" : {
+      "comment" : "Settings › Backup › Import, the review before importing: the heading over the file's accounts it cannot add."
+    },
     "Notice how far you’ve come this year." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -980,6 +1055,9 @@
     },
     "Off" : {},
     "On" : {},
+    "On this iPhone" : {
+      "comment" : "Settings › an account: Storage: the row with the size the account takes on this device."
+    },
     "One more permission" : {
       "comment" : "The alert when Gmail needs its full mail access to delete for good."
     },
@@ -994,6 +1072,9 @@
       "comment" : "A Gmail thread's menu: opens it in Gmail on the web."
     },
     "Optional" : {},
+    "Orange" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
     "Password" : {},
     "PEOPLE" : {
       "comment" : "Search: the header over the people offered for what is typed."
@@ -1017,6 +1098,9 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Picks the address it is sent from" : {},
+    "Pink" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
     "Plan a small adventure for the weekend." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1032,6 +1116,9 @@
     "Play a song on any instrument, badly." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Preferences, accounts, signatures, addresses and label colors, in one file. Passwords, sign-ins and mail stay out. The file is not encrypted." : {
+      "comment" : "Settings › Backup: under the buttons until one is used."
+    },
     "Press a notification to use its buttons without opening Nimbra." : {
       "comment" : "Settings › Notifications: under the notification buttons' switches."
     },
@@ -1045,6 +1132,9 @@
     "Privacy & Security" : {},
     "Profile Pictures" : {},
     "Pull to check mail" : {},
+    "Purple" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
     "Put a note in a book for the next reader." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1125,12 +1215,21 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Reading your contacts." : {},
+    "Red" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
     "Release to check mail" : {},
     "Remove" : {},
     "Remove %@" : {},
     "Remove %@?" : {},
     "Remove address" : {},
     "Remove picture" : {},
+    "Replace" : {
+      "comment" : "Settings › Backup › Import, the review before importing: the button that imports the file."
+    },
+    "Replace your settings?" : {
+      "comment" : "Settings › Backup › Import, the review before importing: the sheet's title."
+    },
     "Replies go to" : {},
     "Replies go to %@" : {},
     "Reply" : {
@@ -1156,6 +1255,9 @@
     },
     "Save" : {
       "comment" : "Settings › Contacts: saves the app password typed for an account's contacts."
+    },
+    "Saved as “%@”. Keep it somewhere safe." : {
+      "comment" : "Settings › Backup: after exporting. The argument is the file's name."
     },
     "Say hello to the person at the counter by name." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1200,12 +1302,18 @@
       "comment" : "iPad: shows the mailboxes sidebar."
     },
     "Show your Microsoft photo" : {},
+    "Shown in Mailboxes and Settings instead of the domain. Never sent." : {
+      "comment" : "Settings › an account: under the Name field."
+    },
     "Shows the hidden messages" : {
       "comment" : "VoiceOver hint on a long conversation's hidden messages line."
     },
     "Sign in" : {},
     "Sign in again" : {},
     "Sign in again so Microsoft shares it. Until then, you can choose a picture of your own." : {},
+    "Sign in to %@ in Settings › Accounts." : {
+      "comment" : "Settings › Backup: follows the sentence after importing. The argument lists the accounts the file added, signed out (\"a, b and c\")."
+    },
     "Sign in to this account again to get its new mail the moment it arrives." : {},
     "SIGNATURE" : {},
     "Sing in the shower. Loudly." : {
@@ -1287,6 +1395,9 @@
     "Start it badly. You can fix it later." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "STORAGE" : {
+      "comment" : "Settings › an account: the heading over what the account keeps on this device."
+    },
     "Stretch like nobody is in the meeting." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1354,6 +1465,9 @@
     "Teach yourself one new keyboard shortcut. Then rest." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Teal" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
     "Tell a cat it’s doing great. It already knows." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1378,6 +1492,9 @@
     "The photo on a person's card in your contacts. Read on this iPhone and never sent anywhere." : {},
     "The picture people set on Gravatar. Gravatar gets a hash of their address, which can be matched to it, and your IP address." : {},
     "The same icon as Google keeps it, for websites that turn apps away. Google sees the sender's domain and your IP address." : {},
+    "The server %@ showed a certificate for another name." : {
+      "comment" : "Adding an account with its own servers: the server's certificate is for other names. The argument is the server's host name."
+    },
     "The server did not take that API token. Check it, or make a new one." : {},
     "The server stopped taking this account’s password. Enter it again, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone." : {},
     "The token is kept in the Keychain on this iPhone." : {},
@@ -1387,10 +1504,16 @@
     },
     "This account can’t do that." : {},
     "This address signs in with an API token instead of a password." : {},
+    "This file is too large to be a Nimbra settings backup." : {
+      "comment" : "Settings › Backup: the file picked to import is larger than a backup can be."
+    },
     "This message only" : {},
     "This server has JMAP. Sign in with your password, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone." : {},
     "Tidy one drawer. Just one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "Tints what is selected in Mailboxes while this account is shown." : {
+      "comment" : "Settings › an account: under the account's colour swatches."
     },
     "Today’s forecast: no new mail, scattered snacks." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1606,6 +1729,9 @@
     "Yahoo takes only an app password here, not your Yahoo password. Make one in Yahoo’s Account security settings and paste it in." : {
       "comment" : "Shown when Yahoo refuses a password: its mail servers take only an app password, made in Yahoo's Account security settings."
     },
+    "Yellow" : {
+      "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
     "You" : {},
     "Your chair would like a few minutes off." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1616,12 +1742,21 @@
     },
     "Your mail stays on the server and downloads again as needed." : {},
     "Your mail stays on the server and downloads again as needed. What Nimbra keeps from Apple Contacts is deleted too, and Apple Contacts is turned off." : {},
+    "Your preferences become the ones in “%@”, and so do the signatures, addresses and label colors of %@." : {
+      "comment" : "Settings › Backup › Import, the review before importing: what importing replaces. The arguments are the file's name and the accounts on this device it sets up (\"a, b and c\")."
+    },
+    "Your preferences become the ones in “%@”." : {
+      "comment" : "Settings › Backup › Import, the review before importing: what importing replaces. The argument is the file's name."
+    },
     "You’ve earned a biscuit. Possibly two." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "^[%lld contact](inflect: true) with an email address." : {},
     "^[%lld message](inflect: true)" : {},
     "^[%lld more new message](inflect: true)" : {},
+    "“%@” could not be saved: %@" : {
+      "comment" : "Settings › Backup: exporting failed. The arguments are the file's name and the system's reason."
+    },
     "“A journey of a thousand miles begins beneath one’s feet.” Laozi" : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },

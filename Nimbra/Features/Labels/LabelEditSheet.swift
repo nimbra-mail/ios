@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 15 · Labels · Edit label and New label (inside): the label's own name, and under Nest
-/// under, the label it goes inside (Top level, or any label but itself and those inside
+/// 15 · Labels · Edit label and New label (inside): the label's own name, its colour (the
+/// Mac's swatches), and under Nest under, the label it goes inside (Top level, or any label but itself and those inside
 /// it), as a tree. One design for every kind of account: Gmail's labels, a server's
 /// folders. Saved, the engine renames or makes it there, the labels inside going along.
 struct LabelEditSheet: View {
@@ -12,6 +12,8 @@ struct LabelEditSheet: View {
     @State private var name = ""
     /// The label it goes inside, by name; nil at the top.
     @State private var parent: String?
+    /// Its colour (`#rrggbb`), nil for none.
+    @State private var color: String?
     @FocusState private var isNaming: Bool
 
     var body: some View {
@@ -20,6 +22,13 @@ struct LabelEditSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     nameField
+                    SectionHeader("COLOR")
+                    GroupCard {
+                        ColorSwatches(palette: app.palette, selection: color) { color = $0 }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                    }
+                    GroupFootnote(colorFootnote)
                     SectionHeader("NEST UNDER")
                     GroupCard { places }
                     GroupFootnote(footnote)
@@ -72,7 +81,7 @@ struct LabelEditSheet: View {
     private var places: some View {
         place(nil, own: Text("Top level"), depth: 0, tint: nil, divider: false)
         ForEach(choices) { node in
-            place(node.label.name, own: Text(verbatim: node.own), depth: node.depth, tint: MailLabel.tint(at: node.tintIndex), divider: true)
+            place(node.label.name, own: Text(verbatim: node.own), depth: node.depth, tint: node.tint, divider: true)
         }
     }
 
@@ -159,6 +168,13 @@ struct LabelEditSheet: View {
         return own.isEmpty ? nil : LabelTree.shown(path)
     }
 
+    /// Where its colour is kept: in Gmail (which shows it too), else on this iPhone.
+    private var colorFootnote: Text {
+        app.account(account)?.kind == .gmail
+            ? Text("Gmail keeps its color, so it shows there too.")
+            : Text("Its color is kept on this iPhone.")
+    }
+
     private var footnote: Text {
         let gmail = app.account(account)?.kind == .gmail
         switch edit {
@@ -199,7 +215,9 @@ struct LabelEditSheet: View {
         case .new(_, _, let inside):
             parent = inside
             name = ""
+            color = nil
         case .rename(let label, _):
+            color = labels.first { $0.id == label.id }?.color
             let names = Set(labels.map(\.name))
             parent = LabelTree.parent(of: label.name, among: names)
             name = TreeName.own(label.name, in: parent)
@@ -214,13 +232,19 @@ struct LabelEditSheet: View {
         let edit = edit
         let path = path
         let account = account
+        let color = color
         dismiss()
         Task {
             switch edit {
             case .new(_, let thread, _):
-                guard let label = await app.createLabel(path, in: account), let thread else { return }
+                guard let label = await app.createLabel(path, in: account) else { return }
+                if color != nil { await app.setLabelColor(label, color, in: account) }
+                guard let thread else { return }
                 if !app.labelIDs(of: thread).contains(label.id) { await app.toggleLabel(label, on: thread) }
             case .rename(let label, _):
+                // The colour first: a renamed folder keeps it.
+                let current = app.labels(account).first { $0.id == label.id } ?? label
+                if current.color != color { await app.setLabelColor(current, color, in: account) }
                 guard path != label.name else { return }
                 if await app.renameLabel(label, to: path, in: account) {
                     folds = LabelFolds.renamed(label.name, to: path, in: account, folds)

@@ -13,7 +13,7 @@ struct LabelTreeRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Icon(.tag).foregroundStyle(MailLabel.tint(at: node.tintIndex))
+            Icon(.tag).foregroundStyle(node.tint)
             Text(verbatim: node.own)
                 .nimbraText(.body)
                 .foregroundStyle(Color.textPrimary)

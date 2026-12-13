@@ -4,8 +4,9 @@ import PhotosUI
 import SwiftUI
 
 /// 08 · Settings · Account: who it is and its picture (one to choose, kept on this iPhone),
-/// its signatures, the addresses it sends from, signing in again when its sign-in is gone
-/// or its Microsoft photo needs it, and removing it from this iPhone.
+/// its name and colour (as the Mac's account page), its signatures, the addresses it sends from, signing in again when its sign-in is gone
+/// or its Microsoft photo needs it, what it keeps on this iPhone and clearing it, and
+/// removing it from this iPhone.
 struct AccountSettingsView: View {
     let accountID: Account.ID
     @Environment(AppModel.self) private var app
@@ -14,11 +15,16 @@ struct AccountSettingsView: View {
     @State private var confirmsRemove = false
     /// The picture picked in the photo picker, made into the account's.
     @State private var picked: PhotosPickerItem?
+    /// The Name field: kept when it is done (Return, or leaving the field or the page).
+    @State private var nickname = ""
+    @FocusState private var namesAccount: Bool
+    @State private var confirmsClear = false
 
     var body: some View {
         if let account = app.accounts.first(where: { $0.id == accountID }) {
             SettingsScreen(title: Text(verbatim: account.name)) {
                 profile(account)
+                lookGroup(account)
                 signatureGroup(account)
                 addressesGroup(account)
                 if app.signedOut.contains(account.id) {
@@ -30,10 +36,17 @@ struct AccountSettingsView: View {
                 } else if app.photosNotAllowed.contains(account.id), !app.chosenPictures.contains(account.id) {
                     microsoftPhotoGroup
                 }
+                storageGroup(account)
                 Color.clear.frame(height: 8)
                 removeGroup(account)
             }
             .task { await app.loadSignatures(accountID) }
+            .task { await app.loadStorage() }
+            .onAppear { nickname = account.nickname }
+            .onChange(of: namesAccount) { _, focused in
+                if !focused { keepNickname() }
+            }
+            .onDisappear(perform: keepNickname)
             .task(id: picked) {
                 guard let item = picked else { return }
                 picked = nil
@@ -52,6 +65,14 @@ struct AccountSettingsView: View {
                 }
             } message: {
                 Text("Nimbra signs out of it and deletes its mail from this iPhone. Its mail on the server, and your other accounts, stay as they are.")
+            }
+            .alert(Text("Clear this account’s mail?"), isPresented: $confirmsClear) {
+                Button("Cancel", role: .cancel) {}
+                Button("Clear", role: .destructive) {
+                    Task { await app.clearAccountMail(accountID) }
+                }
+            } message: {
+                Text("Frees about \(storageSize(account)). Its mail stays on the server and downloads again as needed. The account stays signed in.")
             }
         }
     }
@@ -78,6 +99,64 @@ struct AccountSettingsView: View {
         .lineLimit(1)
         .frame(maxWidth: .infinity)
         .padding(.bottom, 10)
+    }
+
+    /// Name and Color, as the Mac's account page: what the account is called where accounts
+    /// are listed, and the colour of what is selected while it is shown.
+    @ViewBuilder
+    private func lookGroup(_ account: Account) -> some View {
+        SectionHeader("NAME")
+        GroupCard {
+            FieldRow("Name", divider: false) {
+                TextField(text: $nickname, prompt: .fieldPrompt(verbatim: account.domain)) { Text("Name") }
+                    .focused($namesAccount)
+                    .submitLabel(.done)
+                    .onSubmit(keepNickname)
+                    .autocorrectionDisabled()
+            }
+        }
+        GroupFootnote("Shown in Mailboxes and Settings instead of the domain. Never sent.")
+        SectionHeader("COLOR")
+        GroupCard {
+            ColorSwatches(palette: app.palette, selection: account.color) { color in
+                Task { await app.setAccountColor(account.id, color) }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+        }
+        GroupFootnote("Tints what is selected in Mailboxes while this account is shown.")
+    }
+
+    /// Keeps what the Name field holds, once.
+    private func keepNickname() {
+        let typed = nickname
+        Task {
+            await app.setAccountNickname(accountID, typed)
+            if let kept = app.accounts.first(where: { $0.id == accountID })?.nickname, !namesAccount { nickname = kept }
+        }
+    }
+
+    /// Storage, as the Mac's account page: what it takes on this iPhone, and clearing it.
+    @ViewBuilder
+    private func storageGroup(_ account: Account) -> some View {
+        SectionHeader("STORAGE")
+        GroupCard {
+            ListRow(Text("On this iPhone"), icon: .archive, divider: false) {
+                ListRowValue(Text(verbatim: storageSize(account)))
+            }
+            .accessibilityElement(children: .combine)
+            Button { confirmsClear = true } label: {
+                ListRow(Text("Clear this account’s mail"), icon: .trash, titleColor: .accentRose, iconColor: .accentRose)
+            }
+            .buttonStyle(.plain)
+            .disabled(app.clearingAccounts.contains(account.id) || app.signedOut.contains(account.id))
+        }
+        GroupFootnote("Its mail stays on the server and downloads again as needed. The account stays signed in.")
+    }
+
+    /// What the account takes on this iPhone, as Files says sizes ("48.3 MB").
+    private func storageSize(_ account: Account) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(clamping: app.accountStorage[account.id] ?? 0), countStyle: .file)
     }
 
     @ViewBuilder

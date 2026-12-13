@@ -204,6 +204,12 @@ final class AppModel {
     var isChangingPicture = false
     /// The mail kept on this iPhone is being cleared (Settings › Privacy).
     var isClearingKeptMail = false
+    /// What each account takes on this iPhone, in bytes (Settings › an account › Storage).
+    var accountStorage: [Account.ID: UInt64] = [:]
+    /// Accounts whose kept mail is being cleared.
+    var clearingAccounts: Set<Account.ID> = []
+    /// A settings backup is being made, read or imported (Settings › Backup).
+    var isBackingUp = false
     /// Where senders' pictures come from, in order, each on or off, as last read or set.
     var avatarSources: [AvatarSource] = []
     /// The sources' last write, so writes reach the engine in the order they were made.

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// An account's labels as a tree, as the Mac's sidebar has it: a label's name is its path
 /// ("Finance/Investing") on every kind of account, and a label is inside the nearest label
@@ -18,8 +19,17 @@ nonisolated enum LabelTree {
         /// The place of the label at the top it is in, which picks its tint (a label shares
         /// its parent's).
         let tintIndex: Int
+        /// The colour of the label at the top it is in (`#rrggbb`), which it shares when it
+        /// has none of its own; nil for none.
+        var topColor: String?
 
         var id: String { label.id }
+
+        /// The tint of its tag: its own colour, else the top label's, else by the top
+        /// label's place.
+        @MainActor var tint: Color {
+            Color(engineHex: label.color) ?? Color(engineHex: topColor) ?? MailLabel.tint(at: tintIndex)
+        }
     }
 
     /// The tree, a parent just before the labels inside it. Without `leaving` and the
@@ -27,6 +37,7 @@ nonisolated enum LabelTree {
     static func nodes(_ labels: [MailLabel], leaving: String? = nil) -> [Node] {
         let kept = labels.filter { label in leaving.map { !isInside(label.name, of: $0, orIs: true) } ?? true }
         let names = Set(kept.map(\.name))
+        let colors = Dictionary(kept.map { ($0.name, $0.color) }, uniquingKeysWith: { first, _ in first })
         // "/" before any other letter: "Finance/Taxes" right after "Finance", before "Finance Old".
         let sorted = kept.sorted { sortKey($0.name) < sortKey($1.name) }
         var tops: [String: Int] = [:]
@@ -49,7 +60,7 @@ nonisolated enum LabelTree {
             }
             let own = parent.map { String(label.name.dropFirst($0.count + 1)) } ?? label.name
             let hasInside = names.contains { $0.hasPrefix(label.name + "/") }
-            return Node(label: label, depth: depth, own: own, parent: parent, hasInside: hasInside, tintIndex: tops[top] ?? 0)
+            return Node(label: label, depth: depth, own: own, parent: parent, hasInside: hasInside, tintIndex: tops[top] ?? 0, topColor: colors[top] ?? nil)
         }
     }
 

@@ -23,7 +23,9 @@ struct SidebarView: View {
                         if app.showsEveryAccount {
                             everyAccount
                         } else if let account = app.account {
+                            // What is selected takes the account's colour, as on the Mac.
                             sections(of: account)
+                                .environment(\.accountTint, account.tint)
                         }
                     }
                 }
@@ -83,9 +85,10 @@ struct SidebarView: View {
         }
         ForEach(app.accounts) { account in
             // The account shown is picked too, unless every account's are (All inboxes). Its
-            // full address, cut short with "…" when the sidebar is too narrow for it.
+            // nickname or full address, cut short with "…" when the sidebar is too narrow
+            // for it, and its colour for the selection, as the Mac's sidebar.
             SidebarRow(
-                title: Text(verbatim: account.email), count: app.inboxUnread(account.id),
+                title: Text(verbatim: account.nickname.isEmpty ? account.email : account.nickname), count: app.inboxUnread(account.id),
                 isSelected: !app.showsEveryAccount && account.id == app.accountID
             ) {
                 app.showsEveryAccount = false
@@ -97,6 +100,7 @@ struct SidebarView: View {
             } leading: {
                 AccountAvatar(account: account, size: 24, initialsSize: 9)
             }
+            .environment(\.accountTint, account.tint)
         }
     }
 
@@ -142,7 +146,7 @@ struct SidebarView: View {
                 ) {
                     list = .listing(key)
                 } leading: {
-                    Icon(.tag).foregroundStyle(MailLabel.tint(at: node.tintIndex))
+                    Icon(.tag).foregroundStyle(node.tint)
                         .padding(.leading, 22 * CGFloat(node.depth))
                 }
                 .contextMenu {

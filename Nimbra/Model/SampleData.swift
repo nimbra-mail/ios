@@ -36,7 +36,8 @@ nonisolated enum SampleData {
     }()
     static let personal = Account(
         id: "sample-personal", email: "luan@example.com", kind: .imap,
-        aliases: [Account.Alias(address: "hello@example.com", name: "Luan Gjokaj")]
+        aliases: [Account.Alias(address: "hello@example.com", name: "Luan Gjokaj")],
+        nickname: "Personal", color: "#16a766"
     )
     static let accounts = [work, personal]
 

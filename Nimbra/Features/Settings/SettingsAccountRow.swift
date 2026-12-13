@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The kit's Account Row in Settings: the photo (28), name and address, and the chevron.
+/// The kit's Account Row in Settings: the photo (28), name and address, its colour's dot,
+/// and the chevron.
 /// The account new messages come from is set in Composing, as on the Mac.
 struct SettingsAccountRow: View {
     let account: Account
@@ -19,6 +20,7 @@ struct SettingsAccountRow: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
+            AccountColorDot(account: account)
             ListRowChevron()
         }
         .padding(.horizontal, 16)

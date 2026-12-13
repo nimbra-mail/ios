@@ -1,0 +1,115 @@
+import Foundation
+import NimbraCore
+
+/// A settings backup made for the system's file exporter: the engine's bytes (JSON, with no
+/// password, token or mail) and the name it is offered under.
+nonisolated struct SettingsBackup: Sendable {
+    let bytes: Data
+    let name: String
+}
+
+/// A backup file picked to import, read and reviewed: waiting for the person to confirm.
+nonisolated struct PendingBackupImport: Identifiable, Sendable {
+    let id = UUID()
+    /// The file's name, as the sentences say it ("Nimbra Settings.json").
+    let name: String
+    let bytes: Data
+    /// What importing it does: accounts here, added signed out, missing.
+    let review: BackupReview
+}
+
+/// Settings › Backup, as the Mac's: Export writes the engine's backup file, Import reads one
+/// (this app's or a Mac's), says what it would do, and does it once confirmed. The file is
+/// untrusted: it is read up to the engine's limit only, and the engine checks every value.
+extension AppModel {
+    /// The largest file the engine reads as a backup (`backup::MAX_BYTES`).
+    nonisolated static let backupMaxBytes = 8 * 1024 * 1024
+
+    /// The backup's bytes and name, or nil (the alert says why). Memory only.
+    func makeSettingsBackup() async -> SettingsBackup? {
+        guard !isBackingUp else { return nil }
+        isBackingUp = true
+        defer { isBackingUp = false }
+        guard let bytes = await engine(report: true, work: { try $0.exportSettings() }) else { return nil }
+        return SettingsBackup(bytes: bytes, name: NimbraCore.settingsBackupFileName())
+    }
+
+    /// Reads the picked file (no more than the engine's limit) and has the engine say what
+    /// importing it would do, changing nothing. Nil when it cannot be used: the alert says
+    /// why, in the engine's words for a file that is not a backup.
+    func reviewSettingsBackup(at url: URL) async -> PendingBackupImport? {
+        guard !isBackingUp else { return nil }
+        isBackingUp = true
+        defer { isBackingUp = false }
+        let name = url.lastPathComponent
+        let read = await engine(report: true) { engine -> (Data, BackupReview) in
+            let bytes = try Self.readBackupFile(url)
+            return (bytes, try engine.reviewSettingsBackup(bytes: bytes))
+        }
+        guard let (bytes, review) = read else { return nil }
+        return PendingBackupImport(name: name, bytes: bytes, review: review)
+    }
+
+    /// Imports a reviewed backup, then reads the accounts, preferences and signatures
+    /// again. An account it added is signed out until it is signed in to, as any other
+    /// signed-out account. What it did (`importedSentence` says it), or nil when it was
+    /// refused (the alert says why).
+    @discardableResult
+    func importSettingsBackup(_ pending: PendingBackupImport) async -> BackupReview? {
+        guard !isBackingUp else { return nil }
+        isBackingUp = true
+        defer { isBackingUp = false }
+        let bytes = pending.bytes
+        guard let done = await engine(report: true, work: { try $0.importSettingsBackup(bytes: bytes) }) else { return nil }
+        await reloadAccounts()
+        await loadPreferences()
+        let added = Set(done.added.map { $0.lowercased() })
+        for account in accounts {
+            if added.contains(account.email.lowercased()) { signedOut.insert(account.id) }
+            await loadSignatures(account.id)
+        }
+        if accountID != nil { await showInbox() }
+        return done
+    }
+
+    /// What Settings › Backup says after importing, as on the Mac.
+    nonisolated static func importedSentence(_ name: String, _ review: BackupReview) -> String {
+        var sentence: String
+        if review.missing.isEmpty {
+            sentence = String(localized: "Imported from “\(name)”.")
+        } else {
+            let list = listed(review.missing)
+            sentence = review.missing.count == 1
+                ? String(localized: "Imported from “\(name)”. Add \(list), then import again to bring back its signatures.")
+                : String(localized: "Imported from “\(name)”. Add \(list), then import again to bring back their signatures.")
+        }
+        if !review.added.isEmpty {
+            sentence += " " + String(localized: "Sign in to \(listed(review.added)) in Settings › Accounts.")
+        }
+        return sentence
+    }
+
+    /// Addresses as a sentence lists them: "a, b and c".
+    nonisolated static func listed(_ addresses: [String]) -> String {
+        addresses.formatted(.list(type: .and))
+    }
+
+    /// The file's bytes, read through its security scope, no more than the engine takes.
+    /// A larger file is refused in the engine's words, before it is read whole.
+    nonisolated static func readBackupFile(_ url: URL) throws -> Data {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let bytes: Data
+        do {
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            bytes = try handle.read(upToCount: backupMaxBytes + 1) ?? Data()
+        } catch {
+            throw MailError.invalid(String(localized: "It could not be opened: \(error.localizedDescription)"))
+        }
+        guard bytes.count <= backupMaxBytes else {
+            throw MailError.invalid(String(localized: "This file is too large to be a Nimbra settings backup."))
+        }
+        return bytes
+    }
+}

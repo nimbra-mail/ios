@@ -82,6 +82,24 @@ nonisolated final class SampleEngine: MailEngine {
         }
     }
 
+    func setAccountNickname(accountId: String, nickname: String) throws {
+        // As the engine keeps it: one line, no control characters, held to 64, trimmed.
+        let line = String(nickname.filter { !$0.isNewline && !($0.unicodeScalars.first?.properties.generalCategory == .control) }.prefix(64))
+            .trimmingCharacters(in: .whitespaces)
+        try state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { throw Self.unknownAccount }
+            state.accounts[index].nickname = line
+        }
+    }
+
+    func setAccountColor(accountId: String, color: String?) throws {
+        let kept = color.flatMap(Self.paletteColor)
+        try state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { throw Self.unknownAccount }
+            state.accounts[index].color = kept
+        }
+    }
+
     func removeAccount(accountId: String) throws {
         state.withLock { state in
             state.accounts.removeAll { $0.id == accountId }
@@ -295,9 +313,13 @@ nonisolated final class SampleEngine: MailEngine {
             for name in used where !names.contains(name) { names.append(name) }
             return names
         }
+        let colors = labelColors(accountId)
         return split
             + boxes.map { MailboxEntry(mailbox: $0, section: .mailboxes, name: nil) }
-            + names.map { MailboxEntry(mailbox: .label(id: Self.labelID($0)), section: .labels, name: $0) }
+            + names.map { name in
+                let id = Self.labelID(name)
+                return MailboxEntry(mailbox: .label(id: id), section: .labels, name: name, color: colors[id])
+            }
     }
 
     func threadSummaries(accountId: String, threadIds: [String]) throws -> [NimbraCore.ThreadRow?] {
@@ -507,7 +529,7 @@ nonisolated final class SampleEngine: MailEngine {
     func labels(accountId: String) throws -> [NimbraCore.Label] {
         try mailboxes(accountId: accountId).compactMap { entry in
             guard case .label(let id) = entry.mailbox, let name = entry.name else { return nil }
-            return NimbraCore.Label(id: id, name: name)
+            return NimbraCore.Label(id: id, name: name, color: entry.color)
         }
     }
 
@@ -934,7 +956,7 @@ nonisolated final class SampleEngine: MailEngine {
     private static let unknownAccount = NimbraError.Invalid(message: "There is no such account here.")
     private static let noSignIn = NimbraError.Failed(message: "The sample mail has no sign-in.")
 
-    private static func labelID(_ name: String) -> String { "Label_\(name)" }
+    static func labelID(_ name: String) -> String { "Label_\(name)" }
 
     private static func core(_ account: Account) -> NimbraCore.Account {
         let kind: AccountKind = switch account.kind {
@@ -954,7 +976,9 @@ nonisolated final class SampleEngine: MailEngine {
             fastmail: account.isFastmail,
             jmapPassword: false,
             replyTo: account.replyTo,
-            gmailSignature: account.gmailSignature
+            gmailSignature: account.gmailSignature,
+            nickname: account.nickname,
+            color: account.color
         )
     }
 

@@ -21,6 +21,11 @@ nonisolated extension SampleData {
         personal.id: ["Travel"],
     ]
 
+    /// The colours the sample labels have, by account then label name (as Gmail keeps them).
+    static let labelColors: [Account.ID: [String: String]] = [
+        work.id: ["Product": "#4a86e8", "Needs reply": "#fb4c2f", "Finance": "#16a766", "Travel": "#ffad47"],
+    ]
+
     /// Each account's blocked senders (12 · Blocked senders).
     static let blocked: [Account.ID: [String]] = [
         work.id: ["hello@dealsdaily.co", "news@growthweekly.io"],

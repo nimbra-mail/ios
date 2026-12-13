@@ -61,6 +61,8 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             case .Unsupported: self = .unsupported
             case .UnknownDevice: self = .unknownDevice
             case .DeviceRejected: self = .deviceRejected
+            case .CertificateName(_, let host, _, _):
+                self = .failed(String(localized: "The server \(host) showed a certificate for another name."))
             }
         default:
             self = .failed(String(localized: "Something went wrong. Try again."))

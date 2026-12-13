@@ -19,6 +19,12 @@ nonisolated struct SampleSettings {
     /// there follows the account's default.
     var aliasSignatures: [String: [String: AliasSignatureChoice]] = [:]
     var avatarSources = SampleData.avatarSources
+    /// Label colours by account then label id (`setLabelColor`), the sample's to start.
+    var labelColors: [String: [String: String]] = SampleData.labelColors.mapValues { colors in
+        Dictionary(uniqueKeysWithValues: colors.map { (SampleEngine.labelID($0.key), $0.value) })
+    }
+    /// Accounts whose kept mail was cleared (`clearAccountMail`): they take less.
+    var clearedAccounts: Set<String> = []
     /// The pictures chosen for the sample accounts (Settings › Accounts). Debug builds
     /// start with one chosen for the work account: `-AccountPicture chosen`.
     var chosenPictures: [String: Data] = DemoLaunch.string("AccountPicture") == "chosen"
@@ -43,7 +49,77 @@ nonisolated extension SampleEngine {
     }
 
     /// The sample mail is not kept on the device: there is nothing to clear.
-    func clearKeptMail() {}
+    func clearKeptMail() {
+        settings.withLock { $0.clearedAccounts = Set(accounts().map(\.id)) }
+    }
+
+    // MARK: Storage
+
+    /// What the sample accounts would take: a few megabytes each, less once cleared.
+    func storage() -> [AccountStorage] {
+        let cleared = settings.withLock { $0.clearedAccounts }
+        return accounts().enumerated().map { index, account in
+            let bytes: UInt64 = cleared.contains(account.id) ? 96 * 1024 : UInt64(48_300_000 / (index + 1))
+            return AccountStorage(accountId: account.id, bytes: bytes)
+        }
+    }
+
+    func clearAccountMail(accountId: String) throws {
+        guard accounts().contains(where: { $0.id == accountId }) else { throw NimbraError.Invalid(message: "There is no such account here.") }
+        settings.withLock { _ = $0.clearedAccounts.insert(accountId) }
+    }
+
+    // MARK: Label colours
+
+    func setLabelColor(accountId: String, labelId: String, color: String?) throws -> NimbraCore.Label {
+        guard let label = try labels(accountId: accountId).first(where: { $0.id == labelId }) else { throw NimbraError.NotFound }
+        let kept = color.flatMap(Self.paletteColor)
+        settings.withLock { $0.labelColors[accountId, default: [:]][labelId] = kept }
+        return NimbraCore.Label(id: label.id, name: label.name, color: kept)
+    }
+
+    /// The label colours kept for an account, by label id.
+    func labelColors(_ accountId: String) -> [String: String] {
+        settings.withLock { $0.labelColors[accountId] ?? [:] }
+    }
+
+    /// `color` when it is one of the palette's (any case), in lower case; else nil, as
+    /// the engine takes any other.
+    static func paletteColor(_ color: String) -> String? {
+        let color = color.lowercased()
+        return AppModel.palette.contains { $0.hex == color } ? color : nil
+    }
+
+    // MARK: Backup
+
+    /// The sample's backup: its accounts' addresses, nicknames and colours, as JSON.
+    func exportSettings() throws -> Data {
+        let accounts = accounts().map { ["email": $0.email, "nickname": $0.nickname, "color": $0.color ?? ""] }
+        return try JSONSerialization.data(withJSONObject: ["nimbra": "settings", "format": 1, "accounts": accounts], options: [.sortedKeys])
+    }
+
+    /// Reads a backup as the engine would: a file that is not one is `Invalid`.
+    func reviewSettingsBackup(bytes: Data) throws -> BackupReview {
+        guard bytes.count <= AppModel.backupMaxBytes else {
+            throw NimbraError.Invalid(message: "This file is too large to be a Nimbra settings backup.")
+        }
+        guard let object = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any], object["nimbra"] as? String == "settings",
+              let listed = object["accounts"] as? [[String: Any]] else {
+            throw NimbraError.Invalid(message: "This file is not a Nimbra settings backup.")
+        }
+        let here = Set(accounts().map { $0.email.lowercased() })
+        let emails = listed.compactMap { $0["email"] as? String }
+        return BackupReview(
+            accounts: emails.filter { here.contains($0.lowercased()) },
+            added: [],
+            missing: emails.filter { !here.contains($0.lowercased()) }
+        )
+    }
+
+    /// The sample keeps nothing from a backup: it says what it would have done.
+    func importSettingsBackup(bytes: Data) throws -> BackupReview {
+        try reviewSettingsBackup(bytes: bytes)
+    }
 
     func signatures(accountId: String) -> [SignatureInfo] {
         settings.withLock { $0.signatures.filter { $0.accountId == accountId } }

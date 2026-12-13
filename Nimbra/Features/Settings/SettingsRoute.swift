@@ -21,12 +21,13 @@ nonisolated enum SettingsRoute: Hashable {
 
     #if DEBUG
     /// Debug builds open a screen of Settings at launch, for screenshots:
-    /// `-Present settings -SettingsScreen account|signed-out|signature|addresses|addresses-imap|address|new-address|notifications|appearance|profile-pictures|images-from|privacy|about`
+    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|notifications|appearance|profile-pictures|images-from|privacy|about`
     /// (`signed-out`: the account with its own servers, its password refused).
     static var atLaunch: [SettingsRoute] {
         let account = SampleData.work.id
         return switch UserDefaults.standard.string(forKey: "SettingsScreen") {
         case "account": [.account(account)]
+        case "personal": [.account(SampleData.personal.id)]
         case "signed-out": [.account(SampleData.personal.id)]
         case "signature": [.account(account), .signature(account: account, id: "sample-signature-work")]
         case "addresses": [.account(account), .addresses(account)]

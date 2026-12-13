@@ -1,5 +1,6 @@
 import Foundation
 import NimbraCore
+import SwiftUI
 
 /// A signed-in mailbox on this device: the engine's account.
 nonisolated struct Account: Identifiable, Hashable, Sendable {
@@ -40,6 +41,12 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
     var replyTo: String
     /// Gmail keeps a signature for its own address that is not one of the account's yet.
     var gmailSignature: Bool
+    /// What the user calls it ("Work"), shown in place of its domain where accounts are
+    /// listed; empty for none. Never sent.
+    var nickname: String
+    /// Its colour (`#rrggbb`, one of `colorPalette()`), which tints what is selected while
+    /// it is shown; nil for the app's own.
+    var color: String?
 
     /// Another address the account sends from: mail from it carries it (and its name) in
     /// From, and goes out through the account.
@@ -86,7 +93,7 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
 
     init(
         id: String, email: String, kind: Kind, isDefault: Bool = false, aliases: [Alias] = [], isFastmail: Bool = false,
-        replyTo: String = "", gmailSignature: Bool = false
+        replyTo: String = "", gmailSignature: Bool = false, nickname: String = "", color: String? = nil
     ) {
         self.id = id
         self.email = email
@@ -96,6 +103,8 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         self.aliases = aliases
         self.replyTo = replyTo
         self.gmailSignature = gmailSignature
+        self.nickname = nickname
+        self.color = color
     }
 
     init(_ account: NimbraCore.Account) {
@@ -108,7 +117,8 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         self.init(
             id: account.id, email: account.email, kind: kind, isDefault: account.isDefault,
             aliases: account.aliases.map(Alias.init), isFastmail: account.fastmail,
-            replyTo: account.replyTo, gmailSignature: account.gmailSignature
+            replyTo: account.replyTo, gmailSignature: account.gmailSignature,
+            nickname: account.nickname, color: account.color
         )
     }
 
@@ -125,10 +135,19 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         return aliases.first { $0.address.caseInsensitiveCompare(address) == .orderedSame }
     }
 
-    /// What the account is called in a list: its address's domain ("riangle.com").
+    /// What the account is called in a list: its nickname ("Work"), else its address's
+    /// domain ("riangle.com").
     var name: String {
+        nickname.isEmpty ? domain : nickname
+    }
+
+    /// Its address's domain ("riangle.com").
+    var domain: String {
         email.split(separator: "@").last.map(String.init) ?? email
     }
+
+    /// Its colour, for what is selected while it is shown; nil for the accent.
+    var tint: Color? { Color(engineHex: color) }
 
     /// Who it belongs to, for the avatar: the address before the @, with its own tone.
     var person: Person {

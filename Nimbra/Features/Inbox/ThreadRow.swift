@@ -105,7 +105,7 @@ struct ThreadRow: View {
             } else if showsPlace, let place = thread.place, place != .inbox, let title = place.title {
                 LabelPill(name: String(localized: title), icon: place.icon)
             } else if let label = thread.labels.first(where: { $0 != ownLabel }) {
-                LabelPill(name: label)
+                LabelPill(name: label, dot: Color(engineHex: app.labelColor(named: label, in: thread.id.account)) ?? .accent)
             }
             Spacer(minLength: 4)
             Text(verbatim: time ?? MailDate.short(thread.snoozedUntil ?? thread.date))

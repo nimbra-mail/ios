@@ -131,6 +131,15 @@ nonisolated final class FakeEngine: MailEngine {
         var pushDevices: [(server: PushServer, token: String, environment: PushEnvironment)] = []
         /// The `existing` registration each `enablePush` was given.
         var pushReplaced: [PushRegistration?] = []
+        // MARK: Storage and backup
+        /// What each account takes, by id (`storage`); none counts 0.
+        var storage: [String: UInt64] = [:]
+        /// What `exportSettings` makes.
+        var backup = Data(#"{"nimbra":"settings"}"#.utf8)
+        /// What `reviewSettingsBackup` and `importSettingsBackup` say; nil: not a backup.
+        var backupReview: BackupReview?
+        /// The bytes last reviewed or imported.
+        var backupRead: Data?
     }
 
     let state = Mutex(State())
@@ -171,6 +180,66 @@ nonisolated final class FakeEngine: MailEngine {
         try record("setDefault \(accountId)", "setDefaultAccount")
         state.withLock { state in
             for index in state.accounts.indices { state.accounts[index].isDefault = state.accounts[index].id == accountId }
+        }
+    }
+
+    func setAccountNickname(accountId: String, nickname: String) throws {
+        try record("nickname \(accountId) \(nickname)", "setAccountNickname")
+        state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { return }
+            state.accounts[index].nickname = nickname.trimmingCharacters(in: .whitespaces)
+        }
+    }
+
+    func setAccountColor(accountId: String, color: String?) throws {
+        try record("color \(accountId) \(color ?? "none")", "setAccountColor")
+        state.withLock { state in
+            guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { return }
+            state.accounts[index].color = color?.lowercased()
+        }
+    }
+
+    // MARK: Storage and backup
+
+    func storage() -> [AccountStorage] {
+        state.withLock { state in state.accounts.map { AccountStorage(accountId: $0.id, bytes: state.storage[$0.id] ?? 0) } }
+    }
+
+    func clearAccountMail(accountId: String) throws {
+        try record("clearAccountMail \(accountId)", "clearAccountMail")
+        state.withLock { state in
+            state.storage[accountId] = 0
+            state.cached = state.cached.filter { $0.key.account != accountId }
+        }
+    }
+
+    func exportSettings() throws -> Data {
+        try record("exportSettings", "exportSettings")
+        return state.withLock { $0.backup }
+    }
+
+    func reviewSettingsBackup(bytes: Data) throws -> BackupReview {
+        try record("reviewSettingsBackup", "reviewSettingsBackup")
+        return try state.withLock { state in
+            state.backupRead = bytes
+            guard let review = state.backupReview else { throw NimbraError.Invalid(message: "This file is not a Nimbra settings backup.") }
+            return review
+        }
+    }
+
+    /// Adds the review's `added` accounts, as Gmail accounts, signed out.
+    func importSettingsBackup(bytes: Data) throws -> BackupReview {
+        try record("importSettingsBackup", "importSettingsBackup")
+        return try state.withLock { state in
+            state.backupRead = bytes
+            guard let review = state.backupReview else { throw NimbraError.Invalid(message: "This file is not a Nimbra settings backup.") }
+            for email in review.added {
+                state.accounts.append(NimbraCore.Account(
+                    id: "added-\(email)", email: email, kind: .gmail, isDefault: false, aliases: [], fastmail: false,
+                    jmapPassword: false, replyTo: "", gmailSignature: false
+                ))
+            }
+            return review
         }
     }
 
@@ -339,7 +408,7 @@ nonisolated final class FakeEngine: MailEngine {
             : []
         let labels = state.withLock { $0.labels[accountId, default: Self.travel] }
         return split + [MailboxEntry(mailbox: .starred, section: .mailboxes, name: nil)]
-            + labels.map { MailboxEntry(mailbox: .label(id: $0.id), section: .labels, name: $0.name) }
+            + labels.map { MailboxEntry(mailbox: .label(id: $0.id), section: .labels, name: $0.name, color: $0.color) }
     }
 
     func threadSummaries(accountId: String, threadIds: [String]) throws -> [NimbraCore.ThreadRow?] {
@@ -840,6 +909,17 @@ nonisolated final class FakeEngine: MailEngine {
         let label = NimbraCore.Label(id: "new-\(name)", name: name)
         state.withLock { $0.labels[accountId, default: Self.travel].append(label) }
         return label
+    }
+
+    func setLabelColor(accountId: String, labelId: String, color: String?) throws -> NimbraCore.Label {
+        try record("setLabelColor \(labelId) \(color ?? "none")", "setLabelColor")
+        return try state.withLock { state in
+            var list = state.labels[accountId, default: Self.travel]
+            guard let index = list.firstIndex(where: { $0.id == labelId }) else { throw NimbraError.NotFound }
+            list[index].color = color
+            state.labels[accountId] = list
+            return list[index]
+        }
     }
 
     func renameLabel(accountId: String, labelId: String, name: String) throws {

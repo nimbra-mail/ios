@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// An account in Mailboxes (the kit's Account Row): its avatar, name and address, and its
-/// unread inbox threads. The account whose mailboxes are shown is selected.
+/// An account in Mailboxes (the kit's Account Row): its avatar, name and address, its
+/// colour's dot, and its unread inbox threads. The account whose mailboxes are shown is
+/// selected, tinted with its colour when it has one.
 struct AccountRow: View {
     let account: Account
     let unread: Int
     let isSelected: Bool
     let select: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button(action: select) {
@@ -22,6 +24,7 @@ struct AccountRow: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
+                AccountColorDot(account: account)
                 if unread > 0 {
                     Text(unread, format: .number)
                         .nimbraText(.subhead)
@@ -31,7 +34,7 @@ struct AccountRow: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background {
-                if isSelected { Rectangle().fill(Color.surfaceSelected) }
+                if isSelected { Rectangle().fill(Color.selected(tint: account.tint, in: colorScheme)) }
             }
             .contentShape(.rect)
         }

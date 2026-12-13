@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The kit's Pill: a label's name after a small dot (violet; an account's tone in All
-/// inboxes, rose for a draft), or after a mailbox's glyph (where a search result is).
+/// The kit's Pill: a label's name after a small dot (violet, or the label's colour; an
+/// account's tone in All inboxes, rose for a draft), or after a mailbox's glyph (where a search result is).
 struct LabelPill: View {
     let name: String
     var dot = Color.accent
