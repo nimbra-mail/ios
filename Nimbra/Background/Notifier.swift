@@ -37,6 +37,8 @@ nonisolated struct DeliveredNotification: Equatable, Sendable {
     let date: Date
     /// A snooze's return: it stays when its thread is read, as the thread was snoozed read.
     let isReturn: Bool
+    /// New mail filed outside the inbox (`MailNotification.elsewhere`).
+    var isElsewhere = false
 }
 
 /// The notification center, with the thread category's buttons: Done, Mark as read and
@@ -111,6 +113,7 @@ final class SystemNotifier: Notifier {
         content.threadIdentifier = notification.group
         // As a push's notification carries it (`NotificationID.of`).
         content.userInfo = [NotificationID.userInfoKey: notification.id]
+        if notification.elsewhere { content.userInfo[NotificationID.elsewhereKey] = true }
         if notification.hasActions { content.categoryIdentifier = Self.category }
         if notification.sound { content.sound = UNNotificationSound(named: Self.sound) }
         var trigger: UNNotificationTrigger?
@@ -141,7 +144,8 @@ final class SystemNotifier: Notifier {
                 identifier: request.identifier,
                 id: NotificationID.of(identifier: request.identifier, userInfo: request.content.userInfo),
                 date: note.date,
-                isReturn: request.trigger is UNCalendarNotificationTrigger
+                isReturn: request.trigger is UNCalendarNotificationTrigger,
+                isElsewhere: request.content.userInfo[NotificationID.elsewhereKey] as? Bool ?? false
             )
         }
     }

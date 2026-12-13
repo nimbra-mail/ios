@@ -238,15 +238,20 @@ extension AppModel {
     /// taken for read. The inbox keeps only its newest threads, so a thread it does not
     /// list is asked of the account: it goes once read, out of the inbox (archived, Done,
     /// moved) or deleted, and stays while it is unread in the inbox further down, or when
-    /// the account cannot be asked. Snoozes' returns stay, a thread snoozed read comes
-    /// back read. Disk, and the network only for the threads not listed.
+    /// the account cannot be asked. New mail filed in the user's own folders and labels
+    /// (Notify about: All folders) was never in the inbox: it goes once read, in Trash or
+    /// Spam, or deleted, and stays while it is unread where it was filed. Snoozes' returns
+    /// stay, a thread snoozed read comes back read. Disk, and the network only for the
+    /// threads not listed.
     func withdrawReadNotifications() async {
         let delivered = await notifier.delivered().filter { !$0.isReturn }
         var byAccount: [Account.ID: [(identifier: String, thread: String)]] = [:]
+        var filed: Set<String> = []
         for note in delivered {
             guard let about = MailNotification.parse(note.id), let thread = about.thread,
                   let since = inboxCurrentSince[about.account], note.date < since else { continue }
             byAccount[about.account, default: []].append((note.identifier, thread))
+            if note.isElsewhere { filed.insert(note.identifier) }
         }
         var gone: [String] = []
         for (account, notes) in byAccount where accounts.contains(where: { $0.id == account }) {
@@ -260,11 +265,15 @@ extension AppModel {
             // account, so it is never reported.
             let fresh = await engine(for: account, work: { try? $0.threadSummaries(accountId: account, threadIds: unlisted) })
             guard let fresh = fresh ?? nil, fresh.count == unlisted.count else { continue }
-            let settled = Set(zip(unlisted, fresh).compactMap { thread, row -> String? in
-                guard let row else { return thread }
-                return row.unread && row.labels.contains("INBOX") ? nil : thread
-            })
-            gone += notes.filter { settled.contains($0.thread) }.map(\.identifier)
+            let asked = Dictionary(zip(unlisted, fresh), uniquingKeysWith: { first, _ in first })
+            gone += notes.filter { note in
+                guard let row = asked[note.thread] else { return false }
+                guard let row else { return true }
+                if filed.contains(note.identifier) {
+                    return !row.unread || row.labels.contains("TRASH") || row.labels.contains("SPAM")
+                }
+                return !(row.unread && row.labels.contains("INBOX"))
+            }.map(\.identifier)
         }
         guard !gone.isEmpty else { return }
         notifier.withdraw(pending: [], delivered: gone)

@@ -20,6 +20,8 @@ final class FakeNotifier: Notifier {
     var returns: Set<String> = []
     /// When each delivered one showed (the distant past when not set).
     var shownAt: [String: Date] = [:]
+    /// Delivered notifications of mail filed outside the inbox.
+    var elsewhere: Set<String> = []
     private(set) var badge: Int?
 
     func permission() async -> NotificationPermission { status }
@@ -35,6 +37,7 @@ final class FakeNotifier: Notifier {
             pending[notification.id] = nil
             shown.append(notification)
             delivered.insert(notification.id)
+            if notification.elsewhere { elsewhere.insert(notification.id) } else { elsewhere.remove(notification.id) }
         } else {
             pending[notification.id] = notification
         }
@@ -42,7 +45,7 @@ final class FakeNotifier: Notifier {
 
     func pendingIDs() async -> [String] { Array(pending.keys) }
     func delivered() async -> [DeliveredNotification] {
-        delivered.map { DeliveredNotification(identifier: $0, id: pushed[$0] ?? $0, date: shownAt[$0] ?? .distantPast, isReturn: returns.contains($0)) }
+        delivered.map { DeliveredNotification(identifier: $0, id: pushed[$0] ?? $0, date: shownAt[$0] ?? .distantPast, isReturn: returns.contains($0), isElsewhere: elsewhere.contains($0)) }
     }
 
     func withdraw(pending ids: [String], delivered gone: [String]) {

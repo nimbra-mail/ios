@@ -7,6 +7,10 @@ import Foundation
 nonisolated enum NotificationID {
     /// Where a push's notification carries its `acct:` id.
     static let userInfoKey = "nimbra.id"
+    /// Set (true) on the app's notification of new mail filed in the user's own folders and
+    /// labels (Notify about: All folders): it is not in the inbox, so it goes only once read,
+    /// trashed, spammed or deleted.
+    static let elsewhereKey = "nimbra.elsewhere"
     static let summaryThread = "more"
 
     static func thread(account: String, thread: String) -> String { "acct:\(account):\(thread)" }

@@ -460,8 +460,10 @@ struct PushTests {
         #expect(!engine.calls.contains { $0.hasPrefix("check i1") })
         #expect(notifier.shown.map(\.id) == ["acct:o1:f1", "acct:o1:f2", "acct:o1:more"])
         #expect(notifier.shown.last?.body == "1 more new message")
-        // The same look and buttons as the inbox's.
-        #expect(notifier.shown.first == MailNotification.thread(f1, account: "o1", sound: true))
+        // The same look and buttons as the inbox's, marked as filed outside the inbox.
+        var filed = MailNotification.thread(f1, account: "o1", sound: true)
+        filed.elsewhere = true
+        #expect(notifier.shown.first == filed)
         #expect(notifier.shown.first?.hasActions == true)
         // The inbox's waits for its push, as a check holds it.
         #expect(app.notificationStore.waitingForPush.map(\.id) == ["acct:o1:t1"])

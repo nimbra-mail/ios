@@ -25,6 +25,10 @@ nonisolated struct MailNotification: Equatable, Sendable {
     /// The sender's picture (`SenderIntent.picture`), once found: then iOS shows it beside
     /// the notification (`SenderIntent`).
     var picture: Data?
+    /// New mail filed in the user's own folders and labels, not the inbox
+    /// (`newUnreadElsewhere`): it goes once read, trashed, spammed or deleted, never for
+    /// not being in the inbox (`AppModel.withdrawReadNotifications`).
+    var elsewhere = false
 
     /// The sender of a thread's new mail: their name and address, and how far the mail was
     /// vouched for, which decides what picture may stand for them.
@@ -54,7 +58,12 @@ nonisolated struct MailNotification: Equatable, Sendable {
     /// counts the rest. Sender, subject and the snippet, as the lock screen in Figma shows.
     static func newMail(_ result: SyncResult, account: Account.ID, muted: Bool, sound: Bool) -> [MailNotification] {
         guard result.notify, !muted else { return [] }
-        var notes = result.named.map { thread($0, account: account, sound: sound) }
+        let filed = Set(result.newUnreadElsewhere)
+        var notes = result.named.map { row in
+            var note = thread(row, account: account, sound: sound)
+            note.elsewhere = filed.contains(row.id)
+            return note
+        }
         if result.moreNew > 0 {
             notes.append(MailNotification(
                 id: NotificationID.summary(account: account), account: account, thread: nil,

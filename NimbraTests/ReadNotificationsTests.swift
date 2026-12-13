@@ -100,4 +100,49 @@ struct ReadNotificationsTests {
         await app.withdrawReadNotificationsInBackground()
         #expect(notifier.delivered.isEmpty)
     }
+
+    @Test func filedMailStaysWhileUnreadWhereItWasFiled() async {
+        let (app, notifier, engine) = await signedIn([Fixture.row("inbox", unread: true)])
+        notifier.delivered = ["acct:g1:filed", "acct:g1:inbox", "acct:g1:archived"]
+        notifier.elsewhere = ["acct:g1:filed"]
+        engine.state.withLock {
+            $0.remote["g1"] = [
+                // Filed in a label of the user's own, unread: not in the inbox, still new.
+                "filed": Fixture.row("filed", unread: true, labels: ["Receipts"]),
+                // Inbox mail archived elsewhere goes, as before.
+                "archived": Fixture.row("archived", unread: true, labels: []),
+            ]
+        }
+        await app.refresh(inbox)
+        await app.withdrawReadNotifications()
+        #expect(notifier.delivered == ["acct:g1:filed", "acct:g1:inbox"])
+    }
+
+    @Test func filedMailGoesOnceReadTrashedSpammedOrDeleted() async {
+        let (app, notifier, engine) = await signedIn([])
+        let filed: Set<String> = ["acct:g1:read", "acct:g1:trashed", "acct:g1:spam", "acct:g1:deleted", "acct:g1:unread"]
+        notifier.delivered = filed
+        notifier.elsewhere = filed
+        engine.state.withLock {
+            $0.remote["g1"] = [
+                "read": Fixture.row("read", unread: false, labels: ["Receipts"]),
+                "trashed": Fixture.row("trashed", unread: true, labels: ["TRASH"]),
+                "spam": Fixture.row("spam", unread: true, labels: ["SPAM"]),
+                "unread": Fixture.row("unread", unread: true, labels: ["Receipts"]),
+            ]
+        }
+        await app.refresh(inbox)
+        await app.withdrawReadNotifications()
+        #expect(notifier.delivered == ["acct:g1:unread"])
+    }
+
+    @Test func filedMailIsMarkedSoOnTheNotification() {
+        let result = SyncResult(
+            cursor: "c", changedThreads: ["t1", "f1"], newUnreadInbox: ["t1"],
+            named: [Fixture.row("t1"), Fixture.row("f1", labels: ["Receipts"])], moreNew: 0, notify: true, expired: false,
+            newUnreadElsewhere: ["f1"]
+        )
+        let notes = MailNotification.newMail(result, account: "g1", muted: false, sound: false)
+        #expect(notes.map(\.elsewhere) == [false, true])
+    }
 }
