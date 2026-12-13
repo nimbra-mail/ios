@@ -101,6 +101,10 @@ final class Composer: Identifiable {
     /// The user chose to keep it as a draft: opened from Drafts, or saved with Save draft.
     /// Closing it then saves it without asking again, as on the Mac.
     var isKeptDraft = false
+    /// When its draft was last known to be in Drafts (opened from there, or saved), and
+    /// when that was last asked (`checkDraft`).
+    @ObservationIgnored var inDraftsAt: Date?
+    @ObservationIgnored var checkedAt: Date?
     /// Something to say under the fields: why it was not sent, a file too large.
     var notice: String?
     var isSending = false
@@ -258,6 +262,7 @@ extension Composer {
         kept = draft.attachments
         reply = draft.reply
         draftID = draft.id
+        inDraftsAt = .now
     }
 
     /// What was written without what `message_html` put around it: its `<div dir="ltr">`

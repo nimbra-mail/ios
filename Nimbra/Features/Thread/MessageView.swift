@@ -103,7 +103,9 @@ struct MessageView: View {
 
     @ViewBuilder
     private var bodyParts: some View {
-        if hidesImages {
+        if readerImagesDiffer {
+            ReaderImagesStrip(shown: app.readerImagesShown(thread)) { app.flipReaderImages(thread) }
+        } else if hidesImages {
             RemoteImagesNotice(choices: app.alwaysLoadChoices(message)) {
                 app.imagesAllowed.insert(message.id)
             } always: { choice in
@@ -208,7 +210,7 @@ struct MessageView: View {
                 .nimbraText(.reading)
                 .foregroundStyle(Color.textSecondary)
         } else if !message.blocks.isEmpty {
-            ReaderBlocks(blocks: message.blocks, images: app.loadsImages(message))
+            ReaderBlocks(blocks: message.blocks, images: app.readerLoadsImages(message, in: thread), showsImages: app.readerImagesShown(thread))
         } else {
             Text(verbatim: message.body)
                 .nimbraText(.reading)
@@ -217,13 +219,26 @@ struct MessageView: View {
         }
     }
 
-    /// Remote images are in the message and not loading: the notice offers them.
+    /// Remote images are in the message and not loading: the notice offers them. In the
+    /// reader, only while it shows images at all.
     private var hidesImages: Bool {
-        guard !app.loadsImages(message) else { return false }
         if app.showsOriginal(message), let html = message.html {
-            return MailDocument.hasRemoteImages(html)
+            return !app.loadsImages(message) && MailDocument.hasRemoteImages(html)
         }
-        return message.blocks.contains { if case .image = $0.kind { true } else { false } }
+        return readerHasImages && app.readerImagesShown(thread) && !app.readerLoadsImages(message, in: thread)
+    }
+
+    /// The reader shows this conversation's images otherwise than Settings says (Show
+    /// images in reader mode): left out, or shown on request. Its strip offers the other
+    /// way, as on the Mac; never with the privacy notice, which comes first.
+    private var readerImagesDiffer: Bool {
+        guard !app.showsOriginal(message), readerHasImages else { return false }
+        let shown = app.readerImagesShown(thread)
+        return !shown || (shown != app.readingOptions.readerImages && !hidesImages)
+    }
+
+    private var readerHasImages: Bool {
+        message.blocks.contains { if case .image = $0.kind { true } else { false } }
     }
 
     /// "to Luan, Jonah and 1 more".

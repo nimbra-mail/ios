@@ -131,6 +131,9 @@ final class AppModel {
     var imagesAllowed: Set<Message.ID> = []
     /// Messages shown in the other view than Preferences say (original or reader), this session.
     var otherView: Set<Message.ID> = []
+    /// Conversations whose images the reader shows otherwise than Preferences say (Show
+    /// images, or Hide images), this session (`readerImagesShown`).
+    var readerImagesFlipped: Set<MailThread.ID> = []
     /// Remote images fetched this session, by address.
     @ObservationIgnored var remoteImages: [String: Data] = [:]
     /// The mailbox listed last (the inbox, or a list in Mailboxes): where an opened

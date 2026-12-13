@@ -232,13 +232,10 @@ struct AccountLookTests {
 
     // MARK: Errors
 
-    @Test func aCertificateForAnotherNameIsAPlainError() {
+    @Test func aCertificateForAnotherNameKeepsTheNameToOffer() {
         let error = MailError(NimbraError.CertificateName(incoming: true, host: "mail.example.org", names: ["*.host.net"], suggested: "imap.host.net"))
-        guard case .failed(let message) = error else {
-            Issue.record("expected a plain error")
-            return
-        }
-        #expect(message.contains("mail.example.org"))
+        #expect(error == .certificateName(incoming: true, host: "mail.example.org", names: ["*.host.net"], suggested: "imap.host.net"))
+        #expect(error.message.contains("imap.host.net"))
     }
 
     private func writeFile(_ bytes: Data) throws -> URL {

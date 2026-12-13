@@ -10,6 +10,12 @@
     "%@ is not on this iPhone: add it, then import again to bring back its signatures." : {
       "comment" : "Settings › Backup › Import, the review before importing: the argument is the one address the file cannot add."
     },
+    "%@ was already empty." : {
+      "comment" : "Toast after Empty Trash or Empty Spam found nothing to delete. The argument is the bin's name (Trash or Spam)."
+    },
+    "%@ was not emptied" : {
+      "comment" : "Toast when Empty Trash or Empty Spam failed (the alert says why). The argument is the bin's name (Trash or Spam)."
+    },
     "%@, %@ and %@" : {
       "comment" : "Thread: the three senders of the hidden messages by first name, after “from”."
     },
@@ -35,6 +41,9 @@
           }
         }
       }
+    },
+    "%@’s certificate is for %@, so Nimbra did not connect." : {
+      "comment" : "IMAP setup and Sign in again: a server's certificate is for other names, with none to offer. The arguments are the server's name and the names the certificate is for, as a list."
     },
     "%lld deleted messages" : {
       "localizations" : {
@@ -209,6 +218,9 @@
       "comment" : "Thread: VoiceOver hint on a calendar invitation (.ics) attachment."
     },
     "All accounts" : {},
+    "All folders" : {
+      "comment" : "Settings › Notifications › Badge counts: unread mail in the user's own folders and labels too."
+    },
     "All mail with %@" : {
       "comment" : "Find related, in a conversation's menus: search all mail exchanged with a person. The argument is their email address."
     },
@@ -277,6 +289,9 @@
     },
     "BACKUP" : {
       "comment" : "Settings › Backup: the heading over Export and Import."
+    },
+    "Badge counts" : {
+      "comment" : "Settings › Notifications: what the app icon's number counts (Inbox, or All folders)."
     },
     "Bake something and give half away." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -378,6 +393,29 @@
     "Delete forever?" : {
       "comment" : "The alert before a thread is deleted for good."
     },
+    "Deleted %lld messages from %@ permanently." : {
+      "comment" : "Toast after Empty Trash or Empty Spam. The arguments are how many messages, and the bin's name (Trash or Spam).",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted %1$lld message from %2$@ permanently."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted %1$lld messages from %2$@ permanently."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Deleted forever" : {
       "comment" : "The toast once a thread is deleted for good."
     },
@@ -423,9 +461,36 @@
     "Edited" : {
       "comment" : "Compose: beside the signature's handle once the signature was edited for this message alone (the saved one is unchanged)."
     },
+    "Empty Spam" : {
+      "comment" : "Spam's list: the button at its top, and the confirmation's button. Deletes everything in Spam for good."
+    },
+    "Empty Spam?" : {
+      "comment" : "Spam's list: the title of the confirmation before emptying Spam."
+    },
+    "Empty Trash" : {
+      "comment" : "Trash's list: the button at its top, and the confirmation's button. Deletes everything in Trash for good."
+    },
+    "Empty Trash?" : {
+      "comment" : "Trash's list: the title of the confirmation before emptying Trash."
+    },
+    "Emptying %@…" : {
+      "comment" : "Toast while Trash or Spam is emptied. The argument is the bin's name (Trash or Spam)."
+    },
     "Everyone at this domain" : {},
     "EVERYTHING ELSE" : {
       "comment" : "Inbox with Starred first: the heading over the threads that are not starred (shown in capitals, as the Mac's)."
+    },
+    "Everything in Spam is deleted from the server for good, in all %lld accounts. This can’t be undone." : {
+      "comment" : "Every account's Spam: the confirmation before emptying it in each account. The argument is how many accounts (two or more)."
+    },
+    "Everything in Spam is deleted from the server for good. This can’t be undone." : {
+      "comment" : "Spam's list: the confirmation before emptying one account's Spam."
+    },
+    "Everything in Trash is deleted from the server for good, in all %lld accounts. This can’t be undone." : {
+      "comment" : "Every account's Trash: the confirmation before emptying it in each account. The argument is how many accounts (two or more)."
+    },
+    "Everything in Trash is deleted from the server for good. This can’t be undone." : {
+      "comment" : "Trash's list: the confirmation before emptying one account's Trash."
     },
     "Export…" : {
       "comment" : "Settings › Backup: writes a backup file of the settings where the user picks."
@@ -669,6 +734,9 @@
     },
     "Hide" : {},
     "Hide API token" : {},
+    "Hide images" : {
+      "comment" : "Thread: the strip's button: hides this conversation's images in reader mode again (for readability, not privacy)."
+    },
     "Hide list" : {
       "comment" : "iPad in landscape, once the sidebar is hidden, and iPhone Duo open: the Sidebar button over a thread, which hides the list and leaves the thread on its own."
     },
@@ -689,6 +757,12 @@
     },
     "iCloud signs in an address on your own domain with your iCloud address, not this one. Type it as the User name below (it ends in @icloud.com, @me.com or @mac.com) and use an app-specific password from account.apple.com." : {},
     "iCloud takes only an app-specific password here, not your Apple Account password. Make one at account.apple.com, under Sign-In and Security, and paste it in." : {},
+    "Images are hidden in reader mode." : {
+      "comment" : "Thread: the strip over a message in reader mode whose images are left out (Settings › Show images in reader mode off)."
+    },
+    "Images are shown in reader mode." : {
+      "comment" : "Thread: the strip over a message in reader mode whose images were asked for although Settings leaves them out."
+    },
     "Imported from “%@”." : {
       "comment" : "Settings › Backup: after importing. The argument is the file's name."
     },
@@ -700,6 +774,9 @@
     },
     "Import…" : {
       "comment" : "Settings › Backup: picks a backup file to import."
+    },
+    "Inbox" : {
+      "comment" : "The Inbox mailbox's name; in Settings › Notifications › Badge counts, unread mail in the inboxes only."
     },
     "Inbox type" : {
       "comment" : "Settings › Appearance: Default, or Starred first (the Inbox's starred threads in their own section at the top)."
@@ -1058,6 +1135,9 @@
     "On this iPhone" : {
       "comment" : "Settings › an account: Storage: the row with the size the account takes on this device."
     },
+    "One for each new conversation in your inboxes, with the sender and subject. Blocked senders never notify. The badge counts your own folders and labels too, never Spam, Trash or Sent." : {
+      "comment" : "Settings › Notifications: the note under the first group while Badge counts is All folders."
+    },
     "One more permission" : {
       "comment" : "The alert when Gmail needs its full mail access to delete for good."
     },
@@ -1074,6 +1154,9 @@
     "Optional" : {},
     "Orange" : {
       "comment" : "A colour's name, for VoiceOver on a colour swatch (account and label colours)."
+    },
+    "Original formatting shows mail as its sender designed it. Images can tell senders you opened their mail; tracking pixels are never loaded. Senders you trust can always load theirs. Turn off images in reader mode for plain reading: an email with images can still show them." : {
+      "comment" : "Settings › Appearance: the note under Reading."
     },
     "Password" : {},
     "PEOPLE" : {
@@ -1295,6 +1378,12 @@
     },
     "Show" : {},
     "Show API token" : {},
+    "Show images" : {
+      "comment" : "Thread: the strip's button: shows this conversation's images in reader mode."
+    },
+    "Show images in reader mode" : {
+      "comment" : "Settings › Appearance › Reading: the switch for images in reader mode (the native reader, not the original formatting)."
+    },
     "Show list" : {
       "comment" : "iPhone Duo open: the Sidebar button over a thread shown alone, which brings the list back."
     },
@@ -1357,6 +1446,9 @@
     },
     "Sort the photos on your phone into one album you love." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "Spam" : {
+      "comment" : "The Spam mailbox's name, as Empty Spam's toasts say it."
     },
     "Spend a minute admiring something well made." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1488,13 +1580,16 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "The icon of the sender's company website. That website sees your IP address." : {},
+    "The incoming (IMAP) server’s certificate is for another name: %@. Nimbra can use that name, and checks the certificate as usual." : {
+      "comment" : "IMAP setup: the incoming server's certificate is for another name. The argument is a server name it is for, that works (offered with Use)."
+    },
     "The name people see with this address. Mail you send from it goes out through this account’s server." : {},
+    "The outgoing (SMTP) server’s certificate is for another name: %@. Nimbra can use that name, and checks the certificate as usual." : {
+      "comment" : "IMAP setup: the outgoing server's certificate is for another name. The argument is a server name it is for, that works (offered with Use)."
+    },
     "The photo on a person's card in your contacts. Read on this iPhone and never sent anywhere." : {},
     "The picture people set on Gravatar. Gravatar gets a hash of their address, which can be matched to it, and your IP address." : {},
     "The same icon as Google keeps it, for websites that turn apps away. Google sees the sender's domain and your IP address." : {},
-    "The server %@ showed a certificate for another name." : {
-      "comment" : "Adding an account with its own servers: the server's certificate is for other names. The argument is the server's host name."
-    },
     "The server did not take that API token. Check it, or make a new one." : {},
     "The server stopped taking this account’s password. Enter it again, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone." : {},
     "The token is kept in the Keychain on this iPhone." : {},
@@ -1504,10 +1599,16 @@
     },
     "This account can’t do that." : {},
     "This address signs in with an API token instead of a password." : {},
+    "This draft was deleted from another device. Keep writing to save it as a new draft." : {
+      "comment" : "Compose: under the fields, when the draft being written was deleted elsewhere while it was open."
+    },
     "This file is too large to be a Nimbra settings backup." : {
       "comment" : "Settings › Backup: the file picked to import is larger than a backup can be."
     },
     "This message only" : {},
+    "This message was already sent from another device. Keep writing to save your changes as a new draft." : {
+      "comment" : "Compose: under the fields, when the draft being written was sent from elsewhere while it was open (Gmail)."
+    },
     "This server has JMAP. Sign in with your password, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone." : {},
     "Tidy one drawer. Just one." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -1580,6 +1681,12 @@
     },
     "Up to date" : {},
     "USAGE" : {},
+    "Use %@" : {
+      "comment" : "IMAP setup: the button that puts the name the server's certificate is for in its field, and the confirmation's button. The argument is a server name."
+    },
+    "Use %@?" : {
+      "comment" : "IMAP setup: the title of the confirmation before using the name the server's certificate is for. The argument is a server name."
+    },
     "Use a password instead" : {},
     "Use an API token instead" : {},
     "Use an app password from your Google Account, not your Google password." : {

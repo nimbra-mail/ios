@@ -190,6 +190,11 @@ nonisolated final class SampleEngine: MailEngine {
         if let provider = Self.appPasswordProvider(knownServers(email: email)) {
             throw NimbraError.NeedsAppPassword(accountId: nil, provider: provider)
         }
+        // A domain whose own server name is an alias for a hosting company's, as the
+        // demo's `-ImapDemo certificate` types it: its certificate is for the company's names.
+        if email.hasSuffix("@studio.example"), servers.imap.host != "box12.mailhost.net" {
+            throw NimbraError.CertificateName(incoming: true, host: servers.imap.host, names: ["*.mailhost.net", "mailhost.net"], suggested: "box12.mailhost.net")
+        }
         throw Self.noSignIn
     }
 
@@ -754,6 +759,18 @@ nonisolated final class SampleEngine: MailEngine {
         }
     }
 
+    /// Everything in the account's sample Trash or Spam, deleted; one message a thread.
+    func emptyBin(accountId: String, bin: MessageBin) throws -> UInt32 {
+        if offline { throw NimbraError.Offline }
+        _ = try account(accountId)
+        let mailbox: Mailbox = bin == .trash ? .trash : .spam
+        return state.withLock { state in
+            let before = state.filed.count
+            state.filed.removeAll { $0.thread.id.account == accountId && $0.mailbox == mailbox }
+            return UInt32(before - state.filed.count)
+        }
+    }
+
     func snooze(accountId: String, threadId: String, untilMs: Int64, onlyIfNoReply: Bool) throws {
         try state.withLock { state in
             let id = MailThread.ID(account: accountId, thread: threadId)
@@ -842,6 +859,17 @@ nonisolated final class SampleEngine: MailEngine {
             id: threadId, threadId: threadId, to: message.to, cc: message.cc, bcc: message.bcc, subject: message.subject, body: message.body,
             quoted: start?.quoted, html: message.html, attachments: message.kept, reply: message.reply, from: message.from
         )
+    }
+
+    /// Saved while it is a sample draft or one saved here; else gone, deleted elsewhere
+    /// (or sent there with `-DraftState sent`, for screenshots).
+    func draftState(accountId: String, draftId: String, threadId: String?, savedAtMs: Int64) throws -> DraftState {
+        if offline { throw NimbraError.Offline }
+        let kept = state.withLock { state in
+            state.drafts[draftId] != nil || state.filed.contains { $0.mailbox == .drafts && $0.thread.id.thread == draftId }
+        }
+        if kept { return .saved }
+        return DemoLaunch.string("DraftState") == "sent" ? .sentElsewhere : .deleted
     }
 
     /// A demo draft's id is its thread's.
@@ -943,7 +971,18 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func badgeCount() throws -> UInt32 {
-        state.withLock { state in UInt32(state.items.count { $0.thread.isUnread }) }
+        let elsewhere = preferences().badgeAllFolders ? settings.withLock { $0.unreadElsewhere.values.reduce(0, +) } : 0
+        return state.withLock { state in UInt32(state.items.count { $0.thread.isUnread }) } + elsewhere
+    }
+
+    /// The sample's own folders and labels hold `SampleData.unreadElsewhere` unread
+    /// conversations outside the inbox; kept for the badge.
+    func countUnreadElsewhere(accountId: String) throws -> UInt32 {
+        if offline { throw NimbraError.Offline }
+        _ = try account(accountId)
+        let count = SampleData.unreadElsewhere[accountId] ?? 0
+        settings.withLock { $0.unreadElsewhere[accountId] = count }
+        return count
     }
 
     // MARK: Converting
@@ -1042,7 +1081,8 @@ nonisolated final class SampleEngine: MailEngine {
             unsubscribe: message.unsubscribe,
             authenticity: SampleData.authenticity(of: message.from),
             // What the user wrote is the account's own copy (its Sent or Drafts).
-            ownCopy: SampleData.accounts.contains { $0.email.lowercased() == message.from.email.lowercased() }
+            ownCopy: SampleData.accounts.contains { $0.email.lowercased() == message.from.email.lowercased() },
+            bin: message.bin, unread: message.unread
         )
     }
 }

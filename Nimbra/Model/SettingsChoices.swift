@@ -142,3 +142,25 @@ nonisolated enum InboxType: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+/// What the app icon's number counts, as on the Mac: unread in the inboxes, or in the
+/// user's own folders and labels too (`Preferences.badgeAllFolders`).
+nonisolated enum BadgeCountChoice: CaseIterable, Identifiable, Sendable {
+    case inbox
+    case allFolders
+
+    var id: Self { self }
+
+    init(allFolders: Bool) {
+        self = allFolders ? .allFolders : .inbox
+    }
+
+    var allFolders: Bool { self == .allFolders }
+
+    var label: LocalizedStringResource {
+        switch self {
+        case .inbox: "Inbox"
+        case .allFolders: "All folders"
+        }
+    }
+}

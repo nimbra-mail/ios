@@ -30,7 +30,25 @@ final class ImapSetup {
         case refused(PasswordRefusal)
         /// The address is Fastmail's: it signs in with an API token, not the password.
         case useToken
+        /// A server's certificate is for another name, one that works: offered to use.
+        case certificate(CertificateOffer)
     }
+
+    /// A name a server's certificate is for, whose server answers with it checked, as the
+    /// Mac offers it: with a yes, it goes in that server's field and the account is checked
+    /// again, its certificate as usual.
+    struct CertificateOffer: Equatable, Identifiable {
+        let incoming: Bool
+        let name: String
+        var id: String { "\(incoming) \(name)" }
+
+        var message: String {
+            MailError.certificateMessage(incoming: incoming, host: "", names: [], suggested: name)
+        }
+    }
+
+    /// The offer waiting for a yes (the confirmation shown over the form).
+    var confirming: CertificateOffer?
 
     var step = Step.form
     var notice: Notice?
@@ -187,10 +205,28 @@ final class ImapSetup {
                 step = .servers
                 asksICloudAddress = true
                 notice = .refused(PasswordRefusal(Self.iCloudCustomDomain, help: error.appPasswordHelp))
+            } else if case .certificateName(let incoming, _, _, let name?) = error {
+                // The servers step, filled in, so the name offered shows where it goes.
+                fill(servers)
+                step = .servers
+                let offer = CertificateOffer(incoming: incoming, name: name)
+                notice = .certificate(offer)
+                confirming = offer
             } else {
                 notice = Self.failure(error)
             }
         }
+    }
+
+    /// Yes to the name offered: it goes in that server's field, and the account is checked
+    /// again with it (its certificate checked under that name, as any other).
+    func useCertificateName(_ offer: CertificateOffer, with app: AppModel) async {
+        confirming = nil
+        if offer.incoming { incoming.host = offer.name } else { outgoing.host = offer.name }
+        step = .servers
+        usesPassword = true
+        notice = .checking
+        await add(servers, with: app)
     }
 
     /// What a refused iCloud sign-in says for an address on the person's own domain.

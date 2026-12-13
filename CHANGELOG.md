@@ -5,6 +5,12 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### New
+- **Empty Trash and Empty Spam.** Open Trash or Spam to empty it: everything in it is deleted from the server for good, after asking first, in one account or in all of them from All inboxes, as on the Mac.
+- **Images in reader mode.** A new switch in Settings › Appearance, Show images in reader mode, leaves images out of the reader for plain reading. A message with images can still show them with Show images, and Hide images puts them away again, for that conversation only.
+- **The badge can count all folders.** Settings › Notifications › Badge counts picks Inbox or All folders: the app icon's number then counts unread mail in your own folders and labels too, such as mail a filter files away, never Spam, Trash or Sent.
+- **Conversations open on what is new.** Opening a conversation now opens its unread messages as well as the latest, as on the Mac, so nothing new hides behind a folded line.
+- **A server certificate for another name.** When adding an account with its own servers, a server whose certificate is for another name no longer just fails: Nimbra says which name it is for and offers to use it, checking the certificate as usual.
+- **A draft deleted or sent elsewhere.** While you write, Compose notices when its draft was deleted or already sent from another device and says so, and what you keep writing is saved as a new draft.
 - **Name and colour an account.** Settings › an account now has Name and Color, as on the Mac: a name such as Work shows in Mailboxes and Settings instead of the domain and is never sent, and the colour tints what is selected while that account is shown, with a small dot beside it in the lists.
 - **Label colours.** Editing or making a label picks its colour from the Mac's swatches, and its tag and pills show it; labels inside it take it too unless they have their own. Gmail keeps the colour, so it shows there as well; on other accounts it is kept on this iPhone.
 - **See what each account takes on this iPhone, and clear it.** Settings › an account › Storage shows how much its mail takes here, and Clear this account’s mail frees it. The mail stays on the server and comes back as needed, and the account stays signed in.

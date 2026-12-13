@@ -32,12 +32,15 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
     /// In Trash or Spam (nil anywhere else): a conversation sets it aside outside that
     /// mailbox, as Gmail does (`MailThread.aside`).
     var bin: MessageBin?
+    /// Not read yet when the thread was read: a conversation opens on its unread messages
+    /// (`Folding.opening`).
+    var unread = false
 
     init(
         id: String = UUID().uuidString, from: Person, to: [Person], cc: [Person] = [], bcc: [Person] = [],
         replyTo: Person? = nil, date: Date, body: String,
         attachments: [Attachment] = [], blocks: [TextBlock] = [], html: String? = nil, unsubscribe: String? = nil,
-        authenticity: Authenticity = .unknown, ownCopy: Bool = false
+        authenticity: Authenticity = .unknown, ownCopy: Bool = false, unread: Bool = false
     ) {
         self.id = id
         self.from = from
@@ -53,6 +56,7 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
         self.unsubscribe = unsubscribe
         self.authenticity = authenticity
         self.ownCopy = ownCopy
+        self.unread = unread
     }
 
     /// A message as the engine parsed it: its plain text, and its files.
@@ -71,7 +75,8 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
             html: message.html,
             unsubscribe: message.unsubscribe,
             authenticity: message.authenticity,
-            ownCopy: message.ownCopy
+            ownCopy: message.ownCopy,
+            unread: message.unread
         )
         bin = message.bin
     }

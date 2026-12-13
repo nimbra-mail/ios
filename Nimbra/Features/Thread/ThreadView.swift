@@ -16,8 +16,10 @@ struct ThreadView: View {
     @Environment(\.threadLayout) private var layout
     /// Debug builds open Snooze at once, for screenshots: `-Snoozing YES`.
     @State private var isSnoozing = DemoLaunch.bool("Snoozing")
-    /// Earlier messages opened in full.
+    /// Earlier messages opened in full: the unread ones at first (`Folding.opening`).
     @State private var expanded: Set<Message.ID> = []
+    /// The thread whose unread messages `expanded` was opened on, once its messages came.
+    @State private var openedOn: MailThread.ID?
     /// The latest message was folded into the card with the others. Debug builds fold it
     /// at launch, for screenshots: `-ThreadState folded`.
     @State private var latestFolded = DemoLaunch.string("ThreadState") == "folded"
@@ -253,6 +255,12 @@ struct ThreadView: View {
             let hidden = thread.messages[Folding.hidden(thread.messages, open: open, revealed: revealedMiddle)]
             let shown = Folding.ordered(thread.messages, newestFirst: app.preferences.newestFirst)
             conversation(Self.entries(shown, hidden: hidden), open: open, in: thread)
+                // Opens on what is new, once: reading it does not fold it again.
+                .onAppear {
+                    guard openedOn != id else { return }
+                    openedOn = id
+                    expanded.formUnion(Folding.opening(thread.messages))
+                }
         } else if app.unreadable.contains(id) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("This message could not be loaded.")

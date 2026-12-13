@@ -3,7 +3,8 @@ import Foundation
 import NimbraCore
 
 /// The demo launch's composer and toasts, for screenshots of the 04, 13 and 14 frames:
-/// `-Compose new|reply|attachments|suggestions|from|from-alias|send-later|signature-edited`,
+/// `-Compose new|reply|attachments|suggestions|from|from-alias|send-later|signature-edited|draft-gone`
+/// (its draft deleted elsewhere, or sent there with `-DraftState sent`),
 /// `-Toast undo|offline`
 /// (with `-Offline YES` the sample engine is offline: sends wait for the connection).
 extension AppModel {
@@ -15,6 +16,8 @@ extension AppModel {
         case sendLater = "send-later"
         /// The signature edited for this message alone: its handle says Edited.
         case signatureEdited = "signature-edited"
+        /// A draft deleted (or sent) from another device while it is open (`checkDraft`).
+        case draftGone = "draft-gone"
 
         static var launch: ComposeDemo? {
             UserDefaults.standard.string(forKey: "Compose").flatMap(ComposeDemo.init(rawValue:))
@@ -49,6 +52,15 @@ extension AppModel {
             if demo == .fromAlias { composer.alias = SampleData.gmailAliases.first }
             composer.kind = demo == .new ? .new : .reply
             self.composer = composer
+            if demo == .draftGone {
+                // Last in Drafts a minute ago, and not there now: asked once the engine is open.
+                composer.draftID = "draft-gone"
+                composer.inDraftsAt = .now.addingTimeInterval(-60)
+                Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    await checkDraft(composer)
+                }
+            }
         }
         switch UserDefaults.standard.string(forKey: "Toast") {
         case "undo":

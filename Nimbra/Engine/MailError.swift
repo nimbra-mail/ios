@@ -39,6 +39,12 @@ nonisolated enum MailError: Error, Equatable, Sendable {
     case unknownDevice
     /// The push server refused this device's key: make a new device id and secret.
     case deviceRejected
+    /// Setting up an account with its own servers: the incoming (or outgoing) server
+    /// `host` showed a certificate that checks out for other `names`. Nothing was sent to
+    /// it. `suggested` is the name to offer (its server answers with its certificate
+    /// checked), nil when none does: with a yes, it goes in that server's host and the
+    /// same call is made again.
+    case certificateName(incoming: Bool, host: String, names: [String], suggested: String?)
 
     /// Maps what an engine call threw. Engine messages never carry a secret.
     init(_ error: any Error) {
@@ -61,12 +67,31 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             case .Unsupported: self = .unsupported
             case .UnknownDevice: self = .unknownDevice
             case .DeviceRejected: self = .deviceRejected
-            case .CertificateName(_, let host, _, _):
-                self = .failed(String(localized: "The server \(host) showed a certificate for another name."))
+            case .CertificateName(let incoming, let host, let names, let suggested):
+                self = .certificateName(incoming: incoming, host: host, names: names, suggested: suggested)
             }
         default:
             self = .failed(String(localized: "Something went wrong. Try again."))
         }
+    }
+
+    /// A certificate for other names, as the Mac says it: with a name to use, the offer
+    /// (`suggested` is the name its button puts in); else the names it is for.
+    nonisolated static func certificateMessage(incoming: Bool, host: String, names: [String], suggested: String?) -> String {
+        switch (suggested, incoming) {
+        case (let name?, true):
+            String(localized: "The incoming (IMAP) server’s certificate is for another name: \(name). Nimbra can use that name, and checks the certificate as usual.")
+        case (let name?, false):
+            String(localized: "The outgoing (SMTP) server’s certificate is for another name: \(name). Nimbra can use that name, and checks the certificate as usual.")
+        case (nil, _):
+            certificateNames(host: host, names: names)
+        }
+    }
+
+    /// Which names a server's certificate is for, with no name to offer.
+    nonisolated static func certificateNames(host: String, names: [String]) -> String {
+        let list = names.formatted(.list(type: .and))
+        return String(localized: "\(host)’s certificate is for \(list), so Nimbra did not connect.")
     }
 
     /// Where making an app password is explained, for the provider that asked for one.
@@ -100,6 +125,8 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             String(localized: "This account can’t do that.")
         case .unknownDevice, .deviceRejected:
             String(localized: "Something went wrong. Try again.")
+        case .certificateName(let incoming, let host, let names, let suggested):
+            Self.certificateMessage(incoming: incoming, host: host, names: names, suggested: suggested)
         case .notConfigured(let provider):
             switch provider {
             case .google: String(localized: "Sign-in with Google isn’t set up in this build of Nimbra.")

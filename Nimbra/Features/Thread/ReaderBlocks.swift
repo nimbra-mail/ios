@@ -4,18 +4,26 @@ import SwiftUI
 /// A message in the reader: the engine's blocks drawn natively (paragraphs, headings,
 /// lists, code, rules, quotes and images), as the Mac's reader. Quoted history is indented
 /// with a bar, up to four levels. Remote images show only once allowed (`loadsImages`);
-/// until then, a placeholder with their description.
+/// until then, a placeholder with their description. With images left out of the reader
+/// (`showsImages` false: Show images in reader mode off), none is drawn or fetched.
 struct ReaderBlocks: View {
     let blocks: [TextBlock]
     let images: Bool
+    var showsImages = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                quoted(block)
+                if showsImages || !Self.isImage(block) {
+                    quoted(block)
+                }
             }
         }
         .textSelection(.enabled)
+    }
+
+    private static func isImage(_ block: TextBlock) -> Bool {
+        if case .image = block.kind { true } else { false }
     }
 
     @ViewBuilder

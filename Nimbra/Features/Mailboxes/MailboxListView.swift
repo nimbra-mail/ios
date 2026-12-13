@@ -12,6 +12,9 @@ struct MailboxListView: View {
     @State private var labelEdit: LabelEdit?
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
+    /// Trash or Spam asked to be emptied (`EmptyBinButton`). Debug builds ask at launch,
+    /// for screenshots: `-EmptyBin YES` (with `-Mailbox trash`).
+    @State private var emptying: ListingKey?
     /// The row whose swipe buttons show, and the thread a swipe is snoozing.
     @State private var openRow: String?
     @State private var snoozing: MailThread.ID?
@@ -26,6 +29,12 @@ struct MailboxListView: View {
         ScrollView {
             if !threads.isEmpty {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    if AppModel.bin(of: key.mailbox) != nil {
+                        EmptyBinButton(key: key, emptying: $emptying)
+                            .padding(.horizontal, max(0, 16 - listInset))
+                            .padding(.top, 8)
+                            .padding(.bottom, 4)
+                    }
                     ForEach(groups(threads)) { group in
                         Text(group.title)
                             .nimbraText(.overline)
@@ -112,11 +121,20 @@ struct MailboxListView: View {
                 }
             }
         }
-        .task(id: key) { await app.showListing(key) }
+        .task(id: key) {
+            if DemoLaunch.bool("EmptyBin"), AppModel.bin(of: key.mailbox) != nil {
+                Task {
+                    try? await Task.sleep(for: .seconds(1))
+                    emptying = key
+                }
+            }
+            await app.showListing(key)
+        }
         .labelEditing($labelEdit)
         .sheet(isPresented: $app.isSearching) { SearchView() }
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
+        .emptiesBin($emptying)
     }
 
     /// The mailbox's name: its own, a label's, or All inboxes.

@@ -26,6 +26,7 @@ extension MailError {
         case .unsupported: "unsupported"
         case .unknownDevice: "unknownDevice"
         case .deviceRejected: "deviceRejected"
+        case .certificateName: "certificateName"
         }
     }
 }

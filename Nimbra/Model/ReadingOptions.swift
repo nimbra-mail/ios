@@ -13,6 +13,9 @@ nonisolated struct ReadingOptions: Equatable, Sendable {
     var imagesFrom: [String] = []
     /// In dark mode, light emails get a dark page.
     var darkEmails = true
+    /// The reader shows the images in mail; off, it leaves them out and fetches none, for
+    /// plain reading (a conversation can still show its own).
+    var readerImages = true
     /// How long a thread stays open before it counts as read; nil: only when the person says so.
     var markReadAfter: Duration? = .zero
 
@@ -23,6 +26,7 @@ nonisolated struct ReadingOptions: Equatable, Sendable {
         loadImages = preferences.loadImages
         imagesFrom = preferences.imagesFrom
         darkEmails = preferences.darkEmails
+        readerImages = preferences.readerImages
         markReadAfter = markReadAfterMs.map { .milliseconds(Int64($0)) }
     }
 }

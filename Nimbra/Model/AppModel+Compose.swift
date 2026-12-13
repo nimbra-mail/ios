@@ -128,11 +128,53 @@ extension AppModel {
             } else {
                 composer.draftID = saved.id
                 composer.savedEdits = max(composer.savedEdits, edits)
+                composer.inDraftsAt = clock.now()
                 followDraft(saved, of: composer)
             }
         }
         if composer.resave, !composer.isSending {
             await saveDraft(composer)
+        }
+    }
+
+    // MARK: A draft changed elsewhere
+
+    /// How often an open composer's draft is asked about, as on the Mac.
+    static let draftCheckInterval: Duration = .seconds(15)
+
+    /// Asks now and then, while the composer is open, whether its draft is still in Drafts
+    /// (`checkDraft`). Ends when its task is cancelled.
+    func watchDraft(_ composer: Composer) async {
+        while !Task.isCancelled {
+            do { try await clock.sleep(Self.draftCheckInterval) } catch { return }
+            await checkDraft(composer)
+        }
+    }
+
+    /// Whether the composer's draft is still in Drafts, as the Mac asks while a draft is
+    /// open: at most every 15 seconds after its last save, never while it saves or sends.
+    /// Deleted or sent from another device since, it says so, and what is written from then
+    /// on is saved as a new draft. Unknown (offline) says nothing: asked again later. Network.
+    func checkDraft(_ composer: Composer) async {
+        let now = clock.now()
+        guard !composer.isSaving, !composer.isSending, let draft = composer.draftID else { return }
+        let last = max(composer.inDraftsAt ?? .distantPast, composer.checkedAt ?? .distantPast)
+        guard now.timeIntervalSince(last) >= Double(Self.draftCheckInterval.components.seconds) else { return }
+        composer.checkedAt = now
+        let account = composer.from
+        let thread = composer.listedAs.flatMap { $0.account == account ? $0.thread : nil }
+        let savedAt = (composer.inDraftsAt ?? now).milliseconds
+        let state = try? await host?.call { try $0.draftState(accountId: account, draftId: draft, threadId: thread, savedAtMs: savedAt) }
+        // Saved since (a new draft, or the same again): that save knows better.
+        guard let state, state != .saved, !composer.isSaving, composer.draftID == draft, composer.from == account else { return }
+        composer.draftID = nil
+        composer.listedAs = nil
+        forgetDraft(draft)
+        // Not saved any more: closing or the next edit saves it as a new draft.
+        composer.savedEdits = composer.edits - 1
+        composer.notice = switch state {
+        case .sentElsewhere: String(localized: "This message was already sent from another device. Keep writing to save your changes as a new draft.")
+        default: String(localized: "This draft was deleted from another device. Keep writing to save it as a new draft.")
         }
     }
 

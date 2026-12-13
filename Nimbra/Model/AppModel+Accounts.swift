@@ -145,6 +145,11 @@ extension AppModel {
             _ = try await host.call { try $0.updateImapPassword(accountId: account, password: password) }
         } catch {
             if error == .offline { isOffline = true }
+            // Its servers' names are kept with the account, so no other name can be used
+            // here: which names the certificate is for.
+            if case .certificateName(_, let server, let names, _) = error {
+                return PasswordRefusal(MailError.certificateNames(host: server, names: names))
+            }
             return PasswordRefusal(error)
         }
         reached(account)

@@ -87,6 +87,14 @@ nonisolated final class FakeEngine: MailEngine {
         /// What `checkForChanges` answers, by account; the cursor it is given is recorded.
         var changes: [String: SyncResult] = [:]
         var badge: UInt32 = 0
+        /// What `countUnreadElsewhere` answers, by account; `badgeCount` adds what it last
+        /// answered while Preferences count all folders.
+        var elsewhere: [String: UInt32] = [:]
+        var countedElsewhere: [String: UInt32] = [:]
+        /// How many messages each account's Trash and Spam hold, for `emptyBin`.
+        var binned: [String: [MessageBin: UInt32]] = [:]
+        /// What `draftState` answers, by draft id (else `saved`).
+        var draftStates: [String: DraftState] = [:]
         var deadlines: [String: Int64] = [:]
         /// How long `checkForChanges` takes (a slow server).
         var checkDelay: TimeInterval = 0
@@ -500,6 +508,11 @@ nonisolated final class FakeEngine: MailEngine {
         try record("deleteThread \(accountId) \(threadId)", "deleteThread")
     }
 
+    func emptyBin(accountId: String, bin: MessageBin) throws -> UInt32 {
+        try record("emptyBin \(accountId) \(bin)", "emptyBin")
+        return state.withLock { $0.binned[accountId]?.removeValue(forKey: bin) ?? 0 }
+    }
+
     func snooze(accountId: String, threadId: String, untilMs: Int64, onlyIfNoReply: Bool) throws {
         try record("snooze \(threadId) \(onlyIfNoReply)", "snooze")
         state.withLock { state in
@@ -542,7 +555,20 @@ nonisolated final class FakeEngine: MailEngine {
         }
     }
 
-    func badgeCount() throws -> UInt32 { state.withLock { $0.badge } }
+    func badgeCount() throws -> UInt32 {
+        state.withLock { state in
+            state.badge + (state.preferences.badgeAllFolders ? state.countedElsewhere.values.reduce(0, +) : 0)
+        }
+    }
+
+    func countUnreadElsewhere(accountId: String) throws -> UInt32 {
+        try record("countUnreadElsewhere \(accountId)", "countUnreadElsewhere")
+        return state.withLock { state in
+            let count = state.elsewhere[accountId] ?? 0
+            state.countedElsewhere[accountId] = count
+            return count
+        }
+    }
 
     // MARK: Compose
 
@@ -581,6 +607,11 @@ nonisolated final class FakeEngine: MailEngine {
         try record("draftByID \(draftId)", "draft")
         guard let draft = state.withLock({ $0.draft }) else { throw NimbraError.NotFound }
         return draft
+    }
+
+    func draftState(accountId: String, draftId: String, threadId: String?, savedAtMs: Int64) throws -> DraftState {
+        try record("draftState \(draftId) \(threadId ?? "-")", "draftState")
+        return state.withLock { $0.draftStates[draftId] ?? .saved }
     }
 
     func suggestContacts(accountId: String, query: String, present: [String]) throws -> [NimbraCore.Person] {

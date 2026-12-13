@@ -182,6 +182,28 @@ extension AppModel {
         return imagesLoad(preferences: rule, address: message.from.email, authenticity: message.authenticity)
     }
 
+    // MARK: Images in the reader
+
+    /// Whether the reader shows a conversation's images: as its strip last chose, else as
+    /// Settings says (`readerImages`), as on the Mac.
+    func readerImagesShown(_ thread: MailThread.ID) -> Bool {
+        readingOptions.readerImages != readerImagesFlipped.contains(thread)
+    }
+
+    /// Show images, or Hide images, for one conversation in the reader; back to Settings'
+    /// way, nothing is kept.
+    func flipReaderImages(_ thread: MailThread.ID) {
+        if readerImagesFlipped.contains(thread) { readerImagesFlipped.remove(thread) } else { readerImagesFlipped.insert(thread) }
+    }
+
+    /// Whether a message in the reader loads its remote images: as `loadsImages` says, and
+    /// also once its conversation's images were asked for with Settings' off (asking for
+    /// them is asking for them to load). Never while they are left out.
+    func readerLoadsImages(_ message: Message, in thread: MailThread.ID) -> Bool {
+        guard readerImagesShown(thread) else { return false }
+        return loadsImages(message) || !readingOptions.readerImages
+    }
+
     /// What "Always from" adds to the senders whose images always load for this message:
     /// its address, and its domain. Empty unless the message passed DMARC (a forged sender
     /// is never trusted), is someone else's, and its sender is not listed already.

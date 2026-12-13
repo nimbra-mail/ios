@@ -229,6 +229,10 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Deletes a thread for good, from the server too (Gmail may need `NeedsFullAccess`
     /// first: Google's full mail access). Network.
     func deleteThread(accountId: String, threadId: String) throws
+    /// Empty Trash or Empty Spam: everything in the account's `bin` deleted for good, every
+    /// page of it; how many it deleted (0: it was empty). Gmail may need `NeedsFullAccess`
+    /// first. List the bin again after, a failure too. Network, long for a big folder.
+    func emptyBin(accountId: String, bin: MessageBin) throws -> UInt32
     /// Network (disk when it is already out).
     func snooze(accountId: String, threadId: String, untilMs: Int64, onlyIfNoReply: Bool) throws
     /// Disk.
@@ -249,6 +253,10 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func draftForThread(accountId: String, threadId: String) throws -> DraftMessage
     /// A draft by its id, which a save keeps (`NotFound` when Drafts no longer has it). Network.
     func draft(accountId: String, draftId: String) throws -> DraftMessage
+    /// Whether a draft being edited is still saved, was deleted or was sent elsewhere
+    /// (Gmail alone tells a sent one apart), since its last save at `savedAtMs`. An error
+    /// tells nothing: ask again later. Network.
+    func draftState(accountId: String, draftId: String, threadId: String?, savedAtMs: Int64) throws -> DraftState
     /// Address suggestions, best first. Disk.
     func suggestContacts(accountId: String, query: String, present: [String]) throws -> [NimbraCore.Person]
     /// Learns a little more about who the account writes with, for the suggestions (one
@@ -289,6 +297,10 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func checkForChanges(accountId: String, cursor: String?) throws -> SyncResult
     /// The app icon's number (0 when the badge is off). Disk.
     func badgeCount() throws -> UInt32
+    /// The account's unread conversations in the user's own folders and labels, outside
+    /// the inbox, kept for `badgeCount` while Preferences count all folders. Network, then
+    /// disk.
+    func countUnreadElsewhere(accountId: String) throws -> UInt32
 
     // MARK: Push
 

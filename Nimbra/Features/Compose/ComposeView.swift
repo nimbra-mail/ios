@@ -122,6 +122,8 @@ struct ComposeView: View {
         }
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.surfaceRaised)
+        // Sent or deleted from another device while it is open: said under the fields.
+        .task(id: composer.id) { await app.watchDraft(composer) }
         .sheet(isPresented: $isEditingAddresses) {
             NavigationStack {
                 AddressesView(accountID: composer.from)

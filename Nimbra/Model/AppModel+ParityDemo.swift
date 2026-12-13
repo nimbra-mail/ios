@@ -5,7 +5,8 @@ import NimbraCore
 /// The demo launch's parity screens, for screenshots: `-InboxFilter unread` (02 · Inbox ·
 /// Unread), `-SubjectOwnLine NO` (02 · Inbox · Subject beside), `-EveryAccount YES`
 /// (06 · Mailboxes · Every account), `-NewestFirst YES`, `-TextSize large`, `-LoadImages off`
-/// (remote images held back), `-ImagesFrom stripe.com,ana@example.com` (senders whose images
+/// (remote images held back), `-ReaderImages off` (none in reader mode) and `-BadgeAllFolders YES`
+/// (the badge counts all folders) through `SampleSettings`, `-ImagesFrom stripe.com,ana@example.com` (senders whose images
 /// always load) and
 /// `-OpenThread first` (03 · Thread, opened from the Inbox; with `-CloseThread YES`, closed
 /// again 2.5 s later), or a sample thread by its id (`-OpenThread offsite`).
@@ -19,6 +20,9 @@ extension AppModel {
             preferences.textSize = picked
         }
         if defaults.string(forKey: "LoadImages") == "off" { preferences.loadImages = false }
+        // As `SampleSettings` starts them, so the preferences written back below keep them.
+        if defaults.string(forKey: "ReaderImages") == "off" { preferences.readerImages = false }
+        if defaults.bool(forKey: "BadgeAllFolders") { preferences.badgeAllFolders = true }
         if let list = defaults.string(forKey: "ImagesFrom") {
             preferences.imagesFrom = list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
         }

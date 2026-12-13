@@ -1,6 +1,7 @@
 /// How a thread's messages show under its subject: oldest first and the latest last, as the
 /// Mac shows a conversation (or newest first, as Settings › Appearance may say); each folded
-/// to a line or open. The latest is open until it is folded.
+/// to a line or open. The latest is open until it is folded, and a conversation opens on
+/// what is new: its unread messages open too (desktop 0.1.48, core's `Message::unread`).
 nonisolated enum Folding {
     /// The messages (oldest first, as a thread keeps them) in the order shown.
     static func ordered(_ messages: [Message], newestFirst: Bool) -> [Message] {
@@ -12,6 +13,13 @@ nonisolated enum Folding {
     static func open(_ messages: [Message], expanded: Set<Message.ID>, latestFolded: Bool) -> Set<Message.ID> {
         guard let latest = messages.last, !latestFolded || !folds(messages) else { return expanded }
         return expanded.union([latest.id])
+    }
+
+    /// The earlier messages a conversation opens with: the unread ones, as they were when
+    /// it opened (they stay open as they are read). The latest is open by itself.
+    static func opening(_ messages: [Message]) -> Set<Message.ID> {
+        guard folds(messages) else { return [] }
+        return Set(messages.dropLast().filter(\.unread).map(\.id))
     }
 
     /// Whether its messages fold: a conversation of two or more.

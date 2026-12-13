@@ -26,6 +26,10 @@ nonisolated extension SampleData {
         work.id: ["Product": "#4a86e8", "Needs reply": "#fb4c2f", "Finance": "#16a766", "Travel": "#ffad47"],
     ]
 
+    /// Unread conversations in each account's own folders and labels, outside the inbox
+    /// (`countUnreadElsewhere`, for the badge of all folders).
+    static let unreadElsewhere: [Account.ID: UInt32] = [work.id: 3, personal.id: 1]
+
     /// Each account's blocked senders (12 · Blocked senders).
     static let blocked: [Account.ID: [String]] = [
         work.id: ["hello@dealsdaily.co", "news@growthweekly.io"],

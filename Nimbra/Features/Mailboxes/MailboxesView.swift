@@ -125,12 +125,13 @@ struct MailboxesView: View {
         .sheet(isPresented: $showsBlocked) {
             NavigationStack { BlockedSendersView() }
         }
-        // The demo launch's `-Mailbox drafts` (with `-Tab mailboxes`): the work account's
-        // Drafts, for screenshots; `-DraftEdit draft-launch` then edits that draft and
-        // closes it, as a person would.
+        // The demo launch's `-Mailbox drafts|trash|spam` (with `-Tab mailboxes`): the work
+        // account's Drafts, Trash or Spam, for screenshots; `-DraftEdit draft-launch` then
+        // edits that draft and closes it, as a person would.
         .task {
-            guard UserDefaults.standard.string(forKey: "Mailbox") == "drafts", path.isEmpty else { return }
-            path.append(ListingKey(account: SampleData.work.id, mailbox: .drafts))
+            let demo: [String: Mailbox] = ["drafts": .drafts, "trash": .trash, "spam": .spam]
+            guard let mailbox = UserDefaults.standard.string(forKey: "Mailbox").flatMap({ demo[$0] }), path.isEmpty else { return }
+            path.append(ListingKey(account: SampleData.work.id, mailbox: mailbox))
             guard let thread = UserDefaults.standard.string(forKey: "DraftEdit") else { return }
             try? await Task.sleep(for: .seconds(1))
             await app.openDraft(thread: MailThread.ID(account: SampleData.work.id, thread: thread))

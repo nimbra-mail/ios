@@ -26,6 +26,15 @@ extension AppModel {
             preferences[keyPath: keyPath] = before
             return
         }
+        if keyPath as AnyKeyPath == \Preferences.readerImages {
+            // Images in the reader on or off: everywhere at once, no conversation kept otherwise.
+            readingOptions.readerImages = preferences.readerImages
+            readerImagesFlipped = []
+        }
+        if keyPath as AnyKeyPath == \Preferences.badgeAllFolders, preferences.badgeAllFolders {
+            // Counted at once, so the badge has them before the next check for mail.
+            for account in accounts.map(\.id) { await countUnreadElsewhere(account) }
+        }
         await notificationPreferencesChanged()
     }
 

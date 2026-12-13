@@ -15,8 +15,20 @@ struct NotificationSettingsView: View {
                 SettingsToggleRow(title: Text("Play a sound"), icon: .bell, isOn: app.preference(\.notificationSound))
                     .disabled(!app.preferences.notifications)
                 SettingsToggleRow(title: Text("Badge app icon"), icon: .inbox, isOn: app.preference(\.badge))
+                // What the number counts: mail a filter files away is in a folder, not the inbox.
+                SettingsMenuRow(
+                    title: Text("Badge counts"), icon: .folder, options: BadgeCountChoice.allCases,
+                    selection: Binding { BadgeCountChoice(allFolders: app.preferences.badgeAllFolders) } set: { choice in
+                        Task { await app.setPreference(\.badgeAllFolders, choice.allFolders) }
+                    }
+                ) { Text($0.label) }
+                .disabled(!app.preferences.badge)
             }
-            GroupFootnote("One for each new conversation in your inboxes, with the sender and subject. Blocked senders never notify.")
+            if app.preferences.badgeAllFolders {
+                GroupFootnote("One for each new conversation in your inboxes, with the sender and subject. Blocked senders never notify. The badge counts your own folders and labels too, never Spam, Trash or Sent.")
+            } else {
+                GroupFootnote("One for each new conversation in your inboxes, with the sender and subject. Blocked senders never notify.")
+            }
 
             SectionHeader("FROM")
             GroupCard {

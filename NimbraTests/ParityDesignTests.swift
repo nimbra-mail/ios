@@ -128,6 +128,36 @@ struct ParityDesignTests {
         #expect(Folding.open(alone, expanded: [], latestFolded: true) == ["a"])
     }
 
+    @Test func aConversationOpensOnItsUnreadMessages() {
+        var messages = ["a", "b", "c", "d"].map { Message(id: $0, from: SampleData.mira, to: [], date: .now, body: "") }
+        // Nothing new: the latest alone, as before.
+        #expect(Folding.opening(messages).isEmpty)
+        #expect(Folding.open(messages, expanded: Folding.opening(messages), latestFolded: false) == ["d"])
+        // B and C came since it was read: they open with the latest; A stays a line.
+        messages[1].unread = true
+        messages[2].unread = true
+        messages[3].unread = true
+        #expect(Folding.opening(messages) == ["b", "c"])
+        #expect(Folding.open(messages, expanded: Folding.opening(messages), latestFolded: false) == ["b", "c", "d"])
+        // Each still folds by hand, the latest too.
+        #expect(Folding.open(messages, expanded: ["c"], latestFolded: true) == ["c"])
+        // A message alone has nothing to fold.
+        #expect(Folding.opening([messages[1]]).isEmpty)
+    }
+
+    @Test func unreadMessagesStayOutOfALongConversationsHiddenLine() {
+        var messages = (0..<7).map { Message(id: "m\($0)", from: SampleData.mira, to: [], date: .now, body: "") }
+        // Read: the oldest, then m1 to m4 behind the line, then the two newest.
+        let read = Folding.open(messages, expanded: Folding.opening(messages), latestFolded: false)
+        #expect(Folding.hidden(messages, open: read, revealed: false) == 1..<5)
+        // M3 on came since it was read: they show open, and only m1 and m2 hide.
+        for index in 3..<7 { messages[index].unread = true }
+        let opening = Folding.opening(messages)
+        #expect(opening == ["m3", "m4", "m5"])
+        let open = Folding.open(messages, expanded: opening, latestFolded: false)
+        #expect(Folding.hidden(messages, open: open, revealed: false) == 1..<3)
+    }
+
     @Test func aMessageKeepsCcBccReplyToAndAuthenticityApartFromTo() {
         let person = { (address: String) in NimbraCore.Person(name: "", address: address) }
         let message = Message(MailMessage(

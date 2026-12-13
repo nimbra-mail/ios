@@ -5,7 +5,13 @@ import Synchronization
 /// The sample engine's preferences and signatures, kept in memory as the engine keeps them
 /// on disk: the defaults the Mac starts with, and two signatures for the work account.
 nonisolated struct SampleSettings {
-    var preferences = Preferences.standard
+    /// The defaults, with the demo launch's `-ReaderImages off` and `-BadgeAllFolders YES`.
+    var preferences: Preferences = {
+        var preferences = Preferences.standard
+        if DemoLaunch.string("ReaderImages") == "off" { preferences.readerImages = false }
+        if DemoLaunch.bool("BadgeAllFolders") { preferences.badgeAllFolders = true }
+        return preferences
+    }()
     var signatures: [SignatureInfo] = [
         SignatureInfo(
             id: "sample-signature-work", accountId: SampleData.work.id, name: "Work",
@@ -25,6 +31,8 @@ nonisolated struct SampleSettings {
     }
     /// Accounts whose kept mail was cleared (`clearAccountMail`): they take less.
     var clearedAccounts: Set<String> = []
+    /// What `countUnreadElsewhere` last counted, by account, for the badge.
+    var unreadElsewhere: [String: UInt32] = [:]
     /// The pictures chosen for the sample accounts (Settings › Accounts). Debug builds
     /// start with one chosen for the work account: `-AccountPicture chosen`.
     var chosenPictures: [String: Data] = DemoLaunch.string("AccountPicture") == "chosen"

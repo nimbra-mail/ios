@@ -57,6 +57,7 @@ struct AppearanceSettingsView: View {
                 SettingsToggleRow(title: Text("Show original formatting"), icon: .brush, divider: false, isOn: app.preference(\.originalView))
                 SettingsToggleRow(title: Text("Darken emails in dark theme"), icon: .moon, isOn: app.preference(\.darkEmails))
                 SettingsToggleRow(title: Text("Load remote images"), icon: .image, isOn: app.preference(\.loadImages))
+                SettingsToggleRow(title: Text("Show images in reader mode"), icon: .news, isOn: app.preference(\.readerImages))
                 NavigationLink(value: SettingsRoute.imagesFrom) {
                     ListRow(Text("Always load images from"), icon: .users) {
                         if !app.preferences.imagesFrom.isEmpty {
@@ -71,7 +72,7 @@ struct AppearanceSettingsView: View {
                     options: MarkReadChoice.allCases, selection: app.preference(\.markRead)
                 ) { Text($0.label) }
             }
-            GroupFootnote("Original formatting shows mail as its sender designed it. Images can tell senders you opened their mail; tracking pixels are never loaded. Senders you trust can always load theirs.")
+            GroupFootnote("Original formatting shows mail as its sender designed it. Images can tell senders you opened their mail; tracking pixels are never loaded. Senders you trust can always load theirs. Turn off images in reader mode for plain reading: an email with images can still show them.")
         }
     }
 

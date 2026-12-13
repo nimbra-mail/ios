@@ -92,6 +92,8 @@ extension AppModel {
             }
             reached(account)
             store.setCursor(result.cursor, for: account)
+            // The badge counts all folders: what is unread outside the inbox, kept for it.
+            if preferences.badgeAllFolders { await countUnreadElsewhere(account) }
             if result.expired, let key = shownInbox(of: account) {
                 await refresh(key)
             }
@@ -291,6 +293,13 @@ extension AppModel {
     }
 
     // MARK: Badge
+
+    /// While the badge counts all folders (`badgeAllFolders`): the account's unread in its
+    /// own folders and labels outside the inbox, kept by the engine for `badgeCount`. A
+    /// failure keeps the last count. Network.
+    func countUnreadElsewhere(_ account: Account.ID) async {
+        _ = await engine(for: account) { try $0.countUnreadElsewhere(accountId: account) }
+    }
 
     /// The app icon's number from the engine: unread in every inbox, 0 when it is off.
     func updateBadge() async {

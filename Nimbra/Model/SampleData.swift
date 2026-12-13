@@ -1,4 +1,5 @@
 import Foundation
+import NimbraCore
 
 /// The mail the previews, the tests and the demo launch (`-SignedIn YES`) show: the same
 /// threads as the Figma frames and the desktop app's sample mode. `SampleEngine` serves
@@ -67,12 +68,14 @@ nonisolated enum SampleData {
                 subject: "Q4 launch plan, final review",
                 messages: [
                     Message(from: mira, to: [me, jonah], date: daysAgo(2), body: "First pass of the deck. Timeline still says Nov 28, fixing now."),
-                    Message(from: jonah, to: [mira, me], date: daysAgo(1), body: "Numbers look right to me. Looping Luan in for final sign-off."),
+                    // Unread with the latest: the conversation opens on both (Folding.opening).
+                    Message(from: jonah, to: [mira, me], date: daysAgo(1), body: "Numbers look right to me. Looping Luan in for final sign-off.", unread: true),
                     Message(
                         from: mira, to: [me, jonah], cc: [ana],
                         replyTo: Person(name: "", email: "launch@northwind.studio"), date: today(9, 41),
                         body: "Hi Luan,\n\nFinal deck is attached with the updated timeline. We pushed the public launch to December 9, so the new onboarding flow gets one more round of testing.\n\nTwo things before Friday: the pricing tiers on slide 14, and a date for the press embargo.",
-                        attachments: [Attachment(name: "Q4-Launch-Plan.pdf", kind: "PDF", size: .init(value: 4.2, unit: .megabytes))]
+                        attachments: [Attachment(name: "Q4-Launch-Plan.pdf", kind: "PDF", size: .init(value: 4.2, unit: .megabytes))],
+                        unread: true
                     ),
                 ],
                 labels: ["Needs reply", "Product", "Due Fri"], isUnread: true
@@ -104,6 +107,11 @@ nonisolated enum SampleData {
                         Attachment(name: "Lisbon-Itinerary.pdf", kind: "PDF", size: .init(value: 320, unit: .kilobytes)),
                         // A calendar invitation: Add to Calendar (`CalendarInvite`).
                         Attachment(name: "Offsite-dinner.ics", kind: "ICS", size: .init(value: 1, unit: .kilobytes), mime: "text/calendar"),
+                    ],
+                    // The reader's text with a remote image (Settings › Show images in reader mode).
+                    blocks: [
+                        TextBlock(kind: .paragraph, quoteDepth: 0, text: "Flights booked. Everyone lands Thursday afternoon, dinner at eight.", spans: []),
+                        TextBlock(kind: .image(src: "https://images.example.com/lisbon-dinner.jpg", alt: "The restaurant in Alfama"), quoteDepth: 0, text: "", spans: []),
                     ]
                 )],
                 labels: ["Travel"], isStarred: true

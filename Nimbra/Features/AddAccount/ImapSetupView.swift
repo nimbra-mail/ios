@@ -53,7 +53,33 @@ struct ImapSetupView: View {
             // The address is typed: ask whether it has a JMAP server (Fastmail's, say).
             if old == .email, new != .email { Task { await setup.lookUpJmap(with: app) } }
         }
-        .onAppear { focus = .email }
+        .onAppear {
+            focus = .email
+            #if DEBUG
+            // `-ImapDemo certificate` (with `-Present other-address`): servers whose
+            // certificate is for another name, and the offer to use it, for screenshots.
+            if DemoLaunch.string("ImapDemo") == "certificate" {
+                setup.email = "ana@studio.example"
+                setup.password = "demo-password"
+                setup.enterServers()
+                setup.incoming.host = "mail.studio.example"
+                setup.outgoing.host = "smtp.studio.example"
+                focus = nil
+                Task { await setup.submit(with: app) }
+            }
+            #endif
+        }
+        // A certificate for another name: the Mac's offer, asked before it is used.
+        .alert(
+            setup.confirming.map { Text("Use \($0.name)?") } ?? Text(verbatim: ""),
+            isPresented: Binding(get: { setup.confirming != nil }, set: { if !$0 { setup.confirming = nil } }),
+            presenting: setup.confirming
+        ) { offer in
+            Button("Use \(offer.name)") { Task { await setup.useCertificateName(offer, with: app) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { offer in
+            Text(verbatim: offer.message)
+        }
     }
 
     // MARK: Address and password
@@ -256,6 +282,20 @@ struct ImapSetupView: View {
                 NoticeRow(icon: .alert, iconColor: .accentRose, text: Text(verbatim: message))
             case .refused(let refusal):
                 NoticeRow(icon: .alert, iconColor: .accentRose, text: Text(verbatim: refusal.message), link: refusal.appPasswordLink)
+            case .certificate(let offer):
+                NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text(verbatim: offer.message))
+                Button { setup.confirming = offer } label: {
+                    Text("Use \(offer.name)")
+                        .nimbraText(.subheadMedium)
+                        .foregroundStyle(Color.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 48)
+                .padding(.trailing, 16)
+                .padding(.top, -10)
+                .padding(.bottom, 4)
             }
         }
         .transition(.opacity)
@@ -286,6 +326,7 @@ struct ImapSetupView: View {
         case .failed(let message)?: words = message
         case .refused(let refusal)?: words = refusal.message
         case .useToken?: words = String(localized: "This address signs in with an API token instead of a password.")
+        case .certificate(let offer)?: words = offer.message
         case .checking?, nil: return
         }
         AccessibilityNotification.Announcement(words).post()

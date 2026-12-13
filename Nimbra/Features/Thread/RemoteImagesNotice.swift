@@ -39,16 +39,58 @@ struct RemoteImagesNotice: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 14)
-        .padding(.vertical, 4)
-        .background(Color.surfaceHover, in: .rect(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.borderSubtle))
+        .imagesStrip()
     }
 
     private var label: some View {
-        Text("Load images")
-            .nimbraText(.subheadMedium)
+        Text("Load images").imagesStripButton()
+    }
+}
+
+/// Above a message in the reader whose images are not as Settings has them (Show images in
+/// reader mode), as on the Mac: left out, with Show images for its conversation, or shown
+/// against Settings, with Hide images, the way back.
+struct ReaderImagesStrip: View {
+    /// The images are shown (against Settings, which leaves them out).
+    let shown: Bool
+    let flip: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Icon(.image, size: 18)
+                .foregroundStyle(Color.textTertiary)
+            Group {
+                if shown { Text("Images are shown in reader mode.") } else { Text("Images are hidden in reader mode.") }
+            }
+            .nimbraText(.footnote)
+            .foregroundStyle(Color.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Button(action: flip) {
+                Group {
+                    if shown { Text("Hide images") } else { Text("Show images") }
+                }
+                .imagesStripButton()
+            }
+            .buttonStyle(.plain)
+        }
+        .imagesStrip()
+    }
+}
+
+private extension View {
+    /// The strip's card, as the kit's notice over a message.
+    func imagesStrip() -> some View {
+        padding(.leading, 12)
+            .padding(.trailing, 14)
+            .padding(.vertical, 4)
+            .background(Color.surfaceHover, in: .rect(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.borderSubtle))
+    }
+
+    /// The strip's button: accent words, a 44pt target.
+    func imagesStripButton() -> some View {
+        nimbraText(.subheadMedium)
             .foregroundStyle(Color.accent)
             .frame(minHeight: 44)
             .contentShape(.rect)
