@@ -21,6 +21,8 @@ struct ThreadView: View {
     /// The latest message was folded into the card with the others. Debug builds fold it
     /// at launch, for screenshots: `-ThreadState folded`.
     @State private var latestFolded = DemoLaunch.string("ThreadState") == "folded"
+    /// A long conversation's hidden middle was shown (`Folding.hidden`).
+    @State private var revealedMiddle = false
     /// A tapped web link, waiting for the person to open it.
     @State private var link: URL?
     /// A list's unsubscribe page, waiting for the person to open it.
@@ -246,8 +248,9 @@ struct ThreadView: View {
     private func messages(_ thread: MailThread) -> some View {
         if thread.latest != nil {
             let open = Folding.open(thread.messages, expanded: expanded, latestFolded: latestFolded)
+            let hidden = thread.messages[Folding.hidden(thread.messages, open: open, revealed: revealedMiddle)]
             let shown = Folding.ordered(thread.messages, newestFirst: app.preferences.newestFirst)
-            conversation(shown, open: open, in: thread)
+            conversation(Self.entries(shown, hidden: hidden), open: open, in: thread)
         } else if app.unreadable.contains(id) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("This message could not be loaded.")
@@ -263,29 +266,67 @@ struct ThreadView: View {
         }
     }
 
+    /// A place in the conversation: a message, or the line its hidden middle folds into.
+    private enum Entry: Identifiable {
+        case message(Message)
+        case hidden(ArraySlice<Message>)
+
+        var id: String {
+            switch self {
+            case .message(let message): message.id
+            case .hidden: "hidden"
+            }
+        }
+    }
+
+    /// The messages as shown, the hidden ones as one line where the first of them would be.
+    private static func entries(_ shown: [Message], hidden: ArraySlice<Message>) -> [Entry] {
+        let ids = Set(hidden.map(\.id))
+        var entries: [Entry] = []
+        for message in shown {
+            if !ids.contains(message.id) {
+                entries.append(.message(message))
+            } else if !entries.contains(where: { if case .hidden = $0 { true } else { false } }) {
+                entries.append(.hidden(hidden))
+            }
+        }
+        return entries
+    }
+
     /// The iPhone's: each message one view, folded to a line or open, so opening one
     /// unrolls its body under its own line rather than swapping a line for a page. Lines
     /// next to each other sit together between hairlines; an open message keeps its space.
-    private func conversation(_ shown: [Message], open: Set<Message.ID>, in thread: MailThread) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(shown.enumerated()), id: \.element.id) { index, message in
-                let isOpen = open.contains(message.id)
-                let afterOpen = index > 0 && open.contains(shown[index - 1].id)
-                let beforeLine = index + 1 < shown.count && !open.contains(shown[index + 1].id)
-                MessageView(
-                    message: message, thread: id,
-                    open: { follow($0, in: app.thread(id)) },
-                    preview: { previewURL = $0 },
-                    isOpen: isOpen,
-                    toggle: toggle(message, open: !isOpen, in: thread),
-                    // A short conversation's folded messages are laid out ahead, so they
-                    // open at once; a long one's as they are opened.
-                    preloads: shown.count <= Self.preloadedMessages
-                )
-                .overlay(alignment: .top) { hairline.opacity(isOpen ? 0 : 1) }
+    /// A long conversation's middle is one line until it is tapped (`HiddenMessages`).
+    private func conversation(_ entries: [Entry], open: Set<Message.ID>, in thread: MailThread) -> some View {
+        let isOpen = { (entry: Entry) in open.contains(entry.id) }
+        return VStack(spacing: 0) {
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                let entryOpen = isOpen(entry)
+                let afterOpen = index > 0 && isOpen(entries[index - 1])
+                let beforeLine = index + 1 < entries.count && !isOpen(entries[index + 1])
+                Group {
+                    switch entry {
+                    case .message(let message):
+                        MessageView(
+                            message: message, thread: id,
+                            open: { follow($0, in: app.thread(id)) },
+                            preview: { previewURL = $0 },
+                            isOpen: entryOpen,
+                            toggle: toggle(message, open: !entryOpen, in: thread),
+                            // A short conversation's folded messages are laid out ahead, so
+                            // they open at once; a long one's as they are opened.
+                            preloads: thread.messages.count <= Self.preloadedMessages
+                        )
+                    case .hidden(let messages):
+                        HiddenMessages(messages: messages) {
+                            withAnimation(.smooth(duration: 0.35)) { revealedMiddle = true }
+                        }
+                    }
+                }
+                .overlay(alignment: .top) { hairline.opacity(entryOpen ? 0 : 1) }
                 // The line after the last of a run closes it.
-                .overlay(alignment: .bottom) { hairline.opacity(isOpen || beforeLine ? 0 : 1) }
-                .padding(.top, index > 0 && (isOpen || afterOpen) ? 18 : 0)
+                .overlay(alignment: .bottom) { hairline.opacity(entryOpen || beforeLine ? 0 : 1) }
+                .padding(.top, index > 0 && (entryOpen || afterOpen) ? 18 : 0)
                 // The body unrolls inside the message's own frame, not over the next one;
                 // the mail view's edge-to-edge width stays.
                 .clipShape(HorizontalBleed(horizontal: layout.margin))

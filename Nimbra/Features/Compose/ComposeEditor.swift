@@ -43,6 +43,10 @@ final class ComposeEditorModel: NSObject {
     /// The signature as the page shows it, as text.
     @ObservationIgnored var signatureText: (String) -> Void = { _ in }
     /// The signature's handle was tapped.
+    /// The signature as edited in the page for this message alone (its HTML).
+    @ObservationIgnored var signatureEdited: (String) -> Void = { _ in }
+    /// The signature as the page has it after an edit there, not put in again.
+    @ObservationIgnored private var pageSignature: String?
     /// The signature was tapped: where, in the editor's own frame.
     @ObservationIgnored var signatureMenu: (CGRect) -> Void = { _ in }
     @ObservationIgnored var focused: () -> Void = {}
@@ -81,9 +85,16 @@ final class ComposeEditorModel: NSObject {
         run("nimbra.load(\(Self.js(html)), \(Self.js(quoted ?? "")), \(focus))")
     }
 
-    /// Shows the signature (already cleaned by the engine), or the handle alone.
-    func showSignature(_ html: String?) {
-        run("nimbra.signature(\(Self.js(html ?? "")))")
+    /// Shows the signature (already cleaned by the engine, or as edited in the page), or
+    /// the handle alone; `edited` marks the handle Edited. The page's own edit is not put
+    /// in again, so the cursor stays where it is.
+    func showSignature(_ html: String?, edited: Bool) {
+        if let html, html == pageSignature {
+            run("nimbra.signatureEdited(\(edited))")
+            return
+        }
+        pageSignature = nil
+        run("nimbra.signature(\(Self.js(html ?? "")), \(edited))")
     }
 
     /// Bold, italic, underline, a bulleted list: on the selection or what comes next.
@@ -143,6 +154,7 @@ final class ComposeEditorModel: NSObject {
             String(localized: "Add signature"),
             String(localized: "Show the quoted message"),
             String(localized: "Signature"),
+            String(localized: "Edited"),
         ].map(Self.js).joined(separator: ", ")
         run("nimbra.words(\(words))")
     }
@@ -182,6 +194,10 @@ final class ComposeEditorModel: NSObject {
             hasSelection = message["selected"] as? Bool ?? false
         case "signature":
             signatureText(message["text"] as? String ?? "")
+        case "sigedit":
+            let html = message["html"] as? String ?? ""
+            pageSignature = html
+            signatureEdited(html)
         case "sigmenu":
             let number = { (key: String) in (message[key] as? NSNumber)?.doubleValue ?? 0 }
             signatureMenu(CGRect(x: number("x"), y: number("y"), width: number("w"), height: number("h")))

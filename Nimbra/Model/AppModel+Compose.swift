@@ -153,7 +153,9 @@ extension AppModel {
 
     /// Sends the message from another account or one of its aliases (From), with the
     /// signature the new address starts with when it had the one the old address starts
-    /// with (or none). Another address of the same account keeps the draft where it is.
+    /// with (or none). One edited for this message stays, as on the Mac: only choosing
+    /// another signature replaces it. Another address of the same account keeps the draft
+    /// where it is.
     func setFrom(_ account: Account.ID, alias: Account.Alias? = nil, for composer: Composer) async {
         let old = composer.from
         let oldAlias = composer.alias
@@ -161,7 +163,7 @@ extension AppModel {
         let oldStart = await startingSignature(for: old, alias: oldAlias)
         composer.alias = alias
         composer.from = account
-        if composer.signature == nil || composer.signature?.id == oldStart?.id {
+        if composer.signature?.isEdited != true, composer.signature == nil || composer.signature?.id == oldStart?.id {
             composer.signature = await startingSignature(for: account, alias: alias)
         }
         guard old != account else {
@@ -185,8 +187,24 @@ extension AppModel {
     }
 
     func setSignature(_ signature: SignatureInfo?, for composer: Composer) {
-        composer.signature = signature.map { Composer.Signature(id: $0.id, html: $0.html) }
+        composer.signature = signature.map { Composer.Signature($0) }
         if signature == nil { composer.signatureText = "" }
+        composerChanged(composer)
+    }
+
+    /// The signature as edited in the message for it alone (`html` as the editor's page
+    /// kept it), the saved one unchanged.
+    func editSignature(html: String, for composer: Composer) {
+        guard var signature = composer.signature, signature.html != html else { return }
+        signature.html = html
+        composer.signature = signature
+        composerChanged(composer)
+    }
+
+    /// The saved signature again, in place of the one edited for this message.
+    func resetSignature(for composer: Composer) {
+        guard let signature = composer.signature, signature.isEdited else { return }
+        composer.signature = signature.reset
         composerChanged(composer)
     }
 
@@ -195,7 +213,7 @@ extension AppModel {
     func startingSignature(for account: Account.ID, alias: Account.Alias?) async -> Composer.Signature? {
         let from = alias?.address
         return await engine(for: account) { $0.signatureFor(accountId: account, from: from) }?
-            .map { Composer.Signature(id: $0.id, html: $0.html) }
+            .map { Composer.Signature($0) }
     }
 
     // MARK: Addresses

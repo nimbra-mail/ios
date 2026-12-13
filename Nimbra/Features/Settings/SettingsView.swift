@@ -2,12 +2,15 @@ import NimbraCore
 import SwiftUI
 
 /// 08 · Settings: the accounts, how mail is checked, notifications and blocked senders,
-/// composing (the account new messages come from, undo send, quoting), appearance, privacy
-/// and security, and About.
+/// composing (the account new messages come from, undo send, quoting), the swipe actions,
+/// appearance, privacy and security, and About.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Appearance.key) private var appearance = Appearance.system
+    @AppStorage(Swipes.Key.right) private var swipeRight = Swipes.standard.right
+    @AppStorage(Swipes.Key.left) private var swipeLeft = Swipes.standard.left
+    @AppStorage(Swipes.Key.leftFull) private var swipeLeftFull = Swipes.standard.leftFull
 
     var body: some View {
         SettingsScreen(title: Text("Settings")) {
@@ -68,6 +71,24 @@ struct SettingsView: View {
             if app.accounts.count > 1 {
                 GroupFootnote("Used on All inboxes and for links from other apps. On a single account, its own address is used.")
             }
+
+            // MARK: Swipe Actions, as on the Mac: what a swipe across a conversation's row does
+            SectionHeader("SWIPE ACTIONS")
+            GroupCard {
+                SettingsMenuRow(
+                    title: Text("Swipe right"), icon: .next, divider: false,
+                    options: SwipeChoice.allCases, selection: $swipeRight
+                ) { Text($0.label) }
+                SettingsMenuRow(
+                    title: Text("Swipe left"), icon: .back,
+                    options: SwipeChoice.allCases, selection: $swipeLeft
+                ) { Text($0.label) }
+                SettingsMenuRow(
+                    title: Text("Full swipe left"), icon: .zap,
+                    options: SwipeChoice.allCases, selection: $swipeLeftFull
+                ) { Text($0.label) }
+            }
+            GroupFootnote("A full swipe runs the button at the edge.")
 
             SectionHeader("APP")
             GroupCard {

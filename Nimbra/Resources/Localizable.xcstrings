@@ -1,6 +1,35 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ and %@" : {
+      "comment" : "Thread: the two senders of the hidden messages by first name, after “from”."
+    },
+    "%@, %@ and %@" : {
+      "comment" : "Thread: the three senders of the hidden messages by first name, after “from”."
+    },
+    "%@, %@ and %lld others" : {
+      "comment" : "Thread: the senders of the hidden messages, after “from”: the first two senders' first names, and how many others.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$@ and %3$lld other"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$@ and %3$lld others"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld deleted messages" : {
       "localizations" : {
         "en" : {
@@ -28,6 +57,29 @@
     },
     "%lld files · %@ of 25 MB" : {
       "comment" : "Compose: under the attachments, how many and the size they take of the 25 MB limit."
+    },
+    "%lld hidden messages" : {
+      "comment" : "Thread: the line standing for the folded middle of a long conversation (five messages or more), as on the Mac. A tap shows them.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hidden message"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hidden messages"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld messages in Spam" : {
       "localizations" : {
@@ -128,6 +180,9 @@
     "A company's own logo, only on mail proven to come from it." : {},
     "A duck somewhere is having a lovely day. Join it." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
+    },
+    "A full swipe runs the button at the edge." : {
+      "comment" : "Settings › Swipe Actions: the note under the three choices."
     },
     "Account and settings" : {},
     "Account default" : {},
@@ -329,7 +384,13 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Edit addresses…" : {},
+    "Edited" : {
+      "comment" : "Compose: beside the signature's handle once the signature was edited for this message alone (the saved one is unchanged)."
+    },
     "Everyone at this domain" : {},
+    "EVERYTHING ELSE" : {
+      "comment" : "Inbox with Starred first: the heading over the threads that are not starred (shown in capitals, as the Mac's)."
+    },
     "Fastmail" : {},
     "Fastmail signs in with an API token, not your password. Make one in Fastmail’s settings and give it Mail access, and Email submission so Nimbra can send." : {},
     "Fastmail stopped taking this account’s API token. Make a new one with Mail access, and Email submission so Nimbra can send." : {},
@@ -390,6 +451,9 @@
     "Forward as attachment" : {
       "comment" : "Forwards the thread's latest message as it arrived, attached as an .eml file: the thread's More menu and the keyboard's Shift-F."
     },
+    "from %@" : {
+      "comment" : "Thread: after how many messages are hidden, who sent them (a sender's first name, or the names joined as “Mira and Jonah”)."
+    },
     "From Fastmail" : {},
     "From Gmail" : {},
     "From server" : {},
@@ -398,6 +462,9 @@
     },
     "From the last week" : {
       "comment" : "Search tip: what newer_than:7d finds."
+    },
+    "Full swipe left" : {
+      "comment" : "Settings › Swipe Actions: the button at the edge, which a full swipe to the left runs."
     },
     "Give a compliment you’d usually keep to yourself." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
@@ -571,6 +638,9 @@
     },
     "iCloud signs in an address on your own domain with your iCloud address, not this one. Type it as the User name below (it ends in @icloud.com, @me.com or @mac.com) and use an app-specific password from account.apple.com." : {},
     "iCloud takes only an app-specific password here, not your Apple Account password. Make one at account.apple.com, under Sign-In and Security, and paste it in." : {},
+    "Inbox type" : {
+      "comment" : "Settings › Appearance: Default, or Starred first (the Inbox's starred threads in their own section at the top)."
+    },
     "Inbox zero. The crowd goes mild." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -872,6 +942,9 @@
     },
     "No senders yet." : {},
     "No signature" : {},
+    "None" : {
+      "comment" : "Settings › Swipe Actions: no button in that place."
+    },
     "Notice how far you’ve come this year." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -979,6 +1052,9 @@
     "Re-read a message that once made you smile." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
+    "Read" : {
+      "comment" : "A swipe action: its name in Settings › Swipe Actions, and the short label of the swipe button that marks an unread thread as read."
+    },
     "Read a book of short poems in one sitting." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1045,6 +1121,9 @@
     "Reply to %@" : {
       "comment" : "iPad: the quick reply under a thread shown on its own; the sender's name."
     },
+    "Reset to saved signature" : {
+      "comment" : "Compose: the signature menu's item, once the signature was edited for this message: puts the signature saved in Settings back."
+    },
     "Rest your eyes for a minute. Seriously." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1091,6 +1170,9 @@
       "comment" : "iPad: shows the mailboxes sidebar."
     },
     "Show your Microsoft photo" : {},
+    "Shows the hidden messages" : {
+      "comment" : "VoiceOver hint on a long conversation's hidden messages line."
+    },
     "Sign in" : {},
     "Sign in again" : {},
     "Sign in again so Microsoft shares it. Until then, you can choose a picture of your own." : {},
@@ -1162,6 +1244,12 @@
     "Star" : {
       "comment" : "Stars the thread: the thread's bar and the keyboard's S."
     },
+    "STARRED" : {
+      "comment" : "Inbox with Starred first: the heading over the starred threads (shown in capitals, as the Mac's)."
+    },
+    "Starred first" : {
+      "comment" : "Settings › Appearance › Inbox type: the Inbox's starred threads in a section of their own above the rest."
+    },
     "Start a list of words you love." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
@@ -1176,6 +1264,15 @@
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },
     "Suggests addresses, finds people in search and shows their photos, from the contacts on this iPhone. Nothing is sent anywhere." : {},
+    "SWIPE ACTIONS" : {
+      "comment" : "Settings: the section heading over what a swipe across a thread's row does (shown in capitals)."
+    },
+    "Swipe left" : {
+      "comment" : "Settings › Swipe Actions: the button beside the row swiped to the left."
+    },
+    "Swipe right" : {
+      "comment" : "Settings › Swipe Actions: the one button of a row swiped to the right; a full swipe runs it."
+    },
     "Take a different street home." : {
       "comment" : "Inbox zero: the day's line, one of 365 (one a day, as on the Mac). A quote keeps its author after the closing quotation mark."
     },

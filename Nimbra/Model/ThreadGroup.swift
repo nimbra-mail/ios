@@ -37,6 +37,22 @@ nonisolated struct ThreadGroup: Identifiable, Sendable {
         return groups
     }
 
+    /// The Inbox's threads as it lists them: with Starred first on (Settings › Appearance)
+    /// and a thread starred, the starred ones above the rest without groups, as the Mac
+    /// does; otherwise TODAY and EARLIER alone.
+    static func inbox(
+        _ threads: [MailThread], starredFirst: Bool, now: Date = .now, calendar: Calendar = .current
+    ) -> InboxLayout {
+        let date = { (thread: MailThread) in thread.date }
+        guard starredFirst, threads.contains(where: \.isStarred) else {
+            return InboxLayout(starred: nil, groups: group(threads, as: .inbox, date: date, now: now, calendar: calendar))
+        }
+        return InboxLayout(
+            starred: threads.filter(\.isStarred),
+            groups: group(threads.filter { !$0.isStarred }, as: .inbox, date: date, now: now, calendar: calendar)
+        )
+    }
+
     private static func title(of date: Date, as kind: Kind, now: Date, calendar: Calendar) -> LocalizedStringResource {
         switch kind {
         case .inbox:
@@ -55,4 +71,12 @@ nonisolated struct ThreadGroup: Identifiable, Sendable {
             return "LATER"
         }
     }
+}
+
+/// How the Inbox lists its threads (`ThreadGroup.inbox`).
+nonisolated struct InboxLayout: Sendable {
+    /// Starred first: the starred threads under STARRED, in the list's order; the groups
+    /// are then the rest, under EVERYTHING ELSE. Nil: no sections, the groups are all.
+    var starred: [MailThread]?
+    var groups: [ThreadGroup]
 }

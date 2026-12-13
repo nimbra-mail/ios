@@ -122,3 +122,23 @@ nonisolated extension TextSize: @retroactive Identifiable, @retroactive CaseIter
         }
     }
 }
+
+/// Inbox type (Settings › Appearance), as on the Mac: the Inbox as it comes, or its starred
+/// threads in a section of their own above the rest (in each account's inbox, its split
+/// categories and All inboxes). Kept on this device.
+nonisolated enum InboxType: String, CaseIterable, Identifiable, Sendable {
+    case standard = "default"
+    case starredFirst = "starred-first"
+
+    var id: Self { self }
+
+    /// The `@AppStorage` key.
+    static let key = "InboxType"
+
+    var label: LocalizedStringResource {
+        switch self {
+        case .standard: "Default"
+        case .starredFirst: "Starred first"
+        }
+    }
+}

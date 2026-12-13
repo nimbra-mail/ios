@@ -1,12 +1,17 @@
 import NimbraCore
 import SwiftUI
 
-/// The account's signatures to sign this message with, No signature, and New signature,
-/// in a popover under the signature that was tapped. The one in use has a check.
+/// The account's signatures to sign this message with, Reset to saved signature once it was
+/// edited for this message, No signature, and New signature, in a popover under the
+/// signature's handle. The one in use has a check.
 struct SignatureMenu: View {
     let signatures: [SignatureInfo]
     /// The signature in use: nil for none.
     let selected: String?
+    /// The signature in use was edited for this message: Reset to saved signature puts the
+    /// saved one back.
+    var isEdited = false
+    var reset: () -> Void = {}
     /// A signature was picked (nil: none).
     let pick: (SignatureInfo?) -> Void
     /// New signature was chosen.
@@ -19,6 +24,21 @@ struct SignatureMenu: View {
                     signature.name.isEmpty ? Text("Signature") : Text(verbatim: signature.name),
                     checked: signature.id == selected
                 ) { pick(signature) }
+            }
+            if isEdited {
+                Button(action: reset) {
+                    HStack(spacing: 10) {
+                        Icon(.reload, size: 18)
+                        Text("Reset to saved signature")
+                            .nimbraText(.body)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Color.textPrimary)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
             }
             row(Text("No signature"), checked: selected == nil) { pick(nil) }
             Rectangle().fill(Color.borderSubtle).frame(height: 1)

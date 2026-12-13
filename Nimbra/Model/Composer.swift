@@ -16,8 +16,34 @@ final class Composer: Identifiable {
     nonisolated struct Signature: Hashable, Sendable {
         /// The account's signature it is, when known (a reopened draft's may not be).
         var id: String?
-        /// Already cleaned by the engine: safe to show and send.
+        /// Already cleaned by the engine: safe to show and send. Edited for this message
+        /// alone, it is what the editor's page kept of it (`ComposeEditor`).
         var html: String
+        /// The saved signature's HTML it started as, so an edit for this message can be
+        /// told and reset; nil when unknown (a reopened draft's).
+        var saved: String?
+
+        init(id: String?, html: String, saved: String? = nil) {
+            self.id = id
+            self.html = html
+            self.saved = saved
+        }
+
+        /// One of the account's signatures, as saved.
+        init(_ info: SignatureInfo) {
+            self.init(id: info.id, html: info.html, saved: info.html)
+        }
+
+        /// Edited for this message: no longer the saved signature it came from (which
+        /// stays as it is in Settings).
+        var isEdited: Bool {
+            saved.map { $0 != html } ?? false
+        }
+
+        /// The saved signature again, in place of the one edited for this message.
+        var reset: Signature {
+            Signature(id: id, html: saved ?? html, saved: saved)
+        }
     }
 
     /// A file attached from this iPhone.

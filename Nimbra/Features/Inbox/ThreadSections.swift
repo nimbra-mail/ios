@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Threads under TODAY and EARLIER, each row swiping to Done, Snooze and Trash
-/// (`ThreadSwipes`), one open at a time.
+/// Threads under TODAY and EARLIER (with Starred first, the starred ones under STARRED above
+/// them, under EVERYTHING ELSE), each row swiping as chosen in Settings (`ThreadSwipes`), one
+/// open at a time.
 struct ThreadSections: View {
     let threads: [MailThread]
     @Environment(AppModel.self) private var app
@@ -11,56 +12,64 @@ struct ThreadSections: View {
     @State private var openRow: String?
     /// The thread a swipe is snoozing, its sheet up.
     @State private var snoozing: MailThread.ID?
+    @AppStorage(InboxType.key) private var inboxType = InboxType.standard
+    private var swipeSettings = SwipeSettings()
 
     var body: some View {
-        let today = threads.filter { Calendar.current.isDateInToday($0.date) }
-        let earlier = threads.filter { !Calendar.current.isDateInToday($0.date) }
+        let layout = ThreadGroup.inbox(threads, starredFirst: inboxType == .starredFirst)
         LazyVStack(alignment: .leading, spacing: 0) {
-            section("TODAY", today)
-            section("EARLIER", earlier)
+            if let starred = layout.starred {
+                heading("STARRED")
+                rows(starred)
+                if !layout.groups.isEmpty { heading("EVERYTHING ELSE") }
+            }
+            ForEach(layout.groups) { group in
+                heading(group.title)
+                rows(group.threads)
+            }
         }
         .padding(.bottom, 24)
         .snoozesThread($snoozing, app: app)
         #if DEBUG
         // `-SwipeDemo leading|trailing|full`: the first row opens its swipe, for screenshots.
         .onAppear {
-            if DemoLaunch.string("SwipeDemo") != nil, openRow == nil, let first = (today + earlier).first {
+            let layout = ThreadGroup.inbox(threads, starredFirst: inboxType == .starredFirst)
+            let first = (layout.starred ?? []).first ?? layout.groups.first?.threads.first
+            if DemoLaunch.string("SwipeDemo") != nil, openRow == nil, let first {
                 openRow = ThreadSwipes.key(first.id)
             }
         }
         #endif
     }
 
-    @ViewBuilder
-    private func section(_ title: LocalizedStringKey, _ threads: [MailThread]) -> some View {
-        if !threads.isEmpty {
-            Text(title)
-                .nimbraText(.overline)
-                .foregroundStyle(Color.textFaint)
-                .padding(.horizontal, 20 - listInset)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(threads) { thread in
-                let id = thread.id
-                ThreadLink(id: id) {
-                    ThreadRow(thread: thread)
-                }
-                .buttonStyle(.plain)
-                // Over the buttons as it slides away from them.
-                .background(Color.bgList)
-                .swipeRow(
-                    id: ThreadSwipes.key(id),
-                    openRow: $openRow,
-                    leading: [ThreadSwipes.done(id, app: app)],
-                    trailing: [
-                        ThreadSwipes.snooze { snoozing = id },
-                        ThreadSwipes.trash(id, app: app),
-                    ],
-                    fullSwipeLeading: true,
-                    fullSwipeTrailing: true
-                )
+    private func heading(_ title: LocalizedStringResource) -> some View {
+        Text(title)
+            .nimbraText(.overline)
+            .foregroundStyle(Color.textFaint)
+            .padding(.horizontal, 20 - listInset)
+            .padding(.top, 8)
+            .padding(.bottom, 6)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func rows(_ threads: [MailThread]) -> some View {
+        ForEach(threads) { thread in
+            let id = thread.id
+            let swipes = ThreadSwipes.row(thread, in: .inbox, swipes: swipeSettings.swipes, app: app) { snoozing = id }
+            ThreadLink(id: id) {
+                ThreadRow(thread: thread)
             }
+            .buttonStyle(.plain)
+            // Over the buttons as it slides away from them.
+            .background(Color.bgList)
+            .swipeRow(
+                id: ThreadSwipes.key(id),
+                openRow: $openRow,
+                leading: swipes.leading,
+                trailing: swipes.trailing,
+                fullSwipeLeading: swipes.fullSwipeLeading,
+                fullSwipeTrailing: swipes.fullSwipeTrailing
+            )
         }
     }
 }

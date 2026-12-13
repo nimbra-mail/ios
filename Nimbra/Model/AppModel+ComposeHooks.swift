@@ -39,7 +39,7 @@ extension AppModel {
         composer.quoted = started.quoted
         composer.kept = started.kept
         composer.reply = started.reply
-        composer.signature = started.signature.map { Composer.Signature(id: $0.id, html: $0.html) }
+        composer.signature = started.signature.map { Composer.Signature($0) }
         // From the alias the answered message was sent to, as on the Mac.
         composer.alias = account(thread.account)?.alias(started.from)
         present(composer)

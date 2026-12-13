@@ -11,6 +11,7 @@ nonisolated enum SampleData {
     static let stripe = Person(name: "Stripe", email: "payouts@stripe.com", tone: .graphite)
     static let linear = Person(name: "Linear", email: "notifications@linear.app", tone: .sky)
     static let elena = Person(name: "Elena Brooks", email: "elena@northwind.studio", tone: .rose)
+    static let noor = Person(name: "Noor Haddad", email: "noor@northwind.studio", tone: .sky)
     // MARK: Compose
     /// People the address suggestions offer (13 · Compose · Suggestions).
     static let joana = Person(name: "Joana Silva", email: "joana@riangle.com", tone: .rose)
@@ -100,7 +101,22 @@ nonisolated enum SampleData {
                     from: ana, to: [me], date: today(7, 38), body: "Flights booked. Everyone lands Thursday afternoon, dinner at eight.",
                     attachments: [Attachment(name: "Lisbon-Itinerary.pdf", kind: "PDF", size: .init(value: 320, unit: .kilobytes))]
                 )],
-                labels: ["Travel"]
+                labels: ["Travel"], isStarred: true
+            ), category: .primary),
+            // A long conversation: its middle folds into one line (Folding.hidden).
+            Item(thread: MailThread(
+                id: id(work, "website"),
+                subject: "Website copy, round two",
+                messages: [
+                    Message(from: mira, to: [me, jonah], date: daysAgo(4), body: "Pasted the new hero line and the three feature blurbs into the doc."),
+                    Message(from: jonah, to: [mira, me], date: daysAgo(4, 15), body: "The second blurb runs long on mobile. Can we cut it to one sentence?"),
+                    Message(from: noor, to: [mira, jonah, me], date: daysAgo(3), body: "Legal is fine with everything except the word \"unlimited\" on pricing."),
+                    Message(from: mira, to: [jonah, noor, me], date: daysAgo(3, 16), body: "Swapped it for \"generous\". Jonah, shorter blurb is in."),
+                    Message(from: me, to: [mira, jonah, noor], date: daysAgo(2), body: "Reads well. One more pass on the download page and we ship it.", ownCopy: true),
+                    Message(from: jonah, to: [mira, noor, me], date: daysAgo(1), body: "Download page is updated, screenshots too."),
+                    Message(from: mira, to: [jonah, noor, me], date: daysAgo(1, 17), body: "Merged. It goes live with Thursday's deploy, thanks all."),
+                ],
+                labels: ["Product"]
             ), category: .primary),
             Item(thread: MailThread(
                 id: id(work, "issues"),

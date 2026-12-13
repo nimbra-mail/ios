@@ -3,8 +3,9 @@ import SwiftUI
 
 /// A thread in a mailbox's list: the kit's Thread Row as that mailbox shows it, opening the
 /// thread (a draft opens in the composer), with the Mac's row actions in its context menu.
-/// It swipes as the Inbox's rows do (`ThreadSwipes`) where those apply: Done and Snooze in an
-/// inbox, Trash everywhere, and in Trash, Delete forever (asked first, by the list).
+/// It swipes as the Inbox's rows do (`ThreadSwipes`, as chosen in Settings) where those
+/// apply: Done and Snooze in an inbox, Done as Move to inbox in Done, Spam and Trash, and in
+/// Trash, Trash as Delete forever (asked first, by the list).
 struct MailboxThreadLink: View {
     let thread: MailThread
     let mailbox: Mailbox
@@ -18,6 +19,7 @@ struct MailboxThreadLink: View {
     @Binding var snoozing: MailThread.ID?
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
+    private var swipeSettings = SwipeSettings()
 
     var body: some View {
         Group {
@@ -35,23 +37,21 @@ struct MailboxThreadLink: View {
         .swipeRow(
             id: ThreadSwipes.key(thread.id),
             openRow: $openRow,
-            leading: mailbox.isInboxLike ? [ThreadSwipes.done(thread.id, app: app)] : [],
-            trailing: trailingSwipes,
-            fullSwipeLeading: true,
+            leading: swipes.leading,
+            trailing: swipes.trailing,
+            fullSwipeLeading: swipes.fullSwipeLeading,
             // Delete forever asks first: never on a full swipe.
-            fullSwipeTrailing: mailbox != .trash
+            fullSwipeTrailing: swipes.fullSwipeTrailing
         )
     }
 
-    private var trailingSwipes: [SwipeAction] {
+    /// The swipes chosen in Settings, as this mailbox has them.
+    private var swipes: ThreadSwipes.Row {
         let id = thread.id
-        if mailbox == .trash {
-            return [SwipeAction(id: "delete", icon: .trash, title: "Delete", accessibilityName: "Delete forever", role: .destructive) {
-                deleting = id
-            }]
-        }
-        let trash = ThreadSwipes.trash(id, app: app)
-        return mailbox.isInboxLike ? [ThreadSwipes.snooze { snoozing = id }, trash] : [trash]
+        return ThreadSwipes.row(
+            thread, in: mailbox, swipes: swipeSettings.swipes, app: app,
+            snooze: { snoozing = id }, deleteForever: { deleting = id }
+        )
     }
 
     private var row: some View {

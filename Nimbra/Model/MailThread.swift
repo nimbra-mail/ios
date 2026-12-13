@@ -57,12 +57,12 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
     }
 
     /// A thread from its messages (sample mail): the row's summary comes from the latest.
-    init(id: ID, subject: String, messages: [Message], labels: [String] = [], isUnread: Bool = false) {
+    init(id: ID, subject: String, messages: [Message], labels: [String] = [], isUnread: Bool = false, isStarred: Bool = false) {
         let latest = messages.last
         self.init(
             id: id, subject: subject, sender: latest?.from, snippet: latest?.summary ?? "",
             date: latest?.date ?? .distantPast, messageCount: messages.count, labels: labels,
-            isUnread: isUnread, authenticity: latest?.authenticity ?? .unknown,
+            isUnread: isUnread, isStarred: isStarred, authenticity: latest?.authenticity ?? .unknown,
             hasAttachments: messages.contains { !$0.attachments.isEmpty }, messages: messages
         )
     }

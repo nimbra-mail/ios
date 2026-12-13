@@ -142,7 +142,9 @@ struct ComposeView: View {
         }
         .task(id: query) { await suggest() }
         .onAppear(perform: setUp)
-        .onChange(of: composer.signature) { editor.showSignature(composer.signature?.html) }
+        .onChange(of: composer.signature) {
+            editor.showSignature(composer.signature?.html, edited: composer.signature?.isEdited == true)
+        }
         .confirmationDialog("Save this draft?", isPresented: $isClosing, titleVisibility: .visible) {
             Button("Save draft") {
                 composer.isKeptDraft = true
@@ -299,7 +301,14 @@ struct ComposeView: View {
             // Before the padding that places it: the menu comes up from this view's own
             // frame, under the signature (its arrow on the top edge).
             .popover(isPresented: $isPickingSignature, arrowEdge: .top) {
-                SignatureMenu(signatures: signatures, selected: composer.signature?.id) { signature in
+                SignatureMenu(
+                    signatures: signatures, selected: composer.signature?.id,
+                    isEdited: composer.signature?.isEdited == true,
+                    reset: {
+                        isPickingSignature = false
+                        app.resetSignature(for: composer)
+                    }
+                ) { signature in
                     isPickingSignature = false
                     app.setSignature(signature, for: composer)
                 } create: {
@@ -388,6 +397,7 @@ struct ComposeView: View {
             app.composerChanged(composer)
         }
         editor.signatureText = { composer.signatureText = $0 }
+        editor.signatureEdited = { app.editSignature(html: $0, for: composer) }
         editor.signatureMenu = { spot in
             signatureSpot = spot
             Task {
@@ -401,7 +411,7 @@ struct ComposeView: View {
         }
         editor.ready = {
             editor.load(html: composer.written, quoted: composer.quoted, focus: false)
-            editor.showSignature(composer.signature?.html)
+            editor.showSignature(composer.signature?.html, edited: composer.signature?.isEdited == true)
         }
         if composer.to.isEmpty && composer.kind != .draft {
             focus = .recipients(.to)

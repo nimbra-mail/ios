@@ -26,7 +26,10 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
 #sighandle svg { width: 12px; height: 12px; }
 #sighandle .label { display: none; color: var(--dim); }
 #sighandle.empty .label { display: inline; margin-left: 4px; }
-#signature { display: none; margin-top: 2px; overflow-wrap: break-word; color: var(--dim); font-size: var(--small); line-height: var(--small-leading); letter-spacing: var(--small-tracking); -webkit-user-select: none; user-select: none; }
+#sighandle .edited { display: none; margin-left: 4px; color: var(--dim); }
+#sighandle.edited:not(.empty) .edited { display: inline; }
+/* Edited for this message alone: a tap puts the cursor in it. */
+#signature { display: none; margin-top: 2px; outline: none; overflow-wrap: break-word; caret-color: var(--accent); color: var(--dim); font-size: var(--small); line-height: var(--small-leading); letter-spacing: var(--small-tracking); }
 /* A preview of what is sent, in the app's colours: its own could be unreadable here. */
 #signature, #signature * { color: var(--dim) !important; background-color: transparent !important; border-color: var(--line) !important; font-family: Geist, -apple-system, sans-serif !important; }
 #signature a { color: var(--accent) !important; text-decoration: none; }
@@ -41,8 +44,8 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
 <body>
 <div id="wrap">
   <div id="editor" contenteditable="true" spellcheck="true" autocapitalize="sentences" data-placeholder=""></div>
-  <button id="sighandle" aria-label="Signature"><span class="dash"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><span class="label"></span></button>
-  <div id="signature"></div>
+  <button id="sighandle" aria-label="Signature"><span class="dash"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><span class="label"></span><span class="edited"></span></button>
+  <div id="signature" contenteditable="true" spellcheck="true" autocapitalize="sentences"></div>
   <button id="more" aria-label="">•••</button>
   <div id="quote"></div>
 </div>
@@ -54,6 +57,9 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
   const more = document.getElementById('more');
   const quote = document.getElementById('quote');
   let saved = null;
+  // Where typing and the formatting bar act: what is written, or the signature (edited for
+  // this message alone).
+  let target = editor;
   const post = (message) => window.webkit.messageHandlers.nimbra.postMessage(message);
   // Only plain formatting survives, whatever is loaded or pasted: no styles, classes,
   // images, scripts, frames or forms. Links keep http, https and mailto targets only.
@@ -91,11 +97,19 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
     walk(doc.body, out);
     return out;
   }
-  const changed = () => post({ t: 'change', html: editor.innerHTML, text: editor.innerText });
+  const sigText = () => (!sig.textContent.trim() && !sig.querySelector('img')) ? '' : sig.innerText;
+  const changed = () => {
+    if (target === sig) {
+      post({ t: 'sigedit', html: sig.innerHTML });
+      post({ t: 'signature', text: sigText() });
+    } else {
+      post({ t: 'change', html: editor.innerHTML, text: editor.innerText });
+    }
+  };
   function anchor() {
     const selection = window.getSelection();
     const node = selection.anchorNode;
-    if (!node || !editor.contains(node)) return null;
+    if (!node || !target.contains(node)) return null;
     return (node.nodeType === 1 ? node : node.parentElement).closest('a');
   }
   const state = () => {
@@ -113,8 +127,8 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
   // Puts the cursor back where it was before a button outside took the focus.
   function restore() {
     const live = window.getSelection();
-    const inside = live.rangeCount && editor.contains(live.anchorNode);
-    editor.focus();
+    const inside = live.rangeCount && target.contains(live.anchorNode);
+    target.focus();
     if (saved && !inside) {
       live.removeAllRanges();
       live.addRange(saved);
@@ -151,7 +165,8 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
     sig.style.display = empty ? 'none' : 'block';
     handle.classList.toggle('empty', empty);
     handle.style.display = 'flex';
-    post({ t: 'signature', text: empty ? '' : sig.innerText });
+    if (target === sig) { target = editor; saved = null; }
+    post({ t: 'signature', text: sigText() });
   }
   // Where it was tapped (the page's viewport is the web view's own frame), so the menu
   // comes up from there.
@@ -161,7 +176,6 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
     post({ t: 'sigmenu', x: r.left, y: r.top, w: r.width, h: r.height });
   };
   handle.addEventListener('click', askSignature);
-  sig.addEventListener('click', askSignature);
   more.addEventListener('click', () => quote.classList.toggle('open'));
 
   window.nimbra = {
@@ -174,10 +188,13 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
       post({ t: 'loaded', html: editor.innerHTML, text: editor.innerText });
       if (focus) { editor.focus(); placeCaretAtEnd(); }
     },
-    signature(html) { showSignature(html); },
-    words(placeholder, addSignature, showQuote, signature) {
+    signature(html, edited) { showSignature(html); handle.classList.toggle('edited', !!edited); },
+    // The signature was edited for this message, or put back as saved: the handle says so.
+    signatureEdited(edited) { handle.classList.toggle('edited', !!edited); },
+    words(placeholder, addSignature, showQuote, signature, edited) {
       editor.dataset.placeholder = String(placeholder);
       handle.querySelector('.label').textContent = String(addSignature);
+      handle.querySelector('.edited').textContent = String(edited);
       handle.setAttribute('aria-label', String(signature));
       more.setAttribute('aria-label', String(showQuote));
     },
@@ -225,19 +242,25 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
       state();
     },
     focus() { restore(); },
-    blur() { editor.blur(); },
+    blur() { target.blur(); },
   };
 
-  editor.addEventListener('input', () => { changed(); state(); });
-  editor.addEventListener('focus', () => post({ t: 'focus' }));
+  for (const field of [editor, sig]) {
+    field.addEventListener('input', () => { target = field; changed(); state(); });
+    field.addEventListener('focus', () => {
+      if (target !== field) { target = field; saved = null; }
+      post({ t: 'focus' });
+    });
+  }
   document.addEventListener('selectionchange', () => {
     const selection = window.getSelection();
-    if (selection.rangeCount && editor.contains(selection.anchorNode)) {
+    if (selection.rangeCount && target.contains(selection.anchorNode)) {
       saved = selection.getRangeAt(0).cloneRange();
       state();
     }
   });
-  editor.addEventListener('paste', (event) => {
+  // Pasted or dropped HTML is cleaned first, in what is written and in the signature alike.
+  const paste = (event) => {
     event.preventDefault();
     const html = event.clipboardData.getData('text/html');
     if (html) {
@@ -247,8 +270,8 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
     } else {
       document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
     }
-  });
-  editor.addEventListener('drop', (event) => {
+  };
+  const drop = (event) => {
     const html = event.dataTransfer && event.dataTransfer.getData('text/html');
     if (html) {
       event.preventDefault();
@@ -256,7 +279,11 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
       box.appendChild(clean(html));
       document.execCommand('insertHTML', false, box.innerHTML);
     }
-  });
+  };
+  for (const field of [editor, sig]) {
+    field.addEventListener('paste', paste);
+    field.addEventListener('drop', drop);
+  }
   // Links in what is written are not followed here: a tap edits.
   document.addEventListener('click', (event) => {
     if (event.target.closest && event.target.closest('a')) event.preventDefault();

@@ -35,6 +35,8 @@ nonisolated enum NimbraIcon: String {
     case key
     case lock
     case mail
+    case mailDot = "mail-dot"
+    case mailOpen = "mail-open"
     case moon
     case more
     case news
@@ -53,6 +55,7 @@ nonisolated enum NimbraIcon: String {
     case sort
     case sparkles
     case star
+    case starMinus = "star-minus"
     case sun
     case tag
     case trash

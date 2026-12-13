@@ -12,12 +12,18 @@ struct SwipeAction: Identifiable {
         case snooze
         /// Move to trash, Delete forever.
         case destructive
+        /// Mark as read or unread.
+        case read
+        /// Star or unstar.
+        case star
 
         var tint: Color {
             switch self {
             case .done: .accentMint
             case .snooze: .accentAmber
             case .destructive: .accentRose
+            case .read: .accentSky
+            case .star: .accent
             }
         }
     }

@@ -3,7 +3,8 @@ import Foundation
 import NimbraCore
 
 /// The demo launch's composer and toasts, for screenshots of the 04, 13 and 14 frames:
-/// `-Compose new|reply|attachments|suggestions|from|from-alias|send-later`, `-Toast undo|offline`
+/// `-Compose new|reply|attachments|suggestions|from|from-alias|send-later|signature-edited`,
+/// `-Toast undo|offline`
 /// (with `-Offline YES` the sample engine is offline: sends wait for the connection).
 extension AppModel {
     /// What `-Compose` asks the composer to show at launch.
@@ -12,6 +13,8 @@ extension AppModel {
         /// The From menu with the work account's alias picked (13 · Compose · From · Aliases).
         case fromAlias = "from-alias"
         case sendLater = "send-later"
+        /// The signature edited for this message alone: its handle says Edited.
+        case signatureEdited = "signature-edited"
 
         static var launch: ComposeDemo? {
             UserDefaults.standard.string(forKey: "Compose").flatMap(ComposeDemo.init(rawValue:))
@@ -28,7 +31,14 @@ extension AppModel {
                 composer.written = "<div>\(text)</div>"
                 composer.text = text
             }
-            composer.signature = .init(id: "sample-signature", html: "<div>Luan Gjokaj</div><div>UX Engineer &amp; Designer</div><div>nimbra.me</div>")
+            let signature = "<div>Luan Gjokaj</div><div>UX Engineer &amp; Designer</div><div>nimbra.me</div>"
+            composer.signature = .init(id: "sample-signature", html: signature, saved: signature)
+            if demo == .signatureEdited {
+                // The Work signature with its title left out, for this message only.
+                let work = SampleSettings().signatures[0]
+                composer.signature = .init(work)
+                composer.signature?.html = work.html.replacingOccurrences(of: "<div>UX Engineer &amp; Designer</div>", with: "")
+            }
             if demo == .attachments {
                 composer.files = [
                     .init(name: "Q4-Launch-Plan.pdf", mime: "application/pdf", bytes: Data(count: 4_200_000)),
