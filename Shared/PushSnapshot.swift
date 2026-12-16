@@ -21,6 +21,8 @@ nonisolated struct PushSnapshot: Codable, Equatable, Sendable {
     var notifications = false
     /// Nimbra's mail sound (Preferences).
     var sound = true
+    /// The notification sound file or option chosen in Settings.
+    var soundName: String?
     /// The sources of senders' pictures that are on, in the user's order (Settings ›
     /// Appearance › Profile Pictures), by id: what `PushPictures` may read for a push's
     /// notification. Nil in a snapshot written before: no pictures.

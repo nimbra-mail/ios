@@ -111,7 +111,12 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
             info[NotificationID.userInfoKey] = id
             content.userInfo = info
         }
-        content.sound = alert.sound ? UNNotificationSound(named: UNNotificationSoundName("mail.caf")) : nil
+        if alert.sound {
+            let soundOpt = NotificationSoundOption.from(savedName: snapshot?.soundName)
+            content.sound = soundOpt.unNotificationSound
+        } else {
+            content.sound = nil
+        }
         if alert.passive { content.interruptionLevel = .passive }
         guard let sender, let thread = alert.notificationID else {
             delivery.handler(content)

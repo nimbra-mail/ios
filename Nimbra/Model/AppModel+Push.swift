@@ -274,6 +274,7 @@ extension AppModel {
         var snapshot = PushSnapshot()
         snapshot.notifications = read.notifications && notificationPermission == .allowed
         snapshot.sound = read.notificationSound
+        snapshot.soundName = notificationStore.soundName
         snapshot.pictureSources = sources.filter(\.enabled).map(\.id.snapshotID)
         for (account, hint) in pushed {
             snapshot.accounts[hint] = PushSnapshot.Account(
@@ -306,7 +307,7 @@ extension AppModel {
             let account = note.account
             guard let rows = await engine(for: account, work: { try $0.cachedThreads(accountId: account, mailbox: .inbox) }),
                   let row = rows.first(where: { $0.id == note.thread && $0.unread }) else { continue }
-            await notifier.post(await withPicture(MailNotification.thread(row, account: account, sound: preferences.notificationSound)))
+            await notifier.post(await withPicture(MailNotification.thread(row, account: account, sound: preferences.notificationSound, soundName: notificationStore.soundName)))
         }
     }
 }

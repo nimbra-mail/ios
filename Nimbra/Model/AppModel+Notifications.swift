@@ -53,6 +53,16 @@ extension AppModel {
         !notificationsMuted.contains(account)
     }
 
+    /// The notification sound chosen in Settings (defaults to "mail.caf").
+    var notificationSoundName: String {
+        notificationStore.soundName
+    }
+
+    func setNotificationSoundName(_ name: String) async {
+        notificationStore.soundName = name
+        await notificationPreferencesChanged()
+    }
+
     func setNotifies(_ on: Bool, for account: Account.ID) async {
         if on { notificationsMuted.remove(account) } else { notificationsMuted.insert(account) }
         notificationStore.muted = notificationsMuted
@@ -98,13 +108,13 @@ extension AppModel {
             if result.expired, let key = shownInbox(of: account) {
                 await refresh(key)
             }
-            var notes = MailNotification.newMail(result, account: account, muted: !notifies(account), sound: preferences.notificationSound)
+            var notes = MailNotification.newMail(result, account: account, muted: !notifies(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
             // MARK: Push: a live Microsoft push shows this account's new inbox mail itself;
             // what was filed in its own folders (Notify about: All folders) is the app's to show.
             if pushShows(account), !notes.isEmpty {
                 let (inbox, elsewhere) = MailNotification.split(result)
                 holdForPush(inbox, account: account)
-                notes = MailNotification.newMail(elsewhere, account: account, muted: !notifies(account), sound: preferences.notificationSound)
+                notes = MailNotification.newMail(elsewhere, account: account, muted: !notifies(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
             }
             PushLog.logger.notice("check: \(notes.count, privacy: .public) to post, permission \(String(describing: self.notificationPermission), privacy: .public)")
             guard !notes.isEmpty else { continue }
@@ -170,7 +180,7 @@ extension AppModel {
             notificationStore.scheduledReturns = []
             return
         }
-        let returns = MailNotification.returns(snoozed, now: clock.now(), muted: notificationsMuted, sound: preferences.notificationSound)
+        let returns = MailNotification.returns(snoozed, now: clock.now(), muted: notificationsMuted, sound: preferences.notificationSound, soundName: notificationStore.soundName)
         let wanted = Set(returns.map(\.id))
         notifier.withdraw(pending: pending.filter { !wanted.contains($0) }, delivered: [])
         for note in returns { await notifier.post(note) }
@@ -210,7 +220,7 @@ extension AppModel {
         var scheduled = notificationStore.scheduledReturns
         let canNotify = preferences.notifications && notificationPermission == .allowed
         for item in woken {
-            let note = MailNotification.snoozeReturn(item.thread, account: item.account, sound: preferences.notificationSound)
+            let note = MailNotification.snoozeReturn(item.thread, account: item.account, sound: preferences.notificationSound, soundName: notificationStore.soundName)
             if scheduled.remove(note.id) == nil, canNotify, notifies(note.account) {
                 await notifier.post(note)
             }

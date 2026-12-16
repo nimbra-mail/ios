@@ -17,6 +17,8 @@ nonisolated struct MailNotification: Equatable, Sendable {
     let body: String
     /// Plays Nimbra's mail sound (Preferences).
     let sound: Bool
+    /// The notification sound file or option chosen in Settings.
+    var soundName: String?
     /// When it shows: now when nil (new mail), else the snooze's return.
     var fireDate: Date?
     /// Who wrote the new mail it is about, for their picture beside it; nil for the summary
@@ -56,11 +58,11 @@ nonisolated struct MailNotification: Equatable, Sendable {
     /// are off (`notify`) or the account's switch is off; one notification for each thread
     /// the engine names (the first few, blocked senders already left out), then one that
     /// counts the rest. Sender, subject and the snippet, as the lock screen in Figma shows.
-    static func newMail(_ result: SyncResult, account: Account.ID, muted: Bool, sound: Bool) -> [MailNotification] {
+    static func newMail(_ result: SyncResult, account: Account.ID, muted: Bool, sound: Bool, soundName: String? = nil) -> [MailNotification] {
         guard result.notify, !muted else { return [] }
         let filed = Set(result.newUnreadElsewhere)
         var notes = result.named.map { row in
-            var note = thread(row, account: account, sound: sound)
+            var note = thread(row, account: account, sound: sound, soundName: soundName)
             note.elsewhere = filed.contains(row.id)
             return note
         }
@@ -69,7 +71,7 @@ nonisolated struct MailNotification: Equatable, Sendable {
                 id: NotificationID.summary(account: account), account: account, thread: nil,
                 title: String(localized: "Nimbra"),
                 body: String(AttributedString(localized: "^[\(Int(result.moreNew)) more new message](inflect: true)").characters),
-                sound: sound
+                sound: sound, soundName: soundName
             ))
         }
         return notes
@@ -90,11 +92,11 @@ nonisolated struct MailNotification: Equatable, Sendable {
     }
 
     /// One new thread: sender, subject and the snippet, as the lock screen in Figma shows.
-    static func thread(_ row: NimbraCore.ThreadRow, account: Account.ID, sound: Bool) -> MailNotification {
+    static func thread(_ row: NimbraCore.ThreadRow, account: Account.ID, sound: Bool, soundName: String? = nil) -> MailNotification {
         let owner = row.accountId ?? account
         return MailNotification(
             id: id(account: owner, thread: row.id), account: owner, thread: row.id,
-            title: row.sender, subtitle: row.subject, body: row.snippet, sound: sound,
+            title: row.sender, subtitle: row.subject, body: row.snippet, sound: sound, soundName: soundName,
             sender: from(row)
         )
     }
@@ -108,24 +110,24 @@ nonisolated struct MailNotification: Equatable, Sendable {
 
     /// A snooze or a reminder coming back: "Back from snooze", or "No reply yet" for a
     /// reminder, over the subject (the Mac's words). `at` schedules it for its time.
-    static func snoozeReturn(_ snoozed: SnoozedThread, account: Account.ID, sound: Bool, at fireDate: Date? = nil) -> MailNotification {
+    static func snoozeReturn(_ snoozed: SnoozedThread, account: Account.ID, sound: Bool, soundName: String? = nil, at fireDate: Date? = nil) -> MailNotification {
         let owner = snoozed.accountId ?? account
         return MailNotification(
             id: id(account: owner, thread: snoozed.threadId), account: owner, thread: snoozed.threadId,
             title: snoozed.onlyIfNoReply ? String(localized: "No reply yet") : String(localized: "Back from snooze"),
-            body: snoozed.subject, sound: sound, fireDate: fireDate
+            body: snoozed.subject, sound: sound, soundName: soundName, fireDate: fireDate
         )
     }
 
     /// The snoozes' returns to schedule now: those still ahead, of accounts whose switch is
     /// on, the soonest first and at most `limit` of them (iOS keeps 64 waiting).
     static func returns(
-        _ snoozed: [(account: Account.ID, thread: SnoozedThread)], now: Date, muted: Set<Account.ID>, sound: Bool, limit: Int = 64
+        _ snoozed: [(account: Account.ID, thread: SnoozedThread)], now: Date, muted: Set<Account.ID>, sound: Bool, soundName: String? = nil, limit: Int = 64
     ) -> [MailNotification] {
         snoozed
             .filter { Date(milliseconds: $0.thread.untilMs) > now && !muted.contains($0.thread.accountId ?? $0.account) }
             .sorted { $0.thread.untilMs < $1.thread.untilMs }
             .prefix(limit)
-            .map { snoozeReturn($0.thread, account: $0.account, sound: sound, at: Date(milliseconds: $0.thread.untilMs)) }
+            .map { snoozeReturn($0.thread, account: $0.account, sound: sound, soundName: soundName, at: Date(milliseconds: $0.thread.untilMs)) }
     }
 }

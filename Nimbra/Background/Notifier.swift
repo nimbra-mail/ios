@@ -115,7 +115,10 @@ final class SystemNotifier: Notifier {
         content.userInfo = [NotificationID.userInfoKey: notification.id]
         if notification.elsewhere { content.userInfo[NotificationID.elsewhereKey] = true }
         if notification.hasActions { content.categoryIdentifier = Self.category }
-        if notification.sound { content.sound = UNNotificationSound(named: Self.sound) }
+        if notification.sound {
+            let soundOpt = NotificationSoundOption.from(savedName: notification.soundName)
+            content.sound = soundOpt.unNotificationSound
+        }
         var trigger: UNNotificationTrigger?
         if let date = notification.fireDate {
             let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
