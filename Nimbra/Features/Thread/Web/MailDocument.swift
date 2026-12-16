@@ -41,11 +41,14 @@ nonisolated enum MailDocument {
             + withoutLinks(body)
     }
 
-    /// The rule that draws the mail's text at the mail text size: none at the default.
+    /// The rule that draws the mail at the mail text size: none at the default. A zoom, so
+    /// every line grows alike, whatever size the mail sets on it and on iPad too, where
+    /// iOS leaves `text-size-adjust` alone; text inflation stays off (`defaults`), so it is
+    /// never enlarged twice.
     static func textSize(_ scale: CGFloat) -> String {
         guard scale != 1, scale.isFinite, scale > 0 else { return "" }
         let percent = Int((scale * 100).rounded())
-        return "html{-webkit-text-size-adjust:\(percent)%!important;text-size-adjust:\(percent)%!important;zoom:\(percent)%!important}"
+        return "html{zoom:\(percent)%!important}"
     }
 
     /// The mail with each `<link` start tag renamed to `<meta`, which is also empty, also

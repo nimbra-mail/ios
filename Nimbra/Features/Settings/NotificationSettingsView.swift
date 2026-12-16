@@ -28,13 +28,9 @@ struct NotificationSettingsView: View {
                     SettingsMenuRow(
                         title: Text("Notification sound"), icon: .bell,
                         options: NotificationSoundOption.allCases,
-                        selection: Binding {
-                            NotificationSoundOption.from(savedName: app.notificationSoundName)
-                        } set: { choice in
-                            Task {
-                                await app.setNotificationSoundName(choice.rawValue)
-                                choice.preview()
-                            }
+                        selection: Binding { app.notificationSoundOption } set: { choice in
+                            choice.preview()
+                            Task { await app.setNotificationSound(choice) }
                         }
                     ) { Text($0.label) }
                 }

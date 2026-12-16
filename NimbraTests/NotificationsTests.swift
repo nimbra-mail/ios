@@ -104,6 +104,28 @@ struct NotificationsTests {
         #expect(notifier.shown.count == 1)
     }
 
+    @Test func theChosenSoundIsKeptAndNewMailPlaysIt() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let (app, notifier) = await signedIn(engine)
+        #expect(app.notificationSoundOption == .nimbraChime)
+
+        await app.setNotificationSound(.bell)
+        #expect(app.notificationStore.soundName == "bell.wav")
+        engine.state.withLock { $0.changes["g1"] = news(named: ["a"]) }
+        await app.checkForNewMail(canAsk: true)
+        #expect(notifier.shown.map(\.soundName) == ["bell.wav"])
+
+        app.notificationSoundOption = .nimbraChime
+        await app.loadNotificationSettings()
+        #expect(app.notificationSoundOption == .bell)
+    }
+
+    @Test func anUnknownSavedSoundIsNimbrasChime() {
+        #expect(NotificationSoundOption.from(savedName: nil) == .nimbraChime)
+        #expect(NotificationSoundOption.from(savedName: "gone.caf") == .nimbraChime)
+        #expect(NotificationSoundOption.from(savedName: "default") == .systemDefault)
+    }
+
     // MARK: Permission
 
     @Test func theFirstNewMailAsksOnceThenTheSystemPrompt() async {

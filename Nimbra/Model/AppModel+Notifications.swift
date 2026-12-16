@@ -27,6 +27,7 @@ extension AppModel {
     /// Reads again whether iOS lets Nimbra notify, and the per-account switches.
     func loadNotificationSettings() async {
         notificationsMuted = notificationStore.muted
+        notificationSoundOption = NotificationSoundOption.from(savedName: notificationStore.soundName)
         notificationPermission = await notifier.permission()
     }
 
@@ -53,13 +54,11 @@ extension AppModel {
         !notificationsMuted.contains(account)
     }
 
-    /// The notification sound chosen in Settings (defaults to "mail.caf").
-    var notificationSoundName: String {
-        notificationStore.soundName
-    }
-
-    func setNotificationSoundName(_ name: String) async {
-        notificationStore.soundName = name
+    /// Settings › Notifications › Notification sound: kept, then the snoozes' returns and
+    /// the push snapshot (what the extension plays) follow it.
+    func setNotificationSound(_ option: NotificationSoundOption) async {
+        notificationSoundOption = option
+        notificationStore.soundName = option.rawValue
         await notificationPreferencesChanged()
     }
 

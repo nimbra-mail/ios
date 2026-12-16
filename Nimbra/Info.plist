@@ -39,14 +39,6 @@
 				<string>msauth.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			</array>
 		</dict>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>mailto</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>mailto</string>
-			</array>
-		</dict>
 	</array>
 	<!-- Anonymous usage counts' PostHog key (UsageCounts): public, can only send events.
 	     Given at build time (NIMBRA_POSTHOG_KEY); empty, nothing is counted. -->

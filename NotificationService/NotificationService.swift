@@ -22,6 +22,8 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
         let handler: (UNNotificationContent) -> Void
         let request: UNNotificationRequest
         var fallback: PushAlert
+        /// What a notification with sound plays (Settings › Notifications › Notification sound).
+        let sound: UNNotificationSound
     }
 
     /// How long the work may take: iOS gives about 30 seconds.
@@ -34,7 +36,8 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
         let account = payload.flatMap { snapshot?.accounts[$0.hint] }
         let sound = snapshot?.sound ?? true
         let fallback = PushAlert.generic(account, sound: sound)
-        delivery.withLock { $0 = Delivery(handler: contentHandler, request: request, fallback: fallback) }
+        let chosen = NotificationSoundOption.from(savedName: snapshot?.soundName).notificationSound
+        delivery.withLock { $0 = Delivery(handler: contentHandler, request: request, fallback: fallback, sound: chosen) }
 
         guard let payload, let snapshot, let account, case .graphMessage(let messageID) = payload.kind else {
             finish(with: fallback)
@@ -111,12 +114,7 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
             info[NotificationID.userInfoKey] = id
             content.userInfo = info
         }
-        if alert.sound {
-            let soundOpt = NotificationSoundOption.from(savedName: snapshot?.soundName)
-            content.sound = soundOpt.unNotificationSound
-        } else {
-            content.sound = nil
-        }
+        content.sound = alert.sound ? delivery.sound : nil
         if alert.passive { content.interruptionLevel = .passive }
         guard let sender, let thread = alert.notificationID else {
             delivery.handler(content)

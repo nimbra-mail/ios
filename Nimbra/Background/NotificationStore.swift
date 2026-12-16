@@ -56,7 +56,8 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         set { defaults.set(newValue.map(\.rawValue), forKey: Key.buttons) }
     }
 
-    /// The notification sound name chosen in Settings (defaults to "mail.caf").
+    /// The notification sound chosen in Settings, by file (`NotificationSoundOption`);
+    /// Nimbra's chime until one is chosen.
     var soundName: String {
         get { defaults.string(forKey: Key.soundName) ?? NotificationSoundOption.nimbraChime.rawValue }
         set { defaults.set(newValue, forKey: Key.soundName) }

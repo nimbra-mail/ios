@@ -14,9 +14,6 @@
 	<array>
 		<string>group.com.riangle.nimbra</string>
 	</array>
-	<!-- Default Email App entitlement on iOS -->
-	<key>com.apple.developer.mail-client</key>
-	<true/>
 	<!-- The app's own group, first, so its items stay where they always were; the extension
 	     reads the sign-ins from it. -->
 	<key>keychain-access-groups</key>

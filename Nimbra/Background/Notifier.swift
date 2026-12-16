@@ -48,8 +48,6 @@ final class SystemNotifier: Notifier {
     nonisolated static let done = NotificationButton.done.identifier
     nonisolated static let markRead = NotificationButton.markRead.identifier
     nonisolated static let trash = NotificationButton.trash.identifier
-    /// Nimbra's chime, the Mac's (Resources/mail.caf).
-    private static let sound = UNNotificationSoundName("mail.caf")
 
     private var center: UNUserNotificationCenter { .current() }
 
@@ -115,10 +113,7 @@ final class SystemNotifier: Notifier {
         content.userInfo = [NotificationID.userInfoKey: notification.id]
         if notification.elsewhere { content.userInfo[NotificationID.elsewhereKey] = true }
         if notification.hasActions { content.categoryIdentifier = Self.category }
-        if notification.sound {
-            let soundOpt = NotificationSoundOption.from(savedName: notification.soundName)
-            content.sound = soundOpt.unNotificationSound
-        }
+        if notification.sound { content.sound = NotificationSoundOption.from(savedName: notification.soundName).notificationSound }
         var trigger: UNNotificationTrigger?
         if let date = notification.fireDate {
             let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)

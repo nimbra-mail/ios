@@ -108,9 +108,8 @@ struct ParityDesignTests {
         #expect(abs(17 * TextSize.extraLarge.scale - 21.53) < 0.01)
         // The mail view: nothing added at the default, a percentage otherwise.
         #expect(MailDocument.textSize(1).isEmpty)
-        #expect(MailDocument.textSize(TextSize.large.scale).contains("-webkit-text-size-adjust:113%"))
-        #expect(MailDocument.textSize(TextSize.large.scale).contains("zoom:113%"))
-        #expect(MailDocument.html("<p>Hi</p>", images: false, textScale: TextSize.small.scale).contains("text-size-adjust:90%"))
+        #expect(MailDocument.textSize(TextSize.large.scale) == "html{zoom:113%!important}")
+        #expect(MailDocument.html("<p>Hi</p>", images: false, textScale: TextSize.small.scale).contains("zoom:90%"))
     }
 
     // MARK: Thread · folding
