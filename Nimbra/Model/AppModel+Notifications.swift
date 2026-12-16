@@ -96,6 +96,7 @@ extension AppModel {
         guard let preferences = await engine(work: { $0.preferences() }) else { return }
         let store = notificationStore
         for account in accounts.map(\.id) where only?.contains(account) ?? true {
+            if Task.isCancelled { break }
             let cursor = store.cursor(account)
             guard let result = await checkForChanges(account, cursor: cursor) else {
                 PushLog.logger.notice("check: an account failed")
@@ -135,18 +136,7 @@ extension AppModel {
     /// a refresh) the radio is often resting, and the engine's sockets do not wake it.
     /// A read, so asking again changes nothing. Network.
     private func checkForChanges(_ account: Account.ID, cursor: String?) async -> SyncResult? {
-        guard let host else { return nil }
-        let work: @Sendable (any MailEngine) throws -> SyncResult = { try $0.checkForChanges(accountId: account, cursor: cursor) }
-        do throws(MailError) {
-            return try await host.call(work)
-        } catch .offline {
-            PushLog.logger.notice("check: offline, waking the network")
-            await networkAvailable(serverHosts(of: [account]))
-            return await engine(for: account, work: work)
-        } catch {
-            handle(error, account: account, report: false)
-            return nil
-        }
+        await engineWakingNetwork(for: account) { try $0.checkForChanges(accountId: account, cursor: cursor) }
     }
 
     /// The servers `ids` reach first (a sign-in's renewal, then its mail), to wake the
@@ -198,8 +188,9 @@ extension AppModel {
         var woken: [(account: Account.ID, thread: SnoozedThread)] = []
         var answered: [String] = []
         for account in accounts.map(\.id) {
+            if Task.isCancelled { break }
             let now = clock.now().milliseconds
-            let outcome = await engine(for: account) { engine -> ([SnoozedThread], [SnoozedThread], [SnoozedThread]) in
+            let outcome = await engineWakingNetwork(for: account) { engine -> ([SnoozedThread], [SnoozedThread], [SnoozedThread]) in
                 let due = try engine.snoozed(accountId: account).filter { $0.untilMs <= now }
                 let back = try engine.wakeDue(accountId: account)
                 let left = try engine.snoozed(accountId: account)
@@ -296,6 +287,7 @@ extension AppModel {
         let showing = Set(await notifier.delivered().filter { !$0.isReturn }.compactMap { MailNotification.parse($0.id)?.account })
         guard !showing.isEmpty else { return }
         for account in showing {
+            if Task.isCancelled { break }
             if let key = shownInbox(of: account) { await refresh(key) }
         }
         await withdrawReadNotifications()

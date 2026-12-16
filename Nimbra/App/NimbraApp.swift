@@ -1,4 +1,6 @@
 import SwiftUI
+import Synchronization
+import UIKit
 
 @main
 struct NimbraApp: App {
@@ -105,10 +107,34 @@ struct NimbraApp: App {
     /// Writes what waits to be written while iOS still gives the app time. The engine
     /// stops writing after a few seconds, well within what a background task is given.
     private func flush() {
-        let task = UIApplication.shared.beginBackgroundTask(withName: "Saving mail")
+        let task = BackgroundTaskToken(name: "Saving mail")
         Task {
             await app.enteredBackground()
             await app.flush()
+            task.end()
+        }
+    }
+}
+
+/// Ends a UIKit background task exactly once, whether finished or expired by iOS.
+private nonisolated final class BackgroundTaskToken: Sendable {
+    private let id = Mutex(UIBackgroundTaskIdentifier.invalid)
+
+    @MainActor
+    init(name: String) {
+        let task = UIApplication.shared.beginBackgroundTask(withName: name) { [self] in
+            end()
+        }
+        id.withLock { $0 = task }
+    }
+
+    func end() {
+        let task = id.withLock { current -> UIBackgroundTaskIdentifier in
+            defer { current = .invalid }
+            return current
+        }
+        guard task != .invalid else { return }
+        MainActor.assumeIsolated {
             UIApplication.shared.endBackgroundTask(task)
         }
     }

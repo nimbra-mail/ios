@@ -177,22 +177,28 @@ extension AppModel {
         guard !pickedUp.contains(account) else { return }
         guard let report = await engine(for: account, work: { try $0.unsent(accountId: account) }) else { return }
         pickedUp.insert(account)
-        if let first = report.movedToDrafts.first {
+        if phase == .signedIn, let first = report.movedToDrafts.first {
             show(Toast(icon: .alert, text: Self.leftBehind(first), duration: Toast.telling))
         }
         for send in report.toSend {
             let outcome = await engine(for: account) { _ in send.deliver() } ?? .waitingForConnection
             switch outcome {
             case .sent:
-                show(Toast(icon: .send, text: String(localized: "Sent \(Self.quoted(send.subject())), which was waiting.")))
+                if phase == .signedIn {
+                    show(Toast(icon: .send, text: String(localized: "Sent \(Self.quoted(send.subject())), which was waiting.")))
+                }
             case .waitingForConnection:
                 await engine(for: account) { $0.waitForConnection(send: send) }
                 isOffline = true
             case .maybeSent(let inDrafts):
-                show(Toast(icon: .alert, text: String(localized: "\(Self.quoted(send.subject())) may already be sent: check Sent before sending it again.") + " " + Self.whereNow(inDrafts: inDrafts), duration: Toast.telling))
+                if phase == .signedIn {
+                    show(Toast(icon: .alert, text: String(localized: "\(Self.quoted(send.subject())) may already be sent: check Sent before sending it again.") + " " + Self.whereNow(inDrafts: inDrafts), duration: Toast.telling))
+                }
             case .refused:
                 let saved = await engine(for: account) { _ in send.saveToDrafts() } ?? nil
-                show(Toast(icon: .alert, text: String(localized: "\(Self.quoted(send.subject())) was not sent.") + " " + Self.whereNow(inDrafts: saved != nil), duration: Toast.telling))
+                if phase == .signedIn {
+                    show(Toast(icon: .alert, text: String(localized: "\(Self.quoted(send.subject())) was not sent.") + " " + Self.whereNow(inDrafts: saved != nil), duration: Toast.telling))
+                }
             case .signedOut:
                 handle(.signedOut(accountID: account), account: account, report: false)
             case .notWaiting:

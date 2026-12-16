@@ -53,6 +53,7 @@ extension AppModel {
             await loadNotificationSettings()
             guard let account = pushStore.account(hint: payload.hint, among: accounts.map(\.id)) else { return false }
             await syncPush(renewing: [account])
+            await flush()
             return true
         case .folderChange:
             return await checkPushedFolders(hint: payload.hint)

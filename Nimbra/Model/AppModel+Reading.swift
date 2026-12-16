@@ -105,21 +105,15 @@ extension AppModel {
     /// (`unreadable`), not in an alert, and is read again once the connection is back
     /// (`retryUnreadable`).
     func loadMessages(_ id: MailThread.ID) async {
-        guard let summary = thread(id), let host else { return }
+        guard let summary = thread(id), host != nil else { return }
         unreadable.remove(id)
         let work: @Sendable (any MailEngine) throws -> NimbraCore.MailThread = { engine in
             try engine.cachedThread(accountId: id.account, threadId: id.thread)
                 ?? engine.readThread(accountId: id.account, threadId: id.thread)
         }
-        var read: NimbraCore.MailThread?
-        do throws(MailError) {
-            read = try await host.call(work)
-        } catch .offline {
-            await networkBack(for: id.account, within: Self.readNetworkWait)
+        let read = await engineWakingNetwork(for: id.account, within: Self.readNetworkWait, work: work)
+        if read == nil {
             guard !Task.isCancelled else { return }
-            read = await engine(for: id.account, work: work)
-        } catch {
-            handle(error, account: id.account, report: false)
         }
         guard let read, !read.messages.isEmpty else {
             if opened[id]?.messages.isEmpty ?? true { unreadable.insert(id) }
@@ -135,18 +129,6 @@ extension AppModel {
     /// The longest an opened thread waits for the network to come back before it says
     /// it could not be loaded.
     static let readNetworkWait: Duration = .seconds(10)
-
-    /// Waits for the network (woken toward the account's server), at most `limit`.
-    private func networkBack(for account: Account.ID, within limit: Duration) async {
-        let hosts = serverHosts(of: [account])
-        let wait = networkAvailable
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await wait(hosts) }
-            group.addTask { try? await Task.sleep(for: limit) }
-            await group.next()
-            group.cancelAll()
-        }
-    }
 
     /// Reads again the threads that could not be loaded: the connection is back.
     func retryUnreadable() async {

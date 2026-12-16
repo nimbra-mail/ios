@@ -61,6 +61,66 @@ struct BackgroundTests {
         #expect(scheduler.asked.count == 1)
     }
 
+    @Test func aRefreshWhenClosedCatchesUpTheOutboxAndWakesRestingNetwork() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { state in
+            state.waiting["g1"] = 1
+            state.catchUp = CatchUpResult(changes: 0, sent: 1, movedToDrafts: [], done: true)
+        }
+        engine.fail("wakeDue", with: .Offline)
+        engine.fail("checkForChanges", with: .Offline)
+        engine.fail("sendDue", with: .Offline)
+        engine.fail("catchUp", with: .Offline)
+        let app = Fixture.app(engine)
+        #expect(app.phase == .launching)
+
+        let finished = await app.runBackgroundRefresh(budget: .seconds(5))
+        #expect(finished)
+        #expect(engine.calls.contains("unsent g1"))
+        #expect(engine.calls.contains("sendDue g1"))
+        #expect(engine.calls.contains("catchUp g1"))
+        #expect(engine.calls.filter { $0 == "wakeDue g1" }.count == 2)
+        #expect(engine.calls.filter { $0 == "check g1 -" }.count == 2)
+        #expect(engine.calls.filter { $0 == "sendDue g1" }.count == 2)
+        #expect(engine.calls.filter { $0 == "catchUp g1" }.count == 2)
+        #expect(app.waitingMessages["g1"] == 0)
+        #expect(app.toast == nil)
+    }
+
+    @Test func aBudgetExpiryCancelsStalledWorkSoLaterChecksRun() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.fail("checkForChanges", with: .Offline)
+        let app = Fixture.app(engine)
+        app.networkAvailable = { _ in try? await Task.sleep(for: .seconds(30)) }
+
+        let started = ContinuousClock.now
+        let finished = await app.runBackgroundRefresh(budget: .milliseconds(150))
+        #expect(!finished)
+        #expect(ContinuousClock.now - started < .seconds(2))
+        #expect(await eventually { !app.isCheckingMail })
+
+        app.networkAvailable = { _ in }
+        let before = engine.calls.count
+        await app.checkForNewMail(canAsk: false)
+        #expect(engine.calls.dropFirst(before).contains("check g1 -"))
+    }
+
+    @Test func aBackgroundWakeBeforeLaunchStillRestoresTheSavedPlace() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
+        let store = PlaceStore(defaults: defaults)
+        store.place = PlaceStore.Place(account: "i1", split: nil)
+        let app = Fixture.app(engine)
+        app.placeStore = store
+
+        await app.runBackgroundRefresh(budget: .seconds(5))
+        #expect(app.phase == .launching)
+
+        await app.start()
+        #expect(app.phase == .signedIn)
+        #expect(app.accountID == "i1")
+    }
+
     // MARK: Snooze times
 
     @Test func quickTimesAreTheEnginesWithoutTheReminders() {

@@ -138,11 +138,12 @@ extension AppModel {
     /// due (`sendDue`), then what waited for the connection (`catchUp`). Safe to call
     /// often: from the foreground, from a background task, when back online.
     func catchUpOutbox() async {
-        guard phase == .signedIn else { return }
+        guard host != nil, !accounts.isEmpty else { return }
         for account in accounts.map(\.id) {
+            if Task.isCancelled { break }
             await pickUpUnsent(account)
-            let sent = await engine(for: account) { try $0.sendDue(accountId: account) } ?? []
-            if !sent.isEmpty {
+            let sent = await engineWakingNetwork(for: account) { try $0.sendDue(accountId: account) } ?? []
+            if !sent.isEmpty, phase == .signedIn {
                 show(Toast(icon: .send, text: sent.count == 1
                     ? String(localized: "A scheduled message was sent.")
                     : String(localized: "\(sent.count) scheduled messages were sent.")))
@@ -150,10 +151,10 @@ extension AppModel {
             await loadPendingWork(account)
             await loadScheduled(account)
             guard waitingMessages[account, default: 0] > 0 || queuedChanges[account, default: 0] > 0 else { continue }
-            guard let done = await engine(for: account, work: { try $0.catchUp(accountId: account) }) else { continue }
+            guard let done = await engineWakingNetwork(for: account, work: { try $0.catchUp(accountId: account) }) else { continue }
             reached(account)
             await loadPendingWork(account)
-            if done.done || done.sent > 0 || !done.movedToDrafts.isEmpty {
+            if phase == .signedIn, done.done || done.sent > 0 || !done.movedToDrafts.isEmpty {
                 show(Toast(icon: .send, text: Self.backOnline(done), duration: Toast.telling))
             }
         }

@@ -61,9 +61,13 @@ extension AppModel {
         PushLog.logger.notice("refresh: start, \(self.accounts.count, privacy: .public) accounts, checking already \(self.isCheckingMail, privacy: .public)")
         let work = Task {
             await wakeDueSnoozes()
+            guard !Task.isCancelled else { return }
             await checkForNewMail(canAsk: false)
+            guard !Task.isCancelled else { return }
             await withdrawReadNotificationsInBackground()
+            guard !Task.isCancelled else { return }
             await catchUpOutbox()
+            guard !Task.isCancelled else { return }
             // MARK: Push: renewed when due.
             await syncPush()
         }
@@ -96,18 +100,61 @@ extension AppModel {
         return [pending, await outboxDeadline()].compactMap(\.self).min()
     }
 
-    /// Whether `work` ends within `budget`. It is not stopped when it does not: engine
-    /// calls cannot be interrupted, and what they finish is kept.
+    /// The longest a background or on-demand call waits for the network to come up when
+    /// waking a resting radio.
+    static let networkWakeWait: Duration = .seconds(10)
+
+    /// Runs an engine call for `account` without reporting errors; when it fails with
+    /// `.offline` (e.g. a resting radio in the background), wakes the network toward the
+    /// account's server (up to `limit`) and tries once more.
+    func engineWakingNetwork<T: Sendable>(
+        for account: Account.ID,
+        within limit: Duration = AppModel.networkWakeWait,
+        work: @escaping @Sendable (any MailEngine) throws -> T
+    ) async -> T? {
+        guard let host else { return nil }
+        do throws(MailError) {
+            return try await host.call(work)
+        } catch .offline {
+            PushLog.logger.notice("engine: offline, waking the network")
+            await wakeNetwork(for: account, within: limit)
+            guard !Task.isCancelled else { return nil }
+            return await engine(for: account, work: work)
+        } catch {
+            handle(error, account: account, report: false)
+            return nil
+        }
+    }
+
+    /// Waits for the network (woken toward `account`'s server), at most `limit`.
+    func wakeNetwork(for account: Account.ID, within limit: Duration = AppModel.networkWakeWait) async {
+        let hosts = serverHosts(of: [account])
+        let wait = networkAvailable
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await wait(hosts) }
+            group.addTask { try? await Task.sleep(for: limit) }
+            await group.next()
+            group.cancelAll()
+        }
+    }
+
+    /// Whether `work` ends within `budget`. Cancels `work` if the budget expires so
+    /// network waits and later steps stop, while any in-flight engine call finishes cleanly
+    /// (`BlockingWork.run`).
     private static func finishes(_ work: Task<Void, Never>, within budget: Duration) async -> Bool {
         let race = Race()
         return await withCheckedContinuation { continuation in
-            Task {
-                await work.value
-                race.finish(true, continuation)
+            let timer = Task {
+                try? await Task.sleep(for: budget)
+                if race.finish(false, continuation) {
+                    work.cancel()
+                }
             }
             Task {
-                try? await Task.sleep(for: budget)
-                race.finish(false, continuation)
+                await work.value
+                if race.finish(true, continuation) {
+                    timer.cancel()
+                }
             }
         }
     }
@@ -117,9 +164,11 @@ extension AppModel {
 private final class Race {
     private var done = false
 
-    func finish(_ value: Bool, _ continuation: CheckedContinuation<Bool, Never>) {
-        guard !done else { return }
+    @discardableResult
+    func finish(_ value: Bool, _ continuation: CheckedContinuation<Bool, Never>) -> Bool {
+        guard !done else { return false }
         done = true
         continuation.resume(returning: value)
+        return true
     }
 }

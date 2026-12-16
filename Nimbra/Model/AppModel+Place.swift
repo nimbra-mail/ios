@@ -48,7 +48,7 @@ extension AppModel {
     /// still on this device (`reloadAccounts` keeps it), else the default.
     func restoreAccount() -> PlaceStore.Place? {
         let place = placeStore.place
-        if let place, accountID == nil { accountID = place.account }
+        if let place, !isPlaceRestored { accountID = place.account }
         return place
     }
 
