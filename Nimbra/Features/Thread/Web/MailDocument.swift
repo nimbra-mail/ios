@@ -45,7 +45,7 @@ nonisolated enum MailDocument {
     static func textSize(_ scale: CGFloat) -> String {
         guard scale != 1, scale.isFinite, scale > 0 else { return "" }
         let percent = Int((scale * 100).rounded())
-        return "html{-webkit-text-size-adjust:\(percent)%!important;text-size-adjust:\(percent)%!important}"
+        return "html{-webkit-text-size-adjust:\(percent)%!important;text-size-adjust:\(percent)%!important;zoom:\(percent)%!important}"
     }
 
     /// The mail with each `<link` start tag renamed to `<meta`, which is also empty, also

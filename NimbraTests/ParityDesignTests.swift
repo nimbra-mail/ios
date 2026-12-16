@@ -109,6 +109,7 @@ struct ParityDesignTests {
         // The mail view: nothing added at the default, a percentage otherwise.
         #expect(MailDocument.textSize(1).isEmpty)
         #expect(MailDocument.textSize(TextSize.large.scale).contains("-webkit-text-size-adjust:113%"))
+        #expect(MailDocument.textSize(TextSize.large.scale).contains("zoom:113%"))
         #expect(MailDocument.html("<p>Hi</p>", images: false, textScale: TextSize.small.scale).contains("text-size-adjust:90%"))
     }
 
