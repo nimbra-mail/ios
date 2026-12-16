@@ -461,7 +461,7 @@ struct PushTests {
         #expect(notifier.shown.map(\.id) == ["acct:o1:f1", "acct:o1:f2", "acct:o1:more"])
         #expect(notifier.shown.last?.body == "1 more new message")
         // The same look and buttons as the inbox's, marked as filed outside the inbox.
-        var filed = MailNotification.thread(f1, account: "o1", sound: true)
+        var filed = MailNotification.thread(f1, account: "o1", sound: true, soundName: NotificationSoundOption.nimbraChime.rawValue)
         filed.elsewhere = true
         #expect(notifier.shown.first == filed)
         #expect(notifier.shown.first?.hasActions == true)
