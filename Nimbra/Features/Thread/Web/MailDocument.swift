@@ -26,6 +26,10 @@ nonisolated enum MailDocument {
         // the whole mail to that width until its text could not be read.
         + "pre{white-space:pre-wrap!important;overflow-wrap:anywhere!important}"
         + ":where(img){max-width:100%;height:auto}"
+        // In a table, an image capped at 100% counts as no width when the cell is sized, so a
+        // small one (GitHub's 20 px avatar beside its text) is squeezed to a sliver. There it
+        // is capped at the screen's width instead, divided by the mail text size's zoom.
+        + ":where(td,th) :where(img){max-width:calc(100vw / var(--nimbra-text-scale, 1) - 40px)}"
 
     /// The full document for `body`: the policy first, so it lands in `<head>` and applies
     /// before anything in the message is parsed. `textScale` is the mail text size: the
@@ -48,7 +52,7 @@ nonisolated enum MailDocument {
     static func textSize(_ scale: CGFloat) -> String {
         guard scale != 1, scale.isFinite, scale > 0 else { return "" }
         let percent = Int((scale * 100).rounded())
-        return "html{zoom:\(percent)%!important}"
+        return "html{zoom:\(percent)%!important;--nimbra-text-scale:\(Double(percent) / 100)}"
     }
 
     /// The mail with each `<link` start tag renamed to `<meta`, which is also empty, also
