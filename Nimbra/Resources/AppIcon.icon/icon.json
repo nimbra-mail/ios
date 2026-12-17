@@ -43,27 +43,18 @@
       "name": "Flap",
       "layers": [
         {
-          "name": "flap-dark",
-          "image-name": "flap-dark.svg",
-          "glass": true,
+          "name": "flap-mark",
+          "image-name": "flap-mark.svg",
+          "glass": false,
           "hidden-specializations": [
             {
               "value": true
             },
             {
-              "appearance": "dark",
-              "value": false
-            },
-            {
               "appearance": "tinted",
-              "value": true
+              "value": false
             }
-          ]
-        },
-        {
-          "name": "flap",
-          "image-name": "flap.svg",
-          "glass": true,
+          ],
           "fill-specializations": [
             {
               "appearance": "tinted",
@@ -71,68 +62,11 @@
                 "solid": "extended-gray:1.00000,1.00000"
               }
             }
-          ],
-          "hidden-specializations": [
-            {
-              "appearance": "dark",
-              "value": true
-            }
-          ]
-        }
-      ],
-      "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.5
-      },
-      "translucency": {
-        "enabled": true,
-        "value": 0.15
-      },
-      "specular-specializations": [
-        {
-          "value": true
-        }
-      ]
-    },
-    {
-      "name": "Eclipse",
-      "layers": [
-        {
-          "name": "eclipse-ring",
-          "image-name": "eclipse-ring.svg",
-          "glass": true,
-          "hidden-specializations": [
-            {
-              "value": true
-            },
-            {
-              "appearance": "tinted",
-              "value": false
-            }
-          ],
-          "fill-specializations": [
-            {
-              "appearance": "tinted",
-              "value": {
-                "solid": "extended-gray:0.90000,1.00000"
-              }
-            }
           ]
         },
         {
-          "name": "eclipse-rim",
-          "image-name": "eclipse-rim.svg",
-          "glass": true,
-          "hidden-specializations": [
-            {
-              "appearance": "tinted",
-              "value": true
-            }
-          ]
-        },
-        {
-          "name": "eclipse-disc-dark",
-          "image-name": "eclipse-disc-dark.svg",
+          "name": "flap-dark",
+          "image-name": "flap-dark.png",
           "glass": false,
           "hidden-specializations": [
             {
@@ -149,8 +83,138 @@
           ]
         },
         {
-          "name": "eclipse-disc",
-          "image-name": "eclipse-disc.svg",
+          "name": "flap",
+          "image-name": "flap.png",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "appearance": "dark",
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "specular-specializations": [
+        {
+          "value": true
+        }
+      ]
+    },
+    {
+      "name": "Eclipse",
+      "layers": [
+        {
+          "name": "eclipse-ring",
+          "image-name": "eclipse-ring.svg",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "extended-gray:1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "eclipse",
+          "image-name": "eclipse.png",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Light",
+      "layers": [
+        {
+          "name": "corona-dark",
+          "image-name": "corona-dark.png",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "dark",
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "corona",
+          "image-name": "corona.png",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "appearance": "dark",
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "glow-dark",
+          "image-name": "glow-dark.png",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "dark",
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "glow",
+          "image-name": "glow.png",
           "glass": false,
           "hidden-specializations": [
             {
@@ -171,19 +235,14 @@
       "translucency": {
         "enabled": false,
         "value": 0.5
-      },
-      "specular-specializations": [
-        {
-          "value": true
-        }
-      ]
+      }
     },
     {
-      "name": "Light",
+      "name": "Background",
       "layers": [
         {
-          "name": "rim-glow-dark",
-          "image-name": "rim-glow-dark.png",
+          "name": "backdrop-dark",
+          "image-name": "backdrop-dark.png",
           "glass": false,
           "hidden-specializations": [
             {
@@ -200,74 +259,8 @@
           ]
         },
         {
-          "name": "rim-glow",
-          "image-name": "rim-glow.png",
-          "glass": false,
-          "hidden-specializations": [
-            {
-              "appearance": "dark",
-              "value": true
-            },
-            {
-              "appearance": "tinted",
-              "value": true
-            }
-          ]
-        },
-        {
-          "name": "corona-dark",
-          "image-name": "corona-dark.svg",
-          "glass": false,
-          "hidden-specializations": [
-            {
-              "value": true
-            },
-            {
-              "appearance": "dark",
-              "value": false
-            },
-            {
-              "appearance": "tinted",
-              "value": true
-            }
-          ]
-        },
-        {
-          "name": "corona",
-          "image-name": "corona.svg",
-          "glass": false,
-          "hidden-specializations": [
-            {
-              "appearance": "dark",
-              "value": true
-            },
-            {
-              "appearance": "tinted",
-              "value": true
-            }
-          ]
-        },
-        {
-          "name": "glow-dark",
-          "image-name": "glow-dark.svg",
-          "glass": false,
-          "hidden-specializations": [
-            {
-              "value": true
-            },
-            {
-              "appearance": "dark",
-              "value": false
-            },
-            {
-              "appearance": "tinted",
-              "value": true
-            }
-          ]
-        },
-        {
-          "name": "glow",
-          "image-name": "glow.svg",
+          "name": "backdrop",
+          "image-name": "backdrop.png",
           "glass": false,
           "hidden-specializations": [
             {
