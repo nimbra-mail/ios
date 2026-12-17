@@ -1,4 +1,5 @@
 import Accessibility
+import AuthenticationServices
 import NimbraCore
 import SwiftUI
 
@@ -6,7 +7,13 @@ import SwiftUI
 /// and checks the password; the Servers typed in when they cannot be found; and what went
 /// wrong (Error). An address with a JMAP server (Fastmail's) takes an API token in the
 /// password's place, with where to make one; a password (IMAP) stays a choice.
+///
+/// The Gmail form (`gmail`) asks for the address and an app password, with where to make
+/// one, while Google's sign-in is closed to new accounts; Google sign-in stays under it for
+/// those who signed in with Google before.
 struct ImapSetupView: View {
+    /// The Gmail form, with an app password.
+    let gmail: Bool
     let leading: SheetNavBar.Leading
     /// Back to the providers, or closing the sheet.
     let leave: () -> Void
@@ -15,9 +22,18 @@ struct ImapSetupView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @State private var setup = ImapSetup()
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @State private var setup: ImapSetup
     @State private var showsPassword = false
     @FocusState private var focus: Field?
+
+    init(gmail: Bool = false, leading: SheetNavBar.Leading, leave: @escaping () -> Void, done: @escaping () -> Void) {
+        self.gmail = gmail
+        self.leading = leading
+        self.leave = leave
+        self.done = done
+        _setup = State(initialValue: ImapSetup(gmail: gmail))
+    }
 
     private enum Field: Hashable {
         case email, password, passwordShown, incomingHost, incomingPort, outgoingHost, outgoingPort, username
@@ -25,7 +41,7 @@ struct ImapSetupView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetNavBar("Another address", leading: setup.step == .servers ? .back : leading) {
+            SheetNavBar(gmail ? "Gmail" : "Another address", leading: setup.step == .servers ? .back : leading) {
                 if setup.step == .servers { withAnimation(.smooth) { setup.backToForm() } } else { leave() }
             }
             ScrollView {
@@ -88,7 +104,7 @@ struct ImapSetupView: View {
     private var form: some View {
         GroupCard {
             FieldRow("Email", divider: false) {
-                TextField("Email", text: $setup.email, prompt: Text.fieldPrompt(verbatim: "name@example.com"))
+                TextField("Email", text: $setup.email, prompt: Text.fieldPrompt(verbatim: gmail ? "name@gmail.com" : "name@example.com"))
                     .textContentType(.username)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -105,7 +121,9 @@ struct ImapSetupView: View {
         if let notice = setup.notice {
             noticeCard(notice)
         }
-        if setup.usesToken {
+        if gmail {
+            if setup.notice == nil { appPasswordHelp }
+        } else if setup.usesToken {
             tokenHelp
         } else if setup.usesJmapPassword, setup.notice == nil {
             GroupFootnote("This server has JMAP. Sign in with your password, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone.")
@@ -117,7 +135,12 @@ struct ImapSetupView: View {
         signInButton
 
         if !setup.isChecking {
-            if setup.usesToken {
+            if gmail {
+                // For those who signed in with Google before: they take no new place under
+                // Google's cap.
+                textButton("Use Google sign-in", action: signInWithGoogle)
+                    .disabled(app.isSigningIn)
+            } else if setup.usesToken {
                 textButton("Use a password instead") { setup.choosePassword() }
             } else if setup.usesJmapPassword {
                 textButton("Use IMAP instead") { setup.choosePassword() }
@@ -141,12 +164,13 @@ struct ImapSetupView: View {
     /// focus stays in it when it turns from one to the other.
     private var secretRow: some View {
         let token = setup.usesToken
-        let label: LocalizedStringKey = token ? "API token" : "Password"
+        let label: LocalizedStringKey = token ? "API token" : gmail ? "App password" : "Password"
         return FieldRow(label, divider: true) {
             // A token is no password to fill in or save.
             SecretField(
                 label: label, text: token ? $setup.token : $setup.password, revealed: showsPassword,
-                isPassword: !token, focus: $focus, hidden: .password, shown: .passwordShown
+                isPassword: !token, focus: $focus, hidden: .password, shown: .passwordShown,
+                prompt: gmail ? "16 letters from Google" : "Required"
             )
             .submitLabel(.go)
             .onSubmit(submit)
@@ -190,6 +214,57 @@ struct ImapSetupView: View {
             )
         }
         GroupFootnote("The token is kept in the Keychain on this iPhone.")
+    }
+
+    /// Why Gmail takes an app password for now, with Google's page for making one and the
+    /// help page's steps (as the Mac's Gmail form).
+    private var appPasswordHelp: some View {
+        GroupCard {
+            HStack(alignment: .top, spacing: 12) {
+                Icon(.key)
+                    .foregroundStyle(Color.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Google is still reviewing Nimbra")
+                        .nimbraText(.subheadMedium)
+                        .foregroundStyle(Color.textPrimary)
+                    Text("Until then, add Gmail with an app password. It takes a minute and needs 2-Step Verification on.")
+                        .nimbraText(.subhead)
+                        .foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 20) {
+                        helpLink("Make an app password", url: ImapSetup.googleAppPasswords)
+                        helpLink("Step by step", url: AppPasswordProvider.google.helpURL)
+                    }
+                    .padding(.top, 2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+        }
+    }
+
+    /// A link in the Gmail callout: a 44 pt target, opened in the browser.
+    private func helpLink(_ title: LocalizedStringKey, url: URL) -> some View {
+        Link(destination: url) {
+            Text(title)
+                .nimbraText(.subheadMedium)
+                .foregroundStyle(Color.accent)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -10)
+    }
+
+    /// Google's own page, for an account that signed in with Google before.
+    private func signInWithGoogle() {
+        Task {
+            if await app.signIn(with: .google, authenticate: webAuthenticationSession.authenticator) {
+                done()
+            }
+        }
     }
 
     private func textButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {

@@ -15,14 +15,16 @@ struct SecretField<Focus: Hashable>: View {
     /// The focus of the hidden field (the dots) and of the shown one (the text).
     let hidden: Focus
     let shown: Focus
+    /// What the empty field says.
+    var prompt: LocalizedStringKey = "Required"
 
     var body: some View {
         ZStack(alignment: .leading) {
-            SecureField(label, text: $text, prompt: Text.fieldPrompt("Required"))
+            SecureField(label, text: $text, prompt: Text.fieldPrompt(prompt))
                 .textContentType(isPassword ? .password : nil)
                 .focused(focus, equals: hidden)
                 .seen(!revealed)
-            TextField(label, text: $text, prompt: Text.fieldPrompt("Required"))
+            TextField(label, text: $text, prompt: Text.fieldPrompt(prompt))
                 .focused(focus, equals: shown)
                 .seen(revealed)
         }

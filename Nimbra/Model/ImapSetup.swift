@@ -10,6 +10,9 @@ import Observation
 /// asks for one. Fastmail's signs in with an API token, so the form takes a token; any
 /// other server's (Stalwart's, say) with the password, or an API key where it makes them.
 /// The person may still choose IMAP instead.
+///
+/// The Gmail form (`gmail`) is the same steps for a Gmail address with an app password, while
+/// Google's sign-in is closed to new accounts: Gmail has no JMAP, and its servers are known.
 @Observable
 final class ImapSetup {
     enum Step: Equatable {
@@ -71,12 +74,19 @@ final class ImapSetup {
     /// on an empty User name, for the account's iCloud address.
     private(set) var asksICloudAddress = false
 
+    /// The Gmail form: an app password from the person's Google Account.
+    let gmail: Bool
+
+    init(gmail: Bool = false) {
+        self.gmail = gmail
+    }
+
     var isChecking: Bool { notice == .checking }
 
     /// The address goes in over its JMAP server: it has one and the person did not choose
     /// IMAP instead.
     var usesJmap: Bool {
-        step == .form && !usesPassword && jmap != nil && jmapEmail == Self.key(email)
+        !gmail && step == .form && !usesPassword && jmap != nil && jmapEmail == Self.key(email)
     }
 
     /// The form takes an API token: the JMAP server is Fastmail's (any other takes the
@@ -101,7 +111,7 @@ final class ImapSetup {
     /// for Fastmail's own domains).
     func lookUpJmap(with app: AppModel) async {
         let key = Self.key(email)
-        guard key != jmapEmail, isEmailAddress(text: key) else { return }
+        guard !gmail, key != jmapEmail, isEmailAddress(text: key) else { return }
         let found = await app.discoverJmap(email: key)
         guard Self.key(email) == key else { return }
         jmapEmail = key
@@ -121,6 +131,9 @@ final class ImapSetup {
         notice = nil
     }
 
+    /// Google's page for making an app password (it needs 2-Step Verification on).
+    static let googleAppPasswords = URL(string: "https://myaccount.google.com/apppasswords")!
+
     /// Fastmail's API tokens page (Settings › Privacy & Security › API tokens).
     static let fastmailTokens = URL(string: "https://app.fastmail.com/settings/security/tokens")!
 
@@ -132,7 +145,7 @@ final class ImapSetup {
     /// An address with a JMAP server goes in with its token.
     func submit(with app: AppModel) async {
         guard canSubmit else { return }
-        if step == .form, !usesPassword, jmapEmail != Self.key(email) {
+        if !gmail, step == .form, !usesPassword, jmapEmail != Self.key(email) {
             // Signed in before the address was asked about: ask now, and if it has a JMAP
             // server, the form turns to its token rather than trying the password.
             notice = .checking

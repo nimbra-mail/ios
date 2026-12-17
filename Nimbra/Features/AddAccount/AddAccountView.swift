@@ -6,6 +6,9 @@ import SwiftUI
 struct AddAccountView: View {
     let close: () -> Void
     let otherAddress: () -> Void
+    /// The Gmail form, with an app password: the Google card's, while Google's sign-in is
+    /// closed to new accounts (`OAuthProvider.googleSignInForNew`).
+    let gmail: () -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -24,9 +27,13 @@ struct AddAccountView: View {
                 VStack(spacing: 12) {
                     ProviderCard(
                         title: "Google",
-                        detail: "Gmail and Google Workspace. You sign in on Google’s page.",
+                        detail: OAuthProvider.googleSignInForNew
+                            ? "Gmail and Google Workspace. You sign in on Google’s page."
+                            : "Gmail, with an app password from your Google Account.",
                         isWorking: signingIn == .google
-                    ) { signIn(.google) } logo: {
+                    ) {
+                        if OAuthProvider.googleSignInForNew { signIn(.google) } else { gmail() }
+                    } logo: {
                         Image(.logoGoogle).resizable().frame(width: 22, height: 22)
                     }
                     .arrival(arrived, order: 2, reduceMotion: reduceMotion)
@@ -267,7 +274,7 @@ private extension View {
 
 #Preview {
     Color.clear.sheet(isPresented: .constant(true)) {
-        AddAccountView(close: {}, otherAddress: {})
+        AddAccountView(close: {}, otherAddress: {}, gmail: {})
             .presentationBackground(Color.surfaceRaised)
             .presentationDragIndicator(.visible)
     }

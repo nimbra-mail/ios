@@ -1,24 +1,29 @@
 import SwiftUI
 
-/// The add-account sheet: the providers (09), and another address's setup (10) on top of
-/// them, or on its own from Welcome.
+/// The add-account sheet: the providers (09), and another address's setup (10) or the Gmail
+/// form on top of them, or either on its own from Welcome.
 struct AddAccountSheet: View {
     let start: AddAccountStart
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var showsSetup = false
+    /// The setup shown over the providers: another address, or Gmail.
+    @State private var setup: AddAccountStart?
 
     var body: some View {
         @Bindable var app = app
         Group {
-            if start == .otherAddress {
-                ImapSetupView(leading: .close, leave: { dismiss() }, done: { dismiss() })
-            } else if showsSetup {
-                ImapSetupView(leading: .back, leave: { withAnimation(.smooth) { showsSetup = false } }, done: { dismiss() })
+            if start != .providers {
+                ImapSetupView(gmail: start == .gmail, leading: .close, leave: { dismiss() }, done: { dismiss() })
+            } else if let setup {
+                ImapSetupView(gmail: setup == .gmail, leading: .back, leave: { withAnimation(.smooth) { self.setup = nil } }, done: { dismiss() })
                     .transition(.move(edge: .trailing))
             } else {
-                AddAccountView(close: { dismiss() }, otherAddress: { withAnimation(.smooth) { showsSetup = true } })
-                    .transition(.move(edge: .leading))
+                AddAccountView(
+                    close: { dismiss() },
+                    otherAddress: { withAnimation(.smooth) { setup = .otherAddress } },
+                    gmail: { withAnimation(.smooth) { setup = .gmail } }
+                )
+                .transition(.move(edge: .leading))
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)

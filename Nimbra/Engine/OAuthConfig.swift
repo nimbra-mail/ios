@@ -4,6 +4,14 @@ import NimbraCore
 /// A provider Nimbra signs in with on its own page.
 nonisolated enum OAuthProvider: Sendable, Hashable {
     case google, microsoft
+
+    /// Whether a new Gmail account signs in on Google's page. Off while Google reviews
+    /// Nimbra: until then Google lets at most 100 people ever grant it access, and that cap
+    /// is nearly used up, so new Gmail accounts are added with an app password instead, as
+    /// on the Mac (`GOOGLE_SIGN_IN_FOR_NEW` in desktop's `add_account.rs`). Accounts that
+    /// signed in with Google before keep doing so, and can still choose it under the Gmail
+    /// form. Turn it on once Google has verified Nimbra.
+    static let googleSignInForNew = false
 }
 
 /// The OAuth client ids this build was made with, from `Config/OAuth.xcconfig` through

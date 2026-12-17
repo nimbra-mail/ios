@@ -57,12 +57,14 @@ struct NimbraApp: App {
     }
 
     /// Debug builds open a sheet straight away, for screenshots: `-Present add-account`
-    /// (09 · Add account) or `-Present other-address` (10 · IMAP setup).
+    /// (09 · Add account), `-Present other-address` (10 · IMAP setup) or `-Present gmail`
+    /// (the Gmail form, with an app password).
     private static var presentedAtLaunch: AddAccountStart? {
         #if DEBUG
         switch UserDefaults.standard.string(forKey: "Present") {
         case "add-account": .providers
         case "other-address": .otherAddress
+        case "gmail": .gmail
         default: nil
         }
         #else
