@@ -22,8 +22,8 @@
       "appearance": "dark",
       "value": {
         "linear-gradient": [
-          "srgb:0.10980,0.09020,0.16078,1.00000",
-          "srgb:0.02745,0.02353,0.04314,1.00000"
+          "srgb:0.17255,0.14510,0.34902,1.00000",
+          "srgb:0.20784,0.13333,0.35294,1.00000"
         ],
         "orientation": {
           "start": {
@@ -43,26 +43,39 @@
       "name": "Flap",
       "layers": [
         {
+          "name": "flap-dark",
+          "image-name": "flap-dark.svg",
+          "glass": true,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "dark",
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
           "name": "flap",
           "image-name": "flap.svg",
           "glass": true,
           "fill-specializations": [
             {
-              "value": {
-                "solid": "srgb:0.10980,0.09020,0.16078,1.00000"
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.96078,0.95294,0.93725,1.00000"
-              }
-            },
-            {
               "appearance": "tinted",
               "value": {
                 "solid": "extended-gray:1.00000,1.00000"
               }
+            }
+          ],
+          "hidden-specializations": [
+            {
+              "appearance": "dark",
+              "value": true
             }
           ]
         }
@@ -85,9 +98,18 @@
       "name": "Eclipse",
       "layers": [
         {
-          "name": "eclipse-rim",
-          "image-name": "eclipse-rim.svg",
+          "name": "eclipse-ring",
+          "image-name": "eclipse-ring.svg",
           "glass": true,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
           "fill-specializations": [
             {
               "appearance": "tinted",
@@ -98,26 +120,46 @@
           ]
         },
         {
-          "name": "eclipse-disc",
-          "image-name": "eclipse-disc.svg",
-          "glass": false,
+          "name": "eclipse-rim",
+          "image-name": "eclipse-rim.svg",
+          "glass": true,
           "hidden-specializations": [
             {
               "appearance": "tinted",
               "value": true
             }
-          ],
-          "fill-specializations": [
+          ]
+        },
+        {
+          "name": "eclipse-disc-dark",
+          "image-name": "eclipse-disc-dark.svg",
+          "glass": false,
+          "hidden-specializations": [
             {
-              "value": {
-                "solid": "srgb:0.10980,0.09020,0.16078,1.00000"
-              }
+              "value": true
             },
             {
               "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.04314,0.03922,0.07059,1.00000"
-              }
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "eclipse-disc",
+          "image-name": "eclipse-disc.svg",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "appearance": "dark",
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": true
             }
           ]
         }
@@ -140,19 +182,83 @@
       "name": "Light",
       "layers": [
         {
-          "name": "corona",
-          "image-name": "corona.svg",
+          "name": "rim-glow-dark",
+          "image-name": "rim-glow-dark.png",
           "glass": false,
-          "opacity-specializations": [
+          "hidden-specializations": [
             {
-              "value": 0.6
+              "value": true
             },
             {
               "appearance": "dark",
-              "value": 1.0
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
             }
-          ],
+          ]
+        },
+        {
+          "name": "rim-glow",
+          "image-name": "rim-glow.png",
+          "glass": false,
           "hidden-specializations": [
+            {
+              "appearance": "dark",
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "corona-dark",
+          "image-name": "corona-dark.svg",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "dark",
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "corona",
+          "image-name": "corona.svg",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "appearance": "dark",
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "glow-dark",
+          "image-name": "glow-dark.svg",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "dark",
+              "value": false
+            },
             {
               "appearance": "tinted",
               "value": true
@@ -163,16 +269,11 @@
           "name": "glow",
           "image-name": "glow.svg",
           "glass": false,
-          "opacity-specializations": [
-            {
-              "value": 0.45
-            },
+          "hidden-specializations": [
             {
               "appearance": "dark",
-              "value": 1.0
-            }
-          ],
-          "hidden-specializations": [
+              "value": true
+            },
             {
               "appearance": "tinted",
               "value": true
