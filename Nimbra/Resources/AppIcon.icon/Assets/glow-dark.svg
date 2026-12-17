@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none"><g>
+<path id="Orb Â· violet" d="M350 1130C609.574 1130 820 919.574 820 660C820 400.426 609.574 190 350 190C90.4262 190 -120 400.426 -120 660C-120 919.574 90.4262 1130 350 1130Z" fill="url(#paint0_radial_7321_2)" />
+<path id="Orb Â· rose" d="M700 1100C920.914 1100 1100 920.914 1100 700C1100 479.086 920.914 300 700 300C479.086 300 300 479.086 300 700C300 920.914 479.086 1100 700 1100Z" fill="url(#paint1_radial_7321_2)" />
+</g>
+<defs>
+<radialGradient id="paint0_radial_7321_2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(350 660) scale(470)">
+<stop stop-color="#4A2FB0" stop-opacity="0.55" />
+<stop offset="1" stop-color="#4A2FB0" stop-opacity="0" />
+</radialGradient>
+<radialGradient id="paint1_radial_7321_2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(700 700) scale(400)">
+<stop stop-color="#6E3374" stop-opacity="0.6" />
+<stop offset="1" stop-color="#6E3374" stop-opacity="0" />
+</radialGradient>
+<clipPath id="clip0_7321_2">
+<rect width="1024" height="1024" rx="230" fill="white" />
+</clipPath>
+</defs>
+</svg>

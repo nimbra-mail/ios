@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none"><g>
+<path id="Disc" d="M270.554 643.959C250.78 603.073 241.713 557.835 244.203 512.486C246.693 467.137 260.659 423.164 284.79 384.688C308.921 346.213 342.428 314.495 382.169 292.51C421.91 270.524 466.583 258.991 512 258.991C557.417 258.991 602.09 270.524 641.831 292.51C681.572 314.495 715.079 346.213 739.21 384.688C763.341 423.164 777.307 467.137 779.797 512.486C782.287 557.835 773.22 603.073 753.446 643.959L512 747.669L270.554 643.959Z" fill="url(#paint0_radial_7321_2)" />
+</g>
+<defs>
+<radialGradient id="paint0_radial_7321_2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 503.308) scale(268.2 222.754)">
+<stop stop-color="#04021B" />
+<stop offset="0.7" stop-color="#070420" />
+<stop offset="1" stop-color="#0A0624" />
+</radialGradient>
+<clipPath id="clip0_7321_2">
+<rect width="1024" height="1024" rx="230" fill="white" />
+</clipPath>
+</defs>
+</svg>

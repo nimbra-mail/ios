@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none"><g>
+<path id="Corona" d="M512 931.2C755.005 931.2 952 734.205 952 491.2C952 248.195 755.005 51.2 512 51.2C268.995 51.2 72 248.195 72 491.2C72 734.205 268.995 931.2 512 931.2Z" fill="url(#paint0_radial_7321_2)" />
+</g>
+<defs>
+<radialGradient id="paint0_radial_7321_2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 491.2) scale(440)">
+<stop stop-color="#8A3AA8" stop-opacity="0.55" />
+<stop offset="1" stop-color="#8A3AA8" stop-opacity="0" />
+</radialGradient>
+<clipPath id="clip0_7321_2">
+<rect width="1024" height="1024" rx="230" fill="white" />
+</clipPath>
+</defs>
+</svg>
