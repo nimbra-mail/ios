@@ -69,6 +69,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- **Nimbra no longer freezes laying out some subjects.** Balancing a conversation's subject over its lines could repeat the same width forever at some screen widths, so the app stopped responding and iOS closed it, as when folding an iPhone Duo. Thanks, [jab098](https://github.com/jab098).
 - **The buttons at the top no longer touch the screen's edge on iPhone Duo.** On the cover screen and the open screen, where the status icons sit beside the app, the round buttons over the inbox now keep a margin from the top, as on other iPhones. Thanks, [jab098](https://github.com/jab098).
 - **Links say Open Link, not Open in Safari.** Tapping a link in a message offers Open Link, which opens it in your default browser or the app it belongs to, and Settings › Privacy & Security now says web links open outside Nimbra. Thanks, [jab098](https://github.com/jab098).
 - **All inboxes comes back where you left it.** Reopening Nimbra after choosing All inboxes in Mailboxes or the iPad's sidebar opens on All inboxes again, not on one account. Thanks, [jab098](https://github.com/jab098).

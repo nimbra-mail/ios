@@ -24,11 +24,20 @@ struct BalancedLines: Layout {
     /// taller than at `width`: a binary search to the point.
     private func balanced(_ text: LayoutSubview, in width: CGFloat) -> CGFloat {
         let height = text.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        return balancedWidth(in: width) { candidate in
+            text.sizeThatFits(ProposedViewSize(width: candidate, height: nil)).height > height
+        }
+    }
+
+    func balancedWidth(in width: CGFloat, isTaller: (CGFloat) -> Bool) -> CGFloat {
         var low = (width * leastFraction).rounded(.down)
         var high = width
         while high - low > 1 {
-            let middle = ((low + high) / 2).rounded(.down)
-            if text.sizeThatFits(ProposedViewSize(width: middle, height: nil)).height > height {
+            // A fractional high can round the midpoint back to low. Always move at least
+            // one whole point, and stop if there is no representable candidate in between.
+            let middle = max(low + 1, (low + (high - low) / 2).rounded(.down))
+            guard middle > low, middle < high else { break }
+            if isTaller(middle) {
                 low = middle
             } else {
                 high = middle
