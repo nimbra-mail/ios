@@ -58,11 +58,7 @@ struct DuoHarness: View {
         case .launching: Color.bgList
         case .welcome: WelcomeView()
         case .signedIn:
-            if DuoPosture(window: frame.size) != nil {
-                DuoSplitView()
-            } else {
-                MainTabView()
-            }
+            AdaptiveRoot()
         }
     }
 

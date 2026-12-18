@@ -95126,151 +95126,151 @@
         }
       }
     },
-    "Open in Safari" : {
+    "Open Link" : {
       "comment" : "Shown by ThreadView.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otevřít v Safari"
+            "value" : "Otevřít odkaz"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Åbn i Safari"
+            "value" : "Åbn link"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Safari öffnen"
+            "value" : "Link öffnen"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Άνοιγμα στο Safari"
+            "value" : "Άνοιγμα συνδέσμου"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir en Safari"
+            "value" : "Abrir enlace"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avaa Safarissa"
+            "value" : "Avaa linkki"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir dans Safari"
+            "value" : "Ouvrir le lien"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megnyitás a Safariban"
+            "value" : "Hivatkozás megnyitása"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri in Safari"
+            "value" : "Apri link"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Safariで開く"
+            "value" : "リンクを開く"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Safari에서 열기"
+            "value" : "링크 열기"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Åpne i Safari"
+            "value" : "Åpne lenke"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open in Safari"
+            "value" : "Open link"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwórz w Safari"
+            "value" : "Otwórz link"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir no Safari"
+            "value" : "Abrir link"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir no Safari"
+            "value" : "Abrir ligação"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deschide în Safari"
+            "value" : "Deschide linkul"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открыть в Safari"
+            "value" : "Открыть ссылку"
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hap në Safari"
+            "value" : "Hap lidhjen"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öppna i Safari"
+            "value" : "Öppna länk"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Safari’de aç"
+            "value" : "Bağlantıyı aç"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відкрити в Safari"
+            "value" : "Відкрити посилання"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Safari 中打开"
+            "value" : "打开链接"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Safari 中打開"
+            "value" : "打開連結"
           }
         }
       }
@@ -112094,150 +112094,150 @@
         }
       }
     },
-    "Scripts never run and links open in Safari. Remote images, which can tell senders you opened their mail, are your choice in Settings › Appearance." : {
+    "Scripts never run and web links open outside Nimbra. Remote images, which can tell senders you opened their mail, are your choice in Settings › Appearance." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skripty se nikdy nespouštějí a odkazy se otevírají v Safari. Vzdálené obrázky, které mohou odesílatelům prozradit otevření pošty, nastavíš podle sebe v Nastavení › Vzhled."
+            "value" : "Skripty se nikdy nespouštějí a webové odkazy se otevírají mimo Nimbru. Vzdálené obrázky, které mohou odesílatelům prozradit otevření pošty, nastavíš podle sebe v Nastavení › Vzhled."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scripts kører aldrig, og links åbnes i Safari. Eksterne billeder, som kan fortælle afsendere, at du har åbnet deres mail, vælger du selv i Indstillinger › Udseende."
+            "value" : "Scripts kører aldrig, og weblinks åbnes uden for Nimbra. Eksterne billeder, som kan fortælle afsendere, at du har åbnet deres mail, vælger du selv i Indstillinger › Udseende."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skripte werden nie ausgeführt und Links öffnen sich in Safari. Externe Bilder, die Absendern verraten können, dass du ihre E‑Mail geöffnet hast, legst du unter Einstellungen › Darstellung fest."
+            "value" : "Skripte werden nie ausgeführt und Weblinks öffnen sich außerhalb von Nimbra. Externe Bilder, die Absendern verraten können, dass du ihre E‑Mail geöffnet hast, legst du unter Einstellungen › Darstellung fest."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Τα σενάρια δεν εκτελούνται ποτέ και οι σύνδεσμοι ανοίγουν στο Safari. Οι απομακρυσμένες εικόνες, που μπορεί να πουν στους αποστολείς ότι ανοίξατε την αλληλογραφία τους, είναι δική σας επιλογή στις Ρυθμίσεις › Εμφάνιση."
+            "value" : "Τα σενάρια δεν εκτελούνται ποτέ και οι σύνδεσμοι ιστού ανοίγουν εκτός του Nimbra. Οι απομακρυσμένες εικόνες, που μπορεί να πουν στους αποστολείς ότι ανοίξατε την αλληλογραφία τους, είναι δική σας επιλογή στις Ρυθμίσεις › Εμφάνιση."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los scripts nunca se ejecutan y los enlaces se abren en Safari. Las imágenes remotas, que pueden avisar a los remitentes de que abriste su correo, las decides en Ajustes › Apariencia."
+            "value" : "Los scripts nunca se ejecutan y los enlaces web se abren fuera de Nimbra. Las imágenes remotas, que pueden avisar a los remitentes de que abriste su correo, las decides en Ajustes › Apariencia."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skriptit eivät koskaan suoriudu, ja linkit avautuvat Safarissa. Ulkoiset kuvat, jotka voivat kertoa lähettäjille, että avasit heidän viestinsä, valitset kohdassa Asetukset › Ulkoasu."
+            "value" : "Skriptit eivät koskaan suoriudu, ja verkkolinkit avautuvat Nimbran ulkopuolella. Ulkoiset kuvat, jotka voivat kertoa lähettäjille, että avasit heidän viestinsä, valitset kohdassa Asetukset › Ulkoasu."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les scripts ne s’exécutent jamais et les liens s’ouvrent dans Safari. Les images distantes, qui peuvent indiquer aux expéditeurs que vous avez ouvert leur message, se règlent dans Réglages › Apparence."
+            "value" : "Les scripts ne s’exécutent jamais et les liens web s’ouvrent en dehors de Nimbra. Les images distantes, qui peuvent indiquer aux expéditeurs que vous avez ouvert leur message, se règlent dans Réglages › Apparence."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A szkriptek sosem futnak, a hivatkozások a Safariban nyílnak meg. A távoli képekről, amelyek elárulhatják a feladónak, hogy megnyitotta a levelét, Ön dönt a Beállítások › Megjelenés részben."
+            "value" : "A szkriptek sosem futnak, a webes hivatkozások a Nimbrán kívül nyílnak meg. A távoli képekről, amelyek elárulhatják a feladónak, hogy megnyitotta a levelét, Ön dönt a Beállítások › Megjelenés részben."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli script non vengono mai eseguiti e i link si aprono in Safari. Le immagini remote, che possono dire ai mittenti che hai aperto la loro posta, le scegli in Impostazioni › Aspetto."
+            "value" : "Gli script non vengono mai eseguiti e i link web si aprono fuori da Nimbra. Le immagini remote, che possono dire ai mittenti che hai aperto la loro posta, le scegli in Impostazioni › Aspetto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクリプトは実行されず、リンクはSafariで開きます。メールを開いたことが送信者に伝わる可能性のあるリモート画像は、「設定 › 外観」で選択できます。"
+            "value" : "スクリプトは実行されず、ウェブリンクはNimbraの外部で開きます。メールを開いたことが送信者に伝わる可能性のあるリモート画像は、「設定 › 外観」で選択できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스크립트는 실행되지 않으며 링크는 Safari에서 열립니다. 발신자에게 메일 열람 여부를 알릴 수 있는 원격 이미지는 설정 › 화면 모드에서 선택할 수 있습니다."
+            "value" : "스크립트는 실행되지 않으며 웹 링크는 Nimbra 외부에서 열립니다. 발신자에게 메일 열람 여부를 알릴 수 있는 원격 이미지는 설정 › 화면 모드에서 선택할 수 있습니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skript kjøres aldri, og lenker åpnes i Safari. Eksterne bilder, som kan fortelle avsendere at du har åpnet e‑posten deres, velger du selv i Innstillinger › Utseende."
+            "value" : "Skript kjøres aldri, og nettlenker åpnes utenfor Nimbra. Eksterne bilder, som kan fortelle avsendere at du har åpnet e‑posten deres, velger du selv i Innstillinger › Utseende."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scripts worden nooit uitgevoerd en links openen in Safari. Externe afbeeldingen, die afzenders kunnen laten weten dat je hun e‑mail hebt geopend, zijn jouw keuze in Instellingen › Uiterlijk."
+            "value" : "Scripts worden nooit uitgevoerd en weblinks openen buiten Nimbra. Externe afbeeldingen, die afzenders kunnen laten weten dat je hun e‑mail hebt geopend, zijn jouw keuze in Instellingen › Uiterlijk."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skrypty nigdy się nie uruchamiają, a linki otwierają się w Safari. O zdalnych obrazach, które mogą zdradzić nadawcom, że ich wiadomość została otwarta, decydujesz w Ustawienia › Wygląd."
+            "value" : "Skrypty nigdy się nie uruchamiają, a linki internetowe otwierają się poza Nimbrą. O zdalnych obrazach, które mogą zdradzić nadawcom, że ich wiadomość została otwarta, decydujesz w Ustawienia › Wygląd."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scripts nunca rodam e links abrem no Safari. As imagens remotas, que podem avisar aos remetentes que você abriu o e‑mail, você escolhe em Ajustes › Aparência."
+            "value" : "Scripts nunca rodam e links da web abrem fora do Nimbra. As imagens remotas, que podem avisar aos remetentes que você abriu o e‑mail, você escolhe em Ajustes › Aparência."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os scripts nunca são executados e as ligações abrem no Safari. As imagens remotas, que podem indicar aos remetentes que abriu o e‑mail deles, escolhe-as em Definições › Aspeto."
+            "value" : "Os scripts nunca são executados e as ligações web abrem fora do Nimbra. As imagens remotas, que podem indicar aos remetentes que abriu o e‑mail deles, escolhe-as em Definições › Aspeto."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scripturile nu rulează niciodată, iar linkurile se deschid în Safari. Imaginile externe, care pot spune expeditorilor că le-ați deschis e‑mailul, sunt alegerea dvs. în Setări › Aspect."
+            "value" : "Scripturile nu rulează niciodată, iar linkurile web se deschid în afara Nimbra. Imaginile externe, care pot spune expeditorilor că le-ați deschis e‑mailul, sunt alegerea dvs. în Setări › Aspect."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрипты никогда не запускаются, а ссылки открываются в Safari. Внешние изображения, по которым отправители могут узнать, что вы открыли письмо, включаются по вашему выбору в разделе «Настройки › Оформление»."
+            "value" : "Скрипты никогда не запускаются, а веб-ссылки открываются за пределами Nimbra. Внешние изображения, по которым отправители могут узнать, что вы открыли письмо, включаются по вашему выбору в разделе «Настройки › Оформление»."
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skriptet nuk ekzekutohen kurrë dhe lidhjet hapen në Safari. Imazhet në distancë, që mund t’u tregojnë dërguesve se e hapët postën e tyre, janë zgjedhja juaj te Preferencat › Pamja."
+            "value" : "Skriptet nuk ekzekutohen kurrë dhe lidhjet e uebit hapen jashtë Nimbra-s. Imazhet në distancë, që mund t’u tregojnë dërguesve se e hapët postën e tyre, janë zgjedhja juaj te Preferencat › Pamja."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skript körs aldrig och länkar öppnas i Safari. Externa bilder, som kan berätta för avsändare att du öppnat deras e‑post, väljer du i Inställningar › Utseende."
+            "value" : "Skript körs aldrig och webblänkar öppnas utanför Nimbra. Externa bilder, som kan berätta för avsändare att du öppnat deras e‑post, väljer du i Inställningar › Utseende."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Betikler asla çalışmaz ve bağlantılar Safari’de açılır. Postalarını açtığınızı gönderenlere bildirebilen uzak resimler, Ayarlar › Görünüm’de sizin seçiminizdir."
+            "value" : "Betikler asla çalışmaz ve web bağlantıları Nimbra dışında açılır. Postalarını açtığınızı gönderenlere bildirebilen uzak resimler, Ayarlar › Görünüm’de sizin seçiminizdir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрипти ніколи не запускаються, а посилання відкриваються в Safari. Віддалені зображення, які можуть повідомити відправникам, що ви відкрили лист, вмикаєте ви в «Параметри › Оформлення»."
+            "value" : "Скрипти ніколи не запускаються, а вебпосилання відкриваються поза Nimbra. Віддалені зображення, які можуть повідомити відправникам, що ви відкрили лист, вмикаєте ви в «Параметри › Оформлення»."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "脚本从不运行，链接在 Safari 中打开。远程图片可能会让发件人知道你已打开邮件，是否载入由你在“设置 › 外观”中决定。"
+            "value" : "脚本从不运行，网页链接在 Nimbra 之外打开。远程图片可能会让发件人知道你已打开邮件，是否载入由你在“设置 › 外观”中决定。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "指令碼永遠不會執行，連結會在 Safari 中打開。遠端圖片可能會讓寄件人知道你打開了郵件，是否載入由你在「設定 › 外觀」中決定。"
+            "value" : "指令碼永遠不會執行，網頁連結會在 Nimbra 之外打開。遠端圖片可能會讓寄件人知道你打開了郵件，是否載入由你在「設定 › 外觀」中決定。"
           }
         }
       }

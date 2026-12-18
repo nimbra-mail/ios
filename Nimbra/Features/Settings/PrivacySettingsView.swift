@@ -62,7 +62,7 @@ struct PrivacySettingsView: View {
                 FactRow(icon: .mail, title: Text("Only what it needs"), detail: Text("Nimbra asks to read, organize and send. Deleting forever asks once."))
                 FactRow(
                     icon: .eye, title: Text("Mail is shown safely"),
-                    detail: Text("Scripts never run and links open in Safari. Remote images, which can tell senders you opened their mail, are your choice in Settings › Appearance.")
+                    detail: Text("Scripts never run and web links open outside Nimbra. Remote images, which can tell senders you opened their mail, are your choice in Settings › Appearance.")
                 )
             }
         }

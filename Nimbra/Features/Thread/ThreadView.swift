@@ -130,7 +130,7 @@ struct ThreadView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, layout.top)
             .padding(.bottom, 24)
-            // Links in the reader come here rather than straight to Safari.
+            // Links in the reader come here before opening outside the app.
             .environment(\.openURL, OpenURLAction { url in
                 follow(url, in: thread)
                 return .handled
@@ -185,7 +185,7 @@ struct ThreadView: View {
             }
         }
         .confirmationDialog(Text(verbatim: link?.shownHost ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { url in
-            Button("Open in Safari") { openURL(url) }
+            Button("Open Link") { openURL(url) }
             Button("Copy Link") { UIPasteboard.general.url = url }
             Button("Cancel", role: .cancel) {}
         } message: { url in

@@ -5,12 +5,12 @@ import SwiftUI
 /// on an iPad.
 struct AdaptiveRoot: View {
     @Environment(AppModel.self) private var app
-    @State private var width: CGFloat?
+    @State private var window: Window?
 
     var body: some View {
         Group {
-            if let width {
-                switch AppLayout(width: width) {
+            if let window {
+                switch AppLayout(width: window.width) {
                 case .compact: MainTabView()
                 // The list and the thread side by side, the tabs under them.
                 case .duo: DuoSplitView()
@@ -21,9 +21,20 @@ struct AdaptiveRoot: View {
                 Color.bgList.ignoresSafeArea()
             }
         }
-        // The whole window's width, safe areas included.
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
-        } action: { width = $0 }
+        // The Duo can put its status indicators beside the content, leaving no top inset.
+        // Keep the glass clear of that edge without adding space under an ordinary status
+        // bar; as safe area, so skies and the mail's page still reach the edge.
+        .safeAreaPadding(.top, max(0, FloatingChrome.margin - (window?.topInset ?? FloatingChrome.margin)))
+        .onGeometryChange(for: Window.self) { proxy in
+            Window(
+                width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
+                topInset: proxy.safeAreaInsets.top
+            )
+        } action: { window = $0 }
+    }
+
+    private nonisolated struct Window: Equatable, Sendable {
+        let width: CGFloat
+        let topInset: CGFloat
     }
 }
