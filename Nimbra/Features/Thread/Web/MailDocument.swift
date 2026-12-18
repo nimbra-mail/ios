@@ -28,8 +28,8 @@ nonisolated enum MailDocument {
         + ":where(img){max-width:100%;height:auto}"
         // In a table, an image capped at 100% counts as no width when the cell is sized, so a
         // small one (GitHub's 20 px avatar beside its text) is squeezed to a sliver. There it
-        // is capped at the screen's width instead, divided by the mail text size's zoom.
-        + ":where(td,th) :where(img){max-width:calc(100vw / var(--nimbra-text-scale, 1) - 40px)}"
+        // is capped at the screen's width instead.
+        + ":where(td,th) :where(img){max-width:calc(100vw - 40px)}"
 
     /// The full document for `body`: the policy first, so it lands in `<head>` and applies
     /// before anything in the message is parsed. `textScale` is the mail text size: the
@@ -45,14 +45,16 @@ nonisolated enum MailDocument {
             + withoutLinks(body)
     }
 
-    /// The rule that draws the mail at the mail text size: none at the default. A zoom, so
-    /// every line grows alike, whatever size the mail sets on it and on iPad too, where
-    /// iOS leaves `text-size-adjust` alone; text inflation stays off (`defaults`), so it is
-    /// never enlarged twice.
+    /// The rule that draws the mail at the mail text size: none at the default. The text
+    /// alone grows (`text-size-adjust`, which the web view honours as it is in mobile mode,
+    /// iPad too) and wraps inside the mail's own layout. A zoom of the whole page would not
+    /// do: a mail laid out wider than the screen (a 600px newsletter) grows wider with it,
+    /// and `mail_fit.js` scales it back to the screen, text and all. A percentage is no
+    /// inflation either, so the text is never enlarged twice.
     static func textSize(_ scale: CGFloat) -> String {
         guard scale != 1, scale.isFinite, scale > 0 else { return "" }
         let percent = Int((scale * 100).rounded())
-        return "html{zoom:\(percent)%!important;--nimbra-text-scale:\(Double(percent) / 100)}"
+        return "html{-webkit-text-size-adjust:\(percent)%!important;text-size-adjust:\(percent)%!important}"
     }
 
     /// The mail with each `<link` start tag renamed to `<meta`, which is also empty, also
