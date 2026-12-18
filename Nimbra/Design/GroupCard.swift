@@ -3,9 +3,13 @@ import SwiftUI
 /// Grouped rows in a rounded card (Snooze, Mailboxes).
 struct GroupCard<Content: View>: View {
     @ViewBuilder let content: Content
+    /// The widest `FieldRow` label in the card, so the rows' fields line up.
+    @State private var labelWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) { content }
+            .environment(\.fieldLabelWidth, labelWidth)
+            .onPreferenceChange(FieldLabelWidthKey.self) { labelWidth = $0 }
             .background(Color.surfaceHover, in: .rect(cornerRadius: 18))
             .clipShape(.rect(cornerRadius: 18))
             .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.borderSubtle))

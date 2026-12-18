@@ -232,11 +232,12 @@ struct ImapSetupView: View {
                         .nimbraText(.subhead)
                         .foregroundStyle(Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 20) {
-                        helpLink("Make an app password", url: ImapSetup.googleAppPasswords)
-                        helpLink("Step by step", url: AppPasswordProvider.google.helpURL)
+                    // Side by side, or one under the other where they are too long for that.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 20) { helpLinks }
+                        VStack(alignment: .leading, spacing: 4) { helpLinks }
                     }
-                    .padding(.top, 2)
+                    .padding(.top, 6)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -245,12 +246,20 @@ struct ImapSetupView: View {
         }
     }
 
+    /// Google's page for making an app password, and the help page's steps.
+    @ViewBuilder
+    private var helpLinks: some View {
+        helpLink("Make an app password", url: ImapSetup.googleAppPasswords)
+        helpLink("Step by step", url: AppPasswordProvider.google.helpURL)
+    }
+
     /// A link in the Gmail callout: a 44 pt target, opened in the browser.
     private func helpLink(_ title: LocalizedStringKey, url: URL) -> some View {
         Link(destination: url) {
             Text(title)
                 .nimbraText(.subheadMedium)
                 .foregroundStyle(Color.accent)
+                .fixedSize()
                 .frame(minHeight: 44)
                 .contentShape(.rect)
         }
