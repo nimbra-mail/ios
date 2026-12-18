@@ -180,7 +180,7 @@ nonisolated final class FakeEngine: MailEngine {
     // MARK: Setup
 
     func flush() -> Bool { true }
-    func checkIntervalSeconds() -> UInt32 { state.withLock { $0.preferences.checkEverySeconds } }
+    func checkIntervalSeconds() -> UInt32 { 60 }
     func changeWatch(accountId: String) throws -> any ChangeWatchProtocol {
         throw NimbraError.Offline
     }

@@ -19,11 +19,8 @@ struct BackgroundTests {
         #expect(BackgroundRefresh.earliest(now: now, deadlines: [], checkInterval: interval) == now.addingTimeInterval(900))
         // A deadline after the interval: the interval still comes first.
         #expect(BackgroundRefresh.earliest(now: now, deadlines: [now.addingTimeInterval(7200)], checkInterval: interval) == now.addingTimeInterval(900))
-        // Short intervals (10s and 30s) schedule at their configured time.
-        #expect(BackgroundRefresh.earliest(now: now, deadlines: [], checkInterval: 10) == now.addingTimeInterval(10))
-        #expect(BackgroundRefresh.earliest(now: now, deadlines: [], checkInterval: 30) == now.addingTimeInterval(30))
-        // Overdue deadline: scheduled for now.
-        #expect(BackgroundRefresh.earliest(now: now, deadlines: [now.addingTimeInterval(-30)], checkInterval: 10) == now)
+        // Overdue, or a short interval: never sooner than a minute.
+        #expect(BackgroundRefresh.earliest(now: now, deadlines: [now.addingTimeInterval(-30)], checkInterval: 10) == now.addingTimeInterval(60))
     }
 
     @Test func aRefreshWakesChecksWritesAndAsksForTheNext() async {

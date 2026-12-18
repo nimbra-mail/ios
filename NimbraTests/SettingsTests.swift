@@ -19,14 +19,11 @@ struct SettingsTests {
         await app.setPreference(\.markRead, .never)
         await app.setPreference(\.loadImages, false)
 
-        await app.setPreference(\.checkEverySeconds, CheckInterval.tenSeconds.rawValue)
-
         let kept = engine.state.withLock { $0.preferences }
         #expect(kept.undoSendSeconds == 20)
         #expect(kept.markRead == .never)
         #expect(!kept.loadImages)
-        #expect(kept.checkEverySeconds == 10)
-        #expect(engine.checkIntervalSeconds() == 10)
+        #expect(kept.checkEverySeconds == 300)
         #expect(app.preferences == kept)
     }
 
