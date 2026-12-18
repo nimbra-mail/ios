@@ -69,6 +69,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- All inboxes is chosen again when you reopen the app, as you left it. Thanks, [jab098](https://github.com/jab098).
 - **Picking a notification sound no longer closes Nimbra.** Settings › Notifications › Notification sound plays each sound as you pick it; the app quit when that sound ended. It now plays to the end and stays open.
 - **Mail text size works on designed emails.** Settings › Appearance › Mail text size made no difference to most newsletters and receipts, which are laid out at a fixed width and fitted to the screen. Their text now grows and shrinks with the setting too, wrapping inside the email's own layout.
 - **Small pictures in a mail keep their shape.** A small picture laid out beside text, such as the sender's avatar in a GitHub notification, was squeezed into a tall sliver. It now keeps its size, as on the Mac, and large pictures still fit the screen.

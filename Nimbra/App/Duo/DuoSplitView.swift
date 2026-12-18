@@ -165,7 +165,8 @@ struct DuoSplitView: View {
         switch choice {
         case .tab(.mailboxes):
             // Its threads open in this column, over its list.
-            if let mailbox {
+            // All inboxes, picked in Mailboxes (this run or the last), until another is chosen.
+            if let mailbox = mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
                 NavigationStack {
                     MailboxListView(key: mailbox)
                         .navigationDestination(for: MailThread.ID.self) { id in

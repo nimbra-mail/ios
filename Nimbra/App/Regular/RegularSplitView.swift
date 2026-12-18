@@ -18,10 +18,14 @@ struct RegularSplitView: View {
     @State private var showsSidebar = true
     /// The sidebar floating over the list, in portrait.
     @State private var floatsSidebar = false
-    @State private var list = ListChoice.inbox
+    @State private var list: ListChoice
     @State private var selection: MailThread.ID?
     @State private var isThreadFullScreen = RegularSplitView.fullScreenAtLaunch
     @State private var isLandscape = true
+
+    init(list: ListChoice = .inbox) {
+        _list = State(initialValue: list)
+    }
 
     var body: some View {
         Group {

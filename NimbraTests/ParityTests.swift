@@ -65,6 +65,66 @@ struct ParityTests {
         #expect(again.inboxMailbox == .split(category: .promotions))
     }
 
+    @Test func allInboxesOpensWhereItWasLeft() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
+        let first = Fixture.app(engine)
+        first.placeStore = PlaceStore(defaults: defaults)
+        await first.start()
+        // All inboxes, picked in Mailboxes or the sidebar.
+        first.showsEveryAccount = true
+
+        let again = Fixture.app(engine)
+        again.placeStore = PlaceStore(defaults: defaults)
+        await again.start()
+        #expect(again.showsEveryAccount)
+        // An account picked instead is kept too.
+        again.showsEveryAccount = false
+        await again.selectAccount("i1")
+
+        let third = Fixture.app(engine)
+        third.placeStore = PlaceStore(defaults: defaults)
+        await third.start()
+        #expect(!third.showsEveryAccount)
+        #expect(third.accountID == "i1")
+    }
+
+    @Test func aPlaceKeptBeforeAllInboxesOpensTheAccount() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
+        defaults.set("i1", forKey: "Place.Account")
+        let app = Fixture.app(engine)
+        app.placeStore = PlaceStore(defaults: defaults)
+        await app.start()
+        #expect(!app.showsEveryAccount)
+        #expect(app.accountID == "i1")
+    }
+
+    @Test func allInboxesWithOneAccountLeftOpensThatAccount() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        let store = PlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        store.place = PlaceStore.Place(account: "g1", split: nil, allInboxes: true)
+        let app = Fixture.app(engine)
+        app.placeStore = store
+        await app.start()
+        #expect(!app.showsEveryAccount)
+        #expect(app.accountID == "i1")
+    }
+
+    @Test func anAccountPickedInMailboxesLeavesTheMergedInbox() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        let app = Fixture.app(engine)
+        // The iPhone's Inbox is every account's.
+        app.inboxMergesAccounts = true
+        await app.start()
+        app.showsEveryAccount = true
+        // Mailboxes' account row: its folders, not the Inbox tab's scope.
+        app.showsEveryAccount = false
+        await app.selectAccount("i1")
+        #expect(app.inboxKey == .allInboxes)
+        #expect(app.placeStore.place == PlaceStore.Place(account: "i1", split: nil, allInboxes: false))
+    }
+
     @Test func aPlaceWhoseAccountIsGoneOpensTheDefault() async {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!

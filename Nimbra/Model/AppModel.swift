@@ -201,7 +201,10 @@ final class AppModel {
     /// asked about again, and a row listed again keeps its answer.
     @ObservationIgnored var filesAsked: [FilesAsked: Bool?] = [:]
     /// Mailboxes shows every account's mailboxes: All inboxes is the one selected there.
-    var showsEveryAccount = false
+    /// Kept across launches with the account and category.
+    var showsEveryAccount = false {
+        didSet { keepPlace() }
+    }
     /// The Inbox tab lists every account's inbox (the iPhone's, set by its layout); the
     /// iPad's lists the account picked, with All inboxes beside it in the sidebar.
     var inboxMergesAccounts = false {

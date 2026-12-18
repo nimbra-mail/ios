@@ -48,7 +48,7 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **Snooze and reminders.** Later today, tomorrow, this weekend or next week, each with the time it comes back, or any date and time; **Only if nobody replies** makes it a reminder.
 - **Writing.** From any account, recipients as chips, the signature under what you write, and a formatting bar.
 - **Search, labels and blocking.** Search any account, file threads under labels, and send a sender's mail straight to Blocked.
-- **Every account in one place.** Accounts, the split inbox and the mailboxes in Mailboxes, with their counts.
+- **Every account in one place.** Accounts, the split inbox and the mailboxes in Mailboxes, with their counts. The inbox opens where you left it, including All inboxes.
 - **Inbox zero.** The aurora and a line for the day when a category is empty.
 - **Senders' pictures.** Business logos, Gravatar and website icons over the initials, from the sources you turn on, in the order you choose. Your own mail shows your account's picture: one you choose, or your Gmail or Outlook photo.
 - **People in search.** The people you write with as you type; pick one for all the mail exchanged with them.

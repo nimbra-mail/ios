@@ -4,6 +4,7 @@ import SwiftUI
 /// the list and the thread on an iPhone Duo's open screens, and the sidebar, list and thread
 /// on an iPad.
 struct AdaptiveRoot: View {
+    @Environment(AppModel.self) private var app
     @State private var width: CGFloat?
 
     var body: some View {
@@ -13,7 +14,8 @@ struct AdaptiveRoot: View {
                 case .compact: MainTabView()
                 // The list and the thread side by side, the tabs under them.
                 case .duo: DuoSplitView()
-                case .regular: RegularSplitView()
+                // All inboxes, if it was picked (Mailboxes, or the sidebar last run).
+                case .regular: RegularSplitView(list: app.showsEveryAccount ? .listing(.allInboxes) : .inbox)
                 }
             } else {
                 Color.bgList.ignoresSafeArea()
