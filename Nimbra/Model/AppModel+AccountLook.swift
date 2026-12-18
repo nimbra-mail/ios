@@ -38,6 +38,16 @@ extension AppModel {
         await rereadLook(id)
     }
 
+    /// The colour (`#rrggbb`) at the left of an account's rows in a list of several accounts
+    /// (Settings › Appearance › Account colors): the one chosen for it, else the palette's
+    /// of its place among the accounts, as the Mac's sidebar order gives it. Nil with one
+    /// account, which has no rows to tell apart, and for an account no longer there.
+    func accountStripe(_ id: Account.ID) -> String? {
+        guard accounts.count > 1, !palette.isEmpty,
+              let index = accounts.firstIndex(where: { $0.id == id }) else { return nil }
+        return accounts[index].color ?? palette[index % palette.count].hex
+    }
+
     /// The account's nickname and colour as the engine kept them.
     private func rereadLook(_ id: Account.ID) async {
         guard let kept = await engine(work: { $0.accounts().first { $0.id == id } }) ?? nil,

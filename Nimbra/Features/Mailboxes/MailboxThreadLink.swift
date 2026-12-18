@@ -79,6 +79,7 @@ struct MailboxThreadLink: View {
             inDrafts: mailbox == .drafts,
             ownCopies: mailbox == .drafts || mailbox == .sent
         )
+        .environment(\.listsEveryAccount, listKey?.isEveryAccount == true)
     }
 
     /// Drafts marks each row a draft. Rows are not tagged with their account, in a merged

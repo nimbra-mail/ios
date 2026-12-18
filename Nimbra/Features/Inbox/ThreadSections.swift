@@ -35,6 +35,8 @@ struct ThreadSections: View {
             }
         }
         .padding(.bottom, 24)
+        // All inboxes: each row can show its account's colour.
+        .environment(\.listsEveryAccount, app.inboxKey?.isEveryAccount == true)
         .snoozesThread($snoozing, app: app)
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         #if DEBUG

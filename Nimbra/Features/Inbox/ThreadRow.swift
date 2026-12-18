@@ -30,6 +30,10 @@ struct ThreadRow: View {
     @Environment(\.selectedThread) private var selectedThread
     /// While threads are being selected: whether this one is (`SelectingRow`); nil otherwise.
     @Environment(\.rowCheck) private var check
+    /// A list of several accounts: with account colours on, the row is marked with its own.
+    @Environment(\.listsEveryAccount) private var listsEveryAccount
+    @AppStorage(ListLook.unreadStandsOutKey) private var unreadStandsOut = false
+    @AppStorage(ListLook.accountColorsKey) private var accountColors = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -78,15 +82,8 @@ struct ThreadRow: View {
                 RoundedRectangle(cornerRadius: 16).fill(Color.surfaceSelected)
             }
         }
-        .overlay(alignment: .topLeading) {
-            if thread.isUnread {
-                Circle()
-                    .fill(Color.accent)
-                    .frame(width: 7, height: 7)
-                    .offset(x: 7, y: 29)
-                    .accessibilityHidden(true)
-            }
-        }
+        .overlay(alignment: .topLeading) { unreadDot }
+        .overlay(alignment: .leading) { accountStripe }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(thread.isUnread ? Text("Unread") : Text(verbatim: ""))
@@ -94,6 +91,51 @@ struct ThreadRow: View {
     }
 
     private static let avatarSize: CGFloat = 40
+    /// The unread mark, in the padding left of the avatar.
+    private static let unreadDot: CGFloat = 7
+    /// The same while unread mail stands out (Settings › Appearance).
+    private static let unreadDotLarge: CGFloat = 9
+    /// The account colour at the row's left edge: narrower than the Mac's 4, beside the
+    /// iPhone's edge.
+    private static let accountStripeWidth: CGFloat = 3
+
+    /// Unread, in the padding and level with the avatar's middle.
+    @ViewBuilder private var unreadDot: some View {
+        if thread.isUnread {
+            let size = unreadStandsOut ? Self.unreadDotLarge : Self.unreadDot
+            // The larger one on the same centre as the usual one.
+            let grown = (size - Self.unreadDot) / 2
+            Circle()
+                .fill(Color.accent)
+                .frame(width: size, height: size)
+                .offset(x: 7 - grown, y: 29 - grown)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// In a list of several accounts with account colours on (Settings › Appearance): its
+    /// account's colour down the row's whole height, so one account's rows read as one bar.
+    @ViewBuilder private var accountStripe: some View {
+        if accountColors, listsEveryAccount, let tint = Color(engineHex: app.accountStripe(thread.id.account)) {
+            Rectangle()
+                .fill(tint)
+                .frame(width: Self.accountStripeWidth)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// Unread mail standing out, and this row read: its sender and subject quieter.
+    private var readQuieter: Bool { unreadStandsOut && !thread.isUnread }
+    /// Unread mail standing out, and this row unread: its subject in semibold.
+    private var unreadBolder: Bool { unreadStandsOut && thread.isUnread }
+
+    /// The subject's weight: medium, or with unread mail standing out, semibold when unread
+    /// and regular when read.
+    private var subjectStyle: NimbraTextStyle {
+        if unreadBolder { return .subheadSemiBold }
+        if readQuieter { return .subhead }
+        return .subheadMedium
+    }
 
     /// Picked while selecting, else the thread shown beside the list.
     private var isSelected: Bool {
@@ -105,8 +147,8 @@ struct ThreadRow: View {
     private func header(showsPill: Bool) -> some View {
         HStack(spacing: 6) {
             Text(verbatim: senderName)
-                .nimbraText(.sender)
-                .foregroundStyle(Color.textPrimary)
+                .nimbraText(readQuieter ? .senderRegular : .sender)
+                .foregroundStyle(readQuieter ? Color.textTertiary : Color.textPrimary)
                 .lineLimit(1)
             if thread.messageCount > 1 {
                 Text(thread.messageCount, format: .number)
@@ -126,14 +168,14 @@ struct ThreadRow: View {
             Spacer(minLength: 4)
             Text(verbatim: time ?? MailDate.short(thread.snoozedUntil ?? thread.date))
                 .nimbraText(.footnote)
-                .foregroundStyle(Color.textTertiary)
+                .foregroundStyle(unreadBolder ? Color.textSecondary : Color.textTertiary)
         }
     }
 
     private var subject: some View {
         Text(verbatim: thread.shownSubject)
-            .nimbraText(.subheadMedium)
-            .foregroundStyle(Color.textPrimary)
+            .nimbraText(subjectStyle)
+            .foregroundStyle(readQuieter ? Color.textTertiary : Color.textPrimary)
             .lineLimit(1)
     }
 
