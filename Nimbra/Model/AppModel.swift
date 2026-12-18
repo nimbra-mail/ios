@@ -140,6 +140,9 @@ final class AppModel {
     var readingOptions = ReadingOptions()
     /// Threads whose messages could not be read (offline, gone): the thread offers to try again.
     var unreadable: Set<MailThread.ID> = []
+    /// Why each unreadable thread could not be read, in the engine's words, when it was not
+    /// the connection.
+    var unreadableReasons: [MailThread.ID: String] = [:]
     /// Threads marked unread while open: they are not marked read again until opened again.
     var keptUnread: Set<MailThread.ID> = []
     /// Messages whose remote images the person asked for, by message id, this session.

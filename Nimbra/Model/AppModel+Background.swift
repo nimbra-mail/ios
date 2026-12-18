@@ -106,10 +106,12 @@ extension AppModel {
 
     /// Runs an engine call for `account` without reporting errors; when it fails with
     /// `.offline` (e.g. a resting radio in the background), wakes the network toward the
-    /// account's server (up to `limit`) and tries once more.
+    /// account's server (up to `limit`) and tries once more. `failed` hears any other error,
+    /// for a caller that shows it in place.
     func engineWakingNetwork<T: Sendable>(
         for account: Account.ID,
         within limit: Duration = AppModel.networkWakeWait,
+        failed: ((MailError) -> Void)? = nil,
         work: @escaping @Sendable (any MailEngine) throws -> T
     ) async -> T? {
         guard let host else { return nil }
@@ -122,6 +124,7 @@ extension AppModel {
             return await engine(for: account, work: work)
         } catch {
             handle(error, account: account, report: false)
+            failed?(error)
             return nil
         }
     }

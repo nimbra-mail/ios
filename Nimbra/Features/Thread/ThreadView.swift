@@ -266,6 +266,13 @@ struct ThreadView: View {
                 Text("This message could not be loaded.")
                     .nimbraText(.reading)
                     .foregroundStyle(Color.textSecondary)
+                if let reason = app.unreadableReasons[id] {
+                    // The engine's words, made to be shown: what to do about it.
+                    Text(verbatim: reason)
+                        .nimbraText(.subhead)
+                        .foregroundStyle(Color.textTertiary)
+                        .textSelection(.enabled)
+                }
                 Button("Try again") { Task { await app.loadMessages(id) } }
                     .buttonStyle(.bordered)
                     .tint(Color.accent)

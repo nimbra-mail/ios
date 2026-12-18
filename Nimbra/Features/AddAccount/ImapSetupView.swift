@@ -35,6 +35,19 @@ struct ImapSetupView: View {
         _setup = State(initialValue: ImapSetup(gmail: gmail))
     }
 
+    /// The address was listed already when Sign in was tapped (so being listed says nothing).
+    @State private var listedBefore = false
+
+    /// The address is among the accounts.
+    private var isListed: Bool {
+        let address = setup.email.trimmingCharacters(in: .whitespaces).lowercased()
+        return app.accounts.contains { $0.email.lowercased() == address }
+    }
+
+    /// The account was added (it is listed now): its first mail is loading before the sheet
+    /// closes.
+    private var isLoadingMail: Bool { isListed && !listedBefore }
+
     private enum Field: Hashable {
         case email, password, passwordShown, incomingHost, incomingPort, outgoingHost, outgoingPort, username
     }
@@ -44,26 +57,38 @@ struct ImapSetupView: View {
             SheetNavBar(gmail ? "Gmail" : "Another address", leading: setup.step == .servers ? .back : leading) {
                 if setup.step == .servers { withAnimation(.smooth) { setup.backToForm() } } else { leave() }
             }
-            ScrollView {
-                VStack(spacing: 8) {
-                    switch setup.step {
-                    case .form: form
-                    case .servers: servers
+            if setup.isChecking {
+                // Signing in, then the first mail: no fields to look at meanwhile. A
+                // refusal brings the form back with what went wrong.
+                SigningInView(email: setup.email.trimmingCharacters(in: .whitespaces), isLoadingMail: isLoadingMail, usesToken: setup.usesToken)
+                    .transition(.opacity)
+            } else {
+                ScrollView {
+                    VStack(spacing: 8) {
+                        switch setup.step {
+                        case .form: form
+                        case .servers: servers
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 4)
+                    .padding(.bottom, 40)
+                    .animation(.smooth, value: setup.notice)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 4)
-                .padding(.bottom, 40)
-                .animation(.smooth, value: setup.notice)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
+                .transition(.opacity)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
         }
+        .animation(.smooth(duration: 0.3), value: setup.isChecking)
         .onChange(of: setup.isDone) { _, isDone in
             if isDone { done() }
         }
         .onChange(of: setup.notice) { _, notice in
             announce(notice)
+        }
+        .onChange(of: setup.isChecking) { _, checking in
+            if checking { listedBefore = isListed }
         }
         .onChange(of: focus) { old, new in
             // The address is typed: ask whether it has a JMAP server (Fastmail's, say).
@@ -74,6 +99,12 @@ struct ImapSetupView: View {
             #if DEBUG
             // `-ImapDemo certificate` (with `-Present other-address`): servers whose
             // certificate is for another name, and the offer to use it, for screenshots.
+            // `-ImapDemo signing-in`: the page shown while it signs in.
+            if DemoLaunch.string("ImapDemo") == "signing-in" {
+                setup.email = "ana@gmail.com"
+                setup.notice = .checking
+                focus = nil
+            }
             if DemoLaunch.string("ImapDemo") == "certificate" {
                 setup.email = "ana@studio.example"
                 setup.password = "demo-password"

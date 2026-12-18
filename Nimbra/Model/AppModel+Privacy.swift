@@ -25,6 +25,7 @@ extension AppModel {
         waitingMessages = [:]
         queuedChanges = [:]
         unreadable = []
+        unreadableReasons = [:]
         remoteImages = [:]
         contactsLearnt = []
         accountPhotos = [:]
