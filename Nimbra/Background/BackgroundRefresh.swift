@@ -17,10 +17,10 @@ nonisolated enum BackgroundRefresh {
 
     /// The earliest a refresh should run: at the soonest deadline the engine knows of (a
     /// snooze, a send later, a retry), and no later than the check interval from now; never
-    /// sooner than a minute from now. iOS may run it later still.
+    /// earlier than now. iOS may run it later still.
     static func earliest(now: Date, deadlines: [Date], checkInterval: TimeInterval) -> Date {
         let soonest = min(deadlines.min() ?? .distantFuture, now.addingTimeInterval(checkInterval))
-        return max(soonest, now.addingTimeInterval(60))
+        return max(soonest, now)
     }
 }
 
