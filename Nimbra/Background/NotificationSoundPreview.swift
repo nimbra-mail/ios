@@ -2,8 +2,10 @@ import AudioToolbox
 import Foundation
 
 extension NotificationSoundOption {
-    /// Plays the sound once, as Settings picks it.
-    func preview() {
+    /// Plays the sound once, as Settings picks it. Nonisolated: the completion that frees
+    /// the sound runs on an audio thread, and a closure made on the main actor would trap
+    /// there (the app's default isolation is `MainActor`).
+    nonisolated func preview() {
         guard self != .systemDefault else {
             AudioServicesPlaySystemSound(1007)
             return
