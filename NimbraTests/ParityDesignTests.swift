@@ -106,14 +106,14 @@ struct ParityDesignTests {
         #expect(TextSize.allCases.map(\.scale) == TextSize.allCases.map(\.scale).sorted())
         // 17 pt reading text at the Mac's steps around its 15.
         #expect(abs(17 * TextSize.extraLarge.scale - 21.53) < 0.01)
-        // The mail view: nothing added at the default, a percentage otherwise.
-        #expect(MailDocument.textSize(1).isEmpty)
-        // The text alone, so a mail fitted to the screen still grows (no page zoom).
-        #expect(MailDocument.textSize(TextSize.large.scale) == "html{-webkit-text-size-adjust:113%!important;text-size-adjust:113%!important}")
-        // A small image in a table keeps its size: capped at the screen, not its cell.
+        // The mail view: no script at the default, scaled text otherwise.
+        #expect(MailWebConfiguration.textSizeScript(scale: 1) == nil)
+        #expect(MailWebConfiguration.textSizeScript(scale: TextSize.large.scale)?.contains("const SCALE = \(Double(TextSize.large.scale));") == true)
+        // A small image in a table keeps its size: capped at the screen, not its cell,
+        // and text inflation stays off so fitted mail is never scaled twice.
         #expect(MailDocument.defaults.contains(":where(td,th) :where(img){max-width:calc(100vw - 40px)}"))
-        #expect(MailDocument.html("<p>Hi</p>", images: false, textScale: TextSize.small.scale).contains("text-size-adjust:90%"))
-        #expect(!MailDocument.html("<p>Hi</p>", images: false, textScale: TextSize.large.scale).contains("zoom"))
+        #expect(MailDocument.html("<p>Hi</p>", images: false).contains("text-size-adjust:none"))
+        #expect(!MailDocument.html("<p>Hi</p>", images: false).contains("zoom"))
     }
 
     // MARK: Thread · folding

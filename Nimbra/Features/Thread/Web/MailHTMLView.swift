@@ -123,7 +123,7 @@ private struct MailWebRepresentable: UIViewRepresentable {
                 let controller = view.configuration.userContentController
                 controller.removeAllContentRuleLists()
                 controller.add(rules)
-                MailWebConfiguration.install(on: controller, images: next.images, darken: next.darken)
+                MailWebConfiguration.install(on: controller, images: next.images, darken: next.darken, textScale: next.textScale)
                 self.images.isAllowed = next.images
                 view.overrideUserInterfaceStyle = next.dark ? .dark : .light
                 // See-through while darkening, so the thread's page shows before the
@@ -132,7 +132,7 @@ private struct MailWebRepresentable: UIViewRepresentable {
                 view.backgroundColor = next.darken ? .clear : .white
                 view.scrollView.backgroundColor = view.backgroundColor
                 self.pendingLoads += 1
-                view.loadHTMLString(MailDocument.html(next.html, images: next.images, textScale: next.textScale), baseURL: nil)
+                view.loadHTMLString(MailDocument.html(next.html, images: next.images), baseURL: nil)
             }
         }
 

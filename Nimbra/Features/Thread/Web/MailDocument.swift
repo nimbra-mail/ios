@@ -32,29 +32,18 @@ nonisolated enum MailDocument {
         + ":where(td,th) :where(img){max-width:calc(100vw - 40px)}"
 
     /// The full document for `body`: the policy first, so it lands in `<head>` and applies
-    /// before anything in the message is parsed. `textScale` is the mail text size: the
-    /// mail's text is drawn that much larger (never inflated past it by iOS).
-    static func html(_ body: String, images: Bool, textScale: CGFloat = 1) -> String {
+    /// before anything in the message is parsed. Mail text size is applied separately by
+    /// `mail_text_size.js` in `MailWebConfiguration`, so `-webkit-text-size-adjust` stays
+    /// `none` and iOS never inflates fitted mail twice.
+    static func html(_ body: String, images: Bool) -> String {
         let img = images ? "data: \(RemoteImageScheme.name):" : "data:"
         return "<!doctype html><meta charset=\"utf-8\">"
             + "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; "
             + "img-src \(img); style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'\">"
             + "<meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">"
             + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-            + "<style>\(defaults)\(textSize(textScale))</style>"
+            + "<style>\(defaults)</style>"
             + withoutLinks(body)
-    }
-
-    /// The rule that draws the mail at the mail text size: none at the default. The text
-    /// alone grows (`text-size-adjust`, which the web view honours as it is in mobile mode,
-    /// iPad too) and wraps inside the mail's own layout. A zoom of the whole page would not
-    /// do: a mail laid out wider than the screen (a 600px newsletter) grows wider with it,
-    /// and `mail_fit.js` scales it back to the screen, text and all. A percentage is no
-    /// inflation either, so the text is never enlarged twice.
-    static func textSize(_ scale: CGFloat) -> String {
-        guard scale != 1, scale.isFinite, scale > 0 else { return "" }
-        let percent = Int((scale * 100).rounded())
-        return "html{-webkit-text-size-adjust:\(percent)%!important;text-size-adjust:\(percent)%!important}"
     }
 
     /// The mail with each `<link` start tag renamed to `<meta`, which is also empty, also

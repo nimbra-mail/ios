@@ -142,13 +142,46 @@ struct ReadingTests {
         #expect(configuration.mediaTypesRequiringUserActionForPlayback == .all)
         #expect(configuration.urlSchemeHandler(forURLScheme: RemoteImageScheme.name) === scheme)
 
-        // Nimbra's own scripts, in its own world: fitting always, images and darkening on request.
+        // Nimbra's own scripts, in its own world: fitting always, text scaling, images and darkening on request.
         let controller = WKUserContentController()
         MailWebConfiguration.install(on: controller, images: false, darken: false)
         #expect(controller.userScripts.count == 1)
-        MailWebConfiguration.install(on: controller, images: true, darken: true)
-        #expect(controller.userScripts.count == 3)
+        MailWebConfiguration.install(on: controller, images: true, darken: true, textScale: TextSize.large.scale)
+        #expect(controller.userScripts.count == 4)
         #expect(controller.userScripts.allSatisfy { $0.isForMainFrameOnly })
+    }
+
+    @Test func theMailViewScalesStandardHTMLTextWithoutZoomingImagesOrSpacers() async throws {
+        let scale = TextSize.extraLarge.scale
+        let scheme = RemoteImageScheme { _ in nil }
+        let configuration = MailWebConfiguration.make(images: scheme)
+        MailWebConfiguration.install(on: configuration.userContentController, images: false, darken: false, textScale: scale)
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 402, height: 800), configuration: configuration)
+        let mail = #"""
+        <p id="plain">Plain</p>
+        <p id="styled" style="font-size:14px;line-height:18px">Styled <span id="nested" style="font-size:0.5em">Small</span></p>
+        <div id="spacer" style="font-size:0;line-height:0"></div>
+        <img id="pic" style="width:40px;height:40px">
+        """#
+        view.loadHTMLString(MailDocument.html(mail, images: false), baseURL: nil)
+        while view.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+
+        func metric(_ js: String) async throws -> Double {
+            try #require(try await view.evaluateJavaScript(js, in: nil, contentWorld: MailWebConfiguration.world) as? Double)
+        }
+        let plainSize = try await metric("parseFloat(getComputedStyle(document.getElementById('plain')).fontSize)")
+        let styledSize = try await metric("parseFloat(getComputedStyle(document.getElementById('styled')).fontSize)")
+        let styledLine = try await metric("parseFloat(getComputedStyle(document.getElementById('styled')).lineHeight)")
+        let nestedSize = try await metric("parseFloat(getComputedStyle(document.getElementById('nested')).fontSize)")
+        let spacerSize = try await metric("parseFloat(getComputedStyle(document.getElementById('spacer')).fontSize)")
+        let picWidth = try await metric("document.getElementById('pic').getBoundingClientRect().width")
+
+        #expect(abs(plainSize - 17 * Double(scale)) < 0.2)
+        #expect(abs(styledSize - 14 * Double(scale)) < 0.2)
+        #expect(abs(styledLine - 18 * Double(scale)) < 0.2)
+        #expect(abs(nestedSize - 7 * Double(scale)) < 0.2)
+        #expect(spacerSize == 0)
+        #expect(picWidth == 40)
     }
 
     @Test func theDarkScriptIsTheMacsWithTheListColour() throws {
@@ -165,7 +198,7 @@ struct ReadingTests {
         // The oklch fix and light boxes on the mail's own dark stay.
         #expect(dark.contains("oklch("))
         #expect(dark.contains("Light on the mail's own dark"))
-        for name in ["mail_images", "mail_fit"] {
+        for name in ["mail_images", "mail_fit", "mail_text_size"] {
             let script = try #require(MailWebConfiguration.script(name))
             #expect(!script.contains("fetch(") && !script.contains("innerHTML") && !script.contains("postMessage"))
         }

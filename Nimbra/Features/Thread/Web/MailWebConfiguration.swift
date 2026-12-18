@@ -3,8 +3,9 @@ import WebKit
 
 /// The web view settings for showing mail, as locked down as the Mac's (`webview.rs`):
 /// - The mail's JavaScript is off. The only scripts are Nimbra's own (`mail_fit.js`,
-///   `mail_images.js` once images are allowed, `dark_mail.js` when darkening), in a
-///   content world of their own that the page cannot reach.
+///   `mail_text_size.js` when text size is not the default, `mail_images.js` once images
+///   are allowed, `dark_mail.js` when darkening), in a content world of their own that the
+///   page cannot reach.
 /// - Nothing is kept: a non-persistent data store, so mail cannot set lasting cookies or
 ///   storage.
 /// - No pop-ups, no link previews (a preview would load the page), no data detectors
@@ -34,12 +35,15 @@ enum MailWebConfiguration {
         return configuration
     }
 
-    /// Puts Nimbra's scripts in for the next document: fitting always, images when
-    /// allowed, darkening when the page is to be dark.
-    static func install(on controller: WKUserContentController, images: Bool, darken: Bool) {
+    /// Puts Nimbra's scripts in for the next document: fitting always, text scaling when
+    /// not the default, images when allowed, darkening when the page is to be dark.
+    static func install(on controller: WKUserContentController, images: Bool, darken: Bool, textScale: CGFloat = 1) {
         controller.removeAllUserScripts()
         if let fit = script("mail_fit") {
             controller.addUserScript(WKUserScript(source: fit, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world))
+        }
+        if let textSize = textSizeScript(scale: textScale) {
+            controller.addUserScript(WKUserScript(source: textSize, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world))
         }
         if images, let swap = script("mail_images") {
             controller.addUserScript(WKUserScript(source: swap, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world))
@@ -47,6 +51,13 @@ enum MailWebConfiguration {
         if darken, let dark = darkScript() {
             controller.addUserScript(WKUserScript(source: dark, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world))
         }
+    }
+
+    /// `mail_text_size.js` with its scale set from Preferences; nil at the default size.
+    static func textSizeScript(scale: CGFloat) -> String? {
+        guard scale != 1, scale.isFinite, scale > 0 else { return nil }
+        guard let source = script("mail_text_size") else { return nil }
+        return source.replacingOccurrences(of: "const SCALE = 1;", with: "const SCALE = \(Double(scale));")
     }
 
     /// `dark_mail.js` with the page colour it darkens to set to `bg/list` (Dark) in the
