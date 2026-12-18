@@ -57,9 +57,10 @@ struct ImapSetupView: View {
             SheetNavBar(gmail ? "Gmail" : "Another address", leading: setup.step == .servers ? .back : leading) {
                 if setup.step == .servers { withAnimation(.smooth) { setup.backToForm() } } else { leave() }
             }
-            if setup.isChecking {
-                // Signing in, then the first mail: no fields to look at meanwhile. A
-                // refusal brings the form back with what went wrong.
+            if setup.isChecking || setup.isDone {
+                // Signing in, then the first mail: no fields to look at meanwhile, nor
+                // while the sheet closes. A refusal brings the form back with what went
+                // wrong.
                 SigningInView(email: setup.email.trimmingCharacters(in: .whitespaces), isLoadingMail: isLoadingMail, usesToken: setup.usesToken)
                     .transition(.opacity)
             } else {
@@ -80,7 +81,7 @@ struct ImapSetupView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.3), value: setup.isChecking)
+        .animation(.smooth(duration: 0.3), value: setup.isChecking || setup.isDone)
         .onChange(of: setup.isDone) { _, isDone in
             if isDone { done() }
         }
