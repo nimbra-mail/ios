@@ -1,9 +1,10 @@
 import Foundation
 
-/// Where adding an account starts: the providers (09 · Add account), or another address
-/// straight away (10 · IMAP setup, from Welcome).
+/// Where adding an account starts: the providers (09 · Add account), another address
+/// straight away (10 · IMAP setup, from Welcome), or Gmail with an app password (Welcome's
+/// Google button while Google's sign-in is closed to new accounts).
 nonisolated enum AddAccountStart: Identifiable, Hashable, Sendable {
-    case providers, otherAddress
+    case providers, otherAddress, gmail
 
     var id: Self { self }
 }

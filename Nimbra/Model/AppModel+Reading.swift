@@ -107,16 +107,25 @@ extension AppModel {
     func loadMessages(_ id: MailThread.ID) async {
         guard let summary = thread(id), host != nil else { return }
         unreadable.remove(id)
+        unreadableReasons[id] = nil
         let work: @Sendable (any MailEngine) throws -> NimbraCore.MailThread = { engine in
             try engine.cachedThread(accountId: id.account, threadId: id.thread)
                 ?? engine.readThread(accountId: id.account, threadId: id.thread)
         }
-        let read = await engineWakingNetwork(for: id.account, within: Self.readNetworkWait, work: work)
+        var reason: String?
+        let read = await engineWakingNetwork(
+            for: id.account, within: Self.readNetworkWait,
+            failed: { error in reason = error == .offline ? nil : error.message },
+            work: work
+        )
         if read == nil {
             guard !Task.isCancelled else { return }
         }
         guard let read, !read.messages.isEmpty else {
-            if opened[id]?.messages.isEmpty ?? true { unreadable.insert(id) }
+            if opened[id]?.messages.isEmpty ?? true {
+                unreadable.insert(id)
+                unreadableReasons[id] = reason
+            }
             return
         }
         var thread = opened[id] ?? summary

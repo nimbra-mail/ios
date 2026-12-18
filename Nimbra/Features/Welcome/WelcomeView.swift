@@ -172,7 +172,11 @@ struct WelcomeView: View {
 
     private var buttons: some View {
         VStack(spacing: 12) {
-            ProviderButton(title: "Continue with Google") { signIn(.google) } logo: {
+            ProviderButton(title: "Continue with Google") {
+                // While Google reviews Nimbra, a new Gmail account comes in with an app
+                // password (`OAuthProvider.googleSignInForNew`).
+                if OAuthProvider.googleSignInForNew { signIn(.google) } else { app.addingAccount = .gmail }
+            } logo: {
                 Image(.logoGoogle).resizable().frame(width: 20, height: 20)
             }
             ProviderButton(title: "Continue with Microsoft") { signIn(.microsoft) } logo: {
