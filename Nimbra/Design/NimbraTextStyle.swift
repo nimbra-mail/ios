@@ -26,13 +26,8 @@ nonisolated enum NimbraTextStyle {
     case reading
     /// iOS/Sender: a thread row's sender.
     case sender
-    /// A read row's sender while unread mail stands out (Settings › Appearance): the
-    /// sender's size in the regular weight.
-    case senderRegular
     case subhead
     case subheadMedium
-    /// An unread row's subject while unread mail stands out: the subhead in semibold.
-    case subheadSemiBold
     case footnote
     case caption
     /// iOS/Tab: a tab bar label.
@@ -45,9 +40,9 @@ nonisolated enum NimbraTextStyle {
         switch self {
         case .largeTitle, .title, .display: "InstrumentSerif-Regular"
         case .largeTitleItalic, .titleItalic, .displayItalic, .quote: "InstrumentSerif-Italic"
-        case .headline, .sender, .subject, .subheadSemiBold: "Geist-SemiBold"
+        case .headline, .sender, .subject: "Geist-SemiBold"
         case .bodyMedium, .subheadMedium, .caption, .tab: "Geist-Medium"
-        case .body, .reading, .subhead, .senderRegular, .footnote: "Geist-Regular"
+        case .body, .reading, .subhead, .footnote: "Geist-Regular"
         case .mono, .overline: "GeistMono-Medium"
         }
     }
@@ -60,8 +55,8 @@ nonisolated enum NimbraTextStyle {
         case .subject: 22
         case .quote: 20
         case .headline, .body, .bodyMedium, .reading: 17
-        case .sender, .senderRegular: 16
-        case .subhead, .subheadMedium, .subheadSemiBold: 15
+        case .sender: 16
+        case .subhead, .subheadMedium: 15
         case .footnote: 13
         case .caption, .mono: 12
         case .overline: 11
@@ -79,8 +74,8 @@ nonisolated enum NimbraTextStyle {
         case .quote: 26
         case .body, .bodyMedium: 24
         case .headline: 22
-        case .sender, .senderRegular: 21
-        case .subhead, .subheadMedium, .subheadSemiBold: 20
+        case .sender: 21
+        case .subhead, .subheadMedium: 20
         case .footnote: 18
         case .caption, .mono: 16
         case .overline: 14
@@ -95,8 +90,8 @@ nonisolated enum NimbraTextStyle {
         case .largeTitle, .largeTitleItalic, .title, .titleItalic: -0.5
         case .headline: -1
         case .body, .bodyMedium, .reading: -0.6
-        case .sender, .senderRegular: -0.8
-        case .subhead, .subheadMedium, .subheadSemiBold: -0.4
+        case .sender: -0.8
+        case .subhead, .subheadMedium: -0.4
         case .footnote, .caption: -0.2
         case .quote, .tab, .mono, .subject: 0
         case .overline: 8
@@ -112,8 +107,8 @@ nonisolated enum NimbraTextStyle {
         case .quote: .title3
         case .headline: .headline
         case .body, .bodyMedium, .reading: .body
-        case .sender, .senderRegular: .callout
-        case .subhead, .subheadMedium, .subheadSemiBold: .subheadline
+        case .sender: .callout
+        case .subhead, .subheadMedium: .subheadline
         case .footnote: .footnote
         case .caption, .mono, .overline: .caption
         case .tab: .caption2
