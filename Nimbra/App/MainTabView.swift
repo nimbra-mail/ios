@@ -112,7 +112,7 @@ struct MainTabView: View {
     }
 
     private static let iconOnlyWidth: CGFloat = 340
-    private static let widestPhone: CGFloat = 440
+    private static let widestPhone = DuoPosture.widestPhoneWidth
 }
 
 /// Whether an open thread, or a list's selection bar, shows the tabs' toast over its

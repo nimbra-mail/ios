@@ -11,6 +11,7 @@ struct InboxView: View {
     @State private var header = InboxHeader()
     /// No chips over a bare Inbox zero (the iPhone Duo's cover, `inboxZeroIsBare`).
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
+    @Environment(\.usesDuoSideReaderToolbar) private var usesDuoSideReaderToolbar
     /// The Inbox tab tapped while open: back to the list, or up to its top.
     @Environment(\.tabReselections) private var reselections
     @State private var scroll = ScrollPosition(edge: .top)
@@ -92,7 +93,7 @@ struct InboxView: View {
                 SelectionHeaderRow()
                     .accessibilitySortPriority(1)
                     .transition(.opacity)
-            } else {
+            } else if !usesDuoSideReaderToolbar || path.isEmpty {
             InboxHeaderRow(header: header) {
                 if !path.isEmpty { path.removeLast() }
             } listLeading: {

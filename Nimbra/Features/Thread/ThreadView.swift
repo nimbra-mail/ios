@@ -14,6 +14,7 @@ struct ThreadView: View {
     @Environment(\.threadToastHost) private var toastHost
     /// The iPhone's, or a column beside the list (iPad, Duo).
     @Environment(\.threadLayout) private var layout
+    @Environment(\.usesDuoSideReaderToolbar) private var usesDuoSideReaderToolbar
     /// Debug builds open Snooze at once, for screenshots: `-Snoozing YES`.
     @State private var isSnoozing = DemoLaunch.bool("Snoozing")
     /// Earlier messages opened in full: the unread ones at first (`Folding.opening`).
@@ -44,23 +45,36 @@ struct ThreadView: View {
 
     var body: some View {
         if layout.hasActionBar {
-            page
-                // From the first frame, so the push finds it: in the Inbox, the header row's Back,
-                // Star and More, morphing from the Inbox's; elsewhere, the system's bar.
-                .floatingChrome(thread: id, title: barTitle) {
-                    if let thread = app.thread(id) { star(thread) }
-                } second: {
-                    if let thread = app.thread(id) { moreMenu(thread) }
-                }
+            compactPage
                 // The tab bar slides away as the thread opens; its action bar takes the bar's place.
                 .slidesTabBarAway()
         } else {
             // A column beside the list (iPad): Star and More on one glass in the column's bar.
-            page
-                .toolbar { columnItems }
-                .navigationTitle(Text(verbatim: barTitle ?? ""))
-                .navigationBarTitleDisplayMode(.inline)
+            nativeToolbarPage
         }
+    }
+
+    @ViewBuilder
+    private var compactPage: some View {
+        if usesDuoSideReaderToolbar {
+            // Individual native items let the Duo arrange Back, Star and More on its side.
+            nativeToolbarPage.toolbarRole(.editor)
+        } else {
+            // From the first frame, so the push finds it: in the Inbox, the row's Back, Star
+            // and More, morphing from the Inbox's; elsewhere, the system's bar.
+            page.floatingChrome(thread: id, title: barTitle) {
+                if let thread = app.thread(id) { star(thread) }
+            } second: {
+                if let thread = app.thread(id) { moreMenu(thread) }
+            }
+        }
+    }
+
+    private var nativeToolbarPage: some View {
+        page
+            .toolbar { columnItems }
+            .navigationTitle(Text(verbatim: barTitle ?? ""))
+            .navigationBarTitleDisplayMode(.inline)
     }
 
     /// The subject, in the top bar once it has scrolled out of sight under it.

@@ -54,6 +54,8 @@ extension EnvironmentValues {
     /// Search, More or chips (07 · Inbox zero on the iPhone Duo, cover and open). The
     /// iPhone keeps them.
     @Entry var inboxZeroIsBare = false
+    /// The Duo cover and open landscape reader use the system's vertical toolbar items.
+    @Entry var usesDuoSideReaderToolbar = false
     /// A stack drawing its threads' subject over the system bar (`BarSubjectRow`), for the
     /// animation the bar's own title has not.
     @Entry var barSubject: BarSubject?

@@ -11,6 +11,15 @@ nonisolated enum DuoPosture: Equatable, Sendable {
     /// Where the two-column layout starts (`AppLayout.duoWidth`).
     static let minWidth: CGFloat = 600
 
+    /// The Duo's cover is wider than an ordinary iPhone's display.
+    static let widestPhoneWidth: CGFloat = 440
+
+    /// The cover and the unfolded landscape display reserve horizontal space for system bars.
+    static func usesVerticalReaderToolbar(window: CGSize, sideInset: CGFloat, isPhone: Bool) -> Bool {
+        guard isPhone, sideInset >= 44, window.width > widestPhoneWidth else { return false }
+        return window.width < minWidth || (window.width > window.height && window.height >= minWidth)
+    }
+
     init?(window size: CGSize) {
         guard size.width >= Self.minWidth else { return nil }
         self = size.width > size.height ? .landscape : .portrait
