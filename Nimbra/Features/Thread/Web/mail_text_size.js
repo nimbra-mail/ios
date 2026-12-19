@@ -16,7 +16,7 @@
 
   const getter = (proto, name) => Object.getOwnPropertyDescriptor(proto, name).get;
   const rootOf = getter(Document.prototype, 'documentElement');
-  const styleOf = getter(HTMLElement.prototype, 'style');
+  const styleOf = getter(Element.prototype, 'style');
   const tagOf = getter(Element.prototype, 'localName');
   const createWalker = Document.prototype.createTreeWalker;
   const setProperty = CSSStyleDeclaration.prototype.setProperty;
