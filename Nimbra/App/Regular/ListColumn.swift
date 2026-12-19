@@ -43,6 +43,7 @@ struct ListColumn: View {
     /// The bar's sidebar button.
     struct SidebarButton {
         let label: LocalizedStringKey
+        let leadingInset: CGFloat
         let action: () -> Void
     }
 
@@ -107,7 +108,7 @@ struct ListColumn: View {
             .accessibilityLabel(Text("More"))
             ComposeButton { Task { await app.compose() } }
         }
-        .padding(.leading, isSidebarHidden ? 12 : 20)
+        .padding(.leading, isSidebarHidden ? sidebarButton.leadingInset : 20)
         .padding(.trailing, 12)
         // Level with the thread's bar beside it: the buttons' centres 22 pt under the safe
         // area's top, as the system bar's items.

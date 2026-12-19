@@ -181,7 +181,10 @@ struct RegularSplitView: View {
     /// the columns where it doesn't dock, 06 · Sidebar shown · Portrait). The thread's own button
     /// hides the sidebar and the list together.
     private var sidebarButton: ListColumn.SidebarButton {
-        ListColumn.SidebarButton(label: "Show sidebar") { setSidebar(shown: true) }
+        // When the sidebar floats in a narrow landscape window, keep the leading button
+        // a chrome margin from the display edge, matching its top clearance on iPhone Duo.
+        let inset = widths?.isLandscape == true && !canDockSidebar ? FloatingChrome.margin : 12
+        return ListColumn.SidebarButton(label: "Show sidebar", leadingInset: inset) { setSidebar(shown: true) }
     }
 
     // MARK: The floating sidebar
