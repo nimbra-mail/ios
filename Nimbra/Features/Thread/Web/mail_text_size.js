@@ -10,7 +10,6 @@
   'use strict';
 
   const SCALE = 1; // MailWebConfiguration sets this from the preference
-  const MAX_ELEMENTS = 15000;
   const MAX_MS = 250;
   if (!(SCALE > 0) || SCALE === 1) return;
 
@@ -30,34 +29,43 @@
   const apply = () => {
     const root = rootOf.call(document);
     if (!(root instanceof HTMLElement)) return;
-    const started = performance.now();
     const walker = createWalker.call(document, root, NodeFilter.SHOW_ELEMENT);
     const changes = [];
-    let count = 0;
+    let el = root;
 
-    for (let el = root; el; el = walker.nextNode()) {
-      count += 1;
-      if (count > MAX_ELEMENTS) return;
-      if (count % 128 === 0 && performance.now() - started > MAX_MS) return;
-      if (!(el instanceof HTMLElement)) continue;
-      if (SKIP.has(tagOf.call(el))) continue;
+    const read = () => {
+      const started = performance.now();
+      let count = 0;
+      while (el) {
+        const current = el;
+        el = walker.nextNode();
+        count += 1;
+        if (current instanceof HTMLElement && !SKIP.has(tagOf.call(current))) {
+          const computed = getComputedStyle(current);
+          const fs = parseFloat(computed.fontSize);
+          if (Number.isFinite(fs) && fs > 2) {
+            const lh = parseFloat(computed.lineHeight);
+            const nextLh = Number.isFinite(lh) && lh > 0 && lh <= fs * 2.5 ? lh * SCALE : null;
+            changes.push([current, fs * SCALE, nextLh]);
+          }
+        }
 
-      const computed = getComputedStyle(el);
-      const fs = parseFloat(computed.fontSize);
-      if (!Number.isFinite(fs) || fs <= 2) continue;
-
-      const lh = parseFloat(computed.lineHeight);
-      const nextLh = Number.isFinite(lh) && lh > 0 && lh <= fs * 2.5 ? lh * SCALE : null;
-      changes.push([el, fs * SCALE, nextLh]);
-    }
-
-    for (const [el, fs, lh] of changes) {
-      const style = styleOf.call(el);
-      setProperty.call(style, 'font-size', `${fs}px`, 'important');
-      if (lh !== null) {
-        setProperty.call(style, 'line-height', `${lh}px`, 'important');
+        if (count % 128 === 0 && performance.now() - started > MAX_MS) {
+          setTimeout(read, 0);
+          return;
+        }
       }
-    }
+
+      for (const [element, fs, lh] of changes) {
+        const style = styleOf.call(element);
+        setProperty.call(style, 'font-size', `${fs}px`, 'important');
+        if (lh !== null) {
+          setProperty.call(style, 'line-height', `${lh}px`, 'important');
+        }
+      }
+    };
+
+    read();
   };
 
   if (document.readyState === 'loading') {

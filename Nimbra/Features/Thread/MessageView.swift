@@ -112,8 +112,7 @@ struct MessageView: View {
                 Task { await app.alwaysLoadImages(choice, for: message) }
             }
         }
-        content
-            .environment(\.mailTextScale, app.preferences.textSize.scale)
+        content(textScale: app.mailTextScale)
         ForEach(message.attachments, id: \.self) { file in
             AttachmentChip(attachment: file, thread: thread, preview: preview)
         }
@@ -197,9 +196,9 @@ struct MessageView: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(textScale: CGFloat) -> some View {
         if app.showsOriginal(message), let html = message.html {
-            MailHTMLView(html: html, images: app.loadsImages(message), open: open) {
+            MailHTMLView(html: html, images: app.loadsImages(message), textScale: textScale, open: open) {
                 withAnimation(.smooth(duration: 0.35)) { htmlIsReady = true }
             }
                 // Edge to edge: the mail's own background fills the width, and its page
@@ -207,13 +206,16 @@ struct MessageView: View {
                 .padding(.horizontal, -20)
         } else if message.hasNoContent {
             Text("No content")
-                .nimbraText(.reading)
+                .nimbraText(.reading, mailScale: textScale)
                 .foregroundStyle(Color.textSecondary)
         } else if !message.blocks.isEmpty {
-            ReaderBlocks(blocks: message.blocks, images: app.readerLoadsImages(message, in: thread), showsImages: app.readerImagesShown(thread))
+            ReaderBlocks(
+                blocks: message.blocks, images: app.readerLoadsImages(message, in: thread),
+                textScale: textScale, showsImages: app.readerImagesShown(thread)
+            )
         } else {
             Text(verbatim: message.body)
-                .nimbraText(.reading)
+                .nimbraText(.reading, mailScale: textScale)
                 .foregroundStyle(Color.textSecondary)
                 .textSelection(.enabled)
         }

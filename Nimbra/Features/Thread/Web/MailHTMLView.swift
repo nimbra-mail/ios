@@ -10,12 +10,12 @@ import WebKit
 struct MailHTMLView: View {
     let html: String
     let images: Bool
+    let textScale: CGFloat
     let open: (URL) -> Void
     /// Once, when the mail has its height: the page can show it without a jump.
     var ready: () -> Void = {}
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.mailTextScale) private var textScale
     @State private var height: CGFloat = 1
 
     var body: some View {

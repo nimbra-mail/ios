@@ -49,7 +49,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
             }
-            GroupFootnote("Nimbra checks this often while it’s open. When it’s closed, iOS decides when to check.")
+            GroupFootnote("This interval applies while Nimbra is open. iOS may delay or skip background checks; force-quitting prevents silent refreshes. Push requires notifications enabled.")
 
             // MARK: Composing, as on the Mac
             SectionHeader("COMPOSING")

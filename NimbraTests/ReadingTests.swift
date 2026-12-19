@@ -1,6 +1,7 @@
 import Foundation
 import NimbraCore
 import Synchronization
+import SwiftUI
 import Testing
 import WebKit
 @testable import Nimbra
@@ -151,11 +152,9 @@ struct ReadingTests {
         #expect(controller.userScripts.allSatisfy { $0.isForMainFrameOnly })
     }
 
-    @Test func theMailViewScalesStandardHTMLTextWithoutZoomingImagesOrSpacers() async throws {
-        let scale = TextSize.extraLarge.scale
+    @Test func theMailViewScalesTextForEverySettingWithoutZoomingImagesOrSpacers() async throws {
         let scheme = RemoteImageScheme { _ in nil }
         let configuration = MailWebConfiguration.make(images: scheme)
-        MailWebConfiguration.install(on: configuration.userContentController, images: false, darken: false, textScale: scale)
         let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 402, height: 800), configuration: configuration)
         let mail = #"""
         <p id="plain">Plain</p>
@@ -163,25 +162,101 @@ struct ReadingTests {
         <div id="spacer" style="font-size:0;line-height:0"></div>
         <img id="pic" style="width:40px;height:40px">
         """#
-        view.loadHTMLString(MailDocument.html(mail, images: false), baseURL: nil)
-        while view.isLoading { try await Task.sleep(for: .milliseconds(20)) }
 
         func metric(_ js: String) async throws -> Double {
             try #require(try await view.evaluateJavaScript(js, in: nil, contentWorld: MailWebConfiguration.world) as? Double)
         }
-        let plainSize = try await metric("parseFloat(getComputedStyle(document.getElementById('plain')).fontSize)")
-        let styledSize = try await metric("parseFloat(getComputedStyle(document.getElementById('styled')).fontSize)")
-        let styledLine = try await metric("parseFloat(getComputedStyle(document.getElementById('styled')).lineHeight)")
-        let nestedSize = try await metric("parseFloat(getComputedStyle(document.getElementById('nested')).fontSize)")
-        let spacerSize = try await metric("parseFloat(getComputedStyle(document.getElementById('spacer')).fontSize)")
-        let picWidth = try await metric("document.getElementById('pic').getBoundingClientRect().width")
 
-        #expect(abs(plainSize - 17 * Double(scale)) < 0.2)
-        #expect(abs(styledSize - 14 * Double(scale)) < 0.2)
-        #expect(abs(styledLine - 18 * Double(scale)) < 0.2)
-        #expect(abs(nestedSize - 7 * Double(scale)) < 0.2)
-        #expect(spacerSize == 0)
-        #expect(picWidth == 40)
+        for size in TextSize.allCases {
+            MailWebConfiguration.install(on: view.configuration.userContentController, images: false, darken: false, textScale: size.scale)
+            view.loadHTMLString(MailDocument.html(mail, images: false), baseURL: nil)
+            while view.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+
+            let scale = Double(size.scale)
+            let plainSize = try await metric("parseFloat(getComputedStyle(document.getElementById('plain')).fontSize)")
+            let styledSize = try await metric("parseFloat(getComputedStyle(document.getElementById('styled')).fontSize)")
+            let styledLine = try await metric("parseFloat(getComputedStyle(document.getElementById('styled')).lineHeight)")
+            let nestedSize = try await metric("parseFloat(getComputedStyle(document.getElementById('nested')).fontSize)")
+            let spacerSize = try await metric("parseFloat(getComputedStyle(document.getElementById('spacer')).fontSize)")
+            let picWidth = try await metric("document.getElementById('pic').getBoundingClientRect().width")
+
+            #expect(abs(plainSize - 17 * scale) < 0.2)
+            #expect(abs(styledSize - 14 * scale) < 0.2)
+            #expect(abs(styledLine - 18 * scale) < 0.2)
+            #expect(abs(nestedSize - 7 * scale) < 0.2)
+            #expect(spacerSize == 0)
+            #expect(picWidth == 40)
+        }
+    }
+
+    @Test func selectingMailTextSizesChangesNativeReaderAndPlainTextLayouts() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = Fixture.app(engine)
+        await app.loadPreferences()
+        let selection = app.preference(\.textSize)
+        let text = String(repeating: "Email body text changes with the selected size. ", count: 18)
+        let block = TextBlock(kind: .paragraph, quoteDepth: 0, text: text, spans: [])
+        var readerHeights: [CGFloat] = []
+        var plainTextHeights: [CGFloat] = []
+        let proposal = CGSize(width: 180, height: 1_000)
+
+        for size in TextSize.allCases {
+            selection.wrappedValue = size
+            #expect(await eventually {
+                app.preferences.textSize == size && engine.preferences().textSize == size
+            })
+            let scale = app.mailTextScale
+            let plain = UIHostingController(
+                rootView: Text(verbatim: text)
+                    .nimbraText(.reading, mailScale: scale)
+                    .frame(width: proposal.width, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            )
+            let reader = UIHostingController(
+                rootView: ReaderBlocks(blocks: [block], images: false, textScale: scale)
+                    .frame(width: proposal.width, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            )
+            plainTextHeights.append(plain.sizeThatFits(in: proposal).height)
+            readerHeights.append(reader.sizeThatFits(in: proposal).height)
+        }
+
+        #expect(zip(plainTextHeights, plainTextHeights.dropFirst()).allSatisfy { $0.0 < $0.1 })
+        #expect(zip(readerHeights, readerHeights.dropFirst()).allSatisfy { $0.0 < $0.1 })
+    }
+
+    @Test func theMailViewScalesTextAfterAChunkedScanOfLongMessages() async throws {
+        let scale = TextSize.large.scale
+        let scheme = RemoteImageScheme { _ in nil }
+        let configuration = MailWebConfiguration.make(images: scheme)
+        MailWebConfiguration.install(on: configuration.userContentController, images: false, darken: false, textScale: scale)
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 402, height: 800), configuration: configuration)
+        let body = "<p id=\"first\">First</p>"
+            + String(repeating: "<span>Long message</span>", count: 15_100)
+            + "<p id=\"last\" style=\"font-size:14px\">Last</p>"
+        view.loadHTMLString(MailDocument.html(body, images: false), baseURL: nil)
+        while view.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+
+        func size(_ id: String) async throws -> Double {
+            try #require(
+                try await view.evaluateJavaScript(
+                    "parseFloat(getComputedStyle(document.getElementById('\(id)')).fontSize)",
+                    in: nil,
+                    contentWorld: MailWebConfiguration.world
+                ) as? Double
+            )
+        }
+
+        let expectedLastSize = 14 * Double(scale)
+        var lastSize = try await size("last")
+        for _ in 0..<250 {
+            if abs(lastSize - expectedLastSize) < 0.2 { break }
+            try await Task.sleep(for: .milliseconds(20))
+            lastSize = try await size("last")
+        }
+
+        #expect(abs(try await size("first") - 17 * Double(scale)) < 0.2)
+        #expect(abs(lastSize - expectedLastSize) < 0.2)
     }
 
     @Test func theDarkScriptIsTheMacsWithTheListColour() throws {
