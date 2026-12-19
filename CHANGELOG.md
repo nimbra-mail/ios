@@ -152,6 +152,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A draft that is gone (sent, discarded or trashed elsewhere) leaves Drafts when opened, which is listed again, rather than staying as a row that opens nothing. With core 0.1.13, drafts in Trash are no longer listed or counted in Drafts.
 
 ### Changed
+- **The sun and the moon over Inbox zero.** Instead of the words "Inbox zero.", the sun shines over an empty inbox by day and the moon by night, each rising from the horizon as Inbox zero comes up and sitting as high as the time of day puts it, with the stars fading out as the sun climbs, as on the Mac. The line of the day is now set in the date's small capitals.
 - **A calmer sign-in.** After you tap Sign in for an address or Gmail with an app password, the form gives way to a loading page with the address and what Nimbra is doing, until your inbox opens. If the password is refused, the form comes back with what went wrong.
 - **Why a message could not be loaded.** When a conversation can't be opened, it now says why under Try again, in words you can act on.
 - **Gmail with an app password while Google reviews Nimbra.** Google lets only a few people sign in to Nimbra with Google until its review is done, so Continue with Google and the Google card in Add account now open a Gmail form that takes an app password from your Google Account, as on the Mac, with a link to make one and the steps on nimbra.me. If you signed in with Google before, Use Google sign-in under the form still opens Google's page.

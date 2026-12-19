@@ -7,6 +7,8 @@ import SwiftUI
 struct NightSky: View {
     /// Where the aurora's artwork is drawn, in this view's points.
     let artwork: CGRect
+    /// How much of the night shows (`Daylight.stars`): the stars glint less as the sun climbs.
+    var night: Double = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -59,13 +61,14 @@ struct NightSky: View {
     }
 
     private func drawGlints(at time: Double, in context: inout GraphicsContext) {
+        guard night > 0 else { return }
         for glint in sky.glints(at: time) {
             let star = Sky.stars[glint.star]
             let center = CGPoint(
                 x: artwork.minX + star.x * artwork.width,
                 y: artwork.minY + star.y * artwork.height
             )
-            let strength = glint.strength
+            let strength = glint.strength * night
             // A soft halo, and a four-pointed sparkle across it.
             let halo = 3.5 * strength
             context.fill(
