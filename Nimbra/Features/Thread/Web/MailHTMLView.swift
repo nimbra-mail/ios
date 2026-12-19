@@ -47,9 +47,9 @@ private struct MailWebRepresentable: UIViewRepresentable {
         Coordinator(fetch: fetch)
     }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func makeUIView(context: Context) -> MailWebView {
         let coordinator = context.coordinator
-        let view = WKWebView(frame: .zero, configuration: MailWebConfiguration.make(images: coordinator.images))
+        let view = MailWebView(frame: .zero, configuration: MailWebConfiguration.make(images: coordinator.images))
         view.navigationDelegate = coordinator
         view.uiDelegate = coordinator
         view.allowsLinkPreview = false
@@ -57,20 +57,28 @@ private struct MailWebRepresentable: UIViewRepresentable {
         view.scrollView.isScrollEnabled = false
         view.scrollView.bounces = false
         view.scrollView.contentInsetAdjustmentBehavior = .never
+        // It doesn't scroll (the thread does), so no indicator flashes while it is resized;
+        // zoomed in, it pans and shows them (`scrollViewDidEndZooming`).
+        view.scrollView.showsVerticalScrollIndicator = false
+        view.scrollView.showsHorizontalScrollIndicator = false
         view.scrollView.delegate = coordinator
         view.isInspectable = false
+        view.widthChanged = { [weak coordinator, weak view] in
+            guard let coordinator, let view else { return }
+            coordinator.remeasure(view)
+        }
         coordinator.watch(view)
         return view
     }
 
-    func updateUIView(_ view: WKWebView, context: Context) {
+    func updateUIView(_ view: MailWebView, context: Context) {
         let coordinator = context.coordinator
         coordinator.open = open
         coordinator.onHeight = { height = $0 }
         coordinator.show(Shown(html: html, images: images, dark: dark, darken: darken, textScale: textScale), in: view)
     }
 
-    static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
+    static func dismantleUIView(_ view: MailWebView, coordinator: Coordinator) {
         coordinator.stop(view)
     }
 
@@ -91,6 +99,9 @@ private struct MailWebRepresentable: UIViewRepresentable {
         private var pendingLoads = 0
         private var loading: Task<Void, Never>?
         private var sizeWatch: NSKeyValueObservation?
+        /// The document has loaded, so it can be measured.
+        private var loaded = false
+        private var measuring: Task<Void, Never>?
 
         init(fetch: @escaping (String) async -> Data?) {
             images = RemoteImageScheme(fetch: fetch)
@@ -112,9 +123,42 @@ private struct MailWebRepresentable: UIViewRepresentable {
             }
         }
 
+        /// The document's own height at the view's new width. The scroll view's content is
+        /// never shorter than the view, so the watch above can only grow it: a mail that was
+        /// taller at another width (a 600 px newsletter scaled up across the fullscreen
+        /// thread) would keep that height when the list comes back. Measured once the
+        /// resize settles, in Nimbra's world, and scaled from CSS pixels to points.
+        func remeasure(_ view: WKWebView) {
+            measuring?.cancel()
+            measuring = Task { [weak self, weak view] in
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled, let self, let view, self.loaded else { return }
+                let scrollView = view.scrollView
+                // Zoomed in, it keeps its height (see `watch`).
+                guard scrollView.zoomScale <= scrollView.minimumZoomScale + 0.01 else { return }
+                let sizes = try? await view.evaluateJavaScript(Self.measure, in: nil, contentWorld: MailWebConfiguration.world)
+                guard !Task.isCancelled, let sizes = sizes as? [Double], sizes.count == 2 else { return }
+                let (document, viewport) = (sizes[0], sizes[1])
+                guard document > 0, viewport > 0 else { return }
+                let height = (CGFloat(document) * view.bounds.width / CGFloat(viewport)).rounded(.up)
+                if height > 1 { self.onHeight(height) }
+            }
+        }
+
+        /// The root's laid-out height (not the viewport's) and the viewport's width, in CSS
+        /// pixels.
+        private static let measure = """
+            (() => {
+              const box = document.documentElement.getBoundingClientRect();
+              return [box.height, window.innerWidth];
+            })()
+            """
+
         func show(_ next: Shown, in view: WKWebView) {
             guard next != shown else { return }
             shown = next
+            loaded = false
+            measuring?.cancel()
             loading?.cancel()
             loading = Task { [weak self, weak view] in
                 // Never mail without the rule list: it waits for it, and shows nothing
@@ -138,6 +182,7 @@ private struct MailWebRepresentable: UIViewRepresentable {
 
         func stop(_ view: WKWebView) {
             loading?.cancel()
+            measuring?.cancel()
             sizeWatch = nil
             view.stopLoading()
             view.navigationDelegate = nil
@@ -149,6 +194,7 @@ private struct MailWebRepresentable: UIViewRepresentable {
         /// The document's height once it has loaded, in case its size never changed after
         /// the first layout (the watch above only hears changes).
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            loaded = true
             let scrollView = webView.scrollView
             let zoom = scrollView.zoomScale
             let height = scrollView.contentSize.height * (zoom > 0 ? scrollView.minimumZoomScale / zoom : 1)
@@ -199,6 +245,8 @@ private struct MailWebRepresentable: UIViewRepresentable {
         func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
             let zoomed = scale > scrollView.minimumZoomScale + 0.01
             scrollView.isScrollEnabled = zoomed
+            scrollView.showsVerticalScrollIndicator = zoomed
+            scrollView.showsHorizontalScrollIndicator = zoomed
             if !zoomed { scrollView.setContentOffset(.zero, animated: true) }
         }
 
@@ -214,5 +262,19 @@ private struct MailWebRepresentable: UIViewRepresentable {
             }
             return nil
         }
+    }
+}
+
+/// The mail's web view, saying when its width changes (the list hidden or shown beside the
+/// thread, the iPad or iPhone turned), so the mail is measured again at it.
+private final class MailWebView: WKWebView {
+    var widthChanged: () -> Void = {}
+    private var lastWidth: CGFloat = 0
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width != lastWidth else { return }
+        lastWidth = bounds.width
+        widthChanged()
     }
 }
