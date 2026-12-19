@@ -143,6 +143,37 @@ nonisolated enum InboxType: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// What Inbox zero shows over its sky (Settings › Appearance › Inbox Zero), as on the Mac:
+/// the sun or the moon where the clock puts it, or the Classic "Inbox zero." headline in
+/// the serif, with the line of the day in its italic. Kept on this device; a look this
+/// version doesn't know reads as the sun and the moon.
+nonisolated enum InboxZeroLook: String, CaseIterable, Identifiable, Sendable {
+    case sunAndMoon = "daylight"
+    case classic
+
+    var id: Self { self }
+
+    /// The `@AppStorage` key.
+    static let key = "InboxZeroLook"
+    static let byDefault = InboxZeroLook.sunAndMoon
+
+    var label: LocalizedStringResource {
+        switch self {
+        case .sunAndMoon: "Sun and moon"
+        case .classic: "Classic"
+        }
+    }
+
+    /// How much of the night shows: Classic keeps its whole starry sky; under the sun and
+    /// the moon, the stars fade as the sun climbs (`Daylight.stars`).
+    func starlight(_ body: Daylight.Body, height: Double) -> Double {
+        switch self {
+        case .sunAndMoon: Daylight.stars(body, height: height)
+        case .classic: 1
+        }
+    }
+}
+
 /// The inboxes, or the user's own folders and labels too, as on the Mac: what the app
 /// icon's number counts (`Preferences.badgeAllFolders`) and what new mail notifies
 /// (`Preferences.notifyAllFolders`).

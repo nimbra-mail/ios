@@ -36,7 +36,7 @@ struct DaylightView: View {
             let place = horizon + (highest - horizon) * height
             let under = horizon + size / 2 + 48
             let y = under + (place - under) * Daylight.up(progress)
-            disc(glow: Daylight.glow(progress))
+            DaylightDisc(light: light, glow: Daylight.glow(progress))
                 .frame(width: size, height: size)
                 .position(x: centerX, y: y)
         }
@@ -56,9 +56,16 @@ struct DaylightView: View {
             risen = true
         }
     }
+}
 
-    @ViewBuilder
-    private func disc(glow: Double) -> some View {
+/// The sun's or the moon's disc and the light around it, at `DaylightView.size`: on Inbox
+/// zero and in its picture in Settings › Appearance. `glow` is how bright its light is (1:
+/// as it settles).
+struct DaylightDisc: View {
+    let light: Daylight.Body
+    var glow: Double = 1
+
+    var body: some View {
         switch light {
         case .sun:
             ZStack {
@@ -88,7 +95,7 @@ struct DaylightView: View {
     /// Light around the disc, as the Mac's shadows: for each layer, the disc blurred by
     /// `blur` (a shadow's blur, twice its spread) at `alpha`, drawn as its falloff.
     private func halo(_ color: Color, layers: [(blur: CGFloat, alpha: Double)], glow: Double) -> some View {
-        let radius = Self.size / 2
+        let radius = DaylightView.size / 2
         return ZStack {
             ForEach(layers.indices, id: \.self) { index in
                 let layer = layers[index]
@@ -104,7 +111,7 @@ struct DaylightView: View {
                 .frame(width: reach * 2, height: reach * 2)
             }
         }
-        .frame(width: Self.size, height: Self.size)
+        .frame(width: DaylightView.size, height: DaylightView.size)
     }
 
     /// How a disc of `radius` blurred by `blur` fades from its middle: its strength at

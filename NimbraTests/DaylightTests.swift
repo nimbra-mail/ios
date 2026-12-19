@@ -51,7 +51,7 @@ struct DaylightTests {
     }
 
     @Test func theGlowFadesFromTheRimToNothing() {
-        let stops = DaylightView.falloff(radius: 46, blur: 24)
+        let stops = DaylightDisc.falloff(radius: 46, blur: 24)
         #expect(stops.first?.distance == 0 && stops.last?.strength == 0)
         #expect(zip(stops, stops.dropFirst()).allSatisfy { $1.distance > $0.distance && $1.strength <= $0.strength })
         #expect(stops.contains { $0.distance == 46 && $0.strength == 0.5 })

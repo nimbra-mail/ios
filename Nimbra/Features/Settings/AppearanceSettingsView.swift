@@ -2,7 +2,7 @@ import NimbraCore
 import SwiftUI
 
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app)
-/// and its colours,
+/// and its colours, what Inbox zero shows (the sun and the moon, or Classic),
 /// the layout (the size of mail text, Inbox type, the order of a conversation, the subject's
 /// line in a list, account colours, senders' pictures) and how mail is shown: its original
 /// formatting, dark emails, remote images, and when a thread counts as read.
@@ -12,6 +12,7 @@ struct AppearanceSettingsView: View {
     @AppStorage(ThemeColors.key) private var colors = ThemeColors.nimbra
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
     @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
+    @AppStorage(InboxZeroLook.key) private var inboxZero = InboxZeroLook.byDefault
 
     var body: some View {
         SettingsScreen(title: Text("Appearance")) {
@@ -26,6 +27,13 @@ struct AppearanceSettingsView: View {
                 }
             }
             GroupFootnote("Each comes in light and dark, as Theme picks.")
+
+            SectionHeader("INBOX ZERO")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 14) {
+                ForEach(InboxZeroLook.allCases) { look in
+                    InboxZeroTile(look: look, isSelected: look == inboxZero) { inboxZero = look }
+                }
+            }
 
             SectionHeader("LAYOUT")
             GroupCard {

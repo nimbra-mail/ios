@@ -1,23 +1,28 @@
 import SwiftUI
 
-/// 07 · Inbox zero: the sun or the moon in the headline's place (`DaylightView`), as high
-/// as the time of day puts it, the aurora (the Figma frame's own artwork: its glows, and its
-/// stars, which fade as the sun climbs) rising from the bottom, a falling star now and then
-/// and the stars glinting (`NightSky`), and the day's line over it. Laid out on the whole
-/// screen as in the 402 × 874 frame, and arriving as on the Mac: the glow comes up, the sun
-/// or the moon rises from the horizon, and the words settle into place (still with Reduce
-/// Motion). The line is the day's, one of the Mac's 365, in the date's small capitals.
+/// 07 · Inbox zero, in the look picked in Settings › Appearance (`InboxZeroLook`): the sun
+/// or the moon in the headline's place (`DaylightView`), as high as the time of day puts it,
+/// or Classic's serif headline; the aurora (the Figma frame's own artwork: its glows, and its
+/// stars, which fade as the sun climbs, and stay with Classic) rising from the bottom
+/// (`InboxZeroSky`), a falling star now and then and the stars glinting (`NightSky`), and
+/// the day's line over it. Laid out on the whole screen as in the 402 × 874 frame, and
+/// arriving as on the Mac: the glow comes up, the sun or the moon rises from the horizon
+/// (Classic's headline settles into place), and the words settle into place (still with
+/// Reduce Motion). The line is the day's, one of the Mac's 365, in the date's small
+/// capitals, or Classic's serif italic.
 struct InboxZeroView: View {
     /// Where the aurora and the words sit: by the screen's size (iPhone, iPad), or an
     /// iPhone Duo's open screen.
     var layout = Layout.bySize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(InboxZeroLook.key) private var look = InboxZeroLook.byDefault
     @State private var arrived = false
     /// What covers the screen's leading side (the iPad's sidebar): the words center on the
     /// rest.
     var leadingInset: CGFloat = 0
-    /// How far the list over it is pulled down (pull to refresh): the sun or the moon comes
-    /// down with it, so the chips never reach it; the sky and the day's line stay.
+    /// How far the list over it is pulled down (pull to refresh): the sun or the moon (or
+    /// Classic's headline) comes down with it, so the chips never reach it; the sky and the
+    /// day's line stay.
     var pull: CGFloat = 0
 
     var body: some View {
@@ -28,59 +33,23 @@ struct InboxZeroView: View {
                 let day = DailyLine.line(for: minute.date)
                 let place = Placement(size: proxy.size, leadingInset: leadingInset, layout: layout)
                 let sky = Daylight.place(at: minute.date)
-                let night = Daylight.stars(sky.body, height: sky.height)
+                let night = look.starlight(sky.body, height: sky.height)
                 ZStack {
                     Color.bgList
-                    Image(.aurora)
-                        .resizable()
-                        .frame(width: place.aurora.width, height: place.aurora.height)
-                        .position(x: place.aurora.midX, y: place.aurora.midY)
+                    InboxZeroSky(artwork: place.aurora, horizon: place.horizon, night: night)
                         .opacity(arrived ? 1 : 0)
-                        .accessibilityHidden(true)
-                    // The artwork's stars, apart from its glow, so they can fade as the sun climbs.
-                    Image(.auroraStars)
-                        .resizable()
-                        .frame(width: place.aurora.width, height: place.aurora.height)
-                        .position(x: place.aurora.midX, y: place.aurora.midY)
-                        .opacity(arrived ? night : 0)
-                        .accessibilityHidden(true)
-                    // The iPad's horizon: a hairline across the glow, brightest in the middle.
-                    if let horizon = place.horizon {
-                        LinearGradient(colors: [.clear, .horizon, .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: horizon.width, height: horizon.height)
-                            .position(x: horizon.midX, y: horizon.midY)
-                            .opacity(arrived ? 1 : 0)
-                            .accessibilityHidden(true)
-                    }
                     // Now and then a star falls, and the stars glint (`NightSky`), as on the Mac.
                     NightSky(artwork: place.aurora, night: night)
                     .opacity(arrived ? 1 : 0)
-                    // The sun or the moon, where the headline was, rising from the horizon.
-                    DaylightView(
-                        sky.body, height: sky.height,
-                        centerX: place.centerX, highest: place.heroY, horizon: place.horizonY
-                    )
-                    .offset(y: pull)
-                    VStack(spacing: 12) {
-                        // In the date's small capitals, as on the Mac.
-                        Text(verbatim: day.line.uppercased())
-                            .nimbraText(.overline)
-                            .foregroundStyle(Color.textTertiary)
-                            .accessibilityLabel(Text(verbatim: day.line))
-                        if let author = day.author {
-                            // A quote's author, set apart below it, fainter.
-                            Text(verbatim: author.uppercased())
-                                .nimbraText(.overline)
-                                .foregroundStyle(Color.textFaint)
-                        }
-                    }
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 20)
-                    .accessibilityElement(children: .combine)
-                    .frame(maxWidth: place.textWidth)
-                    .position(x: place.centerX, y: place.lineY)
-                    .offset(y: arrived || reduceMotion ? 0 : 8)
-                    .opacity(arrived ? 1 : 0)
+                    headline(sky, place: place)
+                    dayLine(day)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 20)
+                        .accessibilityElement(children: .combine)
+                        .frame(maxWidth: place.textWidth)
+                        .position(x: place.centerX, y: place.lineY)
+                        .offset(y: arrived || reduceMotion ? 0 : 8)
+                        .opacity(arrived ? 1 : 0)
                 }
             }
         }
@@ -91,8 +60,55 @@ struct InboxZeroView: View {
         }
     }
 
+    /// The sun or the moon, rising from the horizon, or Classic's headline settling into
+    /// its place: either comes down with the list as it is pulled.
+    @ViewBuilder
+    private func headline(_ sky: (body: Daylight.Body, height: Double), place: Placement) -> some View {
+        switch look {
+        case .sunAndMoon:
+            // The sun or the moon, where the headline was, rising from the horizon.
+            DaylightView(
+                sky.body, height: sky.height,
+                centerX: place.centerX, highest: place.heroY, horizon: place.horizonY
+            )
+            .offset(y: pull)
+        case .classic:
+            ClassicHeadline()
+                .padding(.horizontal, 20)
+                .frame(maxWidth: place.textWidth)
+                .position(x: place.centerX, y: place.heroY)
+                .offset(y: (arrived || reduceMotion ? 0 : 8) + pull)
+                .opacity(arrived ? 1 : 0)
+        }
+    }
+
+    /// The day's line: in the date's small capitals under the sun and the moon, as on the
+    /// Mac, or in the serif's italic under Classic's headline; a quote's author set apart
+    /// below it.
+    private func dayLine(_ day: (line: String, author: String?)) -> some View {
+        VStack(spacing: 12) {
+            switch look {
+            case .sunAndMoon:
+                Text(verbatim: day.line.uppercased())
+                    .nimbraText(.overline)
+                    .foregroundStyle(Color.textTertiary)
+                    .accessibilityLabel(Text(verbatim: day.line))
+            case .classic:
+                Text(verbatim: day.line)
+                    .nimbraText(.quote)
+                    .foregroundStyle(Color.textSecondary)
+            }
+            if let author = day.author {
+                // Fainter under the small capitals.
+                Text(verbatim: author.uppercased())
+                    .nimbraText(.overline)
+                    .foregroundStyle(look == .classic ? Color.textTertiary : Color.textFaint)
+            }
+        }
+    }
+
     /// The aurora's size in points (the frame's, with its glow's reach).
-    private static let aurora = CGSize(width: 1066.4, height: 644.8)
+    static let aurora = CGSize(width: 1066.4, height: 644.8)
 
     /// Where the artwork and the words go: as in the iPhone's 402 × 874 frame, or the
     /// iPad's 1376 × 1032 and 1032 × 1376 (the aurora larger and higher, the words over the
@@ -102,7 +118,7 @@ struct InboxZeroView: View {
         /// The iPad's horizon line; the iPhone's frame has none.
         var horizon: CGRect?
         var centerX: CGFloat
-        /// Where the sun or the moon sits at its highest (the headline's place).
+        /// Where Classic's headline sits, and the sun or the moon at its highest.
         var heroY: CGFloat
         var lineY: CGFloat
         /// Where it rises from and sets: the iPad's horizon, or a little above the day's
