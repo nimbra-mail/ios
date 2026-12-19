@@ -367,6 +367,7 @@ final class AppModel {
             phase = .welcome
             return
         }
+        await loadPreferences()
         let place = restoreAccount()
         await reloadAccounts()
         phase = accounts.isEmpty ? .welcome : .signedIn

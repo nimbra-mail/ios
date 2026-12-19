@@ -85,8 +85,10 @@ extension AppModel {
 
     /// Preferences as reading follows them. Disk.
     func loadReadingOptions() async {
-        let read = await engine { ReadingOptions($0.preferences(), markReadAfterMs: $0.markReadAfterMs()) }
-        if let read { readingOptions = read }
+        if let read = await engine(work: { (preferences: $0.preferences(), markReadAfterMs: $0.markReadAfterMs()) }) {
+            preferences = read.preferences
+            readingOptions = ReadingOptions(read.preferences, markReadAfterMs: read.markReadAfterMs)
+        }
     }
 
     /// Marks an opened thread read at once, after the delay, or never, as Preferences say;

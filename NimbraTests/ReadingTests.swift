@@ -260,6 +260,26 @@ struct ReadingTests {
         #expect(app.readingOptions.loadImages == false)
     }
 
+    @Test func openingLoadsPreferencesAndAppliesMailTextSize() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { state in
+            state.preferences.textSize = .extraLarge
+            state.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1")]
+            state.kept["t1"] = Self.thread("t1", html: "<p>Hi</p>")
+        }
+        let app = Fixture.app(engine)
+        await app.start()
+        #expect(app.preferences.textSize == .extraLarge)
+
+        let id = Nimbra.MailThread.ID(account: "i1", thread: "t1")
+        await app.open(id)
+        #expect(app.preferences.textSize == .extraLarge)
+
+        await app.setPreference(\.textSize, .small)
+        #expect(app.preferences.textSize == .small)
+        #expect(engine.preferences().textSize == .small)
+    }
+
     @Test func aThreadThatCannotBeReadSaysSoInPlace() async {
         let engine = FakeEngine(accounts: [Fixture.imap])
         engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1")] }
