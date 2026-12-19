@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// 07 · Inbox zero: the serif headline, the aurora (the Figma frame's own artwork: its
-/// glows and stars) rising from the bottom, a falling star now and then and the stars
-/// glinting (`NightSky`), and the day's line over it. Laid out
-/// on the whole screen as in the 402 × 874 frame, and arriving as on the Mac: the glow
-/// comes up, then the words settle into place (still with Reduce Motion). The line is the
-/// day's, one of the Mac's 365.
+/// 07 · Inbox zero: the sun or the moon in the headline's place (`DaylightView`), as high
+/// as the time of day puts it, the aurora (the Figma frame's own artwork: its glows, and its
+/// stars, which fade as the sun climbs) rising from the bottom, a falling star now and then
+/// and the stars glinting (`NightSky`), and the day's line over it. Laid out on the whole
+/// screen as in the 402 × 874 frame, and arriving as on the Mac: the glow comes up, the sun
+/// or the moon rises from the horizon, and the words settle into place (still with Reduce
+/// Motion). The line is the day's, one of the Mac's 365, in the date's small capitals.
 struct InboxZeroView: View {
     /// Where the aurora and the words sit: by the screen's size (iPhone, iPad), or an
     /// iPhone Duo's open screen.
@@ -15,63 +16,72 @@ struct InboxZeroView: View {
     /// What covers the screen's leading side (the iPad's sidebar): the words center on the
     /// rest.
     var leadingInset: CGFloat = 0
-    /// How far the list over it is pulled down (pull to refresh): the title comes down with
-    /// it, so the chips never reach it; the sky and the day's line stay.
+    /// How far the list over it is pulled down (pull to refresh): the sun or the moon comes
+    /// down with it, so the chips never reach it; the sky and the day's line stay.
     var pull: CGFloat = 0
 
     var body: some View {
-        GeometryReader { proxy in
-            // The day's line (`DailyLine`), a new one each day as on the Mac.
-            let day = DailyLine.line(for: .now)
-            let place = Placement(size: proxy.size, leadingInset: leadingInset, layout: layout)
-            ZStack {
-                Color.bgList
-                Image(.aurora)
-                    .resizable()
-                    .frame(width: place.aurora.width, height: place.aurora.height)
-                    .position(x: place.aurora.midX, y: place.aurora.midY)
-                    .opacity(arrived ? 1 : 0)
-                    .accessibilityHidden(true)
-                // The iPad's horizon: a hairline across the glow, brightest in the middle.
-                if let horizon = place.horizon {
-                    LinearGradient(colors: [.clear, .horizon, .clear], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: horizon.width, height: horizon.height)
-                        .position(x: horizon.midX, y: horizon.midY)
+        // Once a minute: the sun or the moon moves on, and the day's line changes at midnight.
+        TimelineView(.everyMinute) { minute in
+            GeometryReader { proxy in
+                // The day's line (`DailyLine`), a new one each day as on the Mac.
+                let day = DailyLine.line(for: minute.date)
+                let place = Placement(size: proxy.size, leadingInset: leadingInset, layout: layout)
+                let sky = Daylight.place(at: minute.date)
+                let night = Daylight.stars(sky.body, height: sky.height)
+                ZStack {
+                    Color.bgList
+                    Image(.aurora)
+                        .resizable()
+                        .frame(width: place.aurora.width, height: place.aurora.height)
+                        .position(x: place.aurora.midX, y: place.aurora.midY)
                         .opacity(arrived ? 1 : 0)
                         .accessibilityHidden(true)
-                }
-                // Now and then a star falls, and the stars glint (`NightSky`), as on the Mac.
-                NightSky(artwork: place.aurora)
-                .opacity(arrived ? 1 : 0)
-                Text("Inbox \(Text("zero.").font(NimbraTextStyle.displayItalic.font))")
-                    .nimbraText(.display)
-                    .foregroundStyle(Color.textPrimary)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                    .padding(.horizontal, 20)
-                    .accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: place.textWidth)
-                    .position(x: place.centerX, y: place.heroY)
-                    .offset(y: (arrived || reduceMotion ? 0 : 8) + pull)
+                    // The artwork's stars, apart from its glow, so they can fade as the sun climbs.
+                    Image(.auroraStars)
+                        .resizable()
+                        .frame(width: place.aurora.width, height: place.aurora.height)
+                        .position(x: place.aurora.midX, y: place.aurora.midY)
+                        .opacity(arrived ? night : 0)
+                        .accessibilityHidden(true)
+                    // The iPad's horizon: a hairline across the glow, brightest in the middle.
+                    if let horizon = place.horizon {
+                        LinearGradient(colors: [.clear, .horizon, .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: horizon.width, height: horizon.height)
+                            .position(x: horizon.midX, y: horizon.midY)
+                            .opacity(arrived ? 1 : 0)
+                            .accessibilityHidden(true)
+                    }
+                    // Now and then a star falls, and the stars glint (`NightSky`), as on the Mac.
+                    NightSky(artwork: place.aurora, night: night)
                     .opacity(arrived ? 1 : 0)
-                VStack(spacing: 12) {
-                    Text(verbatim: day.line)
-                        .nimbraText(.quote)
-                        .foregroundStyle(Color.textSecondary)
-                    if let author = day.author {
-                        // A quote's author, set apart below it as on the Mac.
-                        Text(verbatim: author.uppercased())
+                    // The sun or the moon, where the headline was, rising from the horizon.
+                    DaylightView(
+                        sky.body, height: sky.height,
+                        centerX: place.centerX, highest: place.heroY, horizon: place.horizonY
+                    )
+                    .offset(y: pull)
+                    VStack(spacing: 12) {
+                        // In the date's small capitals, as on the Mac.
+                        Text(verbatim: day.line.uppercased())
                             .nimbraText(.overline)
                             .foregroundStyle(Color.textTertiary)
+                            .accessibilityLabel(Text(verbatim: day.line))
+                        if let author = day.author {
+                            // A quote's author, set apart below it, fainter.
+                            Text(verbatim: author.uppercased())
+                                .nimbraText(.overline)
+                                .foregroundStyle(Color.textFaint)
+                        }
                     }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 20)
+                    .accessibilityElement(children: .combine)
+                    .frame(maxWidth: place.textWidth)
+                    .position(x: place.centerX, y: place.lineY)
+                    .offset(y: arrived || reduceMotion ? 0 : 8)
+                    .opacity(arrived ? 1 : 0)
                 }
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 20)
-                .accessibilityElement(children: .combine)
-                .frame(maxWidth: place.textWidth)
-                .position(x: place.centerX, y: place.lineY)
-                .offset(y: arrived || reduceMotion ? 0 : 8)
-                .opacity(arrived ? 1 : 0)
             }
         }
         .ignoresSafeArea()
@@ -92,8 +102,12 @@ struct InboxZeroView: View {
         /// The iPad's horizon line; the iPhone's frame has none.
         var horizon: CGRect?
         var centerX: CGFloat
+        /// Where the sun or the moon sits at its highest (the headline's place).
         var heroY: CGFloat
         var lineY: CGFloat
+        /// Where it rises from and sets: the iPad's horizon, or a little above the day's
+        /// line (the iPhone's frame has no line for it).
+        var horizonY: CGFloat
         /// How wide the words may be (the Duo's list half); nil: the screen's.
         var textWidth: CGFloat?
 
@@ -111,6 +125,7 @@ struct InboxZeroView: View {
                 centerX = listWidth / 2
                 heroY = height / 2 - 80
                 lineY = height / 2 - 10
+                horizonY = lineY - 32
                 textWidth = listWidth
                 return
             case .duoPortrait:
@@ -121,6 +136,8 @@ struct InboxZeroView: View {
                 )
                 heroY = height / 2 - 113
                 lineY = height / 2 + 133
+                // Above the crease, not across it.
+                horizonY = height / 2 - 20
                 return
             case .bySize:
                 break
@@ -133,18 +150,21 @@ struct InboxZeroView: View {
                 )
                 heroY = height * 295 / 874
                 lineY = height - 201
+                horizonY = lineY - 48
             } else if width > height {
                 // 1636.8 wide from 130 pt left of the screen, its glow's top 854 pt above the bottom.
                 aurora = Self.aurora(width: 1636.8 * width / 1376, centerX: width / 2, top: height - 854 * height / 1032)
                 heroY = height * 356 / 1032
                 horizon = CGRect(x: 0, y: height - 151 * height / 1032, width: width, height: 1.364)
                 lineY = Self.belowHorizon(horizon, height: height)
+                horizonY = horizon?.midY ?? lineY - 48
             } else {
                 // 2046 wide, centered, its glow's top 1108 pt above the bottom.
                 aurora = Self.aurora(width: 2046 * width / 1032, centerX: width / 2, top: height - 1108 * height / 1376)
                 heroY = height * 456 / 1376
                 horizon = CGRect(x: 0, y: height - 229.2 * height / 1376, width: width, height: 1.705)
                 lineY = Self.belowHorizon(horizon, height: height)
+                horizonY = horizon?.midY ?? lineY - 48
             }
         }
 

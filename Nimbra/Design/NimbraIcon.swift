@@ -18,6 +18,7 @@ nonisolated enum NimbraIcon: String {
     case clock
     case compose
     case copy
+    case crescent
     case done
     case down
     case draft
