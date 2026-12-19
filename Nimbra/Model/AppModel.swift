@@ -283,6 +283,10 @@ final class AppModel {
     @ObservationIgnored var notifier: any Notifier = SystemNotifier()
     @ObservationIgnored var refreshScheduler: any RefreshScheduler = SystemRefreshScheduler()
     @ObservationIgnored var notificationStore = NotificationStore()
+    /// Where the settings this iPhone keeps itself live (`DevicePreferences`), for the
+    /// backup: the screens' `@AppStorage`, and the notification store's too. Tests set a
+    /// suite of their own, the same as `notificationStore`'s.
+    @ObservationIgnored var deviceDefaults = UserDefaults.standard
     /// A check for new mail is running: another one would notify twice.
     @ObservationIgnored var isCheckingMail = false
     /// When each account's inbox was last brought up to date (its start): what it lists as

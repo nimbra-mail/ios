@@ -81,6 +81,14 @@ Don't add work to launch or to the main thread, and keep views cheap to redraw. 
 
 Found a security problem? Don't open an issue: see [SECURITY.md](SECURITY.md).
 
+### Every setting is in the backup
+
+Every setting a person can change in Settings goes in Settings › Backup. The engine's preferences are in it already.
+A setting this iPhone keeps itself (`@AppStorage` or `UserDefaults`) goes in `DevicePreferences`
+(`Nimbra/Model/DevicePreferences.swift`), which writes it under the backup's `app.ios` and checks it on import, with a
+line in `DevicePreferencesTests`. Something left out on purpose, such as state that isn't a setting, says so in
+`DevicePreferences`'s comment, with the reason.
+
 ## Code style
 
 - Swift 6, SwiftUI and Observation (`@Observable`). Default actor isolation is `MainActor`; plain data types are

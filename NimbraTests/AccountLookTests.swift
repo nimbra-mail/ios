@@ -159,7 +159,10 @@ struct AccountLookTests {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         let app = await app(engine)
         let backup = await app.makeSettingsBackup()
-        #expect(backup?.bytes == Data(#"{"nimbra":"settings"}"#.utf8))
+        // The engine's file, with this iPhone's own settings beside it (`DevicePreferencesTests`).
+        let file = try? JSONSerialization.jsonObject(with: backup?.bytes ?? Data()) as? [String: Any]
+        #expect(file?["nimbra"] as? String == "settings")
+        #expect((file?["app"] as? [String: Any])?[DevicePreferences.appKey] is [String: Any])
         #expect(backup?.name == Self.backupName)
         #expect(!app.isBackingUp)
     }

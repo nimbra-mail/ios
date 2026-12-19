@@ -7,7 +7,7 @@ import SwiftUI
 struct SnoozeDatePicker: View {
     let snooze: (Date) -> Void
     /// The time last picked, in minutes after midnight (9:00 AM at first, as on the Mac).
-    @AppStorage("Snooze.Time") private var minutes = 9 * 60
+    @AppStorage(SnoozeDefaults.timeKey) private var minutes = SnoozeDefaults.timeByDefault
     @State private var day = Date.now
     @State private var typed = ""
     @FocusState private var typing: Bool

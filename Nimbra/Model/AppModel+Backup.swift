@@ -2,7 +2,8 @@ import Foundation
 import NimbraCore
 
 /// A settings backup made for the system's file exporter: the engine's bytes (JSON, with no
-/// password, token or mail) and the name it is offered under.
+/// password, token or mail), with what this iPhone keeps itself under `app.ios`
+/// (`DevicePreferences`), and the name it is offered under.
 nonisolated struct SettingsBackup: Sendable {
     let bytes: Data
     let name: String
@@ -21,6 +22,8 @@ nonisolated struct PendingBackupImport: Identifiable, Sendable {
 /// Settings › Backup, as the Mac's: Export writes the engine's backup file, Import reads one
 /// (this app's or a Mac's), says what it would do, and does it once confirmed. The file is
 /// untrusted: it is read up to the engine's limit only, and the engine checks every value.
+/// The settings this iPhone keeps itself ride along in the file's `app.ios`, which the
+/// engine keeps as it is: `DevicePreferences` writes them and checks them when read.
 extension AppModel {
     /// The largest file the engine reads as a backup (`backup::MAX_BYTES`).
     nonisolated static let backupMaxBytes = 8 * 1024 * 1024
@@ -30,7 +33,12 @@ extension AppModel {
         guard !isBackingUp else { return nil }
         isBackingUp = true
         defer { isBackingUp = false }
-        guard let bytes = await engine(report: true, work: { try $0.exportSettings() }) else { return nil }
+        let device = DevicePreferences(defaults: deviceDefaults)
+        let accounts = self.accounts
+        let made = await engine(report: true) { engine in
+            try device.adding(to: try engine.exportSettings(), accounts: accounts)
+        }
+        guard let bytes = made else { return nil }
         return SettingsBackup(bytes: bytes, name: NimbraCore.settingsBackupFileName())
     }
 
@@ -51,9 +59,9 @@ extension AppModel {
     }
 
     /// Imports a reviewed backup, then reads the accounts, preferences and signatures
-    /// again. An account it added is signed out until it is signed in to, as any other
-    /// signed-out account. What it did (`importedSentence` says it), or nil when it was
-    /// refused (the alert says why).
+    /// again, and applies what the file keeps for this iPhone (`app.ios`). An account it
+    /// added is signed out until it is signed in to, as any other signed-out account. What
+    /// it did (`importedSentence` says it), or nil when it was refused (the alert says why).
     @discardableResult
     func importSettingsBackup(_ pending: PendingBackupImport) async -> BackupReview? {
         guard !isBackingUp else { return nil }
@@ -63,6 +71,7 @@ extension AppModel {
         guard let done = await engine(report: true, work: { try $0.importSettingsBackup(bytes: bytes) }) else { return nil }
         await reloadAccounts()
         await loadPreferences()
+        await applyDevicePreferences(from: bytes)
         let added = Set(done.added.map { $0.lowercased() })
         for account in accounts {
             if added.contains(account.email.lowercased()) { signedOut.insert(account.id) }
@@ -70,6 +79,21 @@ extension AppModel {
         }
         if accountID != nil { await showInbox() }
         return done
+    }
+
+    /// Applies the backup's `app.ios`, each valid value through the defaults the screens
+    /// read, so it shows at once; then notifications follow their sound, buttons and
+    /// per-account switches. A file without one (a Mac's, an Android phone's) changes
+    /// nothing here.
+    func applyDevicePreferences(from bytes: Data) async {
+        guard let object = DevicePreferences.object(inBackup: bytes) else { return }
+        let current = DevicePreferences(defaults: deviceDefaults)
+        let chosen = current.applying(object, accounts: accounts)
+        guard chosen != current else { return }
+        chosen.save(to: deviceDefaults)
+        notifier.setButtons(chosen.notificationButtons)
+        await loadNotificationSettings()
+        await notificationPreferencesChanged()
     }
 
     /// What Settings › Backup says after importing, as on the Mac.

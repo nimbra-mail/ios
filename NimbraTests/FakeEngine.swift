@@ -1103,7 +1103,11 @@ nonisolated enum Fixture {
         // Never the real notification center, background scheduler or defaults.
         app.notifier = FakeNotifier()
         app.refreshScheduler = FakeRefreshScheduler()
-        app.notificationStore = NotificationStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        // The settings this iPhone keeps itself and the notification store share a suite, as
+        // they share `.standard` in the app.
+        let device = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
+        app.deviceDefaults = device
+        app.notificationStore = NotificationStore(defaults: device)
         app.placeStore = PlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.firstSyncStore = FirstSyncStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         // MARK: Push

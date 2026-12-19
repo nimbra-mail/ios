@@ -12,7 +12,7 @@ struct SnoozeSheet: View {
     /// When, and whether only if nobody replies (a reminder).
     let snooze: (Date, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("Snooze.OnlyIfNoReply") private var onlyIfNoReply = false
+    @AppStorage(SnoozeDefaults.onlyIfNoReplyKey) private var onlyIfNoReply = SnoozeDefaults.onlyIfNoReplyByDefault
     @State private var choices = SnoozeChoice.quickTimes()
     @State private var picksDate = false
     /// The sheet is as tall as the times (any text size); the calendar opens it full height.
