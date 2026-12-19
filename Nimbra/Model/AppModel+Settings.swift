@@ -6,6 +6,9 @@ import NimbraCore
 extension AppModel {
     // MARK: Preferences
 
+    /// The selected mail text size, passed directly to each message-body renderer.
+    var mailTextScale: CGFloat { preferences.textSize.scale }
+
     /// Reads the preferences the engine keeps; whether they could be read. Disk.
     @discardableResult
     func loadPreferences() async -> Bool {

@@ -64,7 +64,7 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Setup
 
     func flush() -> Bool { true }
-    func checkIntervalSeconds() -> UInt32 { 300 }
+    func checkIntervalSeconds() -> UInt32 { preferences().checkEverySeconds }
     func changeWatch(accountId: String) throws -> any ChangeWatchProtocol { SampleWatch() }
 
     // MARK: Accounts

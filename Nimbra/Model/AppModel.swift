@@ -283,8 +283,9 @@ final class AppModel {
     @ObservationIgnored var notifier: any Notifier = SystemNotifier()
     @ObservationIgnored var refreshScheduler: any RefreshScheduler = SystemRefreshScheduler()
     @ObservationIgnored var notificationStore = NotificationStore()
-    /// A check for new mail is running: another one would notify twice.
+    /// A check currently owns `mailCheckGate`; new requests wait for its cursor update.
     @ObservationIgnored var isCheckingMail = false
+    @ObservationIgnored var mailCheckGate = MailCheckGate()
     /// When each account's inbox was last brought up to date (its start): what it lists as
     /// read is the truth for notifications shown before then (`withdrawReadNotifications`).
     @ObservationIgnored var inboxCurrentSince: [Account.ID: Date] = [:]

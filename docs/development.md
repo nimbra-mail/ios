@@ -38,11 +38,13 @@ Run `xcodegen` and build again after changing it. A value left empty (or a build
 
 ## Push
 
-New mail arrives at once through Nimbra's push server (`https://push.nimbra.me`, the [push](https://github.com/nimbra-mail/push) repo; the engine's side is `docs/push.md` in nimbra-core). The app and its Notification Service Extension (`NotificationService/`, `com.riangle.nimbra.NotificationService`) are signed for team `62TSR9B3L6` with automatic signing; both need the App Group `group.com.riangle.nimbra` and the Keychain group `$(AppIdentifierPrefix)com.riangle.nimbra`, and the app the Push Notifications capability (`aps-environment`, development; an App Store export makes it production).
+For accounts with an active registration, new mail can arrive through Nimbra's push server (`https://push.nimbra.me`, the [push](https://github.com/nimbra-mail/push) repo; the engine's side is `docs/push.md` in nimbra-core). The app and its Notification Service Extension (`NotificationService/`, `com.riangle.nimbra.NotificationService`) are signed for team `62TSR9B3L6` with automatic signing; both need the App Group `group.com.riangle.nimbra` and the Keychain group `$(AppIdentifierPrefix)com.riangle.nimbra`, and the app the Push Notifications capability (`aps-environment`, development; an App Store export makes it production). The app registers for push only when its Notifications preference is on and iOS notification permission is allowed; otherwise it relies on background refresh.
 
 - **Microsoft** accounts are pushed as an alert the extension fills in with the message (`PushPeek.peekGraph`), with nothing to set up.
 - **Gmail** accounts use Nimbra's Pub/Sub topic from `Config/Push.xcconfig` (`NIMBRA_GMAIL_TOPIC`, `projects/nimbra-515321/topics/gmail-push`, committed: it is not a secret). Empty, Gmail stays on the background refresh. A Gmail push is silent: it wakes the app, which checks as the background refresh does.
 - A sign-in made before Nimbra asked for push answers `needsConsent` and stays on the background refresh until it is signed in again.
+
+The **Check for mail** interval applies while the app is open: a live server change watch can refresh sooner, otherwise the app waits up to the selected interval. In the background, the app only asks iOS for a refresh (no sooner than one minute); iOS may run it later or not at all. Silent pushes can also wake a supported account, but iOS does not run them to refresh a force-quit app. Visible push alerts may still be delivered for accounts with an active push registration. These paths do not guarantee the selected 10-second to 5-minute cadence while the app is suspended or closed.
 
 The simulator gets a sandbox token on Apple silicon; a device build needs the provisioning profile Xcode makes for the capabilities above.
 

@@ -3,22 +3,15 @@ import SwiftUI
 extension View {
     /// Sets a Figma text style: its font (scaling with Dynamic Type), its
     /// letter spacing, and its line height as spacing between lines.
-    func nimbraText(_ style: NimbraTextStyle) -> some View {
-        modifier(NimbraTextModifier(style: style))
+    func nimbraText(_ style: NimbraTextStyle, mailScale: CGFloat = 1) -> some View {
+        modifier(NimbraTextModifier(style: style, mailScale: mailScale))
     }
-}
-
-extension EnvironmentValues {
-    /// How much larger the text of an email is drawn than its style says (Settings ›
-    /// Appearance › Mail text size), on top of Dynamic Type. Set on a message's body only:
-    /// the rest of the app keeps 1.
-    @Entry var mailTextScale: CGFloat = 1
 }
 
 private struct NimbraTextModifier: ViewModifier {
     let style: NimbraTextStyle
+    let mailScale: CGFloat
     @ScaledMetric private var scale: CGFloat = 1
-    @Environment(\.mailTextScale) private var mailScale
 
     func body(content: Content) -> some View {
         // A font's natural line is about 1.25 of its size: the rest of

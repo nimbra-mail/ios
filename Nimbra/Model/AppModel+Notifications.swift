@@ -1,6 +1,29 @@
 import Foundation
 import NimbraCore
 
+/// Serializes foreground, push-triggered and scheduled mail checks. A later check must
+/// read the cursor written by the earlier one rather than being dropped while it is busy.
+nonisolated actor MailCheckGate {
+    private var held = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func acquire() async {
+        guard held else {
+            held = true
+            return
+        }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func release() {
+        guard !waiters.isEmpty else {
+            held = false
+            return
+        }
+        waiters.removeFirst().resume()
+    }
+}
+
 /// A thread a tapped notification opens.
 nonisolated struct NotifiedThread: Identifiable, Hashable, Sendable {
     let id: MailThread.ID
@@ -86,12 +109,15 @@ extension AppModel {
     /// notifies about it. `canAsk`: in front, the first new mail brings up 16 · Ask when
     /// Nimbra never asked. Network.
     func checkForNewMail(canAsk: Bool, only: Set<Account.ID>? = nil) async {
-        guard !isCheckingMail, !accounts.isEmpty else {
-            PushLog.logger.notice("check: skipped, already checking \(self.isCheckingMail, privacy: .public)")
-            return
-        }
+        guard !accounts.isEmpty else { return }
+        if isCheckingMail { PushLog.logger.notice("check: waiting for current check") }
+        await mailCheckGate.acquire()
         isCheckingMail = true
-        defer { isCheckingMail = false }
+        defer {
+            isCheckingMail = false
+            Task { await mailCheckGate.release() }
+        }
+        guard !Task.isCancelled else { return }
         guard let preferences = await engine(work: { $0.preferences() }) else { return }
         let store = notificationStore
         for account in accounts.map(\.id) where only?.contains(account) ?? true {

@@ -27,6 +27,22 @@ struct SettingsTests {
         #expect(app.preferences == kept)
     }
 
+    @Test func everyCheckIntervalSelectionChangesTheEngineCadence() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = Fixture.app(engine)
+        await app.loadPreferences()
+        let selection = app.preference(\.checkEverySeconds, CheckInterval.init, \.rawValue)
+
+        for interval in CheckInterval.allCases {
+            selection.wrappedValue = interval
+            #expect(await eventually {
+                app.preferences.checkEverySeconds == interval.rawValue
+                    && engine.preferences().checkEverySeconds == interval.rawValue
+                    && engine.checkIntervalSeconds() == interval.rawValue
+            })
+        }
+    }
+
     @Test func aRefusedPreferenceIsPutBackAndSaysWhy() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         let app = Fixture.app(engine)
@@ -43,6 +59,26 @@ struct SettingsTests {
         await app.loadPreferences()
         await app.setPreference(\.badge, app.preferences.badge)
         #expect(!engine.calls.contains("setPreferences"))
+    }
+
+    @Test func everyMailTextSizeSelectionPersistsAndUpdatesItsScale() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = Fixture.app(engine)
+        await app.loadPreferences()
+        let selection = app.preference(\.textSize)
+        var scales: [CGFloat] = []
+
+        for size in TextSize.allCases {
+            selection.wrappedValue = size
+            #expect(await eventually {
+                app.preferences.textSize == size && engine.preferences().textSize == size
+            })
+            scales.append(app.mailTextScale)
+        }
+
+        #expect(scales == TextSize.allCases.map(\.scale))
+        #expect(scales == scales.sorted())
+        #expect(Set(scales).count == TextSize.allCases.count)
     }
 
     @Test func aKeptPreferenceTellsNotifications() async {

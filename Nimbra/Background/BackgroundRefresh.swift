@@ -35,6 +35,10 @@ final class SystemRefreshScheduler: RefreshScheduler {
         request.earliestBeginDate = date
         // One waits at a time: a new request replaces the one before. It fails on the
         // simulator and when Background App Refresh is off; the foreground still works.
-        try? BGTaskScheduler.shared.submit(request)
+        do {
+            try BGTaskScheduler.shared.submit(request)
+        } catch {
+            PushLog.logger.error("refresh: could not schedule next refresh: \(String(describing: error), privacy: .public)")
+        }
     }
 }

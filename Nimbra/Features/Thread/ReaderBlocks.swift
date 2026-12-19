@@ -9,6 +9,7 @@ import SwiftUI
 struct ReaderBlocks: View {
     let blocks: [TextBlock]
     let images: Bool
+    let textScale: CGFloat
     var showsImages = true
 
     var body: some View {
@@ -50,27 +51,27 @@ struct ReaderBlocks: View {
         switch block.kind {
         case .paragraph:
             Text(ReaderText.attributed(block))
-                .nimbraText(.reading)
+                .nimbraText(.reading, mailScale: textScale)
                 .foregroundStyle(color)
         case .heading:
             Text(ReaderText.attributed(block))
-                .nimbraText(.headline)
+                .nimbraText(.headline, mailScale: textScale)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
         case .listItem(let marker, let depth):
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: marker)
-                    .nimbraText(.reading)
+                    .nimbraText(.reading, mailScale: textScale)
                     .foregroundStyle(Color.textTertiary)
                 Text(ReaderText.attributed(block))
-                    .nimbraText(.reading)
+                    .nimbraText(.reading, mailScale: textScale)
                     .foregroundStyle(color)
             }
             .padding(.leading, CGFloat(min(depth, 6)) * 16)
         case .code:
             ScrollView(.horizontal) {
                 Text(verbatim: block.text)
-                    .nimbraText(.mono)
+                    .nimbraText(.mono, mailScale: textScale)
                     .foregroundStyle(color)
                     .padding(12)
             }
@@ -78,7 +79,7 @@ struct ReaderBlocks: View {
         case .rule:
             Divider().overlay(Color.borderSubtle)
         case .image(let src, let alt):
-            ReaderImage(src: src, alt: alt, loads: images)
+            ReaderImage(src: src, alt: alt, loads: images, textScale: textScale)
         }
     }
 }
@@ -88,6 +89,7 @@ private struct ReaderImage: View {
     let src: String
     let alt: String
     let loads: Bool
+    let textScale: CGFloat
     @Environment(AppModel.self) private var app
     @State private var image: UIImage?
 
@@ -109,7 +111,7 @@ private struct ReaderImage: View {
                         Text("Image: \(alt)")
                     }
                 }
-                .nimbraText(.footnote)
+                .nimbraText(.footnote, mailScale: textScale)
                 .foregroundStyle(Color.textTertiary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)

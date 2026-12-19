@@ -48,6 +48,39 @@ struct BackgroundTests {
         #expect(!app.isAskingForNotifications)
     }
 
+    @Test func backgroundRefreshUsesTheSelectedCadenceWithTheIosMinimum() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = Fixture.app(engine)
+        await app.start()
+        let selection = app.preference(\.checkEverySeconds, CheckInterval.init, \.rawValue)
+        let scheduler = app.refreshScheduler as! FakeRefreshScheduler
+        app.clock.now = { [now] in now }
+
+        for interval in CheckInterval.allCases {
+            selection.wrappedValue = interval
+            #expect(await eventually { engine.checkIntervalSeconds() == interval.rawValue })
+            await app.scheduleBackgroundRefresh()
+            let earliest = max(TimeInterval(interval.rawValue), 60)
+            #expect(scheduler.asked.last == now.addingTimeInterval(earliest))
+        }
+    }
+
+    @Test func aBackgroundCheckWaitsForAnInFlightForegroundCheck() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = Fixture.app(engine)
+        await app.start()
+        engine.state.withLock { $0.checkDelay = 0.5 }
+        let foreground = Task { await app.checkForNewMail(canAsk: false) }
+        #expect(await eventually { app.isCheckingMail })
+
+        let finished = await app.runBackgroundRefresh(budget: .seconds(5))
+        await foreground.value
+
+        #expect(finished)
+        #expect(engine.calls.filter { $0.hasPrefix("check g1 ") } == ["check g1 -", "check g1 c-g1"])
+        #expect(!app.isCheckingMail)
+    }
+
     @Test func aSlowServerDoesNotOutlastTheBudget() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock { $0.checkDelay = 2 }
