@@ -375,6 +375,7 @@ final class AppModel {
         Task { await refreshListedAliases() }
         restoreSplit(place)
         await showInbox()
+        await scheduleBackgroundRefresh()
     }
 
     /// Opens the engine once, however many ask at the same time: the launch, and a

@@ -75,7 +75,7 @@ struct NimbraApp: App {
     /// The real engine, except in the unit tests' host (which make their own engines, and
     /// must not open the app's folders or Keychain) and, in debug builds, the demo launch
     /// with the sample mail (`-SignedIn YES`, for screenshots).
-    private static func makeModel() -> AppModel {
+    static func makeModel() -> AppModel {
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
             return .sample(signedIn: false)
         }

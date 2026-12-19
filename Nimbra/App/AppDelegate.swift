@@ -3,11 +3,18 @@ import UIKit
 /// What only an app delegate hears: the APNs token, and the silent pushes (a Gmail change,
 /// a renew request) that wake the app. Hands them to the app model (`AppModel+Push`).
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    /// Set by `NimbraApp` when it makes the model, before iOS calls any of these.
-    weak var app: AppModel?
+    /// Set by `NimbraApp` when it makes the model, or made on demand when a push wakes the app.
+    var app: AppModel?
+
+    func ensureApp() -> AppModel {
+        if let app { return app }
+        let model = NimbraApp.makeModel()
+        app = model
+        return model
+    }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        guard let app else { return }
+        let app = ensureApp()
         Task { await app.pushTokenArrived(deviceToken) }
     }
 
@@ -18,10 +25,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]
     ) async -> UIBackgroundFetchResult {
-        guard let app else {
-            PushLog.logger.notice("push: no model")
-            return .noData
-        }
+        let app = ensureApp()
         guard let payload = PushPayload(userInfo: userInfo) else {
             PushLog.logger.notice("push: not a Nimbra payload")
             return .noData

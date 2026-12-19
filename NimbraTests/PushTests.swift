@@ -28,6 +28,13 @@ struct PushTests {
 
     // MARK: Registering
 
+    @Test func appDelegateEnsuresAppModelWhenClosed() async {
+        let delegate = AppDelegate()
+        #expect(delegate.app == nil)
+        let app = delegate.ensureApp()
+        #expect(delegate.app === app)
+    }
+
     @Test func theTokenRegistersTheDeviceThenEachAccountThatCanBePushed() async {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.microsoft, Fixture.imap])
         let (app, _) = await signedIn(engine)

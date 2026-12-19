@@ -27,6 +27,7 @@ extension AppModel {
             await loadMailboxes(account.id)
             await loadCachedCounts(account.id)
         }
+        await scheduleBackgroundRefresh()
     }
 
     /// Shows another account's inbox: from the device at once, then up to date.
