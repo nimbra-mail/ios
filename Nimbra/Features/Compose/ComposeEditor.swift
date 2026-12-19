@@ -25,6 +25,14 @@ struct ComposeEditor: UIViewRepresentable {
     }
 }
 
+/// The editor's web view, without WebKit's own previous/next/Done bar over the keyboard:
+/// the formatting bar is the composer's, and the extra bar took room from the message.
+/// This relies on WebKit asking the web view for its `inputAccessoryView`; check it on
+/// each iOS release.
+private final class ComposeWebView: WKWebView {
+    override var inputAccessoryView: UIView? { nil }
+}
+
 /// Drives the editor's page and keeps what it reports: the formatting at the caret, for
 /// the formatting bar.
 @Observable
@@ -66,7 +74,7 @@ final class ComposeEditorModel: NSObject {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         configuration.userContentController.add(WeakHandler(self), name: "nimbra")
-        let webView = WKWebView(frame: .zero, configuration: configuration)
+        let webView = ComposeWebView(frame: .zero, configuration: configuration)
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
@@ -109,7 +117,12 @@ final class ComposeEditorModel: NSObject {
 
     func focus() { run("nimbra.focus()") }
 
-    func blur() { run("nimbra.blur()") }
+    /// Takes the caret out of the page and puts the keyboard away.
+    func blur() {
+        run("nimbra.blur()")
+        webView?.endEditing(true)
+        isFocused = false
+    }
 
     /// The app's colors and type at the current appearance, theme colours and Dynamic Type
     /// size.

@@ -51,7 +51,7 @@ struct MailCommands: Commands {
                 .disabled(shown == nil)
             Button("Reply all") { answer(.replyAll) }
                 .keyboardShortcut("a", modifiers: [])
-                .disabled(shown == nil)
+                .disabled(shown.map { app.replyAllReachesOthers($0.id) == false } ?? true)
             Button("Forward") { answer(.forward) }
                 .keyboardShortcut("f", modifiers: [])
                 .disabled(shown == nil)

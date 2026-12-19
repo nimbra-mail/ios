@@ -28,6 +28,12 @@ struct ComposeView: View {
     @State private var photos: [PhotosPickerItem] = []
     @State private var isImportingFiles = false
     @State private var fromFrame = CGRect.zero
+    /// The address rows' scroll view's frame, and how tall the rows in it would like to be
+    /// (`ComposeWritingLayout`).
+    @State private var fieldsFrame = CGRect.zero
+    @State private var fieldsHeight: CGFloat = .infinity
+    /// The height of the notice under the fields, when there is one.
+    @State private var noticeHeight: CGFloat = 0
     /// The message editor's frame, and where in it the signature was tapped: its menu
     /// comes up from there.
     @State private var editorFrame = CGRect.zero
@@ -40,74 +46,37 @@ struct ComposeView: View {
     }
 
     var body: some View {
-        @Bindable var composer = composer
-        ZStack(alignment: .topLeading) {
-            VStack(spacing: 0) {
-                header
-                FromField(account: fromAccount, alias: composer.alias, isPicking: isPickingFrom) {
-                    focus = nil
-                    withAnimation(.smooth(duration: 0.2)) { isPickingFrom.toggle() }
+        GeometryReader { proxy in
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 0) {
+                    header
+                    writingArea
                 }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { fromFrame = $0 }
-                recipients(.to)
-                if composer.showsCcBcc {
-                    recipients(.cc)
-                    recipients(.bcc)
-                        .overlay(alignment: .topTrailing) {
-                            if composer.ccAndBccAreEmpty { hideCcBcc }
-                        }
+                // Over the fields under it, so nothing below moves while they come and go.
+                suggestionList(in: proxy.size)
+                signatureAnchor
+                if isPickingFrom {
+                    Color.clear
+                        .contentShape(.rect)
+                        .onTapGesture { withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false } }
+                        .accessibilityHidden(true)
+                    FromMenu(accounts: app.accounts, selected: composer.from, selectedAlias: composer.alias) { account, alias in
+                        withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false }
+                        Task { await app.setFrom(account, alias: alias, for: composer) }
+                    } editAddresses: {
+                        withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false }
+                        isEditingAddresses = true
+                    }
+                    .task { await app.refreshListedAliases() }
+                    .frame(maxWidth: 320)
+                    .padding(.leading, max(fromFrame.minX + 89, 16))
+                    .padding(.trailing, 12)
+                    .offset(y: fromFrame.maxY + 2)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topLeading)))
                 }
-                ComposeField(label: "Subject", tap: { focus = .subject }) {
-                    TextField(text: $composer.subject, prompt: Text(verbatim: "")) { Text("Subject") }
-                        .nimbraText(.subheadMedium)
-                        .foregroundStyle(Color.textPrimary)
-                        .focused($focus, equals: .subject)
-                        .submitLabel(.next)
-                        .onSubmit { focus = nil; editor.focus() }
-                        .onChange(of: composer.subject) { app.composerChanged(composer) }
-                        .accessibilityLabel(Text("Subject"))
-                }
-                if !composer.files.isEmpty || !composer.kept.isEmpty {
-                    AttachmentStrip(
-                        composer: composer,
-                        removeFile: { app.removeFile($0, from: composer) },
-                        removeKept: { app.removeKept($0, from: composer) }
-                    )
-                }
-                if let notice = composer.notice {
-                    NoticeRow(icon: .alert, iconColor: .accentRose, text: Text(verbatim: notice), textColor: .textSecondary)
-                        .padding(.horizontal, 4)
-                        .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }
-                }
-                ComposeEditor(editor: editor)
-                    .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }
-                    .accessibilityLabel(Text("Message"))
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { editorFrame = $0 }
             }
-            // Over the fields under it, so nothing below moves while they come and go.
-            suggestionList
-            signatureAnchor
-            if isPickingFrom {
-                Color.clear
-                    .contentShape(.rect)
-                    .onTapGesture { withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false } }
-                    .accessibilityHidden(true)
-                FromMenu(accounts: app.accounts, selected: composer.from, selectedAlias: composer.alias) { account, alias in
-                    withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false }
-                    Task { await app.setFrom(account, alias: alias, for: composer) }
-                } editAddresses: {
-                    withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false }
-                    isEditingAddresses = true
-                }
-                .task { await app.refreshListedAliases() }
-                .frame(maxWidth: 320)
-                .padding(.leading, max(fromFrame.minX + 89, 16))
-                .padding(.trailing, 12)
-                .offset(y: fromFrame.maxY + 2)
-                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topLeading)))
-            }
+            .coordinateSpace(.named(Self.space))
         }
-        .coordinateSpace(.named(Self.space))
         .background(Color.surfaceRaised)
         .safeAreaInset(edge: .bottom) {
             FormattingBar(
@@ -187,6 +156,89 @@ struct ComposeView: View {
     }
 
     private nonisolated static let space = "compose"
+
+    /// The address rows over the message. They scroll on their own once they would leave
+    /// the message too little room (`ComposeWritingLayout`), as with the keyboard up on a
+    /// short screen, so what is being written stays in sight.
+    private var writingArea: some View {
+        GeometryReader { proxy in
+            let noticeRoom = composer.notice == nil ? 0 : noticeHeight
+            let layout = ComposeWritingLayout(availableHeight: proxy.size.height - noticeRoom, naturalFieldsHeight: fieldsHeight)
+            VStack(spacing: 0) {
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        fields
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fieldsHeight = $0 }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollDismissesKeyboard(.never)
+                    .frame(height: layout.fieldsHeight)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { fieldsFrame = $0 }
+                    // The field being typed in stays in sight as the room changes.
+                    .onChange(of: focus) { _, field in
+                        if let field {
+                            withAnimation(.smooth(duration: 0.2)) { scroll.scrollTo(field, anchor: .center) }
+                        }
+                    }
+                    .onChange(of: layout.fieldsHeight) {
+                        if let field = focus { scroll.scrollTo(field, anchor: .center) }
+                    }
+                }
+                if let notice = composer.notice {
+                    NoticeRow(icon: .alert, iconColor: .accentRose, text: Text(verbatim: notice), textColor: .textSecondary)
+                        .padding(.horizontal, 4)
+                        .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { noticeHeight = $0 }
+                }
+                ComposeEditor(editor: editor)
+                    .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }
+                    .accessibilityLabel(Text("Message"))
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { editorFrame = $0 }
+                    .frame(maxHeight: .infinity)
+            }
+        }
+    }
+
+    /// From, To (Cc and Bcc on demand), Subject and the files.
+    private var fields: some View {
+        @Bindable var composer = composer
+        return VStack(spacing: 0) {
+            FromField(account: fromAccount, alias: composer.alias, isPicking: isPickingFrom) {
+                focus = nil
+                withAnimation(.smooth(duration: 0.2)) { isPickingFrom.toggle() }
+            }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { fromFrame = $0 }
+            recipients(.to)
+                .id(Focus.recipients(.to))
+            if composer.showsCcBcc {
+                recipients(.cc)
+                    .id(Focus.recipients(.cc))
+                recipients(.bcc)
+                    .overlay(alignment: .topTrailing) {
+                        if composer.ccAndBccAreEmpty { hideCcBcc }
+                    }
+                    .id(Focus.recipients(.bcc))
+            }
+            ComposeField(label: "Subject", tap: { focus = .subject }) {
+                TextField(text: $composer.subject, prompt: Text(verbatim: "")) { Text("Subject") }
+                    .nimbraText(.subheadMedium)
+                    .foregroundStyle(Color.textPrimary)
+                    .focused($focus, equals: .subject)
+                    .submitLabel(.next)
+                    .onSubmit { focus = nil; editor.focus() }
+                    .onChange(of: composer.subject) { app.composerChanged(composer) }
+                    .accessibilityLabel(Text("Subject"))
+            }
+            .id(Focus.subject)
+            if !composer.files.isEmpty || !composer.kept.isEmpty {
+                AttachmentStrip(
+                    composer: composer,
+                    removeFile: { app.removeFile($0, from: composer) },
+                    removeKept: { app.removeKept($0, from: composer) }
+                )
+            }
+        }
+    }
 
     // MARK: Parts
 
@@ -278,18 +330,28 @@ struct ComposeView: View {
     }
 
     /// Who to send to, for what is typed in the field with the focus: floating right under
-    /// it, over the fields below.
+    /// it, over the fields below. With the fields scrolled, it hangs from the bottom of
+    /// what shows of them, and scrolls itself if it is taller than the room left.
     @ViewBuilder
-    private var suggestionList: some View {
-        if case .recipients(let field) = focus, !suggestions.isEmpty, let frame = recipientFrames[field] {
-            SuggestionList(people: suggestions, typed: composer[keyPath: Composer.typing(field)]) { person in
+    private func suggestionList(in size: CGSize) -> some View {
+        if case .recipients(let field) = focus, !suggestions.isEmpty,
+           let frame = recipientFrames[field], frame.intersects(fieldsFrame) {
+            let y = min(frame.maxY, fieldsFrame.maxY)
+            let list = SuggestionList(people: suggestions, typed: composer[keyPath: Composer.typing(field)]) { person in
                 composer.add(person.email, to: field)
                 suggestions = []
                 app.composerChanged(composer)
             }
+            ViewThatFits(in: .vertical) {
+                list
+                ScrollView { list }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollDismissesKeyboard(.never)
+            }
+            .frame(maxHeight: max(0, size.height - y), alignment: .top)
             .background(Color.surfaceRaised)
             .overlay(alignment: .bottom) { Rectangle().fill(Color.borderSubtle).frame(height: 1) }
-            .offset(y: frame.maxY)
+            .offset(y: y)
             .transition(.opacity)
         }
     }
@@ -379,7 +441,10 @@ struct ComposeView: View {
         // While typing goes on, wait for a pause.
         try? await Task.sleep(for: .milliseconds(120))
         guard !Task.isCancelled else { return }
-        suggestions = await app.suggestions(for: query, in: composer)
+        let found = await app.suggestions(for: query, in: composer)
+        // Typing went on while they were looked up: the newer search answers.
+        guard !Task.isCancelled else { return }
+        suggestions = found
     }
 
     private func setUp() {

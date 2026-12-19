@@ -30,6 +30,9 @@ struct ThreadRow: View {
     @Environment(\.selectedThread) private var selectedThread
     /// While threads are being selected: whether this one is (`SelectingRow`); nil otherwise.
     @Environment(\.rowCheck) private var check
+    /// A list of several accounts: with account colours on, the row is marked with its own.
+    @Environment(\.listsEveryAccount) private var listsEveryAccount
+    @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -87,6 +90,7 @@ struct ThreadRow: View {
                     .accessibilityHidden(true)
             }
         }
+        .overlay(alignment: .leading) { accountStripe }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(thread.isUnread ? Text("Unread") : Text(verbatim: ""))
@@ -94,6 +98,20 @@ struct ThreadRow: View {
     }
 
     private static let avatarSize: CGFloat = 40
+    /// The account colour at the row's left edge: narrower than the Mac's 4, beside the
+    /// iPhone's edge.
+    private static let accountStripeWidth: CGFloat = 3
+
+    /// In a list of several accounts with account colours on (Settings › Appearance): its
+    /// account's colour down the row's whole height, so one account's rows read as one bar.
+    @ViewBuilder private var accountStripe: some View {
+        if accountColors, listsEveryAccount, let tint = Color(engineHex: app.accountStripe(thread.id.account)) {
+            Rectangle()
+                .fill(tint)
+                .frame(width: Self.accountStripeWidth)
+                .accessibilityHidden(true)
+        }
+    }
 
     /// Picked while selecting, else the thread shown beside the list.
     private var isSelected: Bool {

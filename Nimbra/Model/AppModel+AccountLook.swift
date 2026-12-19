@@ -38,6 +38,31 @@ extension AppModel {
         await rereadLook(id)
     }
 
+    /// The colour (`#rrggbb`) at the left of an account's rows in a list of several accounts
+    /// (Settings › Appearance › Account colors), as the Mac's `stripe_hex` gives it: the one
+    /// chosen for it, else, in the accounts' order, the palette's colours no account chose,
+    /// in turn, so no two bars look alike (the whole palette again once every colour is
+    /// chosen). Nil with one account, which has no rows to tell apart, and for an account no
+    /// longer there.
+    func accountStripe(_ id: Account.ID) -> String? {
+        guard accounts.count > 1, let index = accounts.firstIndex(where: { $0.id == id }) else { return nil }
+        return Self.stripe(chosen: accounts.map(\.color), index: index, palette: palette.map(\.hex))
+    }
+
+    /// `accountStripe`'s rule, for `chosen`, each account's own colour in order.
+    nonisolated static func stripe(chosen: [String?], index: Int, palette: [String]) -> String? {
+        guard chosen.indices.contains(index), !palette.isEmpty else { return nil }
+        func valid(_ hex: String?) -> Bool {
+            guard let hex else { return false }
+            return hex.count == 7 && hex.first == "#" && hex.dropFirst().allSatisfy(\.isHexDigit)
+        }
+        if let own = chosen[index], valid(own) { return own }
+        let free = palette.filter { hex in !chosen.contains { $0?.caseInsensitiveCompare(hex) == .orderedSame } }
+        let nth = chosen[..<index].filter { !valid($0) }.count
+        if free.isEmpty { return palette[nth % palette.count] }
+        return free[nth % free.count]
+    }
+
     /// The account's nickname and colour as the engine kept them.
     private func rereadLook(_ id: Account.ID) async {
         guard let kept = await engine(work: { $0.accounts().first { $0.id == id } }) ?? nil,
@@ -97,6 +122,8 @@ extension AppModel {
         clearingAccounts.insert(id)
         defer { clearingAccounts.remove(id) }
         guard await engine(for: id, report: true, work: { try $0.clearAccountMail(accountId: id) }) != nil else { return false }
+        // Its inbox is no longer known to be empty until it is listed again.
+        firstSyncStore.forget(id)
         listings = listings.filter { $0.key.account != id }
         opened = opened.filter { $0.key.account != id }
         snoozedThreads[id] = nil

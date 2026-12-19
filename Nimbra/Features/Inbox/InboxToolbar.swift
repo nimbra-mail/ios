@@ -96,14 +96,15 @@ enum InboxToolbar {
 
     /// "Inbox" over today's date, or over what waits while offline.
     struct Title: View {
+        var wrapsAtAccessibilitySizes = false
         @Environment(AppModel.self) private var app
 
         var body: some View {
             // MARK: Sending: offline, the overline says so and how much waits.
             if let subtitle = app.connectionSubtitle {
-                NavTitle(title: Text("Inbox"), subtitle: Text(verbatim: subtitle), subtitleColor: .accentAmber)
+                NavTitle(title: Text("Inbox"), subtitle: Text(verbatim: subtitle), subtitleColor: .accentAmber, wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes)
             } else {
-                NavTitle(title: Text("Inbox"), subtitle: Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()))
+                NavTitle(title: Text("Inbox"), subtitle: Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()), wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes)
             }
         }
     }

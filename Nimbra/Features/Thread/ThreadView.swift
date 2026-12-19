@@ -401,8 +401,13 @@ struct ThreadView: View {
 
     @ViewBuilder
     private func more(_ thread: MailThread) -> some View {
-        Button { answer(.replyAll) } label: {
-            Label { Text("Reply all") } icon: { Icon(.replyAll) }
+        // Not when the latest message has no one else to answer, nor beside the list when
+        // the column's bar shows it already (ThreadColumn).
+        let reachesOthers = app.replyAllReachesOthers(id)
+        if reachesOthers == nil || (reachesOthers == true && layout.hasActionBar) {
+            Button { answer(.replyAll) } label: {
+                Label { Text("Reply all") } icon: { Icon(.replyAll) }
+            }
         }
         // The latest message as it arrived, an .eml; Forward itself is in the action bar.
         Button { answer(.forwardAsAttachment) } label: {

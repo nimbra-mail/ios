@@ -58,15 +58,7 @@ extension AppModel {
 
     /// Every account's `mailbox`, from the device at once, then up to date.
     func showEvery(_ mailbox: Mailbox) async {
-        let key = ListingKey.every(mailbox)
-        if listings[key] == nil {
-            let names = labelNamesByAccount
-            // All inboxes is the engine's every inbox; its own call says so.
-            if let rows = await engine(work: { try mailbox == .inbox ? $0.cachedAllInboxes() : $0.cachedEveryMailbox(mailbox: mailbox) }) {
-                listings[key] = Listing(threads: keepingOutLeft(rows.map { Self.thread($0, names: names) }, in: key, fresh: false))
-                askAttachmentFlags(key)
-            }
-        }
+        await loadCachedEvery(mailbox)
         if mailbox == .snoozed || mailbox == .reminders {
             for account in accounts { await loadSnoozes(account.id) }
         }
@@ -82,6 +74,7 @@ extension AppModel {
     /// Network.
     func refreshEvery(_ mailbox: Mailbox) async {
         let key = ListingKey.every(mailbox)
+        await loadCachedEvery(mailbox)
         guard listings[key]?.isRefreshing != true else { return }
         listings[key, default: Listing()].isRefreshing = true
         defer { listings[key]?.isRefreshing = false }
@@ -109,6 +102,22 @@ extension AppModel {
                 unread[count.labelId, default: [:]]["INBOX"] = Int(count.unread)
             }
         }
+    }
+
+    /// Every account's `mailbox` as kept on the device, when nothing lists it yet. All
+    /// inboxes is kept as it was when the device has listed every account's inbox, so an
+    /// empty one is Inbox zero before the network answers. Disk.
+    private func loadCachedEvery(_ mailbox: Mailbox) async {
+        let key = ListingKey.every(mailbox)
+        guard listings[key] == nil else { return }
+        let names = labelNamesByAccount
+        // All inboxes is the engine's every inbox; its own call says so.
+        guard let rows = await engine(work: { try mailbox == .inbox ? $0.cachedAllInboxes() : $0.cachedEveryMailbox(mailbox: mailbox) }),
+              listings[key] == nil else { return }
+        var listing = Listing(threads: keepingOutLeft(rows.map { Self.thread($0, names: names) }, in: key, fresh: false))
+        listing.isKept = mailbox == .inbox && !accounts.isEmpty && accounts.allSatisfy { firstSyncStore.hasLoaded($0.id) }
+        listings[key] = listing
+        askAttachmentFlags(key)
     }
 
     func loadMoreAllInboxes() async {

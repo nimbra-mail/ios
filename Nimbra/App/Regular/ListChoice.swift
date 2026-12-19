@@ -19,8 +19,8 @@ extension AppModel {
     /// Whether the list has nothing to show yet: no threads, and its first page still coming.
     func isLoading(_ choice: ListChoice) -> Bool {
         switch choice {
-        case .inbox: inboxThreads.isEmpty && inboxListing?.isFresh != true
-        case .listing(let key): (listings[key]?.threads ?? []).isEmpty && listings[key]?.isFresh != true
+        case .inbox: inboxThreads.isEmpty && inboxListing?.isListed != true
+        case .listing(let key): (listings[key]?.threads ?? []).isEmpty && listings[key]?.isListed != true
         }
     }
 
@@ -28,8 +28,8 @@ extension AppModel {
     /// All inboxes alike.
     func isInboxZero(_ choice: ListChoice) -> Bool {
         switch choice {
-        case .inbox: inboxThreads.isEmpty && inboxListing?.isFresh == true
-        case .listing(let key): key == .allInboxes && (listings[key]?.threads ?? []).isEmpty && listings[key]?.isFresh == true
+        case .inbox: inboxThreads.isEmpty && inboxListing?.isListed == true
+        case .listing(let key): key == .allInboxes && (listings[key]?.threads ?? []).isEmpty && listings[key]?.isListed == true
         }
     }
 }

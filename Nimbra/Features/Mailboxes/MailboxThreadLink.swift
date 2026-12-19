@@ -79,10 +79,12 @@ struct MailboxThreadLink: View {
             inDrafts: mailbox == .drafts,
             ownCopies: mailbox == .drafts || mailbox == .sent
         )
+        .environment(\.listsEveryAccount, listKey?.isEveryAccount == true)
     }
 
-    /// Drafts marks each row a draft. Rows are not tagged with their account, in a merged
-    /// list either: the Mac does not, and a domain cannot tell two Gmail accounts apart.
+    /// Drafts marks each row a draft. Rows get no account pill, in a merged list either: the
+    /// Mac gives none, and a domain cannot tell two Gmail accounts apart. With account
+    /// colours on, a merged list's rows get their account's bar instead (`ThreadRow`).
     private var pill: (name: String, dot: Color)? {
         if mailbox == .drafts { return (String(localized: "Draft"), .accentRose) }
         return nil

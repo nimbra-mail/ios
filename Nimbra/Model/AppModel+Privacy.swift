@@ -17,6 +17,8 @@ extension AppModel {
             try engine.clearAvatarCache()
         }
         pictures.clear()
+        // Nothing is kept now, so no inbox is known to be empty until it is listed again.
+        for account in accounts { firstSyncStore.forget(account.id) }
         listings = [:]
         opened = [:]
         snoozedThreads = [:]

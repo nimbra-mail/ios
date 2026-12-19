@@ -90,7 +90,7 @@ struct DuoSplitView: View {
 
     /// 07 · Inbox zero: the Inbox is empty, and listed.
     private var isInboxZero: Bool {
-        choice == .tab(.inbox) && app.inboxThreads.isEmpty && app.inboxListing?.isFresh == true
+        choice == .tab(.inbox) && app.inboxThreads.isEmpty && app.inboxListing?.isListed == true
     }
 
     /// The line between the list and the thread (Figma: Divider, border/subtle); none
@@ -253,7 +253,7 @@ private struct DuoInboxColumn<Sky: View>: View {
     /// The threads opened over the list, without a selection.
     @State private var opened: [MailThread.ID] = []
     /// The header row over the stack, as on the iPhone.
-    @State private var header = InboxHeader()
+    @State private var header = InboxHeader(reservesSpace: true)
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -271,27 +271,33 @@ private struct DuoInboxColumn<Sky: View>: View {
         .environment(\.selectThread, selection.map { selection in { selection.wrappedValue = $0 } })
         .environment(header)
         .overlay(alignment: .top) {
-            // MARK: Selection: Cancel, how many, Select all, as on the iPhone.
-            if app.isSelecting(in: app.inboxKey), opened.isEmpty {
-                SelectionHeaderRow()
-                    .accessibilitySortPriority(1)
-                    .transition(.opacity)
-            } else {
+            headerRow
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { header.reservedHeight = $0 }
+        }
+        .animation(.smooth(duration: 0.25), value: app.isSelecting(in: app.inboxKey))
+    }
+
+    @ViewBuilder
+    private var headerRow: some View {
+        // MARK: Selection: Cancel, how many, Select all, as on the iPhone.
+        if app.isSelecting(in: app.inboxKey), opened.isEmpty {
+            SelectionHeaderRow()
+                .accessibilitySortPriority(1)
+                .transition(.opacity)
+        } else {
             InboxHeaderRow(header: header) {
                 if !opened.isEmpty { opened.removeLast() }
             } listLeading: {
                 InboxToolbar.Account()
             } listTitle: {
-                InboxToolbar.Title()
+                InboxToolbar.Title(wrapsAtAccessibilitySizes: true)
             } listFirst: {
                 InboxToolbar.Search()
             } listSecond: {
                 InboxToolbar.More()
             }
             .accessibilitySortPriority(1)
-            }
         }
-        .animation(.smooth(duration: 0.25), value: app.isSelecting(in: app.inboxKey))
     }
 }
 

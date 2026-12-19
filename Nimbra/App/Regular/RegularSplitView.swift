@@ -3,10 +3,12 @@ import SwiftUI
 /// The iPad's layout (the regular width, `AppLayout.regular`): the floating sidebar, the
 /// list and the thread (02 · Inbox), each column with its own bar.
 ///
-/// - Landscape opens with the sidebar; hiding it leaves the list and a wider thread
-///   (06 · Sidebar hidden).
-/// - Portrait opens without it; Show sidebar floats it over the list and the thread, over a
-///   scrim (06 · Sidebar shown · Portrait).
+/// - Landscape opens with the sidebar where the thread keeps room beside it
+///   (`RegularColumnWidths`); hiding it leaves the list and a wider thread (06 · Sidebar
+///   hidden).
+/// - Portrait, and a landscape window too narrow for it (the iPhone Duo's open screens), opens
+///   without it; Show sidebar floats it over the list and the thread, over a scrim (06 ·
+///   Sidebar shown · Portrait).
 /// - In landscape, the thread's sidebar button (before Done) hides the sidebar and the list, and the
 ///   thread fills the screen on its own (03 · Thread), with Back to Inbox; so does a
 ///   notification.
@@ -14,14 +16,15 @@ import SwiftUI
 ///   spreads behind the sidebar.
 struct RegularSplitView: View {
     @Environment(AppModel.self) private var app
-    /// The sidebar beside the list, in landscape.
+    /// The sidebar beside the list, where it docks.
     @State private var showsSidebar = true
-    /// The sidebar floating over the list, in portrait.
+    /// The sidebar floating over the list, where it doesn't.
     @State private var floatsSidebar = false
     @State private var list: ListChoice
     @State private var selection: MailThread.ID?
     @State private var isThreadFullScreen = RegularSplitView.fullScreenAtLaunch
-    @State private var isLandscape = true
+    /// The width the columns share, once measured.
+    @State private var widths: RegularColumnWidths?
 
     init(list: ListChoice = .inbox) {
         _list = State(initialValue: list)
@@ -38,14 +41,20 @@ struct RegularSplitView: View {
         // The bars and the sidebar's glass a little lower than the status bar's text.
         .safeAreaPadding(.top, Self.topGap)
         .overlay { floatingSidebar }
-        .onGeometryChange(for: Bool.self) { proxy in
+        .onGeometryChange(for: RegularColumnWidths.self) { proxy in
             let insets = proxy.safeAreaInsets
-            return proxy.size.width + insets.leading + insets.trailing > proxy.size.height + insets.top + insets.bottom
-        } action: { landscape in
-            // Landscape opens with the sidebar, portrait without; turning the iPad starts over.
-            isLandscape = landscape
-            showsSidebar = landscape
-            floatsSidebar = false
+            return RegularColumnWidths(
+                available: proxy.size.width,
+                isLandscape: proxy.size.width + insets.leading + insets.trailing > proxy.size.height + insets.top + insets.bottom
+            )
+        } action: { measured in
+            // Opens with the sidebar where it docks, without it elsewhere; turning the iPad
+            // across that line starts over.
+            if measured.canDockSidebar != widths?.canDockSidebar {
+                showsSidebar = measured.canDockSidebar
+                floatsSidebar = false
+            }
+            widths = measured
         }
         // The first thread is shown at once, and another when the list changes under it.
         .onChange(of: app.threads(in: list).map(\.id), initial: true) { _, ids in
@@ -96,26 +105,27 @@ struct RegularSplitView: View {
 
     // MARK: Columns
 
-    /// The sidebar (landscape), the list and the thread, side by side. The sidebar floats on
+    /// The sidebar (where it docks), the list and the thread, side by side. The sidebar floats on
     /// its own glass beside the list, as it does over Inbox zero's sky; each column has its
     /// own stack and bar, so no split view lays them out (its hidden sidebar column kept an
     /// empty strip beside the glass).
     private var columns: some View {
         HStack(spacing: 0) {
-            if isLandscape && showsSidebar && !isThreadFullScreen {
+            if isSidebarDocked && !isThreadFullScreen {
                 sidebarPanel
             }
             if !isThreadFullScreen {
                 listColumn
-                    .frame(width: Self.listWidth)
+                    .frame(width: widths?.list ?? RegularColumnWidths.listWidth)
                     .transition(.move(edge: .leading).combined(with: .opacity))
                 Rectangle()
                     .fill(Color.borderSubtle)
-                    .frame(width: 1)
+                    .frame(width: RegularColumnWidths.separatorWidth)
                     .ignoresSafeArea()
             }
             ThreadColumn(
                 list: list, selection: $selection, isFullScreen: isThreadFullScreen,
+                hidesSidebar: isSidebarDocked,
                 hideColumns: isLandscape ? { setFullScreen(true) } : nil
             ) {
                 setFullScreen(false)
@@ -125,15 +135,15 @@ struct RegularSplitView: View {
     }
 
     /// Inbox zero: the sky over the whole screen, the sidebar's glass floating over it
-    /// (landscape), and the list's bar across the rest, with no thread.
+    /// (where it docks), and the list's bar across the rest, with no thread.
     private var inboxZero: some View {
         HStack(spacing: 0) {
-            if isLandscape && showsSidebar {
+            if isSidebarDocked {
                 sidebarPanel
             }
             listColumn
         }
-        .background { InboxZeroView(leadingInset: isLandscape && showsSidebar ? Self.sidebarWidth + 16 : 0) }
+        .background { InboxZeroView(leadingInset: isSidebarDocked ? RegularColumnWidths.sidebarWidth + 16 : 0) }
     }
 
     /// The landscape sidebar beside the list, with mail and at Inbox zero alike: its glass
@@ -144,7 +154,8 @@ struct RegularSplitView: View {
         // Nothing after it: the list's own 8 pt inset is the gap, as on the list's other
         // side.
         floatingPanel
-            .padding([.leading, .bottom], 8)
+            .padding(.leading, RegularColumnWidths.sidebarInset)
+            .padding(.bottom, 8)
             .ignoresSafeArea(edges: .bottom)
             .padding(.top, -12)
             .transition(.move(edge: .leading).combined(with: .opacity))
@@ -161,19 +172,19 @@ struct RegularSplitView: View {
 
     private var listColumn: some View {
         ListColumn(
-            list: list, selection: $selection, isSidebarHidden: !(isLandscape && showsSidebar),
+            list: list, selection: $selection, isSidebarHidden: !isSidebarDocked,
             sidebarButton: sidebarButton
         )
     }
 
     /// The list bar's sidebar button, while the sidebar is hidden: shows it (floating over
-    /// the columns in portrait, 06 · Sidebar shown · Portrait). The thread's own button
+    /// the columns where it doesn't dock, 06 · Sidebar shown · Portrait). The thread's own button
     /// hides the sidebar and the list together.
     private var sidebarButton: ListColumn.SidebarButton {
         ListColumn.SidebarButton(label: "Show sidebar") { setSidebar(shown: true) }
     }
 
-    // MARK: Portrait's floating sidebar
+    // MARK: The floating sidebar
 
     @ViewBuilder
     private var floatingSidebar: some View {
@@ -194,7 +205,7 @@ struct RegularSplitView: View {
     /// The sidebar on its own glass, as the system floats it.
     private var floatingPanel: some View {
         SidebarView(list: $list) { setSidebar(shown: false) }
-            .frame(width: Self.sidebarWidth)
+            .frame(width: RegularColumnWidths.sidebarWidth)
             .glassEffect(.regular, in: .rect(cornerRadius: 26))
     }
 
@@ -202,14 +213,17 @@ struct RegularSplitView: View {
 
     /// Space between the status bar and the top row (the bars, the sidebar's glass).
     private static let topGap: CGFloat = 8
-    /// The list column's width (Figma: 384).
-    private static let listWidth: CGFloat = 384
-    /// The sidebar's width (Figma: 320, floating 8 pt in).
-    private static let sidebarWidth: CGFloat = 320
+
+    /// Landscape until measured, as the iPad opens.
+    private var isLandscape: Bool { widths?.isLandscape ?? true }
+    /// Whether the sidebar can sit beside the list (`RegularColumnWidths.canDockSidebar`).
+    private var canDockSidebar: Bool { widths?.canDockSidebar ?? false }
+    /// The sidebar beside the list, not floating.
+    private var isSidebarDocked: Bool { canDockSidebar && showsSidebar }
 
     private func setSidebar(shown: Bool) {
         withAnimation(.smooth) {
-            if isLandscape {
+            if canDockSidebar {
                 showsSidebar = shown
             } else {
                 floatsSidebar = shown
@@ -222,7 +236,7 @@ struct RegularSplitView: View {
             isThreadFullScreen = fullScreen
             floatsSidebar = false
             // Back from the thread on its own: every column again.
-            if !fullScreen, isLandscape { showsSidebar = true }
+            if !fullScreen, canDockSidebar { showsSidebar = true }
         }
     }
 

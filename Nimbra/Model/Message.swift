@@ -84,6 +84,29 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
     /// Everyone it went to that the others could see: To, then Cc.
     var recipients: [Person] { to + cc }
 
+    /// Whether Reply all reaches someone Reply does not, by the engine's addressing
+    /// (core's `composing.rs`): never the account's own addresses (`ownAddresses`, its
+    /// own and its aliases), each address once, any case. On the account's own message
+    /// Reply already goes to every To, so only its Cc and Bcc can add anyone; on anyone
+    /// else's it goes to the Reply-To (else the sender), and Reply all adds To and Cc.
+    func canReplyAll(ownAddresses: [String]) -> Bool {
+        func normalized(_ address: String) -> String {
+            address.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        }
+        let own = Set(ownAddresses.map(normalized))
+        func others(_ people: [Person]) -> Set<String> {
+            Set(people.map { normalized($0.email) }.filter { !$0.isEmpty }).subtracting(own)
+        }
+        let sender = normalized(from.email)
+        if own.contains(sender) {
+            return !others(cc + bcc).subtracting(others(to)).isEmpty
+        }
+        let replyAddress = replyTo.map { normalized($0.email) } ?? ""
+        let reply = replyAddress.isEmpty ? sender : replyAddress
+        guard !reply.isEmpty else { return false }
+        return !others(recipients).subtracting([reply]).isEmpty
+    }
+
     /// The first line with words in it, for a folded message.
     var preview: String {
         lines.first ?? ""

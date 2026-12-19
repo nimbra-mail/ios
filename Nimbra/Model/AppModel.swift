@@ -459,6 +459,13 @@ nonisolated struct Listing: Equatable, Sendable {
     var nextPage: String?
     /// Brought up to date at least once since launch.
     var isFresh = false
+    /// What the device kept is the mailbox as it was last listed, so an empty one is
+    /// known to be empty (an inbox the device has listed before), before it is brought
+    /// up to date.
+    var isKept = false
+    /// Listed: up to date, or as kept from the last listing. Until then an empty list is
+    /// still coming (loading rows), after it is empty (Inbox zero).
+    var isListed: Bool { isFresh || isKept }
     var isRefreshing = false
     var isLoadingMore = false
 }

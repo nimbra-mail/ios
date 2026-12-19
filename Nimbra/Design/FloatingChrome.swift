@@ -15,8 +15,9 @@ import UIKit
 ///
 /// Not an item of the navigation bar: UIKit builds a pushed page's bar items again once the
 /// push has ended, and two pages' items never share one glass container. The bar stays on
-/// those pages, empty, and lets touches through to the page under it; its Back is hidden
-/// (the row's Back pops the page, and `SwipeBack` keeps the edge swipe).
+/// the iPhone's pages, empty, and lets touches through to the page under it. In a Duo
+/// column the empty bar can collapse, so the page reserves the overlay's measured height.
+/// The system Back is hidden (the row's Back pops the page, and `SwipeBack` keeps the edge swipe).
 ///
 /// Outside the Inbox's stack (a thread from Mailboxes or Search) there is no row: the thread
 /// keeps the system's Back and puts its Star and More in the bar. Search's stack draws the
@@ -112,7 +113,7 @@ struct BarSubjectRow: View {
 extension AppModel {
     /// The whole Inbox is empty and listed (not just one of its categories).
     var isWholeInboxZero: Bool {
-        split == nil && inboxThreads.isEmpty && inboxListing?.isFresh == true
+        split == nil && inboxThreads.isEmpty && inboxListing?.isListed == true
     }
 }
 
@@ -128,6 +129,15 @@ nonisolated enum InboxHeaderContent: Equatable {
 /// thread last drew them.
 @Observable
 final class InboxHeader {
+    /// The Duo's columns reserve the row themselves, since their empty navigation bar can collapse.
+    let reservesSpace: Bool
+    /// The overlay's actual height, including its title at larger text sizes.
+    var reservedHeight = FloatingChrome.itemSize
+
+    init(reservesSpace: Bool = false) {
+        self.reservesSpace = reservesSpace
+    }
+
     private(set) var shown: InboxHeaderContent = .list
     /// Each thread's views. Not observed itself: threads hand theirs over while SwiftUI
     /// updates them, and a read there would subscribe the thread to its own write (an
@@ -243,7 +253,7 @@ private struct InboxHeaderPage: ViewModifier {
 
     func body(content page: Content) -> some View {
         page
-            .toolbar { EmptyPrincipal() }
+            .emptyInboxBar(header: header)
             .background {
                 InboxHeaderDriver(header: header, content: content, buttons: nil, title: nil)
             }
@@ -264,7 +274,7 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
             content
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationBarBackButtonHidden()
-                .toolbar { EmptyPrincipal() }
+                .emptyInboxBar(header: header)
                 // VoiceOver's scrub goes back, as with the bar's Back.
                 .accessibilityAction(.escape) { dismiss() }
                 .background {
@@ -302,6 +312,17 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
     }
 }
 
+private extension View {
+    @ViewBuilder func emptyInboxBar(header: InboxHeader?) -> some View {
+        if let header, header.reservesSpace {
+            toolbar(.hidden, for: .navigationBar)
+                .safeAreaPadding(.top, header.reservedHeight)
+        } else {
+            toolbar { EmptyPrincipal() }
+        }
+    }
+}
+
 /// An empty item of the page's own: keeps the bar's title out of the row's middle.
 private struct EmptyPrincipal: ToolbarContent {
     var body: some ToolbarContent {
@@ -329,6 +350,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     @ViewBuilder var listSecond: ListSecond
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.inboxHeaderIsNarrow) private var isNarrow
     @Environment(\.inboxHeaderHidesAccount) private var hidesAccount
     @Environment(\.inboxHeaderTitleLeads) private var titleLeads
@@ -336,49 +358,76 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        // The title alone over a bare Inbox zero (07 · Inbox zero on the iPhone Duo).
-        let titleOnly = zeroIsBare && header.shown == .list && app.isWholeInboxZero
-        ZStack {
-            HStack(spacing: FloatingChrome.itemGap) {
-                if (hidesAccount || titleOnly) && header.shown == .list {
-                    // Its place kept, so the title stays centred.
-                    placeholder
-                } else {
-                    slot { leading }
-                }
-                Spacer(minLength: 0)
-                if titleOnly {
-                    placeholder
-                } else {
-                    slot { first }
-                }
-                // Narrow, the Inbox leaves out More (a thread keeps its own).
-                if titleOnly {
-                    placeholder
-                } else if !(isNarrow && header.shown == .list) {
-                    slot { second }
-                }
-            }
-            if isNarrow && titleLeads {
-                // Beside the account, as there is no room to centre it.
-                title
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, FloatingChrome.itemSize + FloatingChrome.narrowTitleGap)
-                    .padding(.trailing, FloatingChrome.itemSize + FloatingChrome.titleGap)
-            } else if isNarrow {
-                // Centred between the account and Search.
-                title
-                    .padding(.horizontal, FloatingChrome.itemSize + FloatingChrome.titleGap)
+        Group {
+            if header.reservesSpace {
+                row
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: FloatingChrome.itemSize)
             } else {
-                title
-                    .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
+                row.frame(height: FloatingChrome.itemSize)
             }
         }
-        .frame(height: FloatingChrome.itemSize)
         // Level with the bar's items: under the status bar, inside the screen's margins.
         .padding(.horizontal, FloatingChrome.margin)
         .tint(Color.textPrimary)
         .accessibilityElement(children: .contain)
+    }
+
+    /// The title alone over a bare Inbox zero (07 · Inbox zero on the iPhone Duo).
+    private var titleOnly: Bool {
+        zeroIsBare && header.shown == .list && app.isWholeInboxZero
+    }
+
+    @ViewBuilder
+    private var row: some View {
+        if header.reservesSpace, dynamicTypeSize.isAccessibilitySize, header.shown == .list {
+            // Give the title and date the column's full width at accessibility sizes.
+            VStack(spacing: FloatingChrome.titleGap) {
+                if !titleOnly { controls }
+                title.frame(maxWidth: .infinity)
+            }
+        } else {
+            ZStack {
+                controls
+                if isNarrow && titleLeads {
+                    // Beside the account, as there is no room to centre it.
+                    title
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, FloatingChrome.itemSize + FloatingChrome.narrowTitleGap)
+                        .padding(.trailing, FloatingChrome.itemSize + FloatingChrome.titleGap)
+                } else if isNarrow {
+                    // Centred between the account and Search.
+                    title
+                        .padding(.horizontal, FloatingChrome.itemSize + FloatingChrome.titleGap)
+                } else {
+                    title
+                        .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
+                }
+            }
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: FloatingChrome.itemGap) {
+            if (hidesAccount || titleOnly) && header.shown == .list {
+                // Its place kept, so the title stays centred.
+                placeholder
+            } else {
+                slot { leading }
+            }
+            Spacer(minLength: 0)
+            if titleOnly {
+                placeholder
+            } else {
+                slot { first }
+            }
+            // Narrow, the Inbox leaves out More (a thread keeps its own).
+            if titleOnly {
+                placeholder
+            } else if !(isNarrow && header.shown == .list) {
+                slot { second }
+            }
+        }
     }
 
     private var placeholder: some View {
@@ -386,9 +435,15 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     }
 
     /// One glass circle; what is in it changes with the page.
+    @ViewBuilder
     private func slot(@ViewBuilder _ content: () -> some View) -> some View {
-        ZStack { content() }
-            .chromeGlass()
+        if header.reservesSpace {
+            ZStack { content() }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .chromeGlass()
+        } else {
+            ZStack { content() }.chromeGlass()
+        }
     }
 
     private var transition: AnyTransition {

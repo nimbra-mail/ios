@@ -7,6 +7,8 @@ struct NavTitle: View {
     var subtitle: Text?
     /// The Overline's color: tertiary, or amber for the Inbox's Offline state (14 · Offline).
     var subtitleColor = Color.textTertiary
+    var wrapsAtAccessibilitySizes = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,7 +24,7 @@ struct NavTitle: View {
                     .minimumScaleFactor(0.8)
             }
         }
-        .lineLimit(1)
+        .lineLimit(wrapsAtAccessibilitySizes && dynamicTypeSize.isAccessibilitySize ? nil : 1)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }

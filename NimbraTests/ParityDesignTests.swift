@@ -29,6 +29,75 @@ struct ParityDesignTests {
 
     // MARK: Compose · reply-all
 
+    @Test func replyAllVisibilityExcludesTheAccountAliasesAndDuplicateAddresses() {
+        let own = ["me@example.com", "alias@example.com"]
+        let sender = Person(name: "Ana", email: "ana@example.com")
+        let me = Person(name: "Me", email: "ME@example.com")
+        let alias = Person(name: "Alias", email: " ALIAS@example.com ")
+        let repeatedSender = Person(name: "Ana again", email: "ANA@example.com ")
+        let other = Person(name: "Ben", email: "ben@example.com")
+        var message = Nimbra.Message(from: sender, to: [me, alias, repeatedSender], cc: [sender], date: .now, body: "Hello")
+        #expect(!message.canReplyAll(ownAddresses: own))
+        message.cc.append(other)
+        #expect(message.canReplyAll(ownAddresses: own))
+    }
+
+    @Test func replyAllUsesReplyToAndOnlyExposesBccForAnOwnMessage() {
+        let own = ["me@example.com", "alias@example.com"]
+        let me = Person(name: "Me", email: "me@example.com")
+        let alias = Person(name: "Alias", email: "alias@example.com")
+        let sender = Person(name: "Ana", email: "ana@example.com")
+        let reply = Person(name: "Reply address", email: "reply@example.com")
+        let other = Person(name: "Ben", email: "ben@example.com")
+        var message = Nimbra.Message(from: sender, to: [me, reply], bcc: [other], replyTo: reply, date: .now, body: "Hello")
+        #expect(!message.canReplyAll(ownAddresses: own))
+        message.cc = [other]
+        #expect(message.canReplyAll(ownAddresses: own))
+        var sent = Nimbra.Message(from: alias, to: [sender], date: .now, body: "Hello")
+        #expect(!sent.canReplyAll(ownAddresses: own))
+        sent.bcc = [other]
+        #expect(sent.canReplyAll(ownAddresses: own))
+    }
+
+    /// Reply on the account's own message already goes to all of its To (core's
+    /// `composing.rs`): Reply all adds only who its Cc and Bcc name beyond them.
+    @Test func replyAllOnAnOwnMessageNeedsCcOrBccBeyondItsTo() {
+        let own = ["me@example.com"]
+        let me = Person(name: "Me", email: "me@example.com")
+        let ana = Person(name: "Ana", email: "ana@example.com")
+        let ben = Person(name: "Ben", email: "ben@example.com")
+        var sent = Nimbra.Message(from: me, to: [ana, ben], date: .now, body: "Hello")
+        #expect(!sent.canReplyAll(ownAddresses: own))
+        sent.cc = [Person(name: "Ben again", email: "BEN@example.com")]
+        #expect(!sent.canReplyAll(ownAddresses: own))
+        sent.cc.append(Person(name: "Carla", email: "carla@example.com"))
+        #expect(sent.canReplyAll(ownAddresses: own))
+    }
+
+    @Test func replyAllVisibilityMatchesTheSampleThreads() async {
+        let app = AppModel.sample()
+        await app.start()
+        let launch = Nimbra.MailThread.ID(account: SampleData.work.id, thread: "launch")
+        let payout = Nimbra.MailThread.ID(account: SampleData.work.id, thread: "payout")
+        let offsite = Nimbra.MailThread.ID(account: SampleData.work.id, thread: "offsite")
+        for id in [launch, payout, offsite] { await app.loadMessages(id) }
+        #expect(app.replyAllReachesOthers(launch) == true)
+        #expect(app.replyAllReachesOthers(payout) == false)
+        #expect(app.replyAllReachesOthers(offsite) == false)
+    }
+
+    /// Before its messages are read nothing is known: Reply all stays offered, as before.
+    @Test func replyAllIsUnknownUntilTheMessagesAreRead() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("t1")] }
+        let app = Fixture.app(engine)
+        await app.start()
+        let id = Nimbra.MailThread.ID(account: "i1", thread: "t1")
+        #expect(app.thread(id) != nil)
+        #expect(app.thread(id)?.latest == nil)
+        #expect(app.replyAllReachesOthers(id) == nil)
+    }
+
     @Test func replyAllKeepsCcAndBccInTheComposer() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock {

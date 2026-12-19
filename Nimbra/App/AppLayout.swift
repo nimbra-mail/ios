@@ -7,7 +7,9 @@ import SwiftUI
 /// - `duo` (600 to 900 pt): the list and the thread side by side, the iPhone Duo's open
 ///   screens and a mid-width iPad window.
 /// - `regular` (900 pt and wider): the sidebar, the list and the thread
-///   (`RegularSplitView`), the iPad's full screen in either orientation.
+///   (`RegularSplitView`), the iPad's full screen in either orientation and the iPhone
+///   Duo's open screens in landscape; the sidebar floats where docking it would leave the
+///   thread too narrow (`RegularColumnWidths`).
 nonisolated enum AppLayout: Equatable, Sendable {
     case compact
     case duo

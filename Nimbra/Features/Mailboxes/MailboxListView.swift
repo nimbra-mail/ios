@@ -60,7 +60,7 @@ struct MailboxListView: View {
                 }
                 .padding(.horizontal, listInset)
                 .padding(.bottom, 24)
-            } else if listing?.isFresh == true {
+            } else if listing?.isListed == true {
                 // An inbox's Inbox zero fills the screen behind the bar (below).
                 if key.mailbox != .inbox {
                     EmptyMailboxView(mailbox: key.mailbox, name: title)
@@ -90,7 +90,7 @@ struct MailboxListView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             // All inboxes, or an account's Inbox, empty: Inbox zero, as the Inbox tab shows it.
-            if key.mailbox == .inbox, threads.isEmpty, listing?.isFresh == true {
+            if key.mailbox == .inbox, threads.isEmpty, listing?.isListed == true {
                 InboxZeroView(pull: pulled)
             } else {
                 Color.bgList

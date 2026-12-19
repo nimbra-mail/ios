@@ -1,0 +1,71 @@
+import Foundation
+import NimbraCore
+import Testing
+@testable import Nimbra
+
+/// The list's look (Settings › Appearance), as on the Mac: each row of a list of several
+/// accounts marked with its account's colour.
+@MainActor
+struct ListLookTests {
+    private func app(_ accounts: [NimbraCore.Account]) async -> AppModel {
+        let app = Fixture.app(FakeEngine(accounts: accounts))
+        await app.start()
+        return app
+    }
+
+    @Test func theCalmListIsTheDefault() {
+        #expect(!ListLook.accountColorsByDefault)
+    }
+
+    @Test func anAccountsChosenColourMarksItsRows() async {
+        let app = await app([Fixture.gmail, Fixture.imap])
+        await app.setAccountColor("i1", "#16a766")
+        #expect(app.accountStripe("i1") == "#16a766")
+    }
+
+    @Test func withoutAColourARowTakesThePalettesColourOfItsAccountsPlace() async {
+        let app = await app([Fixture.gmail, Fixture.imap, Fixture.microsoft])
+        let palette = AppModel.palette.map(\.hex)
+        #expect(app.accountStripe("g1") == palette[0])
+        #expect(app.accountStripe("i1") == palette[1])
+        #expect(app.accountStripe("o1") == palette[2])
+    }
+
+    @Test func oneAccountHasNoRowsToTellApart() async {
+        let app = await app([Fixture.gmail])
+        #expect(app.accountStripe("g1") == nil)
+    }
+
+    @Test func anAccountNoLongerThereHasNoColour() async {
+        let app = await app([Fixture.gmail, Fixture.imap])
+        #expect(app.accountStripe("gone") == nil)
+    }
+
+    // The rule itself, as the Mac's `stripe_hex` tests have it.
+
+    private let palette = ["#aa0000", "#00bb00", "#0000cc"]
+
+    @Test func aColourAnotherAccountChoseIsSkipped() {
+        let chosen: [String?] = ["#00BB00", nil]
+        #expect(AppModel.stripe(chosen: chosen, index: 0, palette: palette) == "#00BB00")
+        #expect(AppModel.stripe(chosen: chosen, index: 1, palette: palette) == "#aa0000")
+    }
+
+    @Test func accountsWithoutAColourTakeTheFreeOnesInTurn() {
+        let chosen: [String?] = [nil, "#aa0000", nil, nil]
+        #expect(AppModel.stripe(chosen: chosen, index: 0, palette: palette) == "#00bb00")
+        #expect(AppModel.stripe(chosen: chosen, index: 2, palette: palette) == "#0000cc")
+        #expect(AppModel.stripe(chosen: chosen, index: 3, palette: palette) == "#00bb00")
+    }
+
+    @Test func aColourThatIsNotHexCountsAsNone() {
+        let chosen: [String?] = ["red", nil]
+        #expect(AppModel.stripe(chosen: chosen, index: 0, palette: palette) == "#aa0000")
+        #expect(AppModel.stripe(chosen: chosen, index: 1, palette: palette) == "#00bb00")
+    }
+
+    @Test func withEveryColourChosenThePaletteGoesRoundAgain() {
+        let chosen: [String?] = ["#aa0000", "#00bb00", "#0000cc", nil]
+        #expect(AppModel.stripe(chosen: chosen, index: 3, palette: palette) == "#aa0000")
+    }
+}

@@ -98,17 +98,20 @@ extension AppModel {
 
     /// A mailbox: what the device keeps at once, then brought up to date.
     func show(_ key: ListingKey) async {
-        if listings[key] == nil { await loadCached(key) }
         await refresh(key)
     }
 
-    /// A mailbox as kept on the device. Disk.
+    /// A mailbox as kept on the device. An inbox the device has listed before is kept as
+    /// it was, so an empty one is Inbox zero before the network answers. Disk.
     func loadCached(_ key: ListingKey) async {
         let names = labelNames(key.account)
-        guard let rows = await engine(for: key.account, work: { try $0.cachedThreads(accountId: key.account, mailbox: key.mailbox) }) else { return }
-        var listing = listings[key] ?? Listing()
+        // Only while nothing lists it yet: a second reader, or a refresh, came first.
+        guard let rows = await engine(for: key.account, work: { try $0.cachedThreads(accountId: key.account, mailbox: key.mailbox) }),
+              listings[key] == nil else { return }
+        var listing = Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
         listing.threads = keepingOutLeft(threads, in: key, fresh: false)
+        if key.mailbox == .inbox, firstSyncStore.hasLoaded(key.account) { listing.isKept = true }
         listings[key] = listing
         askAttachmentFlags(key)
     }
@@ -116,6 +119,9 @@ extension AppModel {
     /// Brings a mailbox up to date with the server and lists it from the device again,
     /// with the account's counts and labels. Network.
     func refresh(_ key: ListingKey) async {
+        // What the device keeps first, whichever asks first (the launch's inbox, or the
+        // refresh of every account beside it), so nothing waits on the network for it.
+        if listings[key] == nil { await loadCached(key) }
         guard listings[key]?.isRefreshing != true else { return }
         listings[key, default: Listing()].isRefreshing = true
         defer { listings[key]?.isRefreshing = false }

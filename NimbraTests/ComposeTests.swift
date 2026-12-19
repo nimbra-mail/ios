@@ -7,6 +7,25 @@ import Testing
 /// save themselves, answers, drafts reopened and `mailto:` links. No network.
 @MainActor
 struct ComposeTests {
+    // MARK: Layout
+
+    @Test func addressRowsTakeTheirNaturalHeightWhenThereIsRoom() {
+        let layout = ComposeWritingLayout(availableHeight: 600, naturalFieldsHeight: 138)
+        #expect(layout.fieldsHeight == 138)
+    }
+
+    @Test func addressRowsScrollToLeaveTheMessageRoomWithTheKeyboardUp() {
+        let layout = ComposeWritingLayout(availableHeight: 260, naturalFieldsHeight: 400)
+        #expect(layout.fieldsHeight == 100)
+        #expect(layout.availableHeight - layout.fieldsHeight == 160)
+    }
+
+    @Test func aShortScreenKeepsMostOfItsRoomForTheMessage() {
+        let layout = ComposeWritingLayout(availableHeight: 160, naturalFieldsHeight: 400)
+        #expect(layout.fieldsHeight == 56)
+        #expect(ComposeWritingLayout(availableHeight: 0, naturalFieldsHeight: .infinity).fieldsHeight == 0)
+    }
+
     // MARK: HTML
 
     @Test func ccAndBccMayBeHiddenOnlyWhileBothAreEmpty() {

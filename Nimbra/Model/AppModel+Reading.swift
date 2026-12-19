@@ -5,6 +5,14 @@ import NimbraCore
 /// server; when it counts as read; its files and remote images. Search is
 /// `AppModel+Search`. The Thread screen builds on these.
 extension AppModel {
+    /// Whether Reply all reaches anyone Reply does not, from the thread's latest message
+    /// and the account answering it (`Message.canReplyAll`). Nil while its messages are
+    /// not read yet: Reply all is offered then, as before.
+    func replyAllReachesOthers(_ id: MailThread.ID) -> Bool? {
+        guard let latest = thread(id)?.latest, let account = account(id.account) else { return nil }
+        return latest.canReplyAll(ownAddresses: account.addresses)
+    }
+
     /// Opens a thread: Preferences again, its messages, and marking it read when
     /// `markReadAfter` says (cancelled with the task, when the thread is left before then).
     func open(_ id: MailThread.ID) async {

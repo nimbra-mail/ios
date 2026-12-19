@@ -145,6 +145,92 @@ struct FirstSyncTests {
         await refreshing.value
     }
 
+    // MARK: Kept listing: an inbox listed here before shows as it was kept, Inbox zero
+    // included, while the network is asked (#129).
+
+    @Test(.timeLimit(.minutes(1)))
+    func anInboxListedBeforeIsInboxZeroWhileItRefreshes() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let (gate, started) = held(engine)
+        let app = Fixture.app(engine)
+        app.firstSyncStore.markLoaded("g1")
+        await app.reloadAccounts()
+
+        let refreshing = Task { await app.refresh(Self.inbox) }
+        await firstStart(started)
+        #expect(app.listings[Self.inbox]?.isFresh == false)
+        #expect(app.listings[Self.inbox]?.isListed == true)
+        #expect(app.listings[Self.inbox]?.threads.isEmpty == true)
+        #expect(app.firstSync(for: Self.inbox) == nil)
+        gate.signal()
+        await refreshing.value
+        #expect(app.listings[Self.inbox]?.isFresh == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func anInboxNeverListedKeepsItsLoadingRows() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let (gate, started) = held(engine)
+        let app = Fixture.app(engine)
+        await app.reloadAccounts()
+
+        let refreshing = Task { await app.refresh(Self.inbox) }
+        await firstStart(started)
+        #expect(app.listings[Self.inbox]?.isListed == false)
+        gate.signal()
+        await refreshing.value
+        #expect(app.listings[Self.inbox]?.isListed == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aRefreshThatComesFirstStillShowsWhatWasKept() async {
+        // The refresh of every account can reach the inbox before the launch shows it.
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { $0.cached[Self.inbox] = [Fixture.row("kept")] }
+        let (gate, started) = held(engine)
+        let app = Fixture.app(engine)
+        await app.reloadAccounts()
+
+        let refreshing = Task { await app.refresh(Self.inbox) }
+        await firstStart(started)
+        #expect(app.listings[Self.inbox]?.threads.map(\.id.thread) == ["kept"])
+        gate.signal()
+        await refreshing.value
+    }
+
+    @Test func clearingKeptMailForgetsWhatWasListed() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = Fixture.app(engine)
+        app.firstSyncStore.markLoaded("g1")
+        await app.reloadAccounts()
+        // Clearing lists the inbox again, which would mark it listed: offline, it can't.
+        engine.fail("refreshMailbox", with: .Offline)
+        await app.clearKeptMail()
+        #expect(!app.firstSyncStore.hasLoaded("g1"))
+    }
+
+    @Test func allInboxesListedBeforeIsInboxZeroWhileTheNetworkFails() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        engine.fail("allInboxes", with: .Offline)
+        let app = Fixture.app(engine)
+        app.firstSyncStore.markLoaded("g1")
+        app.firstSyncStore.markLoaded("i1")
+        await app.reloadAccounts()
+        await app.refreshAllInboxes()
+        #expect(app.allInboxesListing?.isFresh == false)
+        #expect(app.allInboxesListing?.isListed == true)
+    }
+
+    @Test func allInboxesWithAnAccountNeverListedKeepsItsLoadingRows() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        engine.fail("allInboxes", with: .Offline)
+        let app = Fixture.app(engine)
+        app.firstSyncStore.markLoaded("g1")
+        await app.reloadAccounts()
+        await app.refreshAllInboxes()
+        #expect(app.allInboxesListing?.isListed == false)
+    }
+
     @Test func theServiceWordFollowsTheAccountsKind() {
         #expect(FirstSyncService(.gmail) == .gmail)
         #expect(FirstSyncService(.microsoft) == .outlook)
