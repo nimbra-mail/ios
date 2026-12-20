@@ -47,6 +47,8 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
     /// Its colour (`#rrggbb`, one of `colorPalette()`), which tints what is selected while
     /// it is shown; nil for the app's own.
     var color: String?
+    /// The id of the Space it is in (`AppModel.spaces`); empty without Spaces.
+    var space: String
 
     /// Another address the account sends from: mail from it carries it (and its name) in
     /// From, and goes out through the account.
@@ -93,7 +95,7 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
 
     init(
         id: String, email: String, kind: Kind, isDefault: Bool = false, aliases: [Alias] = [], isFastmail: Bool = false,
-        replyTo: String = "", gmailSignature: Bool = false, nickname: String = "", color: String? = nil
+        replyTo: String = "", gmailSignature: Bool = false, nickname: String = "", color: String? = nil, space: String = ""
     ) {
         self.id = id
         self.email = email
@@ -105,6 +107,7 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         self.gmailSignature = gmailSignature
         self.nickname = nickname
         self.color = color
+        self.space = space
     }
 
     init(_ account: NimbraCore.Account) {
@@ -118,7 +121,7 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
             id: account.id, email: account.email, kind: kind, isDefault: account.isDefault,
             aliases: account.aliases.map(Alias.init), isFastmail: account.fastmail,
             replyTo: account.replyTo, gmailSignature: account.gmailSignature,
-            nickname: account.nickname, color: account.color
+            nickname: account.nickname, color: account.color, space: account.space
         )
     }
 

@@ -18,6 +18,7 @@ struct SettingsSheet: View {
                     case .newAddress(let id): NewAddressView(accountID: id)
                     case .address(let id, let address): AddressView(accountID: id, address: address)
                     case .notifications: NotificationSettingsView()
+                    case .spaces: SpacesSettingsView()
                     case .blockedSenders: BlockedSendersView()
                     case .appearance: AppearanceSettingsView()
                     case .profilePictures: ProfilePicturesView()

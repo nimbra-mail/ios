@@ -224,6 +224,35 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// are added signed out. Disk.
     func importSettingsBackup(bytes: Data) throws -> BackupReview
 
+    // MARK: Spaces
+
+    /// The Spaces, in the switcher's order; empty while there are fewer than two. Memory only.
+    func spaces() -> [NimbraCore.Space]
+    /// The id of the Space shown; empty without Spaces. Memory only.
+    func activeSpace() -> String
+    /// The ids of the accounts listed in the Space shown, in order (every one without
+    /// Spaces). Memory only.
+    func spaceAccounts() -> [String]
+    /// New mail's account in the Space shown; nil with no account in it. Memory only.
+    func spaceDefaultAccount() -> String?
+    /// Makes a Space at the end (with none yet, a first one named `firstName` holding every
+    /// account comes first) and returns its id; it is not shown. An empty name is
+    /// `Invalid`. Disk.
+    func addSpace(firstName: String, name: String, icon: String?, color: String?) throws -> String
+    /// A Space's name (empty keeps it), icon and colour. Disk.
+    func updateSpace(spaceId: String, name: String, icon: String?, color: String?) throws
+    /// Deletes a Space, never mail: its accounts go to the first Space left; down to one,
+    /// there are no Spaces. Disk.
+    func removeSpace(spaceId: String) throws
+    /// Moves a Space to place `to` in the switcher (past the end is last). Disk.
+    func moveSpace(spaceId: String, to: UInt32) throws
+    /// Puts an account in a Space. Disk.
+    func setAccountSpace(accountId: String, spaceId: String) throws
+    /// Shows a Space: the Space-scoped lists and calls are its from now on. Disk.
+    func switchSpace(spaceId: String) throws
+    /// A muted Space's accounts still sync, but notify about nothing and leave the badge. Disk.
+    func muteSpace(spaceId: String, muted: Bool) throws
+
     // MARK: Actions
 
     /// Network; queued when offline.

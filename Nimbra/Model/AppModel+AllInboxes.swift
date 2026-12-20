@@ -29,20 +29,20 @@ extension AppModel {
 
     var allInboxesListing: Listing? { listings[.allInboxes] }
 
-    /// Unread threads in every inbox.
+    /// Unread threads in every inbox (of the Space shown).
     var allInboxesUnread: Int {
-        accounts.reduce(0) { $0 + inboxUnread($1.id) }
+        spaceAccounts.reduce(0) { $0 + inboxUnread($1.id) }
     }
 
     /// What an every-account mailbox's row counts: each account's count added up.
     func everyCount(_ mailbox: Mailbox) -> Int {
-        accounts.reduce(0) { $0 + count(mailbox, in: $1.id) }
+        spaceAccounts.reduce(0) { $0 + count(mailbox, in: $1.id) }
     }
 
     /// The every-account mailboxes Mailboxes lists: Important only while some account has
     /// it (Gmail's own).
     var everyAccountMailboxes: [Mailbox] {
-        let hasImportant = accounts.contains { $0.kind == .gmail }
+        let hasImportant = spaceAccounts.contains { $0.kind == .gmail }
         return Self.everyAccountMailboxes.filter { $0 != .important || hasImportant }
     }
 
@@ -60,7 +60,7 @@ extension AppModel {
     func showEvery(_ mailbox: Mailbox) async {
         await loadCachedEvery(mailbox)
         if mailbox == .snoozed || mailbox == .reminders {
-            for account in accounts { await loadSnoozes(account.id) }
+            for account in spaceAccounts { await loadSnoozes(account.id) }
         }
         await refreshEvery(mailbox)
     }
@@ -76,12 +76,15 @@ extension AppModel {
         let key = ListingKey.every(mailbox)
         await loadCachedEvery(mailbox)
         guard listings[key]?.isRefreshing != true else { return }
+        // MARK: Spaces: started for the Space shown; another shown by the time it lands, it
+        // keeps nothing (rows, unread, first syncs), nor touches that Space's list.
+        let generation = spaceGeneration
         listings[key, default: Listing()].isRefreshing = true
-        defer { listings[key]?.isRefreshing = false }
+        defer { if generation == spaceGeneration { listings[key]?.isRefreshing = false } }
         let perAccount = everyPerAccount[mailbox] ?? Self.allInboxesPage
         guard let page = await engine(work: {
             try mailbox == .inbox ? $0.allInboxes(perAccount: perAccount) : $0.everyMailbox(mailbox: mailbox, perAccount: perAccount)
-        }) else { return }
+        }), generation == spaceGeneration else { return }
         if page.failedAccounts == 0 { isOffline = false }
         // MARK: First sync
         if mailbox == .inbox { finishFirstSyncs(page) }
@@ -111,11 +114,14 @@ extension AppModel {
         let key = ListingKey.every(mailbox)
         guard listings[key] == nil else { return }
         let names = labelNamesByAccount
+        // MARK: Spaces: kept only while the Space it was read for is still shown.
+        let generation = spaceGeneration
         // All inboxes is the engine's every inbox; its own call says so.
         guard let rows = await engine(work: { try mailbox == .inbox ? $0.cachedAllInboxes() : $0.cachedEveryMailbox(mailbox: mailbox) }),
-              listings[key] == nil else { return }
+              generation == spaceGeneration, listings[key] == nil else { return }
         var listing = Listing(threads: keepingOutLeft(rows.map { Self.thread($0, names: names) }, in: key, fresh: false))
-        listing.isKept = mailbox == .inbox && !accounts.isEmpty && accounts.allSatisfy { firstSyncStore.hasLoaded($0.id) }
+        let listed = spaceAccounts
+        listing.isKept = mailbox == .inbox && !listed.isEmpty && listed.allSatisfy { firstSyncStore.hasLoaded($0.id) }
         listings[key] = listing
         askAttachmentFlags(key)
     }

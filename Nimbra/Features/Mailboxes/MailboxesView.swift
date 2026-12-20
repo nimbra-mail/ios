@@ -19,6 +19,10 @@ struct MailboxesView: View {
     @Environment(\.opensMailbox) private var opensMailbox
     /// Debug builds open it at launch, for screenshots: `-EditAccounts YES`.
     @State private var isEditingAccounts = DemoLaunch.bool("EditAccounts")
+    /// The Space switcher's pages slide sideways unless Reduce Motion is on.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Which way the last swipe went, for the page's slide.
+    @State private var swipedForward = true
     #if DEBUG
     /// The demo launch's `-Present blocked-senders`, for screenshots of 12 · Blocked senders
     /// (Settings opens it in the app).
@@ -40,20 +44,38 @@ struct MailboxesView: View {
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 8) {
-                            accounts
-                            if app.showsEveryAccount {
-                                everyAccount
-                            } else if let account = app.account {
-                                sections(of: account)
+                            // MARK: Spaces: a Space with no account offers to add or move one.
+                            if app.isInEmptySpace, let space = app.shownSpace {
+                                EmptySpaceView(space: space)
+                            } else {
+                                accounts
+                                if app.showsEveryAccount {
+                                    everyAccount
+                                } else if let account = app.account {
+                                    sections(of: account)
+                                }
                             }
                         }
                         // Level with the row's glass above, left and right.
                         .padding(.horizontal, FloatingChrome.margin)
                         .padding(.bottom, 24)
+                        // Another Space's page slides in from the side it was swiped to.
+                        .id(app.activeSpace)
+                        .transition(spaceTransition)
                     }
                     .scrollPosition($scroll)
                     .scrollEdgeEffectStyle(.soft, for: .bottom)
                     .pullToRefresh { await refresh(); return nil }
+                    // The page's slide (a fade with Reduce Motion) when another Space shows.
+                    .animation(.smooth(duration: 0.3), value: app.activeSpace)
+                    // MARK: Spaces: the switcher above the tab bar; a sideways swipe steps.
+                    .simultaneousGesture(spaceSwipe, including: app.hasSpaces ? .all : .subviews)
+                    .safeAreaInset(edge: .bottom) {
+                        SpaceSwitcher()
+                            .padding(.leading, FloatingChrome.margin)
+                            .padding(.trailing, FloatingChrome.margin + Self.composeRoom)
+                            .padding(.bottom, 12)
+                    }
                 }
             }
             .background(Color.bgList)
@@ -89,7 +111,7 @@ struct MailboxesView: View {
             .task(id: app.showsEveryAccount) {
                 // Every account's counts and snoozes, for its mailboxes' rows.
                 guard app.showsEveryAccount else { return }
-                for account in app.accounts where account.id != app.accountID {
+                for account in app.spaceAccounts where account.id != app.accountID {
                     await app.showMailboxes(account.id)
                 }
             }
@@ -158,6 +180,31 @@ struct MailboxesView: View {
         #endif
     }
 
+    // MARK: Spaces
+
+    /// Compose's 62 pt and the room between it and the tabs (Figma: the band is as wide as
+    /// the tabs).
+    private static let composeRoom: CGFloat = 90
+
+    /// A swipe sideways on Mailboxes: the next Space (to the left) or the one before, never
+    /// round. Mostly sideways, and far enough to mean it.
+    private var spaceSwipe: some Gesture {
+        DragGesture(minimumDistance: 30)
+            .onEnded { drag in
+                let (dx, dy) = (drag.translation.width, drag.translation.height)
+                guard app.hasSpaces, abs(dx) > 80, abs(dx) > 2 * abs(dy) else { return }
+                let step = dx < 0 ? 1 : -1
+                swipedForward = step > 0
+                Task { await app.stepSpace(by: step) }
+            }
+    }
+
+    /// The page of another Space: slid in from the side it came from (a tap on the
+    /// switcher, from the right), or faded with Reduce Motion.
+    private var spaceTransition: AnyTransition {
+        reduceMotion ? .opacity : .push(from: swipedForward ? .trailing : .leading)
+    }
+
     private func openMailbox(_ key: ListingKey) {
         if let opensMailbox {
             opensMailbox(key)
@@ -172,7 +219,11 @@ struct MailboxesView: View {
     private var accounts: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .lastTextBaseline) {
-                SectionHeader("ACCOUNTS")
+                if let space = app.shownSpace {
+                    SectionHeader("ACCOUNTS · \(space.name.uppercased())")
+                } else {
+                    SectionHeader("ACCOUNTS")
+                }
                 if app.accounts.count > 1 {
                     Button {
                         withAnimation(.smooth) { isEditingAccounts = true }
@@ -187,7 +238,7 @@ struct MailboxesView: View {
                 }
             }
             GroupCard {
-                if app.accounts.count > 1 {
+                if app.spaceAccounts.count > 1 {
                     // Selected, it lists every account's mailboxes here; it opens All inboxes.
                     Button {
                         app.showsEveryAccount = true
@@ -204,7 +255,7 @@ struct MailboxesView: View {
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(app.showsEveryAccount ? .isSelected : [])
                 }
-                ForEach(app.accounts) { account in
+                ForEach(app.spaceAccounts) { account in
                     AccountRow(
                         account: account, unread: app.inboxUnread(account.id),
                         isSelected: !app.showsEveryAccount && account.id == app.accountID
@@ -255,7 +306,11 @@ struct MailboxesView: View {
     /// Drafts, Sent, Spam and Trash, each one list of them all.
     @ViewBuilder
     private var everyAccount: some View {
-        SectionHeader("MAILBOX · EVERY ACCOUNT")
+        if let space = app.shownSpace {
+            SectionHeader("MAILBOX · \(space.name.uppercased())")
+        } else {
+            SectionHeader("MAILBOX · EVERY ACCOUNT")
+        }
         GroupCard {
             ForEach(Array(app.everyAccountMailboxes.enumerated()), id: \.element) { index, mailbox in
                 Button { openMailbox(.every(mailbox)) } label: {
@@ -271,7 +326,7 @@ struct MailboxesView: View {
 
     private func refresh() async {
         if app.showsEveryAccount {
-            for account in app.accounts { await app.showMailboxes(account.id) }
+            for account in app.spaceAccounts { await app.showMailboxes(account.id) }
         } else if let id = app.accountID {
             await app.showMailboxes(id)
         }

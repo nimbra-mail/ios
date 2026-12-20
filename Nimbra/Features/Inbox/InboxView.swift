@@ -51,6 +51,11 @@ struct InboxView: View {
                     } else if listing?.isListed == true {
                         // Inbox zero fills the screen behind the bar and chips (below).
                         EmptyView()
+                    } else if app.isInEmptySpace, let space = app.shownSpace {
+                        // MARK: Spaces: a Space with no account has no inbox yet.
+                        EmptySpaceView(space: space)
+                            .padding(.horizontal, FloatingChrome.margin)
+                            .padding(.top, 12)
                     } else {
                         // Rows' shapes while the first page comes, then the rows over them.
                         LoadingRows()

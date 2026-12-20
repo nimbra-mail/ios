@@ -26,7 +26,7 @@ extension AppModel {
 
     /// The accounts a bin's list empties: its own, or every account's.
     func binAccounts(_ key: ListingKey) -> [Account.ID] {
-        key.isEveryAccount ? accounts.map(\.id) : [key.account]
+        key.isEveryAccount ? spaceAccounts.map(\.id) : [key.account]
     }
 
     /// Empties the bin `key` lists, account after account: its rows go at once, and it is

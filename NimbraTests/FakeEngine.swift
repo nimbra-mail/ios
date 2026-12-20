@@ -22,6 +22,10 @@ nonisolated final class FakeEngine: MailEngine {
         /// first download).
         var refreshGate: DispatchSemaphore?
         var refreshStarted: AsyncStream<String>.Continuation?
+        /// Holds each `allInboxes` and `everyMailbox` until signalled, once it said it
+        /// started (a Space switched while every account's mailbox is on its way).
+        var everyGate: DispatchSemaphore?
+        var everyStarted: AsyncStream<Mailbox>.Continuation?
         var more: [ListingKey: ThreadPage] = [:]
         var counts: [String: [LabelCount]] = [:]
         var discovery: Discovery = .unknown
@@ -153,6 +157,9 @@ nonisolated final class FakeEngine: MailEngine {
         var backupReview: BackupReview?
         /// The bytes last reviewed or imported.
         var backupRead: Data?
+        // MARK: Spaces
+        /// The Spaces, as the engine keeps them (`FakeEngine+Spaces`).
+        var spaceBook = SpaceBook()
     }
 
     let state = Mutex(State())
@@ -168,7 +175,7 @@ nonisolated final class FakeEngine: MailEngine {
         state.withLock { $0.failures[method] = (error, times) }
     }
 
-    private func record(_ call: String, _ method: String) throws {
+    func record(_ call: String, _ method: String) throws {
         try state.withLock { state in
             state.calls.append(call)
             guard let (error, times) = state.failures[method] else { return }
@@ -187,7 +194,9 @@ nonisolated final class FakeEngine: MailEngine {
 
     // MARK: Accounts
 
-    func accounts() -> [NimbraCore.Account] { state.withLock { $0.accounts } }
+    func accounts() -> [NimbraCore.Account] {
+        state.withLock { state in state.accounts.map { state.spaceBook.placing($0) } }
+    }
 
     func setDefaultAccount(accountId: String) throws {
         try record("setDefault \(accountId)", "setDefaultAccount")
@@ -406,7 +415,12 @@ nonisolated final class FakeEngine: MailEngine {
 
     private func keepAdded(kind: AccountKind, email: String = "new@example.com", fastmail: Bool = false) -> NimbraCore.Account {
         let account = NimbraCore.Account(id: "added", email: email, kind: kind, isDefault: false, aliases: [], fastmail: fastmail)
-        state.withLock { $0.accounts.append(account) }
+        state.withLock { state in
+            // As the engine: with Spaces, a new account joins the Space shown.
+            state.spaceBook.pin(state.accounts.map(\.id))
+            state.accounts.append(account)
+            state.spaceBook.joined(account.id)
+        }
         return account
     }
 
@@ -711,6 +725,9 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func allInboxes(perAccount: UInt32) throws -> AllInboxesPage {
+        let (gate, started) = state.withLock { ($0.everyGate, $0.everyStarted) }
+        started?.yield(.inbox)
+        gate?.wait()
         try record("allInboxes \(perAccount)", "allInboxes")
         return state.withLock { state in
             let unread = Dictionary(grouping: state.allInboxes.filter(\.unread), by: { $0.accountId ?? "" })
@@ -727,6 +744,9 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func everyMailbox(mailbox: Mailbox, perAccount: UInt32) throws -> AllInboxesPage {
+        let (gate, started) = state.withLock { ($0.everyGate, $0.everyStarted) }
+        started?.yield(mailbox)
+        gate?.wait()
         try record("everyMailbox \(mailbox) \(perAccount)", "everyMailbox")
         let rows = try cachedEveryMailbox(mailbox: mailbox)
         let unread = Dictionary(grouping: rows.filter(\.unread), by: { $0.accountId ?? "" })
@@ -1109,6 +1129,7 @@ nonisolated enum Fixture {
         app.deviceDefaults = device
         app.notificationStore = NotificationStore(defaults: device)
         app.placeStore = PlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        app.spacePlaces = SpacePlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.firstSyncStore = FirstSyncStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         // MARK: Push
         // Never the Keychain, the App Group or iOS's APNs registration.

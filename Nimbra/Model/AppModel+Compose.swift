@@ -7,9 +7,20 @@ import NimbraCore
 ///
 /// What other areas call is in `AppModel+ComposeHooks`.
 extension AppModel {
-    /// The account a new message is from: the one the inbox shows, else the default.
+    /// The account a new message is from: the one the inbox shows, else the Space shown's
+    /// default, else the default (an empty Space has no account of its own).
     var defaultFrom: Account.ID? {
-        accountID ?? accounts.first(where: \.isDefault)?.id ?? accounts.first?.id
+        let fallback = accounts.first(where: \.isDefault)?.id ?? accounts.first?.id
+        if isInEmptySpace { return fallback }
+        return accountID ?? spaceDefaultAccountID ?? fallback
+    }
+
+    /// The accounts the From menu offers: the Space shown's, and the one a message is from
+    /// when it is another Space's (a reply to its mail).
+    func fromAccounts(including from: Account.ID) -> [Account] {
+        var listed = spaceAccounts
+        if !listed.contains(where: { $0.id == from }), let current = account(from) { listed.append(current) }
+        return listed
     }
 
     // MARK: Opening (`compose`, `startAnswer`, `openDraft`, `openMailto` are in

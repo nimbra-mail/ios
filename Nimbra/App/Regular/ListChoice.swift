@@ -19,16 +19,16 @@ extension AppModel {
     /// Whether the list has nothing to show yet: no threads, and its first page still coming.
     func isLoading(_ choice: ListChoice) -> Bool {
         switch choice {
-        case .inbox: inboxThreads.isEmpty && inboxListing?.isListed != true
+        case .inbox: !isInEmptySpace && inboxThreads.isEmpty && inboxListing?.isListed != true
         case .listing(let key): (listings[key]?.threads ?? []).isEmpty && listings[key]?.isListed != true
         }
     }
 
     /// Whether the list is known to be empty: Inbox zero, for the account's inbox and for
-    /// All inboxes alike.
+    /// All inboxes alike, and an empty Space's (no account yet: the sidebar says what to do).
     func isInboxZero(_ choice: ListChoice) -> Bool {
         switch choice {
-        case .inbox: inboxThreads.isEmpty && inboxListing?.isListed == true
+        case .inbox: isInEmptySpace || (inboxThreads.isEmpty && inboxListing?.isListed == true)
         case .listing(let key): key == .allInboxes && (listings[key]?.threads ?? []).isEmpty && listings[key]?.isListed == true
         }
     }

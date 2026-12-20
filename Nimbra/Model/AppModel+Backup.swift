@@ -69,7 +69,14 @@ extension AppModel {
         defer { isBackingUp = false }
         let bytes = pending.bytes
         guard let done = await engine(report: true, work: { try $0.importSettingsBackup(bytes: bytes) }) else { return nil }
-        await reloadAccounts()
+        // A file with Spaces shows its own Space shown (`land`), not the account shown's.
+        await reloadAccounts(following: done.spaces == 0)
+        // MARK: Spaces: the file's replaced this iPhone's; the Space shown opens as on a switch.
+        if done.spaces > 0 {
+            spaceChanged()
+            await land()
+            await spaceMutesChanged()
+        }
         await loadPreferences()
         await applyDevicePreferences(from: bytes)
         let added = Set(done.added.map { $0.lowercased() })

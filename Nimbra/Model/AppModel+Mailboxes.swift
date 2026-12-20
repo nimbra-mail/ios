@@ -12,15 +12,15 @@ extension AppModel {
     }
 
     /// The Inbox tab lists every account's inbox merged: the iPhone's, with more than one
-    /// account.
+    /// account (in the Space shown).
     var isInboxMerged: Bool {
-        inboxMergesAccounts && accounts.count > 1
+        inboxMergesAccounts && spaceAccounts.count > 1
     }
 
     /// Whether the Inbox tab has the split inbox's chips: the account's, or merged, any
     /// account's (a category then lists every Gmail account's).
     var inboxHasSplit: Bool {
-        isInboxMerged ? accounts.contains { hasSplitInbox($0.id) } : hasSplitInbox(accountID)
+        isInboxMerged ? spaceAccounts.contains { hasSplitInbox($0.id) } : hasSplitInbox(accountID)
     }
 
     /// The mailbox the Inbox tab lists: the category picked, or the whole inbox.
@@ -28,8 +28,10 @@ extension AppModel {
         inboxHasSplit ? split?.mailbox ?? .inbox : .inbox
     }
 
-    /// The Inbox tab's listing: every account's (merged), else the account's.
+    /// The Inbox tab's listing: every account's (merged), else the account's; none in an
+    /// empty Space.
     var inboxKey: ListingKey? {
+        if isInEmptySpace { return nil }
         if isInboxMerged { return .every(inboxMailbox) }
         return accountID.map { ListingKey(account: $0, mailbox: inboxMailbox) }
     }
@@ -48,7 +50,7 @@ extension AppModel {
     /// Merged, every account's together.
     func unreadCount(_ category: SplitCategory?) -> Int {
         let label = category?.labelID ?? "INBOX"
-        if isInboxMerged { return accounts.reduce(0) { $0 + (unread[$1.id]?[label] ?? 0) } }
+        if isInboxMerged { return spaceAccounts.reduce(0) { $0 + (unread[$1.id]?[label] ?? 0) } }
         guard let accountID else { return 0 }
         return unread[accountID]?[label] ?? 0
     }
@@ -77,7 +79,7 @@ extension AppModel {
         lastShown = key
         if key.isEveryAccount {
             await showEvery(key.mailbox)
-            for account in accounts { await loadSnoozed(account.id) }
+            for account in spaceAccounts { await loadSnoozed(account.id) }
         } else {
             await show(key)
             await loadSnoozed(key.account)
