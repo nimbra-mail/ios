@@ -179,7 +179,8 @@ you open the pull request: you're the one answering for it. For risky logic (syn
 get a second review before and after, and reproduce each finding before acting on it. Never let an agent near a real
 mailbox or your Keychain while it tests.
 
-## License
+## Licensing of contributions
 
-Nimbra is [MIT licensed](LICENSE). By sending a pull request you agree that your contribution is licensed under the
-same terms, with no further conditions.
+By submitting a contribution, you agree that it is licensed under the same terms as the project: the GNU General Public
+License v3.0 or later ([LICENSE](LICENSE)), with the app store permission in [APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md).
+You keep your copyright. There is no contributor license agreement to sign.

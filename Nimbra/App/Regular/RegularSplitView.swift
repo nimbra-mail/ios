@@ -16,6 +16,7 @@ import SwiftUI
 ///   spreads behind the sidebar.
 struct RegularSplitView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The sidebar beside the list, where it docks.
     @State private var showsSidebar = true
     /// The sidebar floating over the list, where it doesn't.
@@ -107,17 +108,22 @@ struct RegularSplitView: View {
     /// empty strip beside the glass).
     private var columns: some View {
         HStack(spacing: 0) {
-            if isSidebarDocked && !isThreadFullScreen {
-                sidebarPanel
-            }
+            // The sidebar, the list and their separator leave and come back as one, so the
+            // thread's edge stays against the separator the whole way (a crossfade with
+            // Reduce Motion).
             if !isThreadFullScreen {
-                listColumn
-                    .frame(width: widths?.list ?? RegularColumnWidths.listWidth)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
-                Rectangle()
-                    .fill(Color.borderSubtle)
-                    .frame(width: RegularColumnWidths.separatorWidth)
-                    .ignoresSafeArea()
+                HStack(spacing: 0) {
+                    if isSidebarDocked {
+                        sidebarPanel
+                    }
+                    listColumn
+                        .frame(width: widths?.list ?? RegularColumnWidths.listWidth)
+                    Rectangle()
+                        .fill(Color.borderSubtle)
+                        .frame(width: RegularColumnWidths.separatorWidth)
+                        .ignoresSafeArea()
+                }
+                .transition(reduceMotion ? .opacity : .move(edge: .leading))
             }
             ThreadColumn(
                 list: list, selection: $selection, isFullScreen: isThreadFullScreen,
@@ -231,7 +237,7 @@ struct RegularSplitView: View {
     }
 
     private func setFullScreen(_ fullScreen: Bool) {
-        withAnimation(.smooth) {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) {
             isThreadFullScreen = fullScreen
             floatsSidebar = false
             // Back from the thread on its own: every column again.

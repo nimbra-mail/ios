@@ -73,7 +73,7 @@ MADE FOR iOS
 Liquid Glass, Dynamic Type, and light and dark throughout. When a list is empty, the aurora and a line for the day.
 
 FREE AND OPEN-SOURCE
-Nimbra is MIT-licensed and built in the open. It sends two anonymous counts (how many devices open it each day, and how many times), and you can turn them off in Settings.
+Nimbra is free software under the GPL, built in the open. It sends two anonymous counts (how many devices open it each day, and how many times), and you can turn them off in Settings.
 
 Nimbra is also on Mac: nimbra.me
 ```
@@ -126,4 +126,4 @@ the developer's server, hashed or not.
   compliance questions: standard algorithms, mass market, no proprietary ones. France asks for an
   ANSSI declaration, uploaded under App Encryption Documentation; until one is filed, leave France
   out of availability. The US may want a yearly self-classification report to BIS (due in
-  February) unless the public MIT source exempts it: confirm before the first February.
+  February) unless the public open source exempts it: confirm before the first February.
