@@ -40,6 +40,9 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Apple Contacts
     /// The cards handed over (`SampleEngine+SystemContacts`): none until Apple Contacts is on.
     let systemContacts = Mutex<[SystemContact]>([])
+    // MARK: Spaces
+    /// The Spaces (`SampleEngine+Spaces`): none unless the demo asks for them.
+    let spaceBook = Mutex(SpaceBook())
 
     /// How long the demo's first listing of the inbox takes (`-FirstSync YES`).
     static let firstSyncHold: TimeInterval = 8
@@ -70,7 +73,8 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Accounts
 
     func accounts() -> [NimbraCore.Account] {
-        state.withLock { $0.accounts.map(Self.core) }
+        let accounts = state.withLock { $0.accounts.map(Self.core) }
+        return spaceBook.withLock { book in accounts.map { book.placing($0) } }
     }
 
     func setDefaultAccount(accountId: String) throws {
@@ -477,7 +481,7 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Mailboxes · labels, blocking, All inboxes
 
     func cachedAllInboxes() throws -> [NimbraCore.ThreadRow] {
-        let accounts = state.withLock { $0.accounts }
+        let accounts = listedInSpace(state.withLock { $0.accounts })
         return try accounts.flatMap { account in
             try cachedThreads(accountId: account.id, mailbox: .inbox).map { row in
                 var row = row
@@ -492,7 +496,7 @@ nonisolated final class SampleEngine: MailEngine {
         holdFirstListing()
         let rows = try cachedAllInboxes()
         let unread = Dictionary(grouping: rows.filter(\.unread), by: { $0.accountId ?? "" })
-        let accounts = state.withLock { $0.accounts }
+        let accounts = listedInSpace(state.withLock { $0.accounts })
         return AllInboxesPage(
             threads: rows,
             unread: accounts.map { LabelCount(labelId: $0.id, unread: UInt32(unread[$0.id]?.count ?? 0), total: 0) },
@@ -503,7 +507,7 @@ nonisolated final class SampleEngine: MailEngine {
     func cachedEveryMailbox(mailbox: Mailbox) throws -> [NimbraCore.ThreadRow] {
         if case .label = mailbox { throw NimbraError.Invalid(message: "Labels are each account's own.") }
         let gmailOnly: Bool = if case .split = mailbox { true } else { mailbox == .important }
-        let accounts = state.withLock { $0.accounts }
+        let accounts = listedInSpace(state.withLock { $0.accounts })
         return try accounts.flatMap { account -> [NimbraCore.ThreadRow] in
             // As the engine does: Gmail's own mailboxes leave out the other accounts.
             if gmailOnly, account.kind != .gmail { return [] }
@@ -520,7 +524,7 @@ nonisolated final class SampleEngine: MailEngine {
         if offline { throw NimbraError.Offline }
         let rows = try cachedEveryMailbox(mailbox: mailbox)
         let unread = Dictionary(grouping: rows.filter(\.unread), by: { $0.accountId ?? "" })
-        let accounts = state.withLock { $0.accounts }
+        let accounts = listedInSpace(state.withLock { $0.accounts })
         return AllInboxesPage(
             threads: rows,
             unread: accounts.map { LabelCount(labelId: $0.id, unread: UInt32(unread[$0.id]?.count ?? 0), total: 0) },
@@ -990,7 +994,9 @@ nonisolated final class SampleEngine: MailEngine {
     /// The sample mail gets no new mail.
     func checkForChanges(accountId: String, cursor: String?) throws -> SyncResult {
         if signedOut.contains(accountId) { throw NimbraError.SignedOut(accountId: accountId) }
-        return SyncResult(cursor: "sample", changedThreads: [], newUnreadInbox: [], named: [], moreNew: 0, notify: true, expired: false)
+        // As the engine: a muted Space's accounts notify about nothing.
+        let quiet = spaceBook.withLock { $0.isMuted(accountId) }
+        return SyncResult(cursor: "sample", changedThreads: [], newUnreadInbox: [], named: [], moreNew: 0, notify: !quiet, expired: false)
     }
 
     func badgeCount() throws -> UInt32 {

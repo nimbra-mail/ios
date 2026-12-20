@@ -42,7 +42,12 @@ struct SearchView: View {
             .navigationDestination(for: MailThread.ID.self) { ThreadView(id: $0) }
             .task(id: Asked(query: query, anywhere: anywhere)) {
                 // The device's matches and people at once; the server once typing pauses.
-                guard let account = app.searchedAccount else { return }
+                // An empty Space has no account to search: it finds nothing.
+                guard let account = app.searchedAccount else {
+                    app.people = []
+                    await app.find(query, anywhere: anywhere)
+                    return
+                }
                 app.searchResults = app.localMatches(query, in: account)
                 await app.findPeople(query)
                 do { try await Task.sleep(for: .milliseconds(350)) } catch { return }

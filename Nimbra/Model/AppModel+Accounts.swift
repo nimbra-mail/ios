@@ -12,16 +12,33 @@ extension AppModel {
     /// The account the inbox shows.
     var account: Account? { accounts.first { $0.id == accountID } }
 
-    /// The engine's accounts, and each one's mailboxes and counts as kept on the device.
-    /// Keeps the account shown when it is still there, else shows the default.
-    func reloadAccounts() async {
-        guard let list = await engine(work: { $0.accounts() }) else { return }
+    /// The engine's accounts and Spaces, and each account's mailboxes and counts as kept on
+    /// the device. Keeps the account shown when it is still there, else shows the Space
+    /// shown's default, else the default. `following`: the account shown in another Space
+    /// (moved, or the launch's) shows that Space (`followShownAccount`).
+    func reloadAccounts(following: Bool = true) async {
+        guard let (list, spaceState) = await engine(work: { ($0.accounts(), SpaceState(engine: $0)) }) else { return }
         accounts = list.map(Account.init)
+        let before = (on: hasSpaces, space: activeSpace, ids: spaceAccountIDs)
+        applySpaces(spaceState)
         if accountID == nil || !accounts.contains(where: { $0.id == accountID }) {
-            accountID = (accounts.first(where: \.isDefault) ?? accounts.first)?.id
+            accountID = spaceDefaultAccountID ?? spaceAccountIDs.first ?? (accounts.first(where: \.isDefault) ?? accounts.first)?.id
+        }
+        // MARK: Spaces
+        if following { await followShownAccount(wasIn: before.ids) }
+        // Only a change of Space, or of which accounts it has, drops every account's lists:
+        // never a new order of the same accounts, and never without Spaces.
+        if before.on || hasSpaces, before.space != activeSpace || Set(before.ids) != Set(spaceAccountIDs) {
+            spaceChanged()
         }
         let ids = Set(accounts.map(\.id))
-        listings = listings.filter { ids.contains($0.key.account) }
+        // Every account's lists stay (a new order changes nothing in them), without the rows
+        // of an account gone.
+        listings = listings.filter { ids.contains($0.key.account) || $0.key.isEveryAccount }
+        for key in Array(listings.keys) where key.isEveryAccount
+            && listings[key]?.threads.contains(where: { !ids.contains($0.id.account) }) == true {
+            listings[key]?.threads.removeAll { !ids.contains($0.id.account) }
+        }
         signedOut.formIntersection(ids)
         for account in accounts {
             await loadMailboxes(account.id)
@@ -210,6 +227,9 @@ extension AppModel {
     /// A new account (or one signed in again): listed, shown, and brought up to date.
     private func accountAdded(_ added: Account) async {
         signedOut.remove(added.id)
+        // Shown before the accounts are read again, so the Space shown stays the one it
+        // joined (an account added while there are Spaces joins the Space shown).
+        accountID = added.id
         await reloadAccounts()
         accountID = added.id
         phase = .signedIn

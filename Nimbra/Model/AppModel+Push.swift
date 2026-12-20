@@ -279,7 +279,7 @@ extension AppModel {
         snapshot.pictureSources = sources.filter(\.enabled).map(\.id.snapshotID)
         for (account, hint) in pushed {
             snapshot.accounts[hint] = PushSnapshot.Account(
-                accountID: account.id, address: account.email, blocked: blocked[account.id] ?? [], muted: !notifies(account.id)
+                accountID: account.id, address: account.email, blocked: blocked[account.id] ?? [], muted: isQuiet(account.id)
             )
         }
         let secrets = pushStore.secrets
@@ -304,7 +304,7 @@ extension AppModel {
         guard !due.isEmpty else { return }
         notificationStore.waitingForPush = waiting
         guard preferences.notifications, notificationPermission == .allowed else { return }
-        for note in due where notifies(note.account) && !notificationLedger.covers(note.id, mailAt: note.since) {
+        for note in due where !isQuiet(note.account) && !notificationLedger.covers(note.id, mailAt: note.since) {
             let account = note.account
             guard let rows = await engine(for: account, work: { try $0.cachedThreads(accountId: account, mailbox: .inbox) }),
                   let row = rows.first(where: { $0.id == note.thread && $0.unread }) else { continue }

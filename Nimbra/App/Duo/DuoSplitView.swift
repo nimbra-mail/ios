@@ -22,7 +22,6 @@ struct DuoSplitView: View {
     @State private var showsList = DemoLaunch.string("DuoList") != "hidden"
 
     var body: some View {
-        @Bindable var app = app
         Group {
             if let window {
                 layout(window: window, posture: DuoPosture(window: window) ?? .portrait)
@@ -43,7 +42,6 @@ struct DuoSplitView: View {
         .onChange(of: selection.flatMap { app.thread($0) } == nil) { _, isGone in
             if isGone { selection = nil }
         }
-        .sheet(isPresented: $app.isSearching) { SearchView() }
     }
 
     @ViewBuilder

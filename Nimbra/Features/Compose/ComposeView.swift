@@ -60,7 +60,7 @@ struct ComposeView: View {
                         .contentShape(.rect)
                         .onTapGesture { withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false } }
                         .accessibilityHidden(true)
-                    FromMenu(accounts: app.accounts, selected: composer.from, selectedAlias: composer.alias) { account, alias in
+                    FromMenu(accounts: app.fromAccounts(including: composer.from), selected: composer.from, selectedAlias: composer.alias) { account, alias in
                         withAnimation(.smooth(duration: 0.2)) { isPickingFrom = false }
                         Task { await app.setFrom(account, alias: alias, for: composer) }
                     } editAddresses: {

@@ -7,9 +7,12 @@ import UIKit
 struct AdaptiveRoot: View {
     @Environment(AppModel.self) private var app
     @State private var window: Window?
+    /// Search's toasts, shown over a thread opened from it (the tabs' host is under the sheet).
+    @State private var searchToasts = ThreadToastHost()
     @State private var navigation = MailboxNavigation(tab: DemoLaunch.string("Tab") == "mailboxes" ? .mailboxes : .inbox)
 
     var body: some View {
+        @Bindable var app = app
         Group {
             if let window {
                 switch AppLayout(width: window.width) {
@@ -21,6 +24,14 @@ struct AdaptiveRoot: View {
             } else {
                 Color.bgList.ignoresSafeArea()
             }
+        }
+        // Search is an app-wide action, even with an empty inbox or when the layout changes.
+        // Its own toast host: a thread opened from it shows the toast (Undo send) over its
+        // action bar, as one opened in the tabs does (`ThreadToastHost`).
+        .sheet(isPresented: $app.isSearching) {
+            SearchView()
+                .environment(\.threadToastHost, searchToasts)
+                .environment(\.threadActionsAreCompact, (window?.width ?? .infinity) < FloatingChrome.narrowWidth)
         }
         .environment(\.usesDuoSideReaderToolbar, window.map {
             DuoPosture.usesVerticalReaderToolbar(

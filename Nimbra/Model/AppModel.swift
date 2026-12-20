@@ -40,6 +40,24 @@ final class AppModel {
     /// A sign-in is under way (the provider's page, then the engine finishing it).
     var isSigningIn = false
 
+    // MARK: Spaces
+
+    /// The Spaces, in the switcher's order; none with fewer than two (`AppModel+Spaces`).
+    var spaces: [NimbraCore.Space] = []
+    /// The id of the Space shown; empty without Spaces.
+    var activeSpace = ""
+    /// The accounts listed in the Space shown, in order, as the engine says; every account
+    /// without Spaces.
+    var spaceAccountIDs: [Account.ID] = []
+    /// New mail's account in the Space shown, as the engine says; nil with none in it.
+    var spaceDefaultAccountID: Account.ID?
+    /// Where each Space was left, kept on this device for when it is shown again.
+    @ObservationIgnored var spacePlaces = SpacePlaceStore()
+    /// Bumped each time the Space shown or its accounts change (`spaceChanged`): an
+    /// every-account load started before keeps nothing it brings, so one Space's All
+    /// inboxes never shows in another.
+    @ObservationIgnored var spaceGeneration = 0
+
     // MARK: Mailboxes
 
     /// The split inbox category shown, for an account that has the split inbox; nil is the
@@ -344,14 +362,19 @@ final class AppModel {
     /// `appleContacts`: the demo's Apple Contacts (`-AppleContacts on|denied|failed`), off
     /// by default as for everyone. `firstSync`: nothing kept yet, and the first listing
     /// held a while (`-FirstSync YES`, the first-sync card).
+    /// `spaces`: the desktop sample's three Spaces over a third account (`-SampleSpaces YES`).
     static func sample(
         signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], appleContacts: SampleContactSource.Demo = .off,
-        firstSync: Bool = false
+        firstSync: Bool = false, spaces: Bool = false
     ) -> AppModel {
-        let engine = SampleEngine(accounts: signedIn ? SampleData.accounts : [], offline: offline, signedOut: signedOut, firstSync: firstSync)
+        let spaced = signedIn && spaces
+        let accounts = spaced ? SampleData.spaced : signedIn ? SampleData.accounts : []
+        let engine = SampleEngine(accounts: accounts, offline: offline, signedOut: signedOut, firstSync: firstSync)
+        if spaced { engine.makeSampleSpaces() }
         let contacts = SystemContacts(source: SampleContactSource(demo: appleContacts), isOn: appleContacts.isOn)
         let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled), contacts: contacts)
         app.placeStore = .nowhere
+        app.spacePlaces = .nowhere
         app.firstSyncStore = .nowhere
         // MARK: Push: the sample accounts are not pushed; nothing in the Keychain.
         app.pushStore = PushStore(defaults: UserDefaults(suiteName: "sample.push") ?? .standard, secrets: MemorySecrets())

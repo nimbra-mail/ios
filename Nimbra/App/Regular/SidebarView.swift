@@ -19,19 +19,28 @@ struct SidebarView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
-                        accounts
-                        if app.showsEveryAccount {
-                            everyAccount
-                        } else if let account = app.account {
-                            // What is selected takes the account's colour, as on the Mac.
-                            sections(of: account)
-                                .environment(\.accountTint, account.tint)
+                        // MARK: Spaces: a Space with no account offers to add or move one.
+                        if app.isInEmptySpace, let space = app.shownSpace {
+                            EmptySpaceView(space: space)
+                                .padding(.top, 8)
+                        } else {
+                            accounts
+                            if app.showsEveryAccount {
+                                everyAccount
+                            } else if let account = app.account {
+                                // What is selected takes the account's colour, as on the Mac.
+                                sections(of: account)
+                                    .environment(\.accountTint, account.tint)
+                            }
                         }
                     }
                 }
                 .contentMargins(.bottom, 8, for: .scrollContent)
                 .scrollIndicators(.hidden)
                 .scrollEdgeEffectStyle(.soft, for: .all)
+                // MARK: Spaces: the switcher, as at the bottom of the Mac's sidebar.
+                SpaceSwitcher()
+                    .padding(.top, 8)
                 footer
             }
         }
@@ -44,11 +53,15 @@ struct SidebarView: View {
         }
         .task(id: app.showsEveryAccount) {
             guard app.showsEveryAccount else { return }
-            for account in app.accounts where account.id != app.accountID {
+            for account in app.spaceAccounts where account.id != app.accountID {
                 await app.showMailboxes(account.id)
             }
         }
         .labelEditing($labelEdit)
+        // Another Space shown: its All inboxes, or its account's inbox, where it opened.
+        .onChange(of: app.activeSpace) {
+            list = app.showsEveryAccount ? .listing(.allInboxes) : .inbox
+        }
     }
 
     private var header: some View {
@@ -73,8 +86,12 @@ struct SidebarView: View {
 
     @ViewBuilder
     private var accounts: some View {
-        header("ACCOUNTS")
-        if app.accounts.count > 1 {
+        if let space = app.shownSpace {
+            header("ACCOUNTS · \(space.name.uppercased())")
+        } else {
+            header("ACCOUNTS")
+        }
+        if app.spaceAccounts.count > 1 {
             SidebarRow(
                 icon: .mail, title: Text("All inboxes"), count: app.allInboxesUnread,
                 isSelected: list == .listing(.allInboxes)
@@ -83,7 +100,7 @@ struct SidebarView: View {
                 list = .listing(.allInboxes)
             }
         }
-        ForEach(app.accounts) { account in
+        ForEach(app.spaceAccounts) { account in
             // The account shown is picked too, unless every account's are (All inboxes). Its
             // nickname or full address, cut short with "…" when the sidebar is too narrow
             // for it, and its colour for the selection, as the Mac's sidebar.
@@ -108,7 +125,11 @@ struct SidebarView: View {
 
     @ViewBuilder
     private var everyAccount: some View {
-        header("MAILBOX · EVERY ACCOUNT")
+        if let space = app.shownSpace {
+            header("MAILBOX · \(space.name.uppercased())")
+        } else {
+            header("MAILBOX · EVERY ACCOUNT")
+        }
         ForEach(app.everyAccountMailboxes, id: \.self) { mailbox in
             row(mailbox, key: .every(mailbox), count: app.everyCount(mailbox))
         }

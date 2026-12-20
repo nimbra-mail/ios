@@ -9,13 +9,17 @@ nonisolated enum NimbraIcon: String {
     case back
     case ban
     case bell
+    case bellOff = "bell-off"
     case bold
+    case bookOpen = "book-open"
+    case briefcase
     case brush
     case bullets
     case calendar
     case check
     case clip
     case clock
+    case code
     case compose
     case copy
     case crescent
@@ -26,10 +30,13 @@ nonisolated enum NimbraIcon: String {
     case file
     case folder
     case forward
+    case heart
+    case house
     case image
     case info
     case inbox
     case italic
+    case layers
     case link
     case list
     case loader
@@ -43,12 +50,15 @@ nonisolated enum NimbraIcon: String {
     case news
     case next
     case numbers
+    case palette
     case pen
+    case pencil
     case plus
     case quote
     case reload
     case replyAll = "reply-all"
     case reply
+    case rocket
     case search
     case settings
     case send

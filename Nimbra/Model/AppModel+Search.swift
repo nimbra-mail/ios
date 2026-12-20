@@ -25,8 +25,9 @@ extension AppModel {
             .map(\.self)
     }
 
-    /// The account Search looks in: a Find related search's thread's, else the one shown.
-    var searchedAccount: Account.ID? { searchAccount ?? accountID }
+    /// The account Search looks in: a Find related search's thread's, else the one shown
+    /// (none in an empty Space).
+    var searchedAccount: Account.ID? { searchAccount ?? (isInEmptySpace ? nil : accountID) }
 
     /// Opens Search on `related` mail of a thread (Find related, as on the Mac), in the
     /// thread's account. Nothing for a thread without what it needs.

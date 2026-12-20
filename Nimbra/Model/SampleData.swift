@@ -41,6 +41,11 @@ nonisolated enum SampleData {
         nickname: "Personal", color: "#16a766"
     )
     static let accounts = [work, personal]
+    /// A third account with no mail, for the demo launch's Spaces (`-SampleSpaces YES`):
+    /// the Side project Space's.
+    static let press = Account(id: "sample-press", email: "press@riangle.com", kind: .imap, nickname: "Press")
+    /// The accounts of the demo launch with Spaces (`SampleEngine.makeSampleSpaces`).
+    static let spaced = [work, personal, press]
 
     /// A sample thread, and where it sits: its account's Gmail category (none for an
     /// account with its own servers).

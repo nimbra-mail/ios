@@ -24,6 +24,8 @@ struct AccountSettingsView: View {
         if let account = app.accounts.first(where: { $0.id == accountID }) {
             SettingsScreen(title: Text(verbatim: account.name)) {
                 profile(account)
+                // MARK: Spaces: only while there are Spaces.
+                if app.hasSpaces { spaceGroup(account) }
                 lookGroup(account)
                 signatureGroup(account)
                 addressesGroup(account)
@@ -75,6 +77,49 @@ struct AccountSettingsView: View {
                 Text("Frees about \(storageSize(account)). Its mail stays on the server and downloads again as needed. The account stays signed in.")
             }
         }
+    }
+
+    /// The Space the account is in (18 · Spaces · Account): a pull-down of every Space.
+    @ViewBuilder
+    private func spaceGroup(_ account: Account) -> some View {
+        let current = app.space(of: account.id)
+        SectionHeader("SPACE")
+        GroupCard {
+            Menu {
+                Picker(selection: Binding {
+                    account.space
+                } set: { picked in
+                    Task { await app.setAccountSpace(account.id, to: picked) }
+                }) {
+                    ForEach(app.spaces, id: \.id) { space in
+                        Label { Text(verbatim: space.name) } icon: { SpaceGlyph(space) }
+                            .tag(space.id)
+                    }
+                } label: {
+                    Text("Space", comment: "Settings › an account: the Space it is in.")
+                }
+            } label: {
+                ListRow(Text("Space", comment: "Settings › an account: the Space it is in."), icon: .layers, divider: false) {
+                    if let current {
+                        HStack(spacing: 6) {
+                            SpaceGlyph(current).foregroundStyle(SpaceTint(current.color).ink)
+                            Text(verbatim: current.name)
+                                .nimbraText(.subheadMedium)
+                                .foregroundStyle(Color.textPrimary)
+                                .lineLimit(1)
+                        }
+                        .padding(.leading, 6)
+                        .padding(.trailing, 10)
+                        .frame(minHeight: 28)
+                        .background(SpaceTint(current.color).wash, in: .rect(cornerRadius: 9))
+                    }
+                    Icon(.updown, size: 16).foregroundStyle(Color.textFaint)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+        }
+        GroupFootnote(Text("Its mail shows only while this Space is open.", comment: "Settings › an account: under its Space."))
     }
 
     private func profile(_ account: Account) -> some View {

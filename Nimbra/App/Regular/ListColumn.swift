@@ -15,7 +15,6 @@ struct ListColumn: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        @Bindable var app = app
         NavigationStack {
             Group {
                 switch list {
@@ -25,9 +24,7 @@ struct ListColumn: View {
                         .containerBackground(.clear, for: .navigation)
                 case .inbox:
                     InboxList(showsChips: isSidebarHidden, showsInboxZero: false)
-                        .sheet(isPresented: $app.isSearching) { SearchView() }
                 case .listing(let key):
-                    // Its own search sheet comes with it.
                     MailboxListView(key: key)
                         .environment(\.listInset, 8)
                 }

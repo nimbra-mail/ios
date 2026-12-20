@@ -19,7 +19,6 @@ struct InboxView: View {
     @State private var pulled: CGFloat = 0
 
     var body: some View {
-        @Bindable var app = app
         let threads = app.inboxThreads
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
@@ -51,6 +50,11 @@ struct InboxView: View {
                     } else if listing?.isListed == true {
                         // Inbox zero fills the screen behind the bar and chips (below).
                         EmptyView()
+                    } else if app.isInEmptySpace, let space = app.shownSpace {
+                        // MARK: Spaces: a Space with no account has no inbox yet.
+                        EmptySpaceView(space: space)
+                            .padding(.horizontal, FloatingChrome.margin)
+                            .padding(.top, 12)
                     } else {
                         // Rows' shapes while the first page comes, then the rows over them.
                         LoadingRows()
@@ -126,7 +130,6 @@ struct InboxView: View {
             }
             #endif
         }
-        .sheet(isPresented: $app.isSearching) { SearchView() }
         .onChange(of: reselections) {
             if !path.isEmpty {
                 path.removeAll()

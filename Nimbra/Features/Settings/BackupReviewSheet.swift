@@ -15,6 +15,10 @@ struct BackupReviewSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     GroupFootnote(summary)
+                    // MARK: Spaces: a file with two or more replaces this iPhone's.
+                    if review.spaces > 0 {
+                        GroupFootnote(Text("Its \(Int(review.spaces)) Spaces replace yours.", comment: "Settings › Backup › Import: the file brings its own Spaces (two or more)."))
+                    }
                     addresses("ACCOUNTS ON THIS IPHONE", review.accounts, icon: .user)
                     if !review.added.isEmpty {
                         addresses("ADDED, SIGNED OUT", review.added, icon: .plus)

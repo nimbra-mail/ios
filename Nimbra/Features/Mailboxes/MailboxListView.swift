@@ -26,7 +26,6 @@ struct MailboxListView: View {
     @State private var pulled: CGFloat = 0
 
     var body: some View {
-        @Bindable var app = app
         let listing = app.listings[key]
         let threads = listing?.threads ?? []
         ScrollView {
@@ -159,7 +158,6 @@ struct MailboxListView: View {
             await app.showListing(key)
         }
         .labelEditing($labelEdit)
-        .sheet(isPresented: $app.isSearching) { SearchView() }
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
         .emptiesBin($emptying)

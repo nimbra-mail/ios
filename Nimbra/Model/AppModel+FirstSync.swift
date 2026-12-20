@@ -56,10 +56,10 @@ extension AppModel {
         firstSyncing.remove(account)
     }
 
-    /// All inboxes came back: each account it listed has loaded (every one, when none
-    /// failed), and any first sync still showing ends.
+    /// All inboxes came back: each account it listed has loaded (every one of the Space
+    /// shown, when none failed), and any first sync still showing ends.
     func finishFirstSyncs(_ page: AllInboxesPage) {
-        let listed = page.failedAccounts == 0 ? Set(accounts.map(\.id)) : Set(page.threads.compactMap(\.accountId))
+        let listed = page.failedAccounts == 0 ? Set(spaceAccounts.map(\.id)) : Set(page.threads.compactMap(\.accountId))
         for account in listed { firstSyncStore.markLoaded(account) }
         firstSyncing.removeAll()
     }
@@ -69,7 +69,7 @@ extension AppModel {
     func firstSync(for key: ListingKey?) -> FirstSyncService? {
         guard let key, !firstSyncing.isEmpty else { return nil }
         if key.isEveryAccount {
-            return accounts.contains { firstSyncing.contains($0.id) } ? .mail : nil
+            return spaceAccounts.contains { firstSyncing.contains($0.id) } ? .mail : nil
         }
         guard firstSyncing.contains(key.account), let account = account(key.account) else { return nil }
         return FirstSyncService(account.kind)

@@ -27,6 +27,16 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
             }
+            // MARK: Spaces
+            GroupCard {
+                NavigationLink(value: SettingsRoute.spaces) {
+                    ListRow(Text("Spaces", comment: "Settings: the row and page of Spaces (groups of accounts)."), icon: .layers, divider: false) {
+                        if app.hasSpaces { ListRowValue(Text(app.spaces.count, format: .number)) }
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
+            }
 
             SectionHeader("MAIL")
             GroupCard {

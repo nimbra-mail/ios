@@ -14,10 +14,10 @@ enum InboxToolbar {
             @Bindable var app = app
             Menu {
                 Picker(selection: shown) {
-                    if app.accounts.count > 1 {
+                    if app.spaceAccounts.count > 1 {
                         Text("All inboxes").tag(Shown.all)
                     }
-                    ForEach(app.accounts) { account in
+                    ForEach(app.spaceAccounts) { account in
                         Text(verbatim: account.email).tag(Shown.account(account.id))
                     }
                 } label: {

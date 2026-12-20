@@ -63,7 +63,7 @@ extension AppModel {
     /// All inboxes while there is more than one account to show.
     func restoreSplit(_ place: PlaceStore.Place?) {
         if let place, place.account == accountID, hasSplitInbox(accountID) { split = place.split }
-        if let place, place.allInboxes, accounts.count > 1 { showsEveryAccount = true }
+        if let place, place.allInboxes, spaceAccounts.count > 1 { showsEveryAccount = true }
         isPlaceRestored = true
         keepPlace()
     }

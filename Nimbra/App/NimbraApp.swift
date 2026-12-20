@@ -86,7 +86,9 @@ struct NimbraApp: App {
                 offline: UserDefaults.standard.bool(forKey: "Offline"), signedOut: signedOut,
                 appleContacts: UserDefaults.standard.string(forKey: "AppleContacts").flatMap(SampleContactSource.Demo.init) ?? .off,
                 // MARK: First sync: `-FirstSync YES`, nothing kept and the first listing held.
-                firstSync: UserDefaults.standard.bool(forKey: "FirstSync")
+                firstSync: UserDefaults.standard.bool(forKey: "FirstSync"),
+                // MARK: Spaces: `-SampleSpaces YES`, Work, Personal and Side project.
+                spaces: UserDefaults.standard.bool(forKey: "SampleSpaces")
             )
             app.addingAccount = presentedAtLaunch
             // MARK: Compose

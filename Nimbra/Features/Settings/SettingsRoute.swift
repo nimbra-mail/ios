@@ -11,6 +11,8 @@ nonisolated enum SettingsRoute: Hashable {
     /// One address the account sends from: how it is sent and its signature.
     case address(Account.ID, String)
     case notifications
+    /// Settings › Spaces.
+    case spaces
     case blockedSenders
     case appearance
     case profilePictures
@@ -35,6 +37,7 @@ nonisolated enum SettingsRoute: Hashable {
         case "address": [.account(account), .addresses(account), .address(account, "luan@gjokaj.dev")]
         case "new-address": [.account(SampleData.personal.id), .addresses(SampleData.personal.id), .newAddress(SampleData.personal.id)]
         case "notifications": [.notifications]
+        case "spaces": [.spaces]
         case "appearance": [.appearance]
         case "profile-pictures": [.appearance, .profilePictures]
         case "images-from": [.appearance, .imagesFrom]
