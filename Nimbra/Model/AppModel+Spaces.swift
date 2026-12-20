@@ -196,6 +196,10 @@ extension AppModel {
         everyPerAccount = [:]
         if spaceAccountIDs.count < 2, showsEveryAccount { showsEveryAccount = false }
         if let searched = searchAccount, hasSpaces, !spaceAccountIDs.contains(searched) { searchAccount = nil }
+        // What Search found was another Space's mail.
+        searchResults = []
+        searchNextPage = nil
+        people = []
     }
 
     // MARK: Switching

@@ -136,6 +136,21 @@ struct SpacesTests {
         #expect(app.accountID == "i1")
     }
 
+    @Test func anEmptySpaceFindsNothingNotTheLastSpacesResults() async {
+        let (app, _) = await spaced()
+        // A search in Personal found a thread of g1.
+        app.searchResults = [Nimbra.MailThread(row: Fixture.row("p"), account: "g1")]
+        app.searchNextPage = "next"
+        await app.addSpace(name: "Family", icon: "heart", color: nil, moving: [], shows: true)
+        #expect(app.isInEmptySpace)
+        #expect(app.searchResults.isEmpty)
+        #expect(app.searchNextPage == nil)
+        #expect(app.people.isEmpty)
+        // Searching there finds nothing.
+        await app.find("payout")
+        #expect(app.searchResults.isEmpty)
+    }
+
     @Test func theAccountShownMovedAwayIsFollowed() async {
         let (app, _) = await spaced()
         await app.selectAccount("g1")
