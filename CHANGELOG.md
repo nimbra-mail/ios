@@ -4,9 +4,6 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
-### Changed
-- **Nimbra is free software under the GPL-3.0.** The source stays open, and so must any copy someone builds on it. You can use Nimbra, change it and share it freely.
-
 ### New
 - **Classic Inbox zero is back, as a choice.** Settings › Appearance › Inbox Zero now lets you pick between the sun and the moon and Classic: the big "Inbox zero." headline in Instrument Serif under the starry sky, with the line of the day in its italic. Thanks, [jab098](https://github.com/jab098), for the idea.
 - **Reply all on the iPad's thread bar.** When the latest message has others to answer, Reply all sits beside Reply at the top of a conversation on iPad, as on the Mac, and More and the `a` key no longer offer it where it would reach no one Reply does not. Thanks, [jab098](https://github.com/jab098).
@@ -187,3 +184,4 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - The thread's bar of actions shows Done, Snooze, Reply and Forward as icons only (VoiceOver still says each one).
 - NimbraCore 0.1.15.
 - The default account is no longer marked in Settings › Accounts: it is Send new messages from, in Composing.
+- **Nimbra is free software under the GPL-3.0.** The source stays open, and so must any copy someone builds on it. You can use Nimbra, change it and share it freely.
