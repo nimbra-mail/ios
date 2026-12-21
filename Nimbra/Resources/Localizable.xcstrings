@@ -9228,6 +9228,503 @@
         }
       }
     },
+    "%lld scheduled messages may already be sent: check Sent before sending them again. They are in Drafts." : {
+      "comment" : "Shown by AppModel+SentCopies.",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld naplánované zprávy už možná odešly: než je pošleš znovu, zkontroluj Odeslané. Jsou v Konceptech."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld naplánované zprávy už možná odešly: než je pošleš znovu, zkontroluj Odeslané. Jsou v Konceptech."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld naplánovaná zpráva už možná odešla: než ji pošleš znovu, zkontroluj Odeslané. Je v Konceptech."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld naplánovaných zpráv už možná odešlo: než je pošleš znovu, zkontroluj Odeslané. Jsou v Konceptech."
+                }
+              }
+            }
+          }
+        },
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planlagt besked er måske allerede sendt: tjek Sendt, før du sender den igen. Den ligger i Kladder."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planlagte beskeder er måske allerede sendt: tjek Sendt, før du sender dem igen. De ligger i Kladder."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld geplante Nachricht wurde eventuell schon gesendet: Sieh in Gesendet nach, bevor du sie erneut sendest. Sie liegt in den Entwürfen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld geplante Nachrichten wurden eventuell schon gesendet: Sieh in Gesendet nach, bevor du sie erneut sendest. Sie liegen in den Entwürfen."
+                }
+              }
+            }
+          }
+        },
+        "el" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld προγραμματισμένο μήνυμα ίσως έχει ήδη σταλεί: ελέγξτε τα Απεσταλμένα πριν το στείλετε ξανά. Βρίσκεται στα Πρόχειρα."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld προγραμματισμένα μηνύματα ίσως έχουν ήδη σταλεί: ελέγξτε τα Απεσταλμένα πριν τα στείλετε ξανά. Βρίσκονται στα Πρόχειρα."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Puede que %lld mensajes programados ya se hayan enviado: revisa Enviados antes de volver a enviarlos. Están en Borradores."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Puede que %lld mensaje programado ya se haya enviado: revisa Enviados antes de volver a enviarlo. Está en Borradores."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Puede que %lld mensajes programados ya se hayan enviado: revisa Enviados antes de volver a enviarlos. Están en Borradores."
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ajastettu viesti on ehkä jo lähetetty: tarkista Lähetetyt ennen kuin lähetät sen uudelleen. Se on luonnoksissa."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ajastettua viestiä on ehkä jo lähetetty: tarkista Lähetetyt ennen kuin lähetät ne uudelleen. Ne ovat luonnoksissa."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messages programmés ont peut-être déjà été envoyés : vérifiez Envoyés avant de les renvoyer. Ils sont dans Brouillons."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld message programmé a peut-être déjà été envoyé : vérifiez Envoyés avant de le renvoyer. Il est dans Brouillons."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messages programmés ont peut-être déjà été envoyés : vérifiez Envoyés avant de les renvoyer. Ils sont dans Brouillons."
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lehet, hogy %lld ütemezett üzenet már elment. Újraküldés előtt nézze meg az Elküldött mappát. A Piszkozatok között van."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lehet, hogy %lld ütemezett üzenet már elment. Újraküldés előtt nézze meg az Elküldött mappát. A Piszkozatok között vannak."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messaggi programmati potrebbero essere già partiti: controlla Inviati prima di inviarli di nuovo. Sono in Bozze."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messaggio programmato potrebbe essere già partito: controlla Inviati prima di inviarlo di nuovo. È in Bozze."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messaggi programmati potrebbero essere già partiti: controlla Inviati prima di inviarli di nuovo. Sono in Bozze."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "送信予定のメッセージ%lld件がすでに送信された可能性があります。もう一度送信する前に送信済みを確認してください。下書きにあります。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "예약된 메시지 %lld개가 이미 전송되었을 수 있습니다. 다시 보내기 전에 보낸 편지함을 확인하십시오. 임시 보관함에 있습니다."
+                }
+              }
+            }
+          }
+        },
+        "nb" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planlagt melding kan allerede være sendt: sjekk Sendt før du sender den igjen. Den ligger i Utkast."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planlagte meldinger kan allerede være sendt: sjekk Sendt før du sender dem igjen. De ligger i Utkast."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gepland bericht is misschien al verstuurd: kijk in Verstuurd voordat je het opnieuw verstuurt. Het staat in Concepten."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld geplande berichten zijn misschien al verstuurd: kijk in Verstuurd voordat je ze opnieuw verstuurt. Ze staan in Concepten."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zaplanowane wiadomości mogły już zostać wysłane: sprawdź Wysłane, zanim wyślesz je ponownie. Są w wersjach roboczych."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zaplanowanych wiadomości mogło już zostać wysłanych: sprawdź Wysłane, zanim wyślesz je ponownie. Są w wersjach roboczych."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zaplanowana wiadomość mogła już zostać wysłana: sprawdź Wysłane, zanim wyślesz ją ponownie. Jest w wersjach roboczych."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zaplanowanej wiadomości mogło już zostać wysłane: sprawdź Wysłane, zanim wyślesz je ponownie. Są w wersjach roboczych."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mensagens programadas talvez já tenham sido enviadas: confira Enviados antes de enviá-las de novo. Elas estão em Rascunhos."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mensagem programada talvez já tenha sido enviada: confira Enviados antes de enviá-la de novo. Ela está em Rascunhos."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mensagens programadas talvez já tenham sido enviadas: confira Enviados antes de enviá-las de novo. Elas estão em Rascunhos."
+                }
+              }
+            }
+          }
+        },
+        "pt-PT" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mensagens agendadas podem já ter sido enviadas: veja em Enviados antes de as enviar novamente. Estão em Rascunhos."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mensagem agendada pode já ter sido enviada: veja em Enviados antes de a enviar novamente. Está em Rascunhos."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mensagens agendadas podem já ter sido enviadas: veja em Enviados antes de as enviar novamente. Estão em Rascunhos."
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mesaje programate poate au fost deja trimise: verificați Trimise înainte de a le trimite din nou. Sunt în Ciorne."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mesaj programat poate a fost deja trimis: verificați Trimise înainte de a-l trimite din nou. Este în Ciorne."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld de mesaje programate poate au fost deja trimise: verificați Trimise înainte de a le trimite din nou. Sunt în Ciorne."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld запланированных письма, возможно, уже отправлены: проверьте «Отправленные», прежде чем отправлять их снова. Они в черновиках."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld запланированных писем, возможно, уже отправлены: проверьте «Отправленные», прежде чем отправлять их снова. Они в черновиках."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld запланированное письмо, возможно, уже отправлено: проверьте «Отправленные», прежде чем отправлять его снова. Оно в черновиках."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld запланированного письма, возможно, уже отправлены: проверьте «Отправленные», прежде чем отправлять их снова. Они в черновиках."
+                }
+              }
+            }
+          }
+        },
+        "sq" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mesazh i planifikuar mund të jetë dërguar tashmë: kontrolloni Të dërguarat para se ta dërgoni përsëri. Është te Skicat."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mesazhe të planifikuara mund të jenë dërguar tashmë: kontrolloni Të dërguarat para se t’i dërgoni përsëri. Janë te Skicat."
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld schemalagt meddelande kan redan ha skickats: titta i Skickat innan du skickar det igen. Det ligger i Utkast."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld schemalagda meddelanden kan redan ha skickats: titta i Skickat innan du skickar dem igen. De ligger i Utkast."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Planlanan %lld ileti gönderilmiş olabilir: yeniden göndermeden önce Gönderilenler’e bakın. Taslaklar’da."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Planlanan %lld ileti gönderilmiş olabilir: yeniden göndermeden önce Gönderilenler’e bakın. Taslaklar’dalar."
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld заплановані листи, можливо, уже надіслано: перевірте «Надіслані», перш ніж надсилати знову. Вони в чернетках."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld запланованих листів, можливо, уже надіслано: перевірте «Надіслані», перш ніж надсилати знову. Вони в чернетках."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld запланований лист, можливо, уже надіслано: перевірте «Надіслані», перш ніж надсилати знову. Він у чернетках."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld запланованого листа, можливо, уже надіслано: перевірте «Надіслані», перш ніж надсилати знову. Вони в чернетках."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 封定时邮件可能已经发送：再次发送前请查看“已发送”。它们在草稿中。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 封排程郵件可能已經寄出：再次寄出前請檢查寄件備份。它們在草稿中。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld scheduled messages were sent." : {
       "comment" : "Shown by AppModel+ComposeHooks.",
       "localizations" : {
@@ -52250,6 +52747,304 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增空間"
+          }
+        }
+      }
+    },
+    "Nimbra could not check that Sent has a copy." : {
+      "comment" : "Shown by AppModel+SentCopies.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepodařilo se ověřit, že je kopie v Odeslaných."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra kunne ikke tjekke, om Sendt har en kopi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra konnte nicht prüfen, ob Gesendet eine Kopie hat."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν ήταν δυνατό να ελεγχθεί αν υπάρχει αντίγραφο στα Απεσταλμένα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra no pudo comprobar que Enviados tenga una copia."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei voitu tarkistaa, onko Lähetetyissä kopio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra n’a pas pu vérifier qu’Envoyés en a une copie."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Nimbra nem tudta ellenőrizni, hogy van-e másolat az Elküldött mappában."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra non è riuscita a verificare che Inviati ne abbia una copia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信済みにコピーがあるか確認できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보낸 편지함에 사본이 있는지 확인할 수 없었습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra kunne ikke sjekke at Sendt har en kopi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra kon niet controleren of Verstuurd een kopie heeft."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się sprawdzić, czy w Wysłanych jest kopia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra não conseguiu verificar se Enviados tem uma cópia."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra não conseguiu verificar se Enviados tem uma cópia."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra nu a putut verifica dacă Trimise are o copie."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось проверить, есть ли копия в «Отправленных»."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra nuk mundi të kontrollonte nëse Të dërguarat kanë një kopje."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra kunde inte kontrollera att Skickat har en kopia."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra, Gönderilenler’de bir kopyası olup olmadığını denetleyemedi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося перевірити, чи є копія в «Надісланих»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 无法确认“已发送”中是否有副本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 無法確認寄件備份中是否有副本。"
+          }
+        }
+      }
+    },
+    "Nimbra keeps a copy and files it in Sent when the server allows it." : {
+      "comment" : "Shown by AppModel+SentCopies.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie zůstává uložená a do Odeslaných se přesune, jakmile to server dovolí."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra gemmer en kopi og lægger den i Sendt, når serveren tillader det."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra behält eine Kopie und legt sie in Gesendet ab, sobald der Server es zulässt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ένα αντίγραφο φυλάσσεται και θα μπει στα Απεσταλμένα όταν το επιτρέψει ο διακομιστής."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra guarda una copia y la deja en Enviados cuando el servidor lo permita."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopio säilytetään, ja se viedään Lähetettyihin, kun palvelin sallii sen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra garde une copie et la range dans Envoyés dès que le serveur le permet."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Nimbra megőriz egy másolatot, és az Elküldött mappába teszi, amint a szerver engedi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra ne tiene una copia e la mette in Inviati appena il server lo consente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーを保存し、サーバーが許可したときに送信済みに入れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사본을 보관해 두었다가 서버가 허용하면 보낸 편지함에 넣습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra tar vare på en kopi og legger den i Sendt når serveren tillater det."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra bewaart een kopie en zet die in Verstuurd zodra de server dat toestaat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia jest zachowana i trafi do Wysłanych, gdy serwer na to pozwoli."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra guarda uma cópia e a coloca em Enviados quando o servidor permitir."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra guarda uma cópia e coloca-a em Enviados quando o servidor o permitir."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra păstrează o copie și o pune în Trimise când serverul permite."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копия сохранена и попадёт в «Отправленные», когда сервер это позволит."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra ruan një kopje dhe e vendos te Të dërguarat kur serveri e lejon."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra sparar en kopia och lägger den i Skickat när servern tillåter det."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra bir kopyasını saklar ve sunucu izin verdiğinde Gönderilenler’e koyar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копію збережено, і вона потрапить у «Надіслані», щойно сервер це дозволить."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 会保留一份副本，并在服务器允许时放入“已发送”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 會保留一份副本，並在伺服器允許時放入寄件備份。"
           }
         }
       }

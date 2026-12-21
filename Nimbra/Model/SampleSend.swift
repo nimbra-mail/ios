@@ -14,12 +14,19 @@ nonisolated final class SampleSend: OutgoingSend, @unchecked Sendable {
     private let outgoing: OutgoingMessage
     private let at: Int64
     private let outcome: @Sendable () -> SendOutcome
+    /// What became of its copy in Sent once it went; nil, the provider's own (as the
+    /// sample accounts are).
+    private let copy: SentCopy?
     private let state = Mutex(State())
 
-    init(account: String, message: OutgoingMessage, deliverAtMs: Int64, outcome: @escaping @Sendable () -> SendOutcome) {
+    init(
+        account: String, message: OutgoingMessage, deliverAtMs: Int64, sentCopy: SentCopy? = nil,
+        outcome: @escaping @Sendable () -> SendOutcome
+    ) {
         self.account = account
         outgoing = message
         at = deliverAtMs
+        copy = sentCopy
         self.outcome = outcome
         super.init(noHandle: NoHandle())
     }
@@ -37,6 +44,7 @@ nonisolated final class SampleSend: OutgoingSend, @unchecked Sendable {
     override func message() -> OutgoingMessage { outgoing }
     override func subject() -> String { outgoing.subject }
     override func stage() -> SendStage { state.withLock { $0.stage } }
+    override func sentCopy() -> SentCopy? { copy }
 
     override func deliver() -> SendOutcome {
         let waiting = state.withLock { state in

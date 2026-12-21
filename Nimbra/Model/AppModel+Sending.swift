@@ -96,7 +96,12 @@ extension AppModel {
         switch outcome {
         case .sent:
             reached(account)
-            show(Toast(icon: .send, text: String(localized: "Message sent.")))
+            // An IMAP account's copy that is not in Sent yet adds a quiet note.
+            let copy = send.sentCopy()
+            show(Toast(
+                icon: .send, text: Self.withCopyNote(String(localized: "Message sent."), copy),
+                duration: Self.copyNote(copy) == nil ? .seconds(4) : Toast.telling
+            ))
             await doneAfterAnswer(item.composer)
         case .waitingForConnection:
             await engine(for: account) { $0.waitForConnection(send: send) }
@@ -185,7 +190,12 @@ extension AppModel {
             switch outcome {
             case .sent:
                 if phase == .signedIn {
-                    show(Toast(icon: .send, text: String(localized: "Sent \(Self.quoted(send.subject())), which was waiting.")))
+                    let said = String(localized: "Sent \(Self.quoted(send.subject())), which was waiting.")
+                    let copy = send.sentCopy()
+                    show(Toast(
+                        icon: .send, text: Self.withCopyNote(said, copy),
+                        duration: Self.copyNote(copy) == nil ? .seconds(4) : Toast.telling
+                    ))
                 }
             case .waitingForConnection:
                 await engine(for: account) { $0.waitForConnection(send: send) }
@@ -346,8 +356,8 @@ extension AppModel {
                 : String(localized: "Back online. \(subject) could not be sent.")
             return what + " " + whereNow(inDrafts: first.inDrafts)
         }
-        if done.sent == 1 { return String(localized: "Back online. The waiting message was sent.") }
-        if done.sent > 1 { return String(localized: "Back online. \(done.sent) waiting messages were sent.") }
+        if done.sent == 1 { return withCopyNote(String(localized: "Back online. The waiting message was sent."), done.sentCopy) }
+        if done.sent > 1 { return withCopyNote(String(localized: "Back online. \(done.sent) waiting messages were sent."), done.sentCopy) }
         return String(localized: "Back online.")
     }
 }

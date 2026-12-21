@@ -318,8 +318,14 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func scheduledSends(accountId: String) throws -> [ScheduledSend]
     /// Disk.
     func cancelScheduled(accountId: String, draftId: String) throws
+    /// Sends the Send later messages that are due, and says what became of each that left
+    /// the list: sent (and its copy in Sent), gone, or `unknown` when the server's answer
+    /// never came: that one is never sent again by itself and its draft stays in Drafts.
     /// Network.
-    func sendDue(accountId: String) throws -> [String]
+    func sendDueWithReport(accountId: String) throws -> [ScheduledReport]
+    /// Files in Sent the copies an IMAP account kept of messages it sent, never sending one
+    /// again; nil when none was kept (every other provider files its own). Network.
+    func fileSentCopies(accountId: String) throws -> SentCopy?
 
     // MARK: Notifications
 

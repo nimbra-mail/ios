@@ -967,13 +967,18 @@ nonisolated final class SampleEngine: MailEngine {
         state.withLock { $0.scheduled[accountId]?.removeAll { $0.draftId == draftId } }
     }
 
-    func sendDue(accountId: String) throws -> [String] {
+    func sendDueWithReport(accountId: String) throws -> [ScheduledReport] {
         let now = Date.now.milliseconds
         return state.withLock { state in
-            let due = (state.scheduled[accountId] ?? []).filter { $0.atMs <= now }.map(\.draftId)
-            state.scheduled[accountId]?.removeAll { due.contains($0.draftId) }
-            return due
+            let due = (state.scheduled[accountId] ?? []).filter { $0.atMs <= now }
+            state.scheduled[accountId]?.removeAll { $0.atMs <= now }
+            return due.map { ScheduledReport(draftId: $0.draftId, subject: $0.subject, outcome: .sent(sentCopy: .providerManaged)) }
         }
+    }
+
+    /// The sample accounts keep no copies: their provider files them.
+    func fileSentCopies(accountId: String) throws -> SentCopy? {
+        nil
     }
 
     // MARK: Notifications

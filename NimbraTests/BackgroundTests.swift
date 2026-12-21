@@ -69,7 +69,7 @@ struct BackgroundTests {
         }
         engine.fail("wakeDue", with: .Offline)
         engine.fail("checkForChanges", with: .Offline)
-        engine.fail("sendDue", with: .Offline)
+        engine.fail("sendDueWithReport", with: .Offline)
         engine.fail("catchUp", with: .Offline)
         let app = Fixture.app(engine)
         #expect(app.phase == .launching)

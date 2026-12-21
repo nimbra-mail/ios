@@ -151,6 +151,10 @@ final class AppModel {
     var scheduledSends: [Account.ID: [ScheduledSend]] = [:]
     /// Accounts whose earlier run's unsent mail was picked up (`unsent`) in this run.
     @ObservationIgnored var pickedUp: Set<Account.ID> = []
+    /// When each IMAP account last filed the Sent copies it kept (`fileSentCopies`), and
+    /// the accounts filing them now (`AppModel+SentCopies`).
+    @ObservationIgnored var sentCopiesTried: [Account.ID: Date] = [:]
+    @ObservationIgnored var filingSentCopies: Set<Account.ID> = []
 
     // MARK: Reading
 

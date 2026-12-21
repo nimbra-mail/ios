@@ -135,18 +135,27 @@ extension AppModel {
     // MARK: The outbox, for the background tasks
 
     /// Catches every account up: what an earlier run left (`unsent`), Send later that is
-    /// due (`sendDue`), then what waited for the connection (`catchUp`). Safe to call
-    /// often: from the foreground, from a background task, when back online.
+    /// due (`sendDueWithReport`), then what waited for the connection (`catchUp`). Safe to
+    /// call often: from the foreground, from a background task, when back online.
     func catchUpOutbox() async {
         guard host != nil, !accounts.isEmpty else { return }
         for account in accounts.map(\.id) {
             if Task.isCancelled { break }
             await pickUpUnsent(account)
-            let sent = await engineWakingNetwork(for: account) { try $0.sendDue(accountId: account) } ?? []
+            let reports = await engineWakingNetwork(for: account) { try $0.sendDueWithReport(accountId: account) } ?? []
+            // Sent, or gone (sent already, or deleted): off the list, as before.
+            let sent = reports.filter { $0.outcome != .unknown }
             if !sent.isEmpty, phase == .signedIn {
                 show(Toast(icon: .send, text: sent.count == 1
                     ? String(localized: "A scheduled message was sent.")
                     : String(localized: "\(sent.count) scheduled messages were sent.")))
+            }
+            // The server never answered: they may have gone, so the engine never sends them
+            // again by itself and their drafts stay in Drafts. Said once, as they leave
+            // the list.
+            let unsure = reports.filter { $0.outcome == .unknown }
+            if !unsure.isEmpty, phase == .signedIn {
+                show(Toast(icon: .alert, text: Self.maybeSentScheduled(unsure), duration: Toast.telling))
             }
             await loadPendingWork(account)
             await loadScheduled(account)

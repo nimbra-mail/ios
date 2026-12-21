@@ -139,7 +139,8 @@ What each upcoming area starts from:
   saves itself (`saveDraft`, which answers the draft's id and thread: Gmail moves a draft that is not a reply to a
   new thread at every save, so `savedDrafts` keeps every thread it was listed under). Send holds the
   message for the undo time (`queueSend`, `OutgoingSend`) with Undo in the toast; offline it waits and goes with
-  `catchUp`, and an earlier run's mail comes back through `unsent`. Send later is `scheduleSend` and `sendDue`;
+  `catchUp`, and an earlier run's mail comes back through `unsent`. Send later is `scheduleSend` and
+  `sendDueWithReport`; the Sent copies an IMAP account kept are filed with `fileSentCopies` (`AppModel+SentCopies`);
   `suggestContacts` fills the recipient fields.
 - **Mailboxes**: `mailboxes[account]` already lists them; `show(ListingKey(…))` lists any of them.
   `cachedAllInboxes` and `allInboxes` for All inboxes.

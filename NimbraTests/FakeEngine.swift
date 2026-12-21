@@ -69,6 +69,13 @@ nonisolated final class FakeEngine: MailEngine {
         var waiting: [String: Int] = [:]
         var catchUp = CatchUpResult(changes: 0, sent: 0, movedToDrafts: [], done: true)
         var scheduled: [ScheduledSend] = []
+        /// What became of the copy in Sent of each message `queueSend` makes, once sent.
+        var sentCopy: SentCopy?
+        /// What the next `sendDueWithReport` answers (then off `scheduled`), as the engine
+        /// says what left the list.
+        var dueReports: [ScheduledReport] = []
+        /// What `fileSentCopies` answers, by account (nil: nothing was kept).
+        var filedCopies: [String: SentCopy] = [:]
         /// The time `queueSend` holds from (ms since 1970).
         var now: Int64 = 1_800_000_000_000
         // MARK: Reading
@@ -671,7 +678,7 @@ nonisolated final class FakeEngine: MailEngine {
         }
         return state.withLock { state in
             let at = state.now + Int64(state.undoSendSeconds) * 1000
-            let send = SampleSend(account: accountId, message: message, deliverAtMs: at) { [weak self] in
+            let send = SampleSend(account: accountId, message: message, deliverAtMs: at, sentCopy: state.sentCopy) { [weak self] in
                 self?.state.withLock { $0.outcomes.isEmpty ? .sent : $0.outcomes.removeFirst() } ?? .sent
             }
             state.sends.append(send)
@@ -858,9 +865,19 @@ nonisolated final class FakeEngine: MailEngine {
         state.withLock { $0.scheduled.removeAll { $0.draftId == draftId } }
     }
 
-    func sendDue(accountId: String) throws -> [String] {
-        try record("sendDue \(accountId)", "sendDue")
-        return []
+    func sendDueWithReport(accountId: String) throws -> [ScheduledReport] {
+        try record("sendDue \(accountId)", "sendDueWithReport")
+        return state.withLock { state in
+            let reports = state.dueReports
+            state.dueReports = []
+            state.scheduled.removeAll { item in reports.contains { $0.draftId == item.draftId } }
+            return reports
+        }
+    }
+
+    func fileSentCopies(accountId: String) throws -> SentCopy? {
+        try record("fileSentCopies \(accountId)", "fileSentCopies")
+        return state.withLock { $0.filedCopies[accountId] }
     }
 
     // MARK: Reading (files, images, Preferences)

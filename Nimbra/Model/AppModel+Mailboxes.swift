@@ -151,7 +151,11 @@ extension AppModel {
         if isInbox { finishFirstSync(key.account, loaded: fetched != nil) }
         guard let (page, rows, boxes, counts) = fetched else { return }
         reached(key.account)
-        if key.mailbox == .inbox { inboxCurrentSince[key.account] = started }
+        if key.mailbox == .inbox {
+            inboxCurrentSince[key.account] = started
+            // A mail check got through: the Sent copies an IMAP account kept go in now.
+            fileSentCopies(afterCheckOf: key.account)
+        }
         mailboxes[key.account] = boxes
         setCounts(counts, for: key.account)
         let names = labelNames(key.account)
