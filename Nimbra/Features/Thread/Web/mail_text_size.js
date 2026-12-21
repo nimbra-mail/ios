@@ -16,7 +16,9 @@
 
   const getter = (proto, name) => Object.getOwnPropertyDescriptor(proto, name).get;
   const rootOf = getter(Document.prototype, 'documentElement');
-  const styleOf = getter(HTMLElement.prototype, 'style');
+  const styleOf = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style')?.get
+    ?? Object.getOwnPropertyDescriptor(Element.prototype, 'style')?.get;
+  if (!styleOf) throw new TypeError('Missing inline style getter');
   const tagOf = getter(Element.prototype, 'localName');
   const createWalker = Document.prototype.createTreeWalker;
   const setProperty = CSSStyleDeclaration.prototype.setProperty;
