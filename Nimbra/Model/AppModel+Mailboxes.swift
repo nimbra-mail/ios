@@ -223,17 +223,22 @@ extension AppModel {
     // MARK: Helpers
 
     /// The labels whose counts the app shows: the inbox, the split inbox, and every one of
-    /// the account's labels and of its shared mailboxes' folders, as the Mac counts them (Gmail's engine asks about only its first
-    /// few, each count being a request of its own).
+    /// the account's labels and of its shared mailboxes' folders, as the Mac counts them
+    /// (Gmail's engine asks about only its first few, each count being a request of its own).
     private func countedLabels(_ account: Account.ID) -> [String] {
-        let labels = (mailboxes[account] ?? []).compactMap { entry -> String? in
-            if case .label(let id) = entry.mailbox { id } else { nil }
+        var ids = ["INBOX"]
+        // Mailboxes: Important's and Spam's unread and Drafts' total, as 06 · Mailboxes
+        // shows them.
+        if hasSplitInbox(account) {
+            ids += SplitCategory.allCases.flatMap(\.labelIDs)
+            ids.append("IMPORTANT")
         }
-        return ["INBOX"] + (hasSplitInbox(account) ? SplitCategory.allCases.flatMap(\.labelIDs) : [])
-            // Mailboxes: Important's and Spam's unread and Drafts' total, as 06 · Mailboxes
-            // shows them.
-            + (hasSplitInbox(account) ? ["IMPORTANT"] : []) + ["DRAFT", "SPAM"]
-            + labels + (sharedFolders[account] ?? []).map(\.id)
+        ids += ["DRAFT", "SPAM"]
+        for entry in mailboxes[account] ?? [] {
+            if case .label(let id) = entry.mailbox { ids.append(id) }
+        }
+        for folder in sharedFolders[account] ?? [] { ids.append(folder.id) }
+        return ids
     }
 
     /// The account's labels' names, by id.

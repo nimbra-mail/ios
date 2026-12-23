@@ -53,6 +53,23 @@ struct ImapSetupView: View {
     }
 
     var body: some View {
+        page
+            // Another organization's JMAP server: asked before the password goes to it.
+            .alert(
+                setup.confirmingHost.map { Text("Use \($0.name)?") } ?? Text(verbatim: ""),
+                isPresented: Binding(get: { setup.confirmingHost != nil }, set: { if !$0 { setup.confirmingHost = nil } }),
+                presenting: setup.confirmingHost
+            ) { host in
+                Button("Use \(host.name)") { Task { await setup.useForeignHost(host, with: app) } }
+                Button("Cancel", role: .cancel) {}
+            } message: { host in
+                Text(verbatim: host.message)
+            }
+    }
+
+    /// The page. Apart from `body`, whose alert would make this one expression too long for
+    /// the compiler.
+    private var page: some View {
         VStack(spacing: 0) {
             SheetNavBar(gmail ? "Gmail" : "Another address", leading: setup.step == .servers ? .back : leading) {
                 if setup.step == .servers { withAnimation(.smooth) { setup.backToForm() } } else { leave() }
@@ -127,17 +144,6 @@ struct ImapSetupView: View {
             Button("Cancel", role: .cancel) {}
         } message: { offer in
             Text(verbatim: offer.message)
-        }
-        // Another organization's JMAP server: asked before the password goes to it.
-        .alert(
-            setup.confirmingHost.map { Text("Use \($0.name)?") } ?? Text(verbatim: ""),
-            isPresented: Binding(get: { setup.confirmingHost != nil }, set: { if !$0 { setup.confirmingHost = nil } }),
-            presenting: setup.confirmingHost
-        ) { host in
-            Button("Use \(host.name)") { Task { await setup.useForeignHost(host, with: app) } }
-            Button("Cancel", role: .cancel) {}
-        } message: { host in
-            Text(verbatim: host.message)
         }
     }
 
