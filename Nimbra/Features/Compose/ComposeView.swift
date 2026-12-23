@@ -100,6 +100,7 @@ struct ComposeView: View {
                         switch route {
                         case .newAddress(let account): NewAddressView(accountID: account)
                         case .address(let account, let address): AddressView(accountID: account, address: address)
+                        case .alwaysBcc(let account): AlwaysBccView(accountID: account)
                         default: EmptyView()
                         }
                     }

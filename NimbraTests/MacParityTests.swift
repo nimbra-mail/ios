@@ -32,7 +32,7 @@ struct MacParityTests {
         #expect(engine.state.withLock { $0.countsAsked }.contains("SPAM"))
         #expect(app.count(.spam, in: "i1") == 3)
         #expect(app.everyCount(.spam) == 3)
-        #expect(Mailbox.trash.countedLabel == nil && Mailbox.sent.countedLabel == nil)
+        #expect(Mailbox.trash.countedLabels.isEmpty && Mailbox.sent.countedLabels.isEmpty)
     }
 
     // MARK: Times

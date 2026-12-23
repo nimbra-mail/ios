@@ -10,6 +10,12 @@ nonisolated enum SettingsRoute: Hashable {
     case newAddress(Account.ID)
     /// One address the account sends from: how it is sent and its signature.
     case address(Account.ID, String)
+    /// The addresses that get a copy of everything the account sends.
+    case alwaysBcc(Account.ID)
+    /// The folders the account uses for Archive, Trash, Spam, Sent and Drafts.
+    case roleFolders(Account.ID)
+    /// A Microsoft account's shared mailboxes.
+    case sharedMailboxes(Account.ID)
     case notifications
     /// Settings › Spaces.
     case spaces
@@ -23,7 +29,7 @@ nonisolated enum SettingsRoute: Hashable {
 
     #if DEBUG
     /// Debug builds open a screen of Settings at launch, for screenshots:
-    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|notifications|appearance|profile-pictures|images-from|privacy|about`
+    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|notifications|appearance|profile-pictures|images-from|privacy|about`
     /// (`signed-out`: the account with its own servers, its password refused).
     static var atLaunch: [SettingsRoute] {
         let account = SampleData.work.id
@@ -36,6 +42,8 @@ nonisolated enum SettingsRoute: Hashable {
         case "addresses-imap": [.account(SampleData.personal.id), .addresses(SampleData.personal.id)]
         case "address": [.account(account), .addresses(account), .address(account, "luan@gjokaj.dev")]
         case "new-address": [.account(SampleData.personal.id), .addresses(SampleData.personal.id), .newAddress(SampleData.personal.id)]
+        case "always-bcc": [.account(account), .alwaysBcc(account)]
+        case "mailbox-behaviors": [.account(SampleData.personal.id), .roleFolders(SampleData.personal.id)]
         case "notifications": [.notifications]
         case "spaces": [.spaces]
         case "appearance": [.appearance]

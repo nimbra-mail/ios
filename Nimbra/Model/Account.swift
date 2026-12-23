@@ -50,6 +50,16 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
     /// The id of the Space it is in (`AppModel.spaces`); empty without Spaces.
     var space: String
 
+    /// Turned off (`AppModel+AccountOff`): not checked and left out of every list of mail,
+    /// with its sign-in and mail still on this iPhone. Only Settings lists it.
+    var isOff: Bool
+    /// Its new mail and snoozes do not notify (`AppModel.setNotifies`).
+    var isMuted: Bool
+    /// Addresses put in the Bcc of every message it sends, in order.
+    var alwaysBcc: [String]
+    /// The Microsoft 365 shared mailboxes it opens, by address, in the order added.
+    var sharedMailboxes: [String]
+
     /// Another address the account sends from: mail from it carries it (and its name) in
     /// From, and goes out through the account.
     nonisolated struct Alias: Hashable, Sendable {
@@ -95,7 +105,8 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
 
     init(
         id: String, email: String, kind: Kind, isDefault: Bool = false, aliases: [Alias] = [], isFastmail: Bool = false,
-        replyTo: String = "", gmailSignature: Bool = false, nickname: String = "", color: String? = nil, space: String = ""
+        replyTo: String = "", gmailSignature: Bool = false, nickname: String = "", color: String? = nil, space: String = "",
+        isOff: Bool = false, isMuted: Bool = false, alwaysBcc: [String] = [], sharedMailboxes: [String] = []
     ) {
         self.id = id
         self.email = email
@@ -108,6 +119,10 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
         self.nickname = nickname
         self.color = color
         self.space = space
+        self.isOff = isOff
+        self.isMuted = isMuted
+        self.alwaysBcc = alwaysBcc
+        self.sharedMailboxes = sharedMailboxes
     }
 
     init(_ account: NimbraCore.Account) {
@@ -121,7 +136,8 @@ nonisolated struct Account: Identifiable, Hashable, Sendable {
             id: account.id, email: account.email, kind: kind, isDefault: account.isDefault,
             aliases: account.aliases.map(Alias.init), isFastmail: account.fastmail,
             replyTo: account.replyTo, gmailSignature: account.gmailSignature,
-            nickname: account.nickname, color: account.color, space: account.space
+            nickname: account.nickname, color: account.color, space: account.space,
+            isOff: account.off, isMuted: account.muted, alwaysBcc: account.alwaysBcc, sharedMailboxes: account.sharedMailboxes
         )
     }
 

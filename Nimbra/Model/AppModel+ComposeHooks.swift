@@ -14,6 +14,7 @@ extension AppModel {
         guard let from = defaultFrom else { return }
         let composer = Composer(kind: .new, from: from)
         composer.alias = account(from)?.newMessageAlias
+        composer.applyAlwaysBcc(account(from)?.alwaysBcc ?? [])
         composer.signature = await startingSignature(for: from, alias: composer.alias)
         present(composer)
     }
@@ -35,6 +36,7 @@ extension AppModel {
         composer.cc = started.cc
         composer.bcc = started.bcc
         composer.showsCcBcc = !started.cc.isEmpty || !started.bcc.isEmpty
+        composer.applyAlwaysBcc(account(thread.account)?.alwaysBcc ?? [])
         composer.subject = started.subject
         composer.quoted = started.quoted
         composer.kept = started.kept
@@ -76,6 +78,7 @@ extension AppModel {
         reached(thread.account)
         let composer = Composer(draft: draft, from: thread.account)
         composer.alias = account(thread.account)?.alias(draft.from?.address)
+        composer.recallAlwaysBcc(account(thread.account)?.alwaysBcc ?? [])
         composer.isKeptDraft = true
         composer.listedAs = thread
         if let signature = composer.signature {
@@ -105,6 +108,7 @@ extension AppModel {
         let composer = Composer(mailto: mailto, from: from)
         let alias = account(from)?.newMessageAlias
         composer.alias = alias
+        composer.applyAlwaysBcc(account(from)?.alwaysBcc ?? [])
         present(composer)
         Task {
             let signature = await startingSignature(for: from, alias: alias)
@@ -129,6 +133,7 @@ extension AppModel {
         composer.text = body
         composer.written = body.isEmpty ? "<div><br></div>" : textToHtml(text: body)
         composer.signature = nil
+        composer.applyAlwaysBcc(self.account(account)?.alwaysBcc ?? [])
         present(composer)
     }
 

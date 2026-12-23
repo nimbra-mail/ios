@@ -16,7 +16,7 @@ struct AddressView: View {
     @State private var choice: AddressSignature?
 
     var body: some View {
-        if let account = app.accounts.first(where: { $0.id == accountID }) {
+        if let account = app.allAccounts.first(where: { $0.id == accountID }) {
             let alias = account.alias(address)
             SettingsScreen(title: Text(verbatim: address)) {
                 sending(account, alias: alias)

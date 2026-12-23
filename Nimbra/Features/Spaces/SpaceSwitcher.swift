@@ -88,7 +88,7 @@ struct SpaceSwitcher: View {
 }
 
 /// A Space's menu (18 · Spaces · Space menu): Rename…, its icon, its colour (the swatches
-/// inline), Mute or Unmute notifications, and Delete Space….
+/// inline), Mute or Unmute notifications, Hide from or Show on badge, and Delete Space….
 struct SpaceMenu: View {
     let space: NimbraCore.Space
     @Binding var editing: SpaceSheetMode?
@@ -136,6 +136,17 @@ struct SpaceMenu: View {
                     : Text("Mute notifications", comment: "Spaces: a Space's menu: its accounts' new mail stops notifying.")
             } icon: {
                 Icon(space.muted ? .bell : .bellOff)
+            }
+        }
+        Button {
+            Task { await app.hideSpaceFromBadge(space.id, hidden: !space.hiddenFromBadge) }
+        } label: {
+            Label {
+                space.hiddenFromBadge
+                    ? Text("Show on badge", comment: "Spaces: a Space's menu: the app icon's badge counts its unread mail again.")
+                    : Text("Hide from badge", comment: "Spaces: a Space's menu: the app icon's badge leaves its unread mail out.")
+            } icon: {
+                Icon(space.hiddenFromBadge ? .mailDot : .eyeOff)
             }
         }
         Button(role: .destructive) { deleting = space } label: {

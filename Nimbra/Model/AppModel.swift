@@ -26,8 +26,13 @@ final class AppModel {
 
     // MARK: Accounts
 
-    /// The accounts on this device, in the engine's order.
-    var accounts: [Account] = []
+    /// Every account on this device, in the engine's order, those turned off too: for
+    /// Settings, and for what an account keeps by its id. Anything that opens an account
+    /// uses `accounts`.
+    var allAccounts: [Account] = []
+    /// The accounts turned on, in the engine's order. The engine refuses a call that opens
+    /// one turned off, and keeps at least one on.
+    var accounts: [Account] { allAccounts.filter { !$0.isOff } }
     /// The account the inbox shows. Another one starts at its whole Inbox.
     var accountID: Account.ID? {
         didSet {
@@ -37,6 +42,8 @@ final class AppModel {
     }
     /// Accounts whose sign-in is gone (`MailError.signedOut`): they need signing in again.
     var signedOut: Set<Account.ID> = []
+    /// Accounts being turned off or on: their switch waits.
+    var switchingAccounts: Set<Account.ID> = []
     /// A sign-in is under way (the provider's page, then the engine finishing it).
     var isSigningIn = false
 
@@ -83,6 +90,9 @@ final class AppModel {
     var mailboxes: [Account.ID: [MailboxEntry]] = [:]
     /// Unread threads by account, then label id ("INBOX", "CATEGORY_PERSONAL", a label's id).
     var unread: [Account.ID: [String: Int]] = [:]
+    /// Each Microsoft account's shared mailboxes' folders, as its server last listed them
+    /// (`refreshLabels`): the engine keeps them out of the account's own mailboxes.
+    var sharedFolders: [Account.ID: [SharedFolder]] = [:]
     /// Threads snoozed or set as reminders, by account, soonest first.
     var snoozedThreads: [Account.ID: [MailThread]] = [:]
     /// Threads opened in full (their messages read), by id.
@@ -294,8 +304,9 @@ final class AppModel {
     var notificationPermission: NotificationPermission = .notAsked
     /// 16 · Ask is up: the first new mail came while Nimbra had never asked.
     var isAskingForNotifications = false
-    /// Accounts whose new mail and snoozes do not notify (the per-account switches).
-    var notificationsMuted: Set<Account.ID> = []
+    /// Accounts whose new mail and snoozes do not notify (the per-account switches, which
+    /// the engine keeps).
+    var notificationsMuted: Set<Account.ID> { Set(allAccounts.filter(\.isMuted).map(\.id)) }
     /// The sound a notification plays (Settings › Notifications › Notification sound).
     var notificationSoundOption: NotificationSoundOption = .nimbraChime
     /// The thread a tapped notification opens, until the Inbox has pushed it (`InboxView`).

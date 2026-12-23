@@ -5,8 +5,9 @@ import SwiftUI
 
 /// 08 · Settings · Account: who it is and its picture (one to choose, kept on this iPhone),
 /// its name and colour (as the Mac's account page), its signatures, the addresses it sends from, signing in again when its sign-in is gone
-/// or its Microsoft photo needs it, what it keeps on this iPhone and clearing it, and
-/// removing it from this iPhone.
+/// or its Microsoft photo needs it, Always Bcc, its notifications and folders, what it keeps
+/// on this iPhone and clearing it, turning it off, and removing it from this iPhone. Turned
+/// off, it has only what works without opening it.
 struct AccountSettingsView: View {
     let accountID: Account.ID
     @Environment(AppModel.self) private var app
@@ -21,15 +22,20 @@ struct AccountSettingsView: View {
     @State private var confirmsClear = false
 
     var body: some View {
-        if let account = app.accounts.first(where: { $0.id == accountID }) {
+        if let account = app.allAccounts.first(where: { $0.id == accountID }) {
             SettingsScreen(title: Text(verbatim: account.name)) {
                 profile(account)
                 // MARK: Spaces: only while there are Spaces.
                 if app.hasSpaces { spaceGroup(account) }
                 lookGroup(account)
-                signatureGroup(account)
-                addressesGroup(account)
-                if app.signedOut.contains(account.id) {
+                if !account.isOff {
+                    signatureGroup(account)
+                    addressesGroup(account)
+                    mailGroup(account)
+                }
+                if account.isOff {
+                    EmptyView()
+                } else if app.signedOut.contains(account.id) {
                     if let provider = account.provider {
                         signInAgainGroup(provider)
                     } else if account.kind == .imap || account.kind == .jmap {
@@ -40,6 +46,7 @@ struct AccountSettingsView: View {
                 }
                 storageGroup(account)
                 Color.clear.frame(height: 8)
+                offGroup(account)
                 removeGroup(account)
             }
             .task { await app.loadSignatures(accountID) }
@@ -125,6 +132,7 @@ struct AccountSettingsView: View {
     private func profile(_ account: Account) -> some View {
         VStack(spacing: 4) {
             AccountPictureButton(account: account, picked: $picked)
+                .disabled(account.isOff)
                 .padding(.bottom, 6)
             VStack(spacing: 4) {
                 Text(verbatim: account.person.name)
@@ -135,11 +143,13 @@ struct AccountSettingsView: View {
                     .foregroundStyle(Color.textTertiary)
             }
             .accessibilityElement(children: .combine)
-            PhotosPicker(selection: $picked, matching: .images, preferredItemEncoding: .compatible) {
-                ChoosePictureLabel()
+            if !account.isOff {
+                PhotosPicker(selection: $picked, matching: .images, preferredItemEncoding: .compatible) {
+                    ChoosePictureLabel()
+                }
+                .buttonStyle(.plain)
+                .disabled(app.isChangingPicture)
             }
-            .buttonStyle(.plain)
-            .disabled(app.isChangingPicture)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity)
@@ -177,7 +187,7 @@ struct AccountSettingsView: View {
         let typed = nickname
         Task {
             await app.setAccountNickname(accountID, typed)
-            if let kept = app.accounts.first(where: { $0.id == accountID })?.nickname, !namesAccount { nickname = kept }
+            if let kept = app.allAccounts.first(where: { $0.id == accountID })?.nickname, !namesAccount { nickname = kept }
         }
     }
 
@@ -236,6 +246,62 @@ struct AccountSettingsView: View {
                 }
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    /// Mail (19 · Security · Account · Scrolled): Always Bcc, its notifications, the folders
+    /// it uses and, for Microsoft, the mailboxes shared with it.
+    @ViewBuilder
+    private func mailGroup(_ account: Account) -> some View {
+        SectionHeader("MAIL")
+        GroupCard {
+            AlwaysBccRow(account: account, divider: false)
+            SettingsToggleRow(title: Text("Mute notifications"), icon: .bellOff, isOn: Binding {
+                account.isMuted
+            } set: { muted in
+                Task { await app.setNotifies(!muted, for: account.id) }
+            })
+            NavigationLink(value: SettingsRoute.roleFolders(account.id)) {
+                ListRow(Text("Mailbox behaviors"), icon: .folder) { ListRowChevron() }
+            }
+            .buttonStyle(.plain)
+            if account.kind == .microsoft {
+                NavigationLink(value: SettingsRoute.sharedMailboxes(account.id)) {
+                    ListRow(Text("Shared mailboxes"), icon: .users) {
+                        if !account.sharedMailboxes.isEmpty { ListRowValue(Text(account.sharedMailboxes.count, format: .number)) }
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// Turning it off (19 · Security · Account · Scrolled), or on again. The last account on
+    /// stays on, and says so.
+    @ViewBuilder
+    private func offGroup(_ account: Account) -> some View {
+        let canSwitch = account.isOff || app.canTurnOff(account.id)
+        GroupCard {
+            Button {
+                Task {
+                    if account.isOff { await app.turnAccountOn(account.id) } else { await app.turnAccountOff(account.id) }
+                }
+            } label: {
+                ListRow(
+                    account.isOff ? Text("Turn on this account") : Text("Turn off this account"), icon: .power,
+                    titleColor: canSwitch ? .textPrimary : .textFaint, iconColor: canSwitch ? .accent : .textFaint, divider: false
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(!canSwitch || app.switchingAccounts.contains(account.id))
+        }
+        if account.isOff {
+            GroupFootnote("Nimbra isn’t checking this account. Its sign-in and mail are still on this iPhone.")
+        } else if canSwitch {
+            GroupFootnote("Nimbra stops checking it and leaves it out of your inboxes. Its sign-in and mail stay on this iPhone.")
+        } else {
+            GroupFootnote("At least one account stays on")
         }
     }
 

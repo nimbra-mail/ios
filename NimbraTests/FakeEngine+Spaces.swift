@@ -10,11 +10,11 @@ nonisolated extension FakeEngine {
     func activeSpace() -> String { state.withLock { $0.spaceBook.activeID } }
 
     func spaceAccounts() -> [String] {
-        state.withLock { state in state.spaceBook.listed(state.accounts.map(\.id)) }
+        state.withLock { state in state.spaceBook.listed(state.accounts.filter { !$0.off }.map(\.id)) }
     }
 
     func spaceDefaultAccount() -> String? {
-        state.withLock { state in state.spaceBook.defaultAccount(state.accounts.map { (id: $0.id, isDefault: $0.isDefault) }) }
+        state.withLock { state in state.spaceBook.defaultAccount(state.accounts.filter { !$0.off }.map { (id: $0.id, isDefault: $0.isDefault) }) }
     }
 
     func addSpace(firstName: String, name: String, icon: String?, color: String?) throws -> String {
@@ -62,5 +62,10 @@ nonisolated extension FakeEngine {
     func muteSpace(spaceId: String, muted: Bool) throws {
         try record("muteSpace \(spaceId) \(muted)", "muteSpace")
         try state.withLock { try $0.spaceBook.mute(spaceId, muted) }
+    }
+
+    func hideSpaceFromBadge(spaceId: String, hidden: Bool) throws {
+        try record("hideSpaceFromBadge \(spaceId) \(hidden)", "hideSpaceFromBadge")
+        try state.withLock { try $0.spaceBook.hideFromBadge(spaceId, hidden) }
     }
 }

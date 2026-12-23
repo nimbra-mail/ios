@@ -129,7 +129,7 @@ struct ParityTests {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let store = PlaceStore(defaults: defaults)
-        store.place = PlaceStore.Place(account: "gone", split: .social)
+        store.place = PlaceStore.Place(account: "gone", split: .promotions)
         let app = Fixture.app(engine)
         app.placeStore = store
         await app.start()
@@ -138,7 +138,7 @@ struct ParityTests {
         #expect(store.place == PlaceStore.Place(account: "g1", split: nil))
 
         // An account with one inbox has no category to put back.
-        store.place = PlaceStore.Place(account: "i1", split: .social)
+        store.place = PlaceStore.Place(account: "i1", split: .promotions)
         let other = Fixture.app(engine)
         other.placeStore = store
         await other.start()

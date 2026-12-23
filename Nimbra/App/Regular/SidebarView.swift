@@ -181,6 +181,30 @@ struct SidebarView: View {
                 }
             }
         }
+        ForEach(app.sharedMailboxes(account.id)) { mailbox in
+            header("SHARED · \(mailbox.name.uppercased())")
+            ForEach(mailbox.places) { folder in
+                let key = ListingKey(account: account.id, mailbox: .label(id: folder.id))
+                SidebarRow(
+                    icon: folder.role?.icon ?? .tag, title: Text(verbatim: folder.title), count: app.count(folder, in: account.id),
+                    isSelected: list == .listing(key)
+                ) {
+                    list = .listing(key)
+                }
+            }
+            ForEach(mailbox.folders) { node in
+                let key = ListingKey(account: account.id, mailbox: .label(id: node.id))
+                SidebarRow(
+                    title: Text(verbatim: node.own), count: app.count(.label(id: node.id), in: account.id),
+                    isSelected: list == .listing(key)
+                ) {
+                    list = .listing(key)
+                } leading: {
+                    Icon(.tag).foregroundStyle(node.tint)
+                        .padding(.leading, 22 * CGFloat(node.depth))
+                }
+            }
+        }
     }
 
     /// The inbox, or one of its split inbox categories.

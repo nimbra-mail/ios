@@ -45,6 +45,11 @@ nonisolated enum MailError: Error, Equatable, Sendable {
     /// checked), nil when none does: with a yes, it goes in that server's host and the
     /// same call is made again.
     case certificateName(incoming: Bool, host: String, names: [String], suggested: String?)
+    /// The message cannot be signed or encrypted as it asks: a key or certificate is missing
+    /// or has expired. Nothing was sent or saved.
+    case protection(ProtectionProblem)
+    /// An OpenPGP key or S/MIME certificate was not imported.
+    case keyImport(KeyImportProblem)
 
     /// Maps what an engine call threw. Engine messages never carry a secret.
     init(_ error: any Error) {
@@ -69,6 +74,8 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             case .DeviceRejected: self = .deviceRejected
             case .CertificateName(let incoming, let host, let names, let suggested):
                 self = .certificateName(incoming: incoming, host: host, names: names, suggested: suggested)
+            case .Protection(let problem): self = .protection(problem)
+            case .KeyImport(let problem): self = .keyImport(problem)
             }
         default:
             self = .failed(String(localized: "Something went wrong. Try again."))
@@ -85,6 +92,21 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             String(localized: "The outgoing (SMTP) server’s certificate is for another name: \(name). Nimbra can use that name, and checks the certificate as usual.")
         case (nil, _):
             certificateNames(host: host, names: names)
+        }
+    }
+
+    /// Why a message cannot be signed or encrypted, with who it is about.
+    nonisolated static func protectionMessage(_ problem: ProtectionProblem) -> String {
+        switch problem {
+        case .missingKeys(_, let addresses):
+            let list = addresses.formatted(.list(type: .and))
+            return String(localized: "This message can’t be encrypted: there is no key or certificate for \(list).")
+        case .noKey:
+            return String(localized: "This account has no key or certificate on this iPhone, so the message was not sent.")
+        case .notForAddress(_, let address):
+            return String(localized: "The key or certificate on this iPhone is not for \(address), so the message was not sent.")
+        case .expired:
+            return String(localized: "This account’s key or certificate has expired, so the message was not sent.")
         }
     }
 
@@ -119,6 +141,10 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             String(localized: "Nimbra could not read its Keychain. Unlock your iPhone and try again.")
         case .invalid(let message), .failed(let message):
             message
+        case .protection(let problem):
+            Self.protectionMessage(problem)
+        case .keyImport:
+            String(localized: "That key or certificate can’t be used for this account.")
         case .needsConsent:
             String(localized: "Sign in to this account again to get its new mail the moment it arrives.")
         case .unsupported:

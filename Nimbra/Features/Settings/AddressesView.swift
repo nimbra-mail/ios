@@ -3,7 +3,8 @@ import SwiftUI
 /// 08 · Settings · Addresses: the addresses an account sends from, its own first ("Main"),
 /// then its aliases. A Gmail account lists Gmail's "Send mail as" ones, changed in Gmail;
 /// any account can have addresses typed in here (New address), removed with a swipe.
-/// Each opens its own screen (`AddressView`): how it is sent and its signature.
+/// Each opens its own screen (`AddressView`): how it is sent and its signature. Always Bcc
+/// is under them.
 struct AddressesView: View {
     let accountID: Account.ID
     @Environment(AppModel.self) private var app
@@ -12,7 +13,7 @@ struct AddressesView: View {
     @State private var openRow: String?
 
     var body: some View {
-        if let account = app.accounts.first(where: { $0.id == accountID }) {
+        if let account = app.allAccounts.first(where: { $0.id == accountID }) {
             SettingsScreen(title: Text("Addresses")) {
                 SectionHeader("SEND FROM")
                 GroupCard {
@@ -36,6 +37,7 @@ struct AddressesView: View {
                     }
                 }
                 footnote(account)
+                GroupCard { AlwaysBccRow(account: account, divider: false) }
             }
             .task { if account.kind == .gmail || account.kind == .jmap { await app.refreshListedAliases() } }
         }

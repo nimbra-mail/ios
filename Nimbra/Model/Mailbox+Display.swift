@@ -61,18 +61,18 @@ nonisolated extension Mailbox {
         }
     }
 
-    /// The label id whose counts the row shows, and whether it shows the unread threads
-    /// or all of them (Drafts), as the Mac does. Nil: no count (Trash, Sent, All Mail).
-    var countedLabel: (id: String, unread: Bool)? {
+    /// The label ids whose counts together the row shows, as the Mac does: their unread
+    /// threads, or all of them in Drafts. None: no count (Trash, Sent, All Mail).
+    var countedLabels: [String] {
         switch self {
-        case .inbox: ("INBOX", true)
-        case .split(let category): (SplitCategory(category).labelID, true)
-        case .important: ("IMPORTANT", true)
+        case .inbox: ["INBOX"]
+        case .split(let category): SplitCategory(category).labelIDs
+        case .important: ["IMPORTANT"]
         // Spam's unread, so a real message caught as spam is seen, as on the Mac.
-        case .spam: ("SPAM", true)
-        case .drafts: ("DRAFT", false)
-        case .label(let id): (id, true)
-        default: nil
+        case .spam: ["SPAM"]
+        case .drafts: ["DRAFT"]
+        case .label(let id): [id]
+        default: []
         }
     }
 }
@@ -82,9 +82,9 @@ nonisolated extension SplitCategory {
     init(_ category: NimbraCore.SplitCategory) {
         self = switch category {
         case .primary: .primary
-        case .updates: .updates
+        // The engine lists Gmail's Social mail in Updates.
+        case .updates, .social: .updates
         case .promotions: .promotions
-        case .social: .social
         }
     }
 }

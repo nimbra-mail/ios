@@ -29,8 +29,6 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     var snoozeOnlyIfNoReply: Bool
     var notificationButtons: [NotificationButton]
     var notificationSound: NotificationSoundOption
-    /// Accounts whose new mail does not notify (Settings › Notifications › From), by id.
-    var mutedAccounts: Set<Account.ID>
 
     /// Its name under the backup's `app`.
     static let appKey = "ios"
@@ -52,7 +50,9 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         static let notificationButtons = "notificationButtons"
         static let notificationSound = "notificationSound"
         /// Whether each account notifies, by its address: account ids are made on each
-        /// device, so another iPhone knows the same account by another id.
+        /// device, so another iPhone knows the same account by another id. The engine keeps
+        /// these switches and its part of the file has them too; written here for the
+        /// versions that kept them on the iPhone.
         static let accountNotifications = "accountNotifications"
     }
 
@@ -70,7 +70,6 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         snoozeOnlyIfNoReply = defaults.object(forKey: SnoozeDefaults.onlyIfNoReplyKey) as? Bool ?? SnoozeDefaults.onlyIfNoReplyByDefault
         notificationButtons = notifications.buttons
         notificationSound = NotificationSoundOption.from(savedName: notifications.soundName)
-        mutedAccounts = notifications.muted
     }
 
     /// Writes every one back, under the keys the screens read.
@@ -87,7 +86,6 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         let notifications = NotificationStore(defaults: defaults)
         notifications.buttons = notificationButtons
         notifications.soundName = notificationSound.rawValue
-        notifications.muted = mutedAccounts
     }
 
     // MARK: In the backup
@@ -97,7 +95,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     func dictionary(accounts: [Account]) -> [String: Any] {
         var notifies: [String: Any] = [:]
         for account in accounts {
-            notifies[account.email.lowercased()] = !mutedAccounts.contains(account.id)
+            notifies[account.email.lowercased()] = !account.isMuted
         }
         return [
             Key.appearance: appearance.rawValue,
@@ -121,9 +119,8 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
 
     /// These preferences with each valid value of `object` (an `app.ios` from a file, as
     /// `JSONSerialization` reads it) in place of the current one. A value that is missing,
-    /// of the wrong type or unknown keeps the current one. The per-account switches change
-    /// only for `accounts` the file names, by address.
-    func applying(_ object: [String: Any], accounts: [Account]) -> DevicePreferences {
+    /// of the wrong type or unknown keeps the current one.
+    func applying(_ object: [String: Any]) -> DevicePreferences {
         var out = self
         if let value = Self.choice(object[Key.appearance], Appearance.self) { out.appearance = value }
         if let value = Self.choice(object[Key.themeColors], ThemeColors.self) { out.themeColors = value }
@@ -145,17 +142,26 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
             if buttons.count == names.count { out.notificationButtons = NotificationButton.allCases.filter(kept.contains) }
         }
         if let value = Self.choice(object[Key.notificationSound], NotificationSoundOption.self) { out.notificationSound = value }
-        if let notifies = object[Key.accountNotifications] as? [String: Any] {
-            var byAddress: [String: Bool] = [:]
-            for (address, value) in notifies {
-                if let on = Self.bool(value) { byAddress[address.lowercased()] = on }
-            }
-            for account in accounts {
-                guard let on = byAddress[account.email.lowercased()] else { continue }
-                if on { out.mutedAccounts.remove(account.id) } else { out.mutedAccounts.insert(account.id) }
-            }
-        }
         return out
+    }
+
+    /// Whether each of `accounts` the file names notifies, by id, from a file made while the
+    /// switches were kept on the iPhone. An account whose switch is in the engine's part of
+    /// the file is left out: the engine has imported it, and this one may be older.
+    static func accountNotifications(inBackup bytes: Data, accounts: [Account]) -> [Account.ID: Bool] {
+        guard let notifies = object(inBackup: bytes)?[Key.accountNotifications] as? [String: Any] else { return [:] }
+        let file = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any]
+        let engines = (file?["accounts"] as? [[String: Any]] ?? [])
+            .filter { bool($0["notifications_muted"]) != nil }
+            .compactMap { ($0["email"] as? String)?.lowercased() }
+        var byAddress: [String: Bool] = [:]
+        for (address, value) in notifies {
+            if let on = bool(value) { byAddress[address.lowercased()] = on }
+        }
+        for address in engines { byAddress[address] = nil }
+        return Dictionary(uniqueKeysWithValues: accounts.compactMap { account in
+            byAddress[account.email.lowercased()].map { (account.id, $0) }
+        })
     }
 
     /// The `app.ios` object in a backup file's bytes, or nil when it has none (a Mac's or an

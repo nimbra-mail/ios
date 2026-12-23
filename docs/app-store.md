@@ -52,7 +52,7 @@ YOUR ACCOUNTS
 Gmail and Google Workspace, Outlook.com and Microsoft 365 through their own sign-in pages, and any other address with its IMAP and SMTP servers, found for you or typed in. Use several at once.
 
 SPLIT INBOX
-A Gmail account's Primary, Updates, Promotions and Social sit side by side as chips, each with its unread count, and threads fall under Today and Earlier.
+A Gmail account's Primary, Updates and Promotions sit side by side as chips, each with its unread count, and threads fall under Today and Earlier.
 
 THREADS THAT READ WELL
 Earlier messages fold into one line each; the latest opens in full with its attachments. Done, Snooze, Reply and Forward float at the bottom of every thread.

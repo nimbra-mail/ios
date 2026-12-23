@@ -95,6 +95,32 @@ struct JmapTests {
         #expect(setup.notice == .refused(PasswordRefusal("The sample mail has no sign-in.")))
     }
 
+    /// A server of another organization, listed for the address's domain: nothing is sent to
+    /// it before a yes.
+    @Test func anotherOrganizationsServerIsAskedAboutFirst() async {
+        let engine = FakeEngine()
+        engine.state.withLock {
+            $0.jmap = JmapDiscovery(sessionUrl: "https://mail.elsewhere.example/session", fastmail: false, foreignHost: "mail.elsewhere.example")
+        }
+        let app = Fixture.app(engine)
+        await app.start()
+        let setup = ImapSetup()
+        setup.email = "ana@example.org"
+        setup.password = "secret"
+        await setup.submit(with: app)
+
+        let host = ImapSetup.ForeignHost(asked: "example.org", name: "mail.elsewhere.example")
+        #expect(setup.notice == .foreignHost(host))
+        #expect(setup.confirmingHost == host)
+        #expect(!setup.isDone)
+        #expect(engine.state.withLock { $0.token } == nil)
+
+        await setup.useForeignHost(host, with: app)
+        #expect(setup.confirmingHost == nil)
+        #expect(engine.calls.contains("addJmapPassword ana@example.org https://mail.elsewhere.example/session"))
+        #expect(setup.isDone)
+    }
+
     @Test func anAddressWithoutAJmapServerKeepsThePassword() async {
         let app = AppModel.sample(signedIn: false)
         await app.start()

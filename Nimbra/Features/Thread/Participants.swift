@@ -31,7 +31,7 @@ struct Participants: View {
 
     /// Others by first name, the signed-in person as "you".
     private var names: String {
-        let mine = Set(app.accounts.map { $0.email.lowercased() })
+        let mine = Set(app.allAccounts.map { $0.email.lowercased() })
         let others = people.filter { !mine.contains($0.email.lowercased()) }.map(\.firstName)
         let you = String(localized: "you")
         let all = people.contains { mine.contains($0.email.lowercased()) } ? others + [you] : others

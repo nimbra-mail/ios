@@ -3,9 +3,9 @@ import Foundation
 /// What the app keeps about notifications on this device, in its own defaults (no mail in
 /// it: account ids and the engine's opaque cursors).
 ///
-/// The per-account switches live here, not in the engine: `Preferences` has one switch for
-/// every account (the Mac has no per-account one). An account whose switch is off still
-/// has its changes checked, so turning it back on does not bring a backlog of banners.
+/// The per-account switches are the engine's (`Engine.muteAccount`). An account whose switch
+/// is off still has its changes checked, so turning it back on does not bring a backlog of
+/// banners.
 nonisolated final class NotificationStore: @unchecked Sendable {
     // UserDefaults is thread-safe; it is the only state.
     private let defaults: UserDefaults
@@ -24,10 +24,11 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         static func cursor(_ account: Account.ID) -> String { "Notifications.Cursor.\(account)" }
     }
 
-    /// Accounts whose new mail and snoozes do not notify.
-    var muted: Set<Account.ID> {
-        get { Set(defaults.stringArray(forKey: Key.muted) ?? []) }
-        set { defaults.set(newValue.sorted(), forKey: Key.muted) }
+    /// The accounts whose switch was off while the switches were kept here, before the engine
+    /// kept them; nil once they were handed over (`AppModel.moveMutedAccounts`).
+    var mutedBeforeEngine: Set<Account.ID>? {
+        get { defaults.stringArray(forKey: Key.muted).map(Set.init) }
+        set { defaults.set(newValue?.sorted(), forKey: Key.muted) }
     }
 
     /// 16 · Ask was shown once (turned on or "Not now"): it does not come back by itself.
@@ -72,10 +73,10 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         defaults.set(cursor, forKey: Key.cursor(account))
     }
 
-    /// An account removed from the device: nothing of it stays.
+    /// An account removed from the device or turned off: nothing of it stays. Turned on
+    /// again, it is checked from then on, as a new one.
     func forget(_ account: Account.ID) {
         setCursor(nil, for: account)
-        muted.remove(account)
         waitingForPush.removeAll { $0.account == account }
     }
 }

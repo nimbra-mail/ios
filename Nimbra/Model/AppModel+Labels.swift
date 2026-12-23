@@ -22,15 +22,16 @@ extension AppModel {
         return Set(labels(id.account).filter { names.contains($0.name) }.map(\.id))
     }
 
-    /// The account's labels fetched again, then its list of mailboxes. Network.
+    /// The account's labels fetched again, then its list of mailboxes, and the folders of
+    /// the mailboxes shared with it (which that list leaves out). Network.
     func refreshLabels(_ account: Account.ID) async {
-        let boxes = await engine(for: account) { engine -> [MailboxEntry] in
-            _ = try engine.labels(accountId: account)
-            return try engine.mailboxes(accountId: account)
+        let read = await engine(for: account) { engine -> ([NimbraCore.Label], [MailboxEntry]) in
+            (try engine.labels(accountId: account), try engine.mailboxes(accountId: account))
         }
-        guard let boxes else { return }
+        guard let (labels, boxes) = read else { return }
         reached(account)
         mailboxes[account] = boxes
+        sharedFolders[account] = SharedFolder.all(in: labels)
     }
 
     /// A new label, unless one is called that already (in any case): then that one. A blank

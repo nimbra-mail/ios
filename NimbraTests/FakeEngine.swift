@@ -164,6 +164,9 @@ nonisolated final class FakeEngine: MailEngine {
         var backupReview: BackupReview?
         /// The bytes last reviewed or imported.
         var backupRead: Data?
+        // MARK: Account settings
+        /// What `roleFolders` answers, by account.
+        var roleFolders: [String: [RoleFolder]] = [:]
         // MARK: Spaces
         /// The Spaces, as the engine keeps them (`FakeEngine+Spaces`).
         var spaceBook = SpaceBook()
@@ -434,13 +437,16 @@ nonisolated final class FakeEngine: MailEngine {
     // MARK: Mailboxes
 
     func mailboxes(accountId: String) throws -> [MailboxEntry] {
-        let kind = state.withLock { $0.accounts.first { $0.id == accountId }?.kind }
-        guard let kind else { throw NimbraError.Invalid(message: "no such account") }
+        let account = state.withLock { $0.accounts.first { $0.id == accountId } }
+        guard let account else { throw NimbraError.Invalid(message: "no such account") }
+        guard !account.off else { throw Self.turnedOff }
+        let kind = account.kind
         let split = kind == .gmail
             ? [MailboxEntry(mailbox: .inbox, section: .split, name: nil)]
                 + SplitCategory.allCases.map { MailboxEntry(mailbox: $0.mailbox, section: .split, name: nil) }
             : []
-        let labels = state.withLock { $0.labels[accountId, default: Self.travel] }
+        // As the engine: a shared mailbox's folders are only in `labels`.
+        let labels = state.withLock { $0.labels[accountId, default: Self.travel] }.filter { $0.shared == nil }
         return split + [MailboxEntry(mailbox: .starred, section: .mailboxes, name: nil)]
             + labels.map { MailboxEntry(mailbox: .label(id: $0.id), section: .labels, name: $0.name, color: $0.color) }
     }
@@ -459,6 +465,7 @@ nonisolated final class FakeEngine: MailEngine {
         let (gate, started) = state.withLock { ($0.refreshGate, $0.refreshStarted) }
         started?.yield(accountId)
         gate?.wait()
+        if state.withLock({ $0.accounts.first { $0.id == accountId }?.off ?? false }) { throw Self.turnedOff }
         try record("refresh \(accountId)", "refreshMailbox")
         return state.withLock { state in
             let page = state.fresh[key] ?? ThreadPage(threads: state.cached[key] ?? [], nextPage: nil)

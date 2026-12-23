@@ -64,6 +64,12 @@ final class Composer: Identifiable {
     var to: [String] = []
     var cc: [String] = []
     var bcc: [String] = []
+    /// The addresses in Bcc that are there because its account always sends them a copy
+    /// (`applyAlwaysBcc`): they go with the account when From changes.
+    var alwaysBcc: [String] = []
+    /// A reopened draft was saved to be encrypted: it is sent so or not at all, never in the
+    /// clear.
+    var protection: MessageProtection?
     /// What is typed in To, Cc and Bcc and is not a chip yet.
     var typingTo = ""
     var typingCc = ""
@@ -130,10 +136,10 @@ final class Composer: Identifiable {
 
     var isDirty: Bool { edits != savedEdits }
 
-    /// Anything typed or attached.
+    /// Anything typed or attached. The addresses its account always puts in Bcc are neither.
     var hasContent: Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !(to + cc + bcc).isEmpty
+            || !(to + cc + bcc.filter { !Self.holds($0, in: alwaysBcc) }).isEmpty
             || [typingTo, typingCc, typingBcc].contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
             || !subject.trimmingCharacters(in: .whitespaces).isEmpty
             || !files.isEmpty || !kept.isEmpty
@@ -200,6 +206,32 @@ final class Composer: Identifiable {
         self.reply = reply
     }
 
+    /// Puts the addresses its account always sends a copy to in Bcc, in place of those of the
+    /// account it was from before, as on the Mac: each one shows and can be removed, and one
+    /// already in To, Cc or Bcc is not there twice. Called when the message opens and when
+    /// From changes account, so one removed for this message does not come back by itself.
+    func applyAlwaysBcc(_ addresses: [String]) {
+        bcc.removeAll { Self.holds($0, in: alwaysBcc) }
+        alwaysBcc = []
+        for address in addresses where !Self.holds(address, in: to + cc + bcc) {
+            bcc.append(address)
+            alwaysBcc.append(address)
+        }
+        if !alwaysBcc.isEmpty { showsCcBcc = true }
+    }
+
+    /// A reopened draft has its Bcc as it was saved, so nothing is added; the ones that are
+    /// its account's still go with the account when From changes.
+    func recallAlwaysBcc(_ addresses: [String]) {
+        alwaysBcc = addresses.filter { Self.holds($0, in: bcc) }
+    }
+
+    /// Whether `address` is one of `chips`, which may have a name before it ("Ana <a@b.co>").
+    private static func holds(_ address: String, in chips: [String]) -> Bool {
+        let bare = Recipients.address(in: address)
+        return chips.contains { Recipients.address(in: $0).caseInsensitiveCompare(bare) == .orderedSame }
+    }
+
     /// Every address in the fields, for suggestions to leave out.
     var present: [String] { to + cc + bcc }
 
@@ -230,7 +262,8 @@ final class Composer: Identifiable {
             files: files.map { OutgoingFile(name: $0.name, mime: $0.mime, bytes: $0.bytes) },
             kept: kept,
             reply: reply,
-            from: alias.map { NimbraCore.Person(name: $0.name, address: $0.address) }
+            from: alias.map { NimbraCore.Person(name: $0.name, address: $0.address) },
+            protection: protection
         )
     }
 }
@@ -246,6 +279,7 @@ extension Composer {
         bcc = Recipients.chips(draft.bcc)
         showsCcBcc = !cc.isEmpty || !bcc.isEmpty
         subject = draft.subject
+        if draft.protection?.encrypt == true { protection = draft.protection }
         let html = draft.html ?? textToHtml(text: draft.body)
         let parts: DraftParts
         if draft.quoted != nil, let quote = draftParts(html: html) {

@@ -149,7 +149,7 @@ struct SpacesSettingsView: View {
                         .nimbraText(.body)
                         .foregroundStyle(Color.textPrimary)
                         .lineLimit(1)
-                    Text(verbatim: Self.summary(count: members.count, muted: space.muted))
+                    Text(verbatim: Self.summary(count: members.count, muted: space.muted, offBadge: space.hiddenFromBadge))
                         .nimbraText(.footnote)
                         .foregroundStyle(Color.textTertiary)
                 }
@@ -192,12 +192,14 @@ struct SpacesSettingsView: View {
     }
 
     /// "2 accounts", "No accounts", with " · Muted" for a muted Space.
-    static func summary(count: Int, muted: Bool) -> String {
+    static func summary(count: Int, muted: Bool, offBadge: Bool = false) -> String {
         let accounts = count == 0
             ? String(localized: "No accounts", comment: "Settings › Spaces: a Space with no account.")
             : String(localized: "\(count) accounts", comment: "Settings › Spaces: how many accounts a Space has.")
-        guard muted else { return accounts }
-        return accounts + " · " + String(localized: "Muted", comment: "Settings › Spaces: after a muted Space's accounts.")
+        var parts = [accounts]
+        if muted { parts.append(String(localized: "Muted", comment: "Settings › Spaces: after a muted Space's accounts.")) }
+        if offBadge { parts.append(String(localized: "Not on badge", comment: "Settings › Spaces: after the accounts of a Space kept off the badge.")) }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -259,7 +261,7 @@ private struct SpacesReorderList: View {
                 Text(verbatim: space.name)
                     .nimbraText(.body)
                     .foregroundStyle(Color.textPrimary)
-                Text(verbatim: SpacesSettingsView.summary(count: app.accounts(in: space).count, muted: space.muted))
+                Text(verbatim: SpacesSettingsView.summary(count: app.accounts(in: space).count, muted: space.muted, offBadge: space.hiddenFromBadge))
                     .nimbraText(.footnote)
                     .foregroundStyle(Color.textTertiary)
             }

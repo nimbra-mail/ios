@@ -49,10 +49,9 @@ extension AppModel {
     /// whole inbox.
     /// Merged, every account's together.
     func unreadCount(_ category: SplitCategory?) -> Int {
-        let label = category?.labelID ?? "INBOX"
-        if isInboxMerged { return spaceAccounts.reduce(0) { $0 + (unread[$1.id]?[label] ?? 0) } }
-        guard let accountID else { return 0 }
-        return unread[accountID]?[label] ?? 0
+        let mailbox = category?.mailbox ?? .inbox
+        if isInboxMerged { return spaceAccounts.reduce(0) { $0 + count(mailbox, in: $1.id) } }
+        return accountID.map { count(mailbox, in: $0) } ?? 0
     }
 
     /// Unread threads in an account's inbox.
@@ -224,17 +223,17 @@ extension AppModel {
     // MARK: Helpers
 
     /// The labels whose counts the app shows: the inbox, the split inbox, and every one of
-    /// the account's labels, as the Mac counts them (Gmail's engine asks about only its first
+    /// the account's labels and of its shared mailboxes' folders, as the Mac counts them (Gmail's engine asks about only its first
     /// few, each count being a request of its own).
     private func countedLabels(_ account: Account.ID) -> [String] {
         let labels = (mailboxes[account] ?? []).compactMap { entry -> String? in
             if case .label(let id) = entry.mailbox { id } else { nil }
         }
-        return ["INBOX"] + (hasSplitInbox(account) ? SplitCategory.allCases.map(\.labelID) : [])
+        return ["INBOX"] + (hasSplitInbox(account) ? SplitCategory.allCases.flatMap(\.labelIDs) : [])
             // Mailboxes: Important's and Spam's unread and Drafts' total, as 06 · Mailboxes
             // shows them.
             + (hasSplitInbox(account) ? ["IMPORTANT"] : []) + ["DRAFT", "SPAM"]
-            + labels
+            + labels + (sharedFolders[account] ?? []).map(\.id)
     }
 
     /// The account's labels' names, by id.

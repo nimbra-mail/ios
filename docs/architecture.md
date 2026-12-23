@@ -77,8 +77,12 @@ rows again from the store, the mailboxes and the counts). `loadMore(key)` adds t
 same way: Starred, Sent or a label is `show(ListingKey(account: id, mailbox: .starred))`.
 
 **Split inbox.** An account has it when the engine lists `.split` mailboxes (Gmail). The Inbox then has chips: Inbox
-(the whole `.inbox`, `split == nil`, shown first and again after switching account), then Primary, Updates,
-Promotions and Social (`split.mailbox`), each with its unread count; any other account shows `.inbox` with no chips.
+(the whole `.inbox`, `split == nil`, shown first and again after switching account), then Primary, Updates
+(with Gmail's Forums and Social) and Promotions (`split.mailbox`), each with its unread count; any other account shows `.inbox` with no chips.
+
+**Accounts turned off.** `allAccounts` is every account, as Settings lists them; `accounts` leaves out the ones turned
+off, whose every call that opens them the engine refuses. Anything that asks the engine for mail goes over `accounts` (or
+`spaceAccounts`); only settings the engine keeps without opening the account go over `allAccounts`.
 
 **Errors.** `engine(for: account, report: …) { … }` returns nil on failure and hands the error to `handle`: offline sets
 `isOffline` (never an alert), a gone sign-in adds the account to `signedOut`, and `report: true` (what a person did)

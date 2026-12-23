@@ -16,14 +16,14 @@ struct SettingsView: View {
         SettingsScreen(title: Text("Settings")) {
             SectionHeader("ACCOUNTS")
             GroupCard {
-                ForEach(Array(app.accounts.enumerated()), id: \.element.id) { index, account in
+                ForEach(Array(app.allAccounts.enumerated()), id: \.element.id) { index, account in
                     NavigationLink(value: SettingsRoute.account(account.id)) {
                         SettingsAccountRow(account: account, divider: index > 0)
                     }
                     .buttonStyle(.plain)
                 }
                 Button(action: app.addAccountFromSettings) {
-                    ListRow(Text("Add account"), icon: .plus, titleColor: .accent, divider: !app.accounts.isEmpty, iconSlot: 28)
+                    ListRow(Text("Add account"), icon: .plus, titleColor: .accent, divider: !app.allAccounts.isEmpty, iconSlot: 28)
                 }
                 .buttonStyle(.plain)
             }

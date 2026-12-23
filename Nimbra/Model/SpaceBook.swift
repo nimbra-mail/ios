@@ -126,6 +126,19 @@ nonisolated struct SpaceBook: Sendable {
         spaces[index].muted = muted
     }
 
+    /// `hideSpaceFromBadge`.
+    mutating func hideFromBadge(_ id: String, _ hidden: Bool) throws {
+        guard let index = spaces.firstIndex(where: { $0.id == id }) else { throw Self.noSuchSpace }
+        spaces[index].hiddenFromBadge = hidden
+    }
+
+    /// Whether the badge counts an account: its Space is neither muted nor hidden from it.
+    func counts(_ account: String) -> Bool {
+        let id = space(of: account)
+        guard let space = spaces.first(where: { $0.id == id }) else { return true }
+        return !space.muted && !space.hiddenFromBadge
+    }
+
     /// Whether an account's Space is muted (its new mail does not notify).
     func isMuted(_ account: String) -> Bool {
         let id = space(of: account)

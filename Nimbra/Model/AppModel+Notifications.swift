@@ -24,9 +24,8 @@ nonisolated struct NotifiedThread: Identifiable, Hashable, Sendable {
 extension AppModel {
     // MARK: Permission
 
-    /// Reads again whether iOS lets Nimbra notify, and the per-account switches.
+    /// Reads again whether iOS lets Nimbra notify, and the sound chosen.
     func loadNotificationSettings() async {
-        notificationsMuted = notificationStore.muted
         notificationSoundOption = NotificationSoundOption.from(savedName: notificationStore.soundName)
         notificationPermission = await notifier.permission()
     }
@@ -62,12 +61,32 @@ extension AppModel {
         await notificationPreferencesChanged()
     }
 
+    /// An account's switch, kept by the engine: shown at once, put back when it is refused
+    /// (the alert says why).
     func setNotifies(_ on: Bool, for account: Account.ID) async {
-        if on { notificationsMuted.remove(account) } else { notificationsMuted.insert(account) }
-        notificationStore.muted = notificationsMuted
+        guard let index = allAccounts.firstIndex(where: { $0.id == account }), allAccounts[index].isMuted == on else { return }
+        allAccounts[index].isMuted = !on
+        guard await engine(for: account, report: true, work: { try $0.muteAccount(accountId: account, muted: !on) }) != nil else {
+            if let index = allAccounts.firstIndex(where: { $0.id == account }) { allAccounts[index].isMuted = on }
+            return
+        }
         await scheduleSnoozeReturns()
         // MARK: Push: on, the account is pushed; off, its push stops.
         await syncPush()
+    }
+
+    /// Hands the engine, once, the switches an earlier version kept on this iPhone alone,
+    /// so an account muted there stays muted; then they are gone from here. When the engine
+    /// could not take them all, they stay for the next time.
+    func moveMutedAccounts() async {
+        guard let muted = notificationStore.mutedBeforeEngine else { return }
+        let moved: Void? = await engine { engine in
+            let here = Set(engine.accounts().map(\.id))
+            for account in muted where here.contains(account) {
+                try engine.muteAccount(accountId: account, muted: true)
+            }
+        }
+        if moved != nil { notificationStore.mutedBeforeEngine = nil }
     }
 
     /// Preferences changed (notifications, their sound, the badge): the badge and the
@@ -333,7 +352,8 @@ extension AppModel {
         guard let about = MailNotification.parse(id) else { return }
         do throws(MailError) { try await openEngine() } catch { return }
         if accounts.isEmpty { await reloadAccounts() }
-        guard let thread = about.thread else { return }
+        // One turned off since it notified: its mail is not opened here.
+        guard let thread = about.thread, account(about.account)?.isOff != true else { return }
         let threadID = MailThread.ID(account: about.account, thread: thread)
         switch action {
         case SystemNotifier.done, SystemNotifier.markRead, SystemNotifier.trash:

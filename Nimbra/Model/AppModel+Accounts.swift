@@ -15,10 +15,13 @@ extension AppModel {
     /// The engine's accounts and Spaces, and each account's mailboxes and counts as kept on
     /// the device. Keeps the account shown when it is still there, else shows the Space
     /// shown's default, else the default. `following`: the account shown in another Space
-    /// (moved, or the launch's) shows that Space (`followShownAccount`).
+    /// (moved, or the launch's) shows that Space (`followShownAccount`). Accounts turned off
+    /// are listed (`allAccounts`), and nothing of them is read.
     func reloadAccounts(following: Bool = true) async {
+        // MARK: Notifications: the switches an earlier version kept itself.
+        await moveMutedAccounts()
         guard let (list, spaceState) = await engine(work: { ($0.accounts(), SpaceState(engine: $0)) }) else { return }
-        accounts = list.map(Account.init)
+        allAccounts = list.map(Account.init)
         let before = (on: hasSpaces, space: activeSpace, ids: spaceAccountIDs)
         applySpaces(spaceState)
         if accountID == nil || !accounts.contains(where: { $0.id == accountID }) {
@@ -69,14 +72,9 @@ extension AppModel {
         accountPhotos[id] = nil
         chosenPictures.remove(id)
         photosNotAllowed.remove(id)
-        mailboxes[id] = nil
-        unread[id] = nil
-        snoozedThreads[id] = nil
-        opened = opened.filter { $0.key.account != id }
-        savedDrafts = savedDrafts.filter { $0.key.account != id }
+        accountStorage[id] = nil
+        forgetMail(of: id)
         forgetFirstSync(id)
-        // MARK: Notifications
-        notificationStore.forget(id)
         await reloadAccounts()
         await forgetPush(id)
         if accounts.isEmpty {
@@ -227,6 +225,8 @@ extension AppModel {
     /// A new account (or one signed in again): listed, shown, and brought up to date.
     private func accountAdded(_ added: Account) async {
         signedOut.remove(added.id)
+        // One turned off and then added again: it was asked for, so it is turned on.
+        if added.isOff { await engine(for: added.id, report: true) { try $0.turnAccountOn(accountId: added.id) } }
         // Shown before the accounts are read again, so the Space shown stays the one it
         // joined (an account added while there are Spaces joins the Space shown).
         accountID = added.id

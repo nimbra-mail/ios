@@ -27,6 +27,7 @@ nonisolated enum NimbraIcon: String {
     case down
     case draft
     case eye
+    case eyeOff = "eye-off"
     case file
     case folder
     case forward
@@ -54,6 +55,7 @@ nonisolated enum NimbraIcon: String {
     case pen
     case pencil
     case plus
+    case power
     case quote
     case reload
     case replyAll = "reply-all"

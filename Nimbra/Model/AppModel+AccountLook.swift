@@ -16,11 +16,11 @@ extension AppModel {
     /// to a length); put back when it is refused. Disk.
     func setAccountNickname(_ id: Account.ID, _ nickname: String) async {
         let nickname = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let index = accounts.firstIndex(where: { $0.id == id }), accounts[index].nickname != nickname else { return }
-        let before = accounts[index].nickname
-        accounts[index].nickname = nickname
+        guard let index = allAccounts.firstIndex(where: { $0.id == id }), allAccounts[index].nickname != nickname else { return }
+        let before = allAccounts[index].nickname
+        allAccounts[index].nickname = nickname
         guard await engine(for: id, report: true, work: { try $0.setAccountNickname(accountId: id, nickname: nickname) }) != nil else {
-            if let index = accounts.firstIndex(where: { $0.id == id }) { accounts[index].nickname = before }
+            if let index = allAccounts.firstIndex(where: { $0.id == id }) { allAccounts[index].nickname = before }
             return
         }
         await rereadLook(id)
@@ -28,11 +28,11 @@ extension AppModel {
 
     /// The account's colour, one of `palette`'s, or nil for the app's own. Disk.
     func setAccountColor(_ id: Account.ID, _ color: String?) async {
-        guard let index = accounts.firstIndex(where: { $0.id == id }), accounts[index].color != color else { return }
-        let before = accounts[index].color
-        accounts[index].color = color
+        guard let index = allAccounts.firstIndex(where: { $0.id == id }), allAccounts[index].color != color else { return }
+        let before = allAccounts[index].color
+        allAccounts[index].color = color
         guard await engine(for: id, report: true, work: { try $0.setAccountColor(accountId: id, color: color) }) != nil else {
-            if let index = accounts.firstIndex(where: { $0.id == id }) { accounts[index].color = before }
+            if let index = allAccounts.firstIndex(where: { $0.id == id }) { allAccounts[index].color = before }
             return
         }
         await rereadLook(id)
@@ -45,8 +45,8 @@ extension AppModel {
     /// chosen). Nil with one account, which has no rows to tell apart, and for an account no
     /// longer there.
     func accountStripe(_ id: Account.ID) -> String? {
-        guard accounts.count > 1, let index = accounts.firstIndex(where: { $0.id == id }) else { return nil }
-        return Self.stripe(chosen: accounts.map(\.color), index: index, palette: palette.map(\.hex))
+        guard accounts.count > 1, let index = allAccounts.firstIndex(where: { $0.id == id }) else { return nil }
+        return Self.stripe(chosen: allAccounts.map(\.color), index: index, palette: palette.map(\.hex))
     }
 
     /// `accountStripe`'s rule, for `chosen`, each account's own colour in order.
@@ -66,9 +66,9 @@ extension AppModel {
     /// The account's nickname and colour as the engine kept them.
     private func rereadLook(_ id: Account.ID) async {
         guard let kept = await engine(work: { $0.accounts().first { $0.id == id } }) ?? nil,
-              let index = accounts.firstIndex(where: { $0.id == id }) else { return }
-        accounts[index].nickname = kept.nickname
-        accounts[index].color = kept.color
+              let index = allAccounts.firstIndex(where: { $0.id == id }) else { return }
+        allAccounts[index].nickname = kept.nickname
+        allAccounts[index].color = kept.color
     }
 
     // MARK: Label colours

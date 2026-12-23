@@ -110,9 +110,10 @@ extension AppModel {
         on: Bool, deviceReady: Bool, server: PushServer, renewing: Set<Account.ID>, reenabling: Set<Account.ID>, host: EngineHost
     ) async -> Bool {
         let now = clock.now()
-        for account in accounts {
+        // One turned off keeps no push: stopping it needs nothing of the account opened.
+        for account in allAccounts {
             let registration = pushStore.account(account.id)?.registration
-            guard on, notifies(account.id), canPush(account) else {
+            guard on, !account.isOff, notifies(account.id), canPush(account) else {
                 if let registration {
                     await stopPush(account.id, server: server, registration: registration, host: host)
                 }
@@ -260,17 +261,20 @@ extension AppModel {
     }
 
     /// Writes what the extension reads: each pushed account by its hint, with its address,
-    /// blocked senders and switch, and the notification preferences. Only when it changed.
+    /// blocked senders and whether it notifies (`notifiesAccount`), and the notification
+    /// preferences. One turned off whose push could not be stopped yet is silent there. Only
+    /// when it changed.
     /// Disk and Keychain.
     func writePushSnapshot(_ preferences: Preferences? = nil) async {
         var pushed: [(account: Account, hint: String)] = []
-        for account in accounts {
+        for account in allAccounts {
             if let push = pushStore.account(account.id), push.registration != nil { pushed.append((account, push.hint)) }
         }
         let ids = pushed.map(\.account.id)
-        guard let (read, blocked, sources) = await engine(work: { engine -> (Preferences, [String: [String]], [AvatarSource]) in
+        guard let (read, blocked, silent, sources) = await engine(work: { engine -> (Preferences, [String: [String]], Set<String>, [AvatarSource]) in
             let blocked = Dictionary(uniqueKeysWithValues: ids.map { ($0, (try? engine.blockedSenders(accountId: $0)) ?? []) })
-            return (preferences ?? engine.preferences(), blocked, engine.avatarSources())
+            let silent = Set(ids.filter { !engine.notifiesAccount(accountId: $0) })
+            return (preferences ?? engine.preferences(), blocked, silent, engine.avatarSources())
         }) else { return }
         var snapshot = PushSnapshot()
         snapshot.notifications = read.notifications && notificationPermission == .allowed
@@ -279,7 +283,7 @@ extension AppModel {
         snapshot.pictureSources = sources.filter(\.enabled).map(\.id.snapshotID)
         for (account, hint) in pushed {
             snapshot.accounts[hint] = PushSnapshot.Account(
-                accountID: account.id, address: account.email, blocked: blocked[account.id] ?? [], muted: isQuiet(account.id)
+                accountID: account.id, address: account.email, blocked: blocked[account.id] ?? [], muted: silent.contains(account.id)
             )
         }
         let secrets = pushStore.secrets

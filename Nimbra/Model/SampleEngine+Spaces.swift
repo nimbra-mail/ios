@@ -11,12 +11,12 @@ nonisolated extension SampleEngine {
     func activeSpace() -> String { spaceBook.withLock { $0.activeID } }
 
     func spaceAccounts() -> [String] {
-        let ids = accounts().map(\.id)
+        let ids = accounts().filter { !$0.off }.map(\.id)
         return spaceBook.withLock { $0.listed(ids) }
     }
 
     func spaceDefaultAccount() -> String? {
-        let accounts = accounts().map { (id: $0.id, isDefault: $0.isDefault) }
+        let accounts = accounts().filter { !$0.off }.map { (id: $0.id, isDefault: $0.isDefault) }
         return spaceBook.withLock { $0.defaultAccount(accounts) }
     }
 
@@ -62,6 +62,10 @@ nonisolated extension SampleEngine {
 
     func muteSpace(spaceId: String, muted: Bool) throws {
         try spaceBook.withLock { try $0.mute(spaceId, muted) }
+    }
+
+    func hideSpaceFromBadge(spaceId: String, hidden: Bool) throws {
+        try spaceBook.withLock { try $0.hideFromBadge(spaceId, hidden) }
     }
 
     /// The accounts the every-account mailboxes list: the Space shown's, as the engine's.

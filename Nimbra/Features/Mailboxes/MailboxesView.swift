@@ -212,7 +212,7 @@ struct MailboxesView: View {
                 } else {
                     SectionHeader("ACCOUNTS")
                 }
-                if app.accounts.count > 1 {
+                if app.allAccounts.count > 1 {
                     Button {
                         withAnimation(.smooth) { isEditingAccounts = true }
                     } label: {
@@ -382,6 +382,44 @@ struct MailboxesView: View {
             GroupFootnote(account.kind.hasLabels
                 ? Text("Touch and hold a label to edit it, nest it, or make one inside it.")
                 : Text("Touch and hold a folder to edit it, nest it, or make one inside it."))
+        }
+        sharedSections(of: account)
+    }
+
+    /// Each mailbox shared with the account (Microsoft 365): its folders, the ones with a job
+    /// first. They are changed where the mailbox is, so they have no menu.
+    @ViewBuilder
+    private func sharedSections(of account: Account) -> some View {
+        ForEach(app.sharedMailboxes(account.id)) { mailbox in
+            // Folds of its own: its folders may be called what the account's are.
+            let owner = "\(account.id)/\(mailbox.id)"
+            let names = Set(mailbox.folders.map(\.label.name))
+            let shown = mailbox.folders.filter { !LabelFolds.isHidden($0, in: owner, among: names, folds) }
+            SectionHeader("SHARED · \(mailbox.name.uppercased())")
+            GroupCard {
+                ForEach(Array(mailbox.places.enumerated()), id: \.element.id) { index, folder in
+                    Button { openMailbox(ListingKey(account: account.id, mailbox: .label(id: folder.id))) } label: {
+                        MailboxRow(
+                            icon: folder.role?.icon ?? .tag, title: Text(verbatim: folder.title),
+                            count: app.count(folder, in: account.id), divider: index > 0
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, node in
+                    Button { openMailbox(ListingKey(account: account.id, mailbox: .label(id: node.id))) } label: {
+                        LabelTreeRow(
+                            node: node, count: app.count(.label(id: node.id), in: account.id),
+                            isFolded: LabelFolds.isFolded(node.label.name, in: owner, folds), divider: index > 0 || !mailbox.places.isEmpty
+                        ) {
+                            withAnimation(.smooth(duration: 0.25)) {
+                                folds = LabelFolds.toggled(node.label.name, in: owner, folds)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 

@@ -82,7 +82,7 @@ extension AppModel {
     @discardableResult
     func removeAccountInSettings(_ id: Account.ID) async -> Bool {
         await removeAccount(id)
-        let removed = !accounts.contains { $0.id == id }
+        let removed = !allAccounts.contains { $0.id == id }
         if removed {
             signatures[id] = nil
             if accounts.isEmpty { showsSettings = false }

@@ -34,7 +34,7 @@ extension AppModel {
         isBackingUp = true
         defer { isBackingUp = false }
         let device = DevicePreferences(defaults: deviceDefaults)
-        let accounts = self.accounts
+        let accounts = allAccounts
         let made = await engine(report: true) { engine in
             try device.adding(to: try engine.exportSettings(), accounts: accounts)
         }
@@ -80,22 +80,27 @@ extension AppModel {
         await loadPreferences()
         await applyDevicePreferences(from: bytes)
         let added = Set(done.added.map { $0.lowercased() })
-        for account in accounts {
-            if added.contains(account.email.lowercased()) { signedOut.insert(account.id) }
+        for account in allAccounts {
+            if added.contains(account.email.lowercased()), !account.isOff { signedOut.insert(account.id) }
             await loadSignatures(account.id)
         }
+        // The file's per-account switches and Spaces: the badge, the returns and the pushes.
+        await notificationPreferencesChanged()
         if accountID != nil { await showInbox() }
         return done
     }
 
     /// Applies the backup's `app.ios`, each valid value through the defaults the screens
-    /// read, so it shows at once; then notifications follow their sound, buttons and
-    /// per-account switches. A file without one (a Mac's, an Android phone's) changes
+    /// read, so it shows at once; then notifications follow their sound and buttons. The
+    /// per-account switches go to the engine. A file without one (a Mac's, an Android phone's) changes
     /// nothing here.
     func applyDevicePreferences(from bytes: Data) async {
         guard let object = DevicePreferences.object(inBackup: bytes) else { return }
         let current = DevicePreferences(defaults: deviceDefaults)
-        let chosen = current.applying(object, accounts: accounts)
+        let chosen = current.applying(object)
+        for (account, on) in DevicePreferences.accountNotifications(inBackup: bytes, accounts: allAccounts) {
+            await setNotifies(on, for: account)
+        }
         guard chosen != current else { return }
         chosen.save(to: deviceDefaults)
         notifier.setButtons(chosen.notificationButtons)

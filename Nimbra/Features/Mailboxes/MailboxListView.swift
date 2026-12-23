@@ -238,7 +238,7 @@ struct MailboxListView: View {
         // MARK: Mailboxes · every account
         // Its own name, as the mailbox of one account (the subtitle says every account).
         if let title = key.mailbox.title { return String(localized: title) }
-        if case .label(let id) = key.mailbox { return app.labels(key.account).first { $0.id == id }?.name ?? "" }
+        if case .label(let id) = key.mailbox { return app.labels(key.account).first { $0.id == id }?.name ?? app.sharedFolder(id, in: key.account)?.title ?? "" }
         return ""
     }
 
@@ -248,6 +248,7 @@ struct MailboxListView: View {
         if key == .allInboxes { return Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()) }
         if key.isEveryAccount { return Text("All accounts") }
         if key.mailbox == .reminders { return Text("If nobody replies") }
+        if case .label(let id) = key.mailbox, let shared = app.sharedFolder(id, in: key.account) { return Text(verbatim: shared.mailbox) }
         return app.account(key.account).map { Text(verbatim: $0.name) }
     }
 

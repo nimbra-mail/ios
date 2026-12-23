@@ -9,7 +9,7 @@ struct AccountOrderList: View {
     var body: some View {
         List {
             Section {
-                ForEach(app.accounts) { account in
+                ForEach(app.allAccounts) { account in
                     HStack(spacing: 12) {
                         AccountAvatar(account: account, size: 28)
                         VStack(alignment: .leading, spacing: 0) {

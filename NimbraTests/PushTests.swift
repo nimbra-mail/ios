@@ -479,8 +479,9 @@ struct PushTests {
         let (app, notifier) = await signedIn(engine)
         await app.pushTokenArrived(token)
         let hint = try! #require(app.pushStore.account("o1")?.hint)
-        app.notificationsMuted.insert("o1")
-        app.notificationStore.muted = ["o1"]
+        // Muted since the push was sent.
+        engine.state.withLock { $0.accounts[0].muted = true }
+        await app.reloadAccounts()
         engine.state.withLock { state in
             state.changes["o1"] = SyncResult(
                 cursor: "c2", changedThreads: ["f1"], newUnreadInbox: [], named: [Fixture.row("f1", unread: true, labels: ["Receipts"])],

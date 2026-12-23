@@ -85,6 +85,31 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Gmail's verified "Send mail as" addresses as the account's aliases (typed ones
     /// stay); other providers list none. The account's aliases after it. Network (Gmail).
     func refreshAliases(accountId: String) throws -> [NimbraCore.Alias]
+    /// The addresses put in the Bcc of every message from the account (by the composer, not
+    /// the engine). What is not an address, or is there twice, is left out; the list kept. Disk.
+    func setAlwaysBcc(accountId: String, addresses: [String]) throws -> [String]
+    /// Stops using an account: every call that opens it is refused until it is turned on.
+    /// False when it is the last one on, or off already. `Invalid` while a message from it
+    /// is being sent. Disk.
+    func turnAccountOff(accountId: String) throws -> Bool
+    /// False when it was on already. Disk.
+    func turnAccountOn(accountId: String) throws -> Bool
+    /// A muted account still syncs, but notifies about nothing. Disk.
+    func muteAccount(accountId: String, muted: Bool) throws
+    /// Whether the account's new mail notifies: notifications are on, and neither it nor its
+    /// Space is muted, nor is it turned off. Memory only.
+    func notifiesAccount(accountId: String) -> Bool
+    /// The folder each job uses: the one chosen, and the server's own. The server's is known
+    /// once `labels` listed the folders. Gmail has only Archive. Opens the account; disk.
+    func roleFolders(accountId: String) throws -> [RoleFolder]
+    /// Uses a folder for a job, or (nil) the server's own again. One chosen for another job
+    /// leaves it. Gmail takes only Archive (a label archiving also adds). Disk.
+    func setRoleFolder(accountId: String, role: FolderRole, labelId: String?) throws
+    /// Opens a Microsoft 365 shared mailbox beside the account's own, once the server lets
+    /// it. `Invalid` with words when it cannot. Network.
+    func addSharedMailbox(accountId: String, address: String) throws
+    /// False when it was not there. Disk.
+    func removeSharedMailbox(accountId: String, address: String) throws -> Bool
 
     // MARK: Mailboxes
 
@@ -252,6 +277,8 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func switchSpace(spaceId: String) throws
     /// A muted Space's accounts still sync, but notify about nothing and leave the badge. Disk.
     func muteSpace(spaceId: String, muted: Bool) throws
+    /// A Space hidden from the badge still notifies; only its unread is not counted. Disk.
+    func hideSpaceFromBadge(spaceId: String, hidden: Bool) throws
 
     // MARK: Actions
 

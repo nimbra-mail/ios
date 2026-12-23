@@ -205,8 +205,8 @@ struct SpaceSheet: View {
 
     /// The accounts not in this Space (every account for a new one), to move here.
     private var others: [Account] {
-        guard let editing else { return app.accounts }
-        return app.accounts.filter { $0.space != editing.id }
+        guard let editing else { return app.allAccounts }
+        return app.allAccounts.filter { $0.space != editing.id }
     }
 
     private func start() {
@@ -230,7 +230,7 @@ struct SpaceSheet: View {
         let mode = mode
         // In the accounts' order, as the engine lists them.
         let checked = moving
-        let ordered = app.accounts.map(\.id).filter { checked.contains($0) }
+        let ordered = app.allAccounts.map(\.id).filter { checked.contains($0) }
         dismiss()
         Task {
             switch mode {

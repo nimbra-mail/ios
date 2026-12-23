@@ -98,7 +98,7 @@ struct NotificationsTests {
 
         await app.setNotifies(false, for: "g1")
         #expect(!app.notifies("g1"))
-        #expect(app.notificationStore.muted == ["g1"])
+        #expect(engine.calls.contains("muteAccount g1 true"))
         engine.state.withLock { $0.changes["g1"] = news(named: ["b"]) }
         await app.checkForNewMail(canAsk: true)
         #expect(notifier.shown.count == 1)

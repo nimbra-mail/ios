@@ -21,6 +21,7 @@ struct SettingsAccountRow: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             AccountColorDot(account: account)
+            if account.isOff { ListRowValue(Text("Off")) }
             ListRowChevron()
         }
         .padding(.horizontal, 16)

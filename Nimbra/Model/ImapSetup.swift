@@ -35,6 +35,9 @@ final class ImapSetup {
         case useToken
         /// A server's certificate is for another name, one that works: offered to use.
         case certificate(CertificateOffer)
+        /// The JMAP server listed for the address is another organization's: asked about
+        /// before the password is sent to it.
+        case foreignHost(ForeignHost)
     }
 
     /// A name a server's certificate is for, whose server answers with it checked, as the
@@ -50,8 +53,24 @@ final class ImapSetup {
         }
     }
 
+    /// Another organization's server, listed for the address's domain by a record anyone
+    /// between could have forged: the password goes there only with a yes.
+    struct ForeignHost: Equatable, Identifiable {
+        /// The address's own domain, and the server listed for it.
+        let asked: String
+        let name: String
+        var id: String { name }
+
+        var message: String {
+            String(localized: "The JMAP server listed for \(asked) is \(name), which belongs to another organization. Someone may be posing as your provider to get your password. Continue with that server only if your provider gave it to you.")
+        }
+    }
+
     /// The offer waiting for a yes (the confirmation shown over the form).
     var confirming: CertificateOffer?
+    /// The JMAP server waiting for a yes, and the one that got it.
+    var confirmingHost: ForeignHost?
+    private var agreedHost: String?
 
     var step = Step.form
     var notice: Notice?
@@ -158,6 +177,12 @@ final class ImapSetup {
         }
         notice = .checking
         if usesJmap, let jmap {
+            if let host = jmap.foreignHost, host != agreedHost {
+                let foreign = ForeignHost(asked: Self.domain(of: email), name: host)
+                notice = .foreignHost(foreign)
+                confirmingHost = foreign
+                return
+            }
             await addJmap(at: jmap, with: app)
             return
         }
@@ -181,6 +206,19 @@ final class ImapSetup {
         case .servers:
             await add(servers, with: app)
         }
+    }
+
+    /// Yes to another organization's JMAP server: the account is added there. Another server
+    /// found later is asked about again.
+    func useForeignHost(_ host: ForeignHost, with app: AppModel) async {
+        confirmingHost = nil
+        agreedHost = host.name
+        await submit(with: app)
+    }
+
+    private static func domain(of email: String) -> String {
+        let key = key(email)
+        return key.lastIndex(of: "@").map { String(key[key.index(after: $0)...]) } ?? key
     }
 
     /// "Enter the servers yourself": the servers step, with what is known filled in.

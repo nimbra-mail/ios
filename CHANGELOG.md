@@ -5,6 +5,11 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### New
+- **Turn an account off.** Settings › an account › Turn off this account stops checking it and leaves it out of your inboxes, search, the From menu, the badge and notifications, without signing out: its mail and settings stay on this iPhone, and Turn on this account brings it back. At least one account stays on (core 0.1.118).
+- **Always Bcc.** Settings › an account › Always Bcc takes addresses that get a copy of everything the account sends. They show in Bcc as you write, in new messages, replies and forwards, so you can remove one for that message, and changing From swaps them for the other account's (core 0.1.118).
+- **Choose an account's folders.** Settings › an account › Mailbox behaviors picks the folder it uses for Archive, Trash, Spam, Sent and Drafts, for a server that names them its own way. On Gmail, archiving can also add a label (core 0.1.118).
+- **Shared mailboxes.** A Microsoft 365 account can open the shared mailboxes it has Full Access to, such as support@: add them in Settings › an account › Shared mailboxes, and their folders show under Shared in Mailboxes with their unread counts (core 0.1.118).
+- **Keep a Space off the badge.** Hide from badge in a Space's menu leaves its unread mail out of the number on Nimbra's icon, while its new mail still notifies. Show on badge counts it again (core 0.1.118).
 - **Spaces.** Keep work and life apart, as on the Mac: a Space groups your accounts, and Mailboxes, All inboxes, search and the From menu show only the Space you are in. Switch at the bottom of Mailboxes (at the bottom of the sidebar on iPad) or swipe sideways; each Space opens where you left it. Tap + to make one with its name, icon, color and accounts, and touch and hold a Space to rename it, change its icon or color, mute its notifications or delete it. A muted Space still syncs but sends no notifications and leaves the badge, and another Space's unread mail shows as a dot. Settings › Spaces puts them in order and moves accounts between them, each account's page says which Space it is in, and Spaces made on the Mac come along in a settings backup (core 0.1.103).
 - **Classic Inbox zero is back, as a choice.** Settings › Appearance › Inbox Zero now lets you pick between the sun and the moon and Classic: the big "Inbox zero." headline in Instrument Serif under the starry sky, with the line of the day in its italic. Thanks, [jab098](https://github.com/jab098), for the idea.
 - **Reply all on the iPad's thread bar.** When the latest message has others to answer, Reply all sits beside Reply at the top of a conversation on iPad, as on the Mac, and More and the `a` key no longer offer it where it would reach no one Reply does not. Thanks, [jab098](https://github.com/jab098).
@@ -71,6 +76,11 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A paperclip after the subject on threads with files attached, as on the Mac. Gmail's rows are asked in the background once they are listed (core's `attachmentFlags`, 50 rows at a time, one call at a time per account), so the list never waits for it; IMAP rows already say.
 - New signature in Compose's signature menu, which opens Settings' signature editor; the signature made there signs the message.
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
+
+### Changed
+- **Updates has Gmail's Social mail too.** Split Inbox now shows Primary, Updates and Promotions, as on the Mac: mail Gmail files in Social and Forums is in Updates, and counted there (core 0.1.118).
+- **Muting an account is on its own page as well.** Settings › an account has Mute notifications, and the choice is now part of the settings backup the Mac reads too. The accounts you had switched off stay that way (core 0.1.118).
+- **A warning before your password goes to another organization.** When the mail server listed for an address belongs to someone else, Nimbra names it and asks before sending your password there (core 0.1.118).
 
 ### Fixed
 - **The app badge clears as you read.** Reading a conversation or marking it Done now lowers the number on Nimbra's icon at once, also when no notification was showing for it, instead of keeping the old count until the next check for mail. Thanks, [jab098](https://github.com/jab098).

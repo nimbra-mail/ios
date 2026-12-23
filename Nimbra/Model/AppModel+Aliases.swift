@@ -8,7 +8,7 @@ extension AppModel {
     /// Every address the user sends from, the accounts' own and their aliases: "Me" in the
     /// reader, the user's own card in Apple Contacts.
     var ownAddresses: [String] {
-        accounts.flatMap(\.addresses)
+        allAccounts.flatMap(\.addresses)
     }
 
     /// Whether the address is one the user sends from (any case).
@@ -79,11 +79,13 @@ extension AppModel {
     func reloadAliases() async {
         guard let list = await engine(work: { $0.accounts() }) else { return }
         let kept = Dictionary(list.map { ($0.id, Account($0)) }, uniquingKeysWith: { first, _ in first })
-        for index in accounts.indices {
-            guard let account = kept[accounts[index].id] else { continue }
-            if account.aliases != accounts[index].aliases { accounts[index].aliases = account.aliases }
-            if account.replyTo != accounts[index].replyTo { accounts[index].replyTo = account.replyTo }
-            if account.gmailSignature != accounts[index].gmailSignature { accounts[index].gmailSignature = account.gmailSignature }
+        for index in allAccounts.indices {
+            guard let account = kept[allAccounts[index].id] else { continue }
+            if account.aliases != allAccounts[index].aliases { allAccounts[index].aliases = account.aliases }
+            if account.replyTo != allAccounts[index].replyTo { allAccounts[index].replyTo = account.replyTo }
+            if account.gmailSignature != allAccounts[index].gmailSignature { allAccounts[index].gmailSignature = account.gmailSignature }
+            if account.alwaysBcc != allAccounts[index].alwaysBcc { allAccounts[index].alwaysBcc = account.alwaysBcc }
+            if account.sharedMailboxes != allAccounts[index].sharedMailboxes { allAccounts[index].sharedMailboxes = account.sharedMailboxes }
         }
     }
 }

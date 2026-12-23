@@ -18,8 +18,8 @@ extension AppModel {
         case .snoozed: return snoozes[account]?.count { !$0.onlyIfNoReply } ?? 0
         case .reminders: return snoozes[account]?.count(where: \.onlyIfNoReply) ?? 0
         default:
-            guard let (label, isUnread) = mailbox.countedLabel else { return 0 }
-            return (isUnread ? unread[account]?[label] : totals[account]?[label]) ?? 0
+            let counts = (mailbox == .drafts ? totals : unread)[account] ?? [:]
+            return mailbox.countedLabels.reduce(0) { $0 + (counts[$1] ?? 0) }
         }
     }
 
@@ -41,7 +41,8 @@ extension AppModel {
     /// The counts Mailboxes shows, from the server (what was kept when it cannot be
     /// reached). Network.
     func refreshCounts(_ account: Account.ID) async {
-        let labelIDs = mailboxes[account, default: []].compactMap { $0.mailbox.countedLabel?.id }
+        let labelIDs = Set(mailboxes[account, default: []].flatMap(\.mailbox.countedLabels)).sorted()
+            + (sharedFolders[account] ?? []).map(\.id)
         let counts = await engine(for: account) { engine in
             try (try? engine.counts(accountId: account, labelIds: labelIDs)) ?? engine.cachedCounts(accountId: account)
         }

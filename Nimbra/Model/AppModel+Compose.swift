@@ -224,6 +224,7 @@ extension AppModel {
             return
         }
         composer.followReplyHome(from: old)
+        composer.applyAlwaysBcc(self.account(account)?.alwaysBcc ?? [])
         if let draft = composer.draftID, !composer.isSaving {
             // Its draft moves with it: out of the old account's Drafts.
             composer.draftID = nil

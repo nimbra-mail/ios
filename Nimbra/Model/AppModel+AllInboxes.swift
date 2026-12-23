@@ -46,9 +46,10 @@ extension AppModel {
         return Self.everyAccountMailboxes.filter { $0 != .important || hasImportant }
     }
 
-    /// The account a row of All inboxes is from, for its tag.
+    /// The account with this id, turned off or not: the one a row of All inboxes is from, for
+    /// its tag, or the one a Settings page is about.
     func account(_ id: Account.ID) -> Account? {
-        accounts.first { $0.id == id }
+        allAccounts.first { $0.id == id }
     }
 
     /// All inboxes, from the device at once, then up to date.

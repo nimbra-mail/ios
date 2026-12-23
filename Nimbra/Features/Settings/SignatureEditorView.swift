@@ -90,7 +90,7 @@ struct SignatureEditorView: View {
     }
 
     private var accountName: String {
-        app.accounts.first { $0.id == accountID }?.name ?? ""
+        app.allAccounts.first { $0.id == accountID }?.name ?? ""
     }
 
     // MARK: Parts

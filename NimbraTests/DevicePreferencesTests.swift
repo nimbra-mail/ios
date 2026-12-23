@@ -36,7 +36,6 @@ struct DevicePreferencesTests {
         chosen.snoozeOnlyIfNoReply = true
         chosen.notificationButtons = [.trash]
         chosen.notificationSound = .bell
-        chosen.mutedAccounts = ["o1"]
         return chosen
     }
 
@@ -55,6 +54,7 @@ struct DevicePreferencesTests {
         let from = await app(backup: #"{"nimbra":"settings","app":{"mac":{"shortcuts":{"archive":"e"}}}}"#)
         let picked = chosen(in: from)
         picked.save(to: from.deviceDefaults)
+        await from.setNotifies(false, for: "o1")
         let backup = try #require(await from.makeSettingsBackup())
 
         let file = try #require(try JSONSerialization.jsonObject(with: backup.bytes) as? [String: Any])
@@ -94,6 +94,15 @@ struct DevicePreferencesTests {
         // Only the accounts the file names change.
         await importing(ios(#"{"accountNotifications":{"ana@gmail.com":true}}"#), into: to)
         #expect(to.notificationsMuted.isEmpty)
+    }
+
+    /// The engine's part of the file is the newer one: another device may have written it
+    /// and carried this iPhone's old switches along.
+    @Test func theEnginesOwnSwitchComesBeforeTheIPhonesOld() async {
+        let to = await app()
+        let file = #"{"nimbra":"settings","accounts":[{"email":"ana@gmail.com","notifications_muted":false}],"app":{"ios":{"accountNotifications":{"ana@gmail.com":false,"ana@outlook.com":false}}}}"#
+        await importing(Data(file.utf8), into: to)
+        #expect(to.notificationsMuted == ["o1"])
     }
 
     // MARK: Checked values
