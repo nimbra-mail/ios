@@ -35,6 +35,8 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
     /// Not read yet when the thread was read: a conversation opens on its unread messages
     /// (`Folding.opening`).
     var unread = false
+    /// Written but not sent, whoever wrote it: it says "Draft" beside its sender.
+    var isDraft = false
 
     init(
         id: String = UUID().uuidString, from: Person, to: [Person], cc: [Person] = [], bcc: [Person] = [],
@@ -79,6 +81,7 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
             unread: message.unread
         )
         bin = message.bin
+        isDraft = message.draft
     }
 
     /// Everyone it went to that the others could see: To, then Cc.

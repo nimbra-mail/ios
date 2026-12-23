@@ -90,7 +90,7 @@ struct MessageView: View {
     /// from none to its own and clipped, so the text under it slides down with it rather
     /// than the card sliding over the header.
     private var details: some View {
-        MessageDetails(message: message, thread: thread)
+        MessageDetails(message: message, thread: thread, showsPicture: showsPicture)
             .padding(.bottom, 14)
             // Its own height always, the frame cutting it short.
             .fixedSize(horizontal: false, vertical: true)
@@ -99,6 +99,11 @@ struct MessageView: View {
             .clipped()
             .allowsHitTesting(showsDetails)
             .accessibilityHidden(!showsDetails)
+    }
+
+    /// Whether the sender has a picture rather than initials; read again as the details open.
+    private var showsPicture: Bool {
+        app.pictures.hasPicture(address: message.from.email, authenticity: message.authenticity, ownCopy: message.ownCopy)
     }
 
     @ViewBuilder
@@ -133,6 +138,8 @@ struct MessageView: View {
                         .foregroundStyle(isOpen ? Color.textPrimary : Color.textSecondary)
                         .scaleEffect(isOpen ? 1 : Self.lineScale, anchor: .leading)
                         .layoutPriority(1)
+                    // The name yields its room to it.
+                    if message.isDraft { DraftChip().layoutPriority(2) }
                     if !isOpen {
                         Text(verbatim: message.preview)
                             .nimbraText(.subhead)

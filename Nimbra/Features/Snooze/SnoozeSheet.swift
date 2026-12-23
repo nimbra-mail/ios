@@ -1,7 +1,8 @@
 import NimbraCore
 import SwiftUI
 
-/// 05 · Snooze: "Snooze until" over the subject in the bar, the engine's quick times with
+/// 05 · Snooze: "Snooze until" over the subject in the bar, a time typed in words
+/// (`TypedTimeCard`), the engine's quick times with
 /// when each comes back, any day and time, and "Only if nobody replies" (a reminder). The
 /// switch and the time typed are kept for next time, as the Mac keeps them.
 struct SnoozeSheet: View {
@@ -22,6 +23,7 @@ struct SnoozeSheet: View {
         ScrollView {
             VStack(spacing: 14) {
                 title
+                TypedTimeCard { pick($0) }
                 GroupCard {
                     ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
                         GroupRow(icon: choice.icon, iconColor: .accent, title: Text(choice.title), divider: index > 0) {

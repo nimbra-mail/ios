@@ -18,7 +18,7 @@ struct SenderAvatar: View {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        AvatarView(person: person, image: picture.image, size: size)
+        AvatarView(person: person, image: picture.image, size: size, colorAddress: colorAddress)
             .onAppear {
                 isOnScreen = true
                 show(key)
@@ -40,6 +40,10 @@ struct SenderAvatar: View {
         } else {
             picture.image = nil
         }
+    }
+
+    private var colorAddress: String {
+        app.avatarColorAddress(person.email, vouched: ownCopy || authenticity == .pass)
     }
 
     private var key: SenderPictureKey? {

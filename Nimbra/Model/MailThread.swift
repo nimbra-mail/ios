@@ -28,6 +28,13 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
     /// Whether any of its messages has files attached, for the row's paperclip. Nil while
     /// not known: Gmail's rows do not say until asked (`AppModel+AttachmentFlags`).
     var hasAttachments: Bool?
+    /// The latest message it shows was written but never sent: "Draft" on its row, outside Drafts.
+    var isDraft = false
+    /// Who a row can name (`RowPeople`): who wrote in it, newest first, and who the latest
+    /// message the account sent went to, for Sent and Drafts. Empty for a row kept before
+    /// the engine said.
+    var senders: [Person] = []
+    var recipients: [Person] = []
     /// Its messages, oldest first, once read. Empty in a listing.
     var messages: [Message]
     /// The messages it sets aside where it is open, oldest first: in Trash or Spam
@@ -87,6 +94,9 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
             hasAttachments: row.hasAttachments
         )
         place = Mailbox.found(labels: row.labels)
+        isDraft = row.draft
+        senders = row.senders.map(Person.init)
+        recipients = row.recipients.map(Person.init)
     }
 
     var latest: Message? { messages.last }

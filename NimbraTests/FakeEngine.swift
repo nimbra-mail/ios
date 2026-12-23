@@ -145,6 +145,15 @@ nonisolated final class FakeEngine: MailEngine {
         var pictureStarted: AsyncStream<String>.Continuation?
         var picturesAsking = 0
         var mostPicturesAsking = 0
+        /// The colours picked behind initials, by lowercased address, and every address asked.
+        var avatarColors: [String: String] = [:]
+        var avatarColorsAsked: [String] = []
+        // MARK: Links
+        /// What `findLinkedMessage` finds, by Message-ID.
+        var linked: [String: LinkedMessage] = [:]
+        // MARK: Pictures in signatures
+        /// The pictures kept for signatures, by their `nimbra-sig:` address.
+        var signaturePictures: [String: Data] = [:]
         // MARK: Apple Contacts
         /// The cards last handed over.
         var systemContacts: [SystemContact] = []
@@ -459,6 +468,12 @@ nonisolated final class FakeEngine: MailEngine {
         return state.withLock { state in threadIds.map { state.remote[accountId]?[$0] } }
     }
 
+    func threadSummary(accountId: String, threadId: String) throws -> NimbraCore.ThreadRow {
+        try record("summary \(accountId) \(threadId)", "threadSummary")
+        guard let row = state.withLock({ $0.remote[accountId]?[threadId] }) else { throw NimbraError.NotFound }
+        return row
+    }
+
     func cachedThreads(accountId: String, mailbox: Mailbox) throws -> [NimbraCore.ThreadRow] {
         state.withLock { $0.cached[ListingKey(account: accountId, mailbox: mailbox)] ?? [] }
     }
@@ -520,6 +535,37 @@ nonisolated final class FakeEngine: MailEngine {
             attachments: [], unsubscribe: nil, authenticity: .unknown, ownCopy: false
         )
         return NimbraCore.MailThread(id: threadId, messages: [message])
+    }
+
+    // MARK: Links
+
+    func findLinkedMessage(messageId: String) throws -> LinkedMessage? {
+        try record("findLinked \(messageId)", "findLinkedMessage")
+        return state.withLock { $0.linked[messageId] }
+    }
+
+    // MARK: Pictures in signatures
+
+    /// Keeps any bytes, as a picture of 300 × 96 pixels.
+    func addSignaturePicture(bytes: Data) throws -> KeptSignaturePicture {
+        try record("addSignaturePicture \(bytes.count)", "addSignaturePicture")
+        return state.withLock { state in
+            let id = String(format: "%064x", state.signaturePictures.count + 1)
+            state.signaturePictures["nimbra-sig:\(id)"] = bytes
+            return KeptSignaturePicture(id: id, src: "nimbra-sig:\(id)", width: 300, height: 96)
+        }
+    }
+
+    func signaturePictureDataUri(src: String) -> String? {
+        let bytes = state.withLock { $0.signaturePictures[src] }
+        return bytes.map { "data:image/png;base64,\($0.base64EncodedString())" }
+    }
+
+    func signatureHtmlShown(html: String) -> String {
+        let sources = state.withLock { Array($0.signaturePictures.keys) }
+        return sources.reduce(html) { shown, src in
+            shown.replacingOccurrences(of: src, with: signaturePictureDataUri(src: src) ?? "")
+        }
     }
 
     // MARK: Actions
@@ -791,6 +837,18 @@ nonisolated final class FakeEngine: MailEngine {
     func setAvatarSources(sources: [AvatarSource]) throws {
         try record("setAvatarSources", "setAvatarSources")
         state.withLock { $0.avatarSources = sources }
+    }
+
+    func avatarColor(address: String) -> String? {
+        state.withLock { state in
+            state.avatarColorsAsked.append(address)
+            return state.avatarColors[address.lowercased()]
+        }
+    }
+
+    func setAvatarColor(address: String, color: String?) throws {
+        try record("setAvatarColor \(address) \(color ?? "none")", "setAvatarColor")
+        state.withLock { $0.avatarColors[address.lowercased()] = color }
     }
 
     /// As the engine: nothing for mail that failed its checks.

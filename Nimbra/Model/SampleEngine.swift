@@ -339,6 +339,11 @@ nonisolated final class SampleEngine: MailEngine {
         return threadIds.map { id in rows.first { $0.id == id } }
     }
 
+    func threadSummary(accountId: String, threadId: String) throws -> NimbraCore.ThreadRow {
+        guard let row = try threadSummaries(accountId: accountId, threadIds: [threadId]).first ?? nil else { throw NimbraError.NotFound }
+        return row
+    }
+
     func cachedThreads(accountId: String, mailbox: Mailbox) throws -> [NimbraCore.ThreadRow] {
         _ = try account(accountId)
         return state.withLock { state in
@@ -665,11 +670,25 @@ nonisolated final class SampleEngine: MailEngine {
             let thread = filed.thread
             let mine = filed.mailbox == .drafts || filed.mailbox == .sent
             let other = thread.sender ?? SampleData.me
-            let message = Message(
+            var message = Message(
                 from: mine ? SampleData.me : other, to: mine ? [other] : [SampleData.me], date: thread.date,
                 body: thread.snippet.hasPrefix("You: ") ? String(thread.snippet.dropFirst(5)) : thread.snippet
             )
+            message.isDraft = filed.mailbox == .drafts
             return NimbraCore.MailThread(id: threadId, messages: [Self.message(message)])
+        }
+    }
+
+    /// The sample message with this Message-ID, in the accounts that are on, wherever it is.
+    func findLinkedMessage(messageId: String) throws -> LinkedMessage? {
+        let id = messageId.trimmingCharacters(in: CharacterSet(charactersIn: "<> "))
+        return state.withLock { state in
+            let on = Set(state.accounts.filter { !$0.isOff }.map(\.id))
+            let threads = (state.items.map(\.thread) + state.filed.map(\.thread)).filter { on.contains($0.id.account) }
+            let found = threads.first { thread in
+                thread.messages.contains { $0.id.trimmingCharacters(in: CharacterSet(charactersIn: "<> ")) == id }
+            }
+            return found.map { LinkedMessage(accountId: $0.id.account, threadId: $0.id.thread) }
         }
     }
 
@@ -1108,6 +1127,8 @@ nonisolated final class SampleEngine: MailEngine {
     private static func row(_ item: SampleData.Item, filedIn: Mailbox? = nil) -> NimbraCore.ThreadRow {
         let thread = item.thread
         let place = filedIn.map { Self.systemLabel($0) } ?? "INBOX"
+        let mine = filedIn == .sent || filedIn == .drafts
+        let people = Self.people(thread, mine: mine)
         let labels = [place].compactMap(\.self) + (item.category.map { [$0.labelID] } ?? []) + thread.labels.map(labelID)
         return NimbraCore.ThreadRow(
             id: thread.id.thread, accountId: nil, sender: thread.sender?.name ?? "", senderAddress: thread.sender?.email,
@@ -1116,8 +1137,24 @@ nonisolated final class SampleEngine: MailEngine {
             unread: thread.isUnread, starred: thread.isStarred, labels: labels,
             participants: thread.participants.map(\.firstName).joined(separator: ", "), loaded: true,
             brandDomain: nil, authenticity: SampleData.authenticity(of: thread.sender),
-            hasAttachments: thread.messages.contains { !$0.attachments.isEmpty }
+            hasAttachments: thread.messages.contains { !$0.attachments.isEmpty },
+            draft: thread.messages.last?.isDraft ?? thread.isDraft, senders: people.senders, recipients: people.recipients
         )
+    }
+
+    /// Who a row can name, as the engine's says: who wrote, newest first, and who the latest
+    /// went to. `mine`: the user's own (Sent, Drafts), whose sample names who it is to.
+    private static func people(_ thread: MailThread, mine: Bool) -> (senders: [NimbraCore.Person], recipients: [NimbraCore.Person]) {
+        func distinct(_ people: [Person]) -> [NimbraCore.Person] {
+            var seen = Set<String>()
+            let once = people.filter { seen.insert($0.email.lowercased()).inserted }
+            return once.map { NimbraCore.Person(name: $0.name, address: $0.email) }
+        }
+        let named = thread.sender.map { [$0] } ?? []
+        guard let latest = thread.messages.last else {
+            return mine ? (distinct([SampleData.me]), distinct(named)) : (distinct(named), distinct([SampleData.me]))
+        }
+        return (distinct(thread.messages.reversed().map(\.from)), distinct(latest.recipients))
     }
 
     /// The label the engine gives a thread in a mailbox out of the inbox (none for Done).
@@ -1147,7 +1184,7 @@ nonisolated final class SampleEngine: MailEngine {
             authenticity: SampleData.authenticity(of: message.from),
             // What the user wrote is the account's own copy (its Sent or Drafts).
             ownCopy: SampleData.accounts.contains { $0.email.lowercased() == message.from.email.lowercased() },
-            bin: message.bin, unread: message.unread
+            bin: message.bin, unread: message.unread, draft: message.isDraft
         )
     }
 }

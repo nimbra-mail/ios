@@ -27,6 +27,11 @@ struct SendLaterSheet: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.vertical, 4)
 
+                TypedTimeCard {
+                    schedule($0)
+                    dismiss()
+                }
+
                 GroupCard {
                     ForEach(Array(times.enumerated()), id: \.element) { index, time in
                         let when = Date(milliseconds: time.atMs)

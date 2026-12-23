@@ -312,6 +312,46 @@ struct ComposeTests {
         #expect(!app.openMailto(URL(string: "https://example.com")!))
     }
 
+    @Test func aMailtoLinksFromIsUsedOnlyForTheUsersOwnAddresses() async throws {
+        let alias = NimbraCore.Alias(address: "info@riangle.com", name: "Ana", fromGmail: true)
+        let second = NimbraCore.Account(id: "g2", email: "ana@riangle.com", kind: .gmail, isDefault: false, aliases: [alias])
+        let off = NimbraCore.Account(id: "i2", email: "ana@off.example", kind: .imap, isDefault: false, aliases: [], off: true)
+        let app = Fixture.app(FakeEngine(accounts: [Fixture.gmail, second, off]))
+        await app.start()
+        func from(_ address: String) throws -> [String?] {
+            #expect(app.openMailto(try #require(URL(string: "mailto:ben@example.com?from=\(address)"))))
+            let composer = try #require(app.composer)
+            return [composer.from, composer.alias?.address]
+        }
+        #expect(try from("ANA@RIANGLE.COM") == ["g2", nil])
+        #expect(try from("info@riangle.com") == ["g2", "info@riangle.com"])
+        #expect(try from("Info%20%3Cinfo@riangle.com%3E") == ["g2", "info@riangle.com"])
+        // Anyone else's, one of an account turned off, or none: From as it would be.
+        for other in ["ceo@example.com", "ana@off.example", "", "not%20an%20address"] {
+            #expect(try from(other) == ["g1", nil], "\(other)")
+        }
+    }
+
+    @Test func aDraftsSignatureIsTheSavedOneWhosePictureItShows() async {
+        let (app, engine, _) = await started()
+        let src = "nimbra-sig:" + String(repeating: "a", count: 64)
+        let saved = "<div><img src=\"\(src)\"></div>Ana"
+        engine.state.withLock { state in
+            state.signaturePictures[src] = Data([1, 2, 3])
+            state.signatures["g1"] = [SignatureInfo(id: "s1", accountId: "g1", name: "Logo", html: saved, isDefault: true)]
+        }
+        let shown = await app.signatureShown(saved)
+        #expect(shown != saved)
+        engine.state.withLock { state in
+            state.draft = DraftMessage(
+                id: "d1", threadId: "", to: "ben@example.com", cc: "", bcc: "", subject: "Hi", body: "Hi", quoted: nil,
+                html: messageHtml(written: "<div>Hi</div>", signature: shown, quoted: nil), attachments: [], reply: nil, from: nil
+            )
+        }
+        await app.openDraft(thread: MailThread.ID(account: "g1", thread: "t1"))
+        #expect(app.composer?.signature?.id == "s1")
+    }
+
     @Test func unsubscribingByMailPreparesTheListsMessage() async {
         let (app, _, _) = await started()
         await app.startUnsubscribe(to: "leave@list.example", subject: "unsubscribe", body: "", account: "g1")

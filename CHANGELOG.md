@@ -5,6 +5,11 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### New
+- **Pictures in signatures.** Settings › an account › a signature › Add picture… puts a logo or photo beside the text or above it, small, medium or large, with alt text for people who can't see it. It is picked with the iPhone's photo picker, which needs no permission, made small, stripped of where it was taken, and sent inside each message, not as an attachment. Pictures added on the Mac show as you write too (core 0.1.118).
+- **Links to an email.** Copy Nimbra link, in a conversation's More menu, a row's touch-and-hold menu and a message's details, copies a link that opens that email in Nimbra on any device that has it. Open one and Nimbra finds the conversation in your accounts. A link only ever shows an email, never changes it (core 0.1.118).
+- **Type when.** Snooze, Remind me and Send later have a field for the time in words, such as "tomorrow 9am" or "in 3 days", which shows the date it understood before you pick it (core 0.1.118).
+- **Colors for people.** When no picture shows for someone, pick the color behind their initials: open a message's details, touch and hold the sender and choose Avatar color. Settings › an account has it for your own. The color shows everywhere their initials do (core 0.1.118).
+- **Drafts say so.** A conversation with a draft waiting shows a Draft chip in every list, and so does the draft itself when you open it (core 0.1.118).
 - **Turn an account off.** Settings › an account › Turn off this account stops checking it and leaves it out of your inboxes, search, the From menu, the badge and notifications, without signing out: its mail and settings stay on this iPhone, and Turn on this account brings it back. At least one account stays on (core 0.1.118).
 - **Always Bcc.** Settings › an account › Always Bcc takes addresses that get a copy of everything the account sends. They show in Bcc as you write, in new messages, replies and forwards, so you can remove one for that message, and changing From swaps them for the other account's (core 0.1.118).
 - **Choose an account's folders.** Settings › an account › Mailbox behaviors picks the folder it uses for Archive, Trash, Spam, Sent and Drafts, for a server that names them its own way. On Gmail, archiving can also add a label (core 0.1.118).
@@ -78,6 +83,8 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Changed
+- **Rows name everyone in a conversation.** A row shows the people who wrote, with how many more there are, and two faces when two people write; Sent and Drafts name who it goes to (core 0.1.118).
+- **Email links can say who to write from.** A `mailto:` link that asks for a From address starts the message from it when it is one of your own accounts or addresses, and leaves From alone for any other (core 0.1.118).
 - **Updates has Gmail's Social mail too.** Split Inbox now shows Primary, Updates and Promotions, as on the Mac: mail Gmail files in Social and Forums is in Updates, and counted there (core 0.1.118).
 - **Muting an account is on its own page as well.** Settings › an account has Mute notifications, and the choice is now part of the settings backup the Mac reads too. The accounts you had switched off stay that way (core 0.1.118).
 - **A warning before your password goes to another organization.** When the mail server listed for an address belongs to someone else, Nimbra names it and asks before sending your password there (core 0.1.118).

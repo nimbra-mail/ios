@@ -20,7 +20,8 @@
 	</dict>
 	<!-- The sign-in redirects: Google's iOS client (its id reversed) and Microsoft's
 	     msauth.<bundle id>. Only the sign-in session's own callback finishes a sign-in;
-	     the app opens no link with these schemes. -->
+	     the app opens no link with these schemes. Last, links to an email
+	     (nimbra://message/…), which only ever show it (AppModel+Links.swift). -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -37,6 +38,14 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>msauth.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.riangle.nimbra.message</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nimbra</string>
 			</array>
 		</dict>
 	</array>

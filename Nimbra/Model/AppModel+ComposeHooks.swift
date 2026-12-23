@@ -84,9 +84,20 @@ extension AppModel {
         if let signature = composer.signature {
             // Its id, when it is one of the account's signatures as they are now.
             let known = await signatures(for: thread.account)
-            composer.signature?.id = known.first { $0.html == signature.html }?.id
+            composer.signature?.id = await savedSignature(like: signature.html, in: known)
         }
         present(composer)
+    }
+
+    /// The saved signature a draft's is: the draft may hold its pictures themselves, where
+    /// the saved one has their addresses.
+    private func savedSignature(like html: String, in known: [SignatureInfo]) async -> String? {
+        for signature in known {
+            if signature.html == html { return signature.id }
+            guard signature.html.contains(SignaturePictures.scheme) else { continue }
+            if await signatureShown(signature.html) == html { return signature.id }
+        }
+        return nil
     }
 
     /// The engine found no draft for the thread: core's `DraftGone`, which reaches Swift
@@ -99,14 +110,31 @@ extension AppModel {
         }
     }
 
-    /// A `mailto:` link as a new message. False when it is not one, or there is no account
+    /// Who a link asks to write as (`from=`): an account that is on, by its own address, or
+    /// one of their aliases (the one new mail is from first). Nil for anyone else's address:
+    /// whoever made the link does not decide who mail is from.
+    private func ownSender(_ from: String) -> (account: Account.ID, alias: Account.Alias?)? {
+        let address = Recipients.address(of: from)
+        guard !address.isEmpty else { return nil }
+        if let own = accounts.first(where: { $0.email.caseInsensitiveCompare(address) == .orderedSame }) { return (own.id, nil) }
+        let usual = defaultFrom
+        for account in accounts.filter({ $0.id == usual }) + accounts.filter({ $0.id != usual }) {
+            if let alias = account.alias(address) { return (account.id, alias) }
+        }
+        return nil
+    }
+
+    /// A `mailto:` link as a new message, from the address it asks for when that is one of
+    /// the user's own (`ownSender`). False when it is not one, or there is no account
     /// to write from yet.
     @discardableResult
     func openMailto(_ url: URL) -> Bool {
-        guard phase == .signedIn, let from = defaultFrom,
+        guard phase == .signedIn, let usual = defaultFrom,
               let mailto = parseMailto(link: url.absoluteString) else { return false }
+        let asked = mailto.from.flatMap(ownSender)
+        let from = asked?.account ?? usual
         let composer = Composer(mailto: mailto, from: from)
-        let alias = account(from)?.newMessageAlias
+        let alias = asked == nil ? account(from)?.newMessageAlias : asked?.alias
         composer.alias = alias
         composer.applyAlwaysBcc(account(from)?.alwaysBcc ?? [])
         present(composer)

@@ -22,7 +22,7 @@ nonisolated enum ReaderText {
             if span.code { intent.insert(.code) }
             if !intent.isEmpty { text[range].inlinePresentationIntent = intent }
             // Already limited to http, https and mailto by the engine; checked again here.
-            if let link = span.link, let url = URL(string: link), MailNavigation.leavesApp(url) {
+            if let link = span.link, let url = URL(string: link), MailNavigation.isFollowed(url) {
                 text[range].link = url
             }
         }

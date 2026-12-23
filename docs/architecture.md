@@ -68,6 +68,11 @@ its own file:
 | `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
 | `AppModel+AccountPictures.swift` | Account pictures: chosen, removed, as kept; Microsoft's Sign in again     |
 | `AppModel+People.swift`       | People in Search (`searchPeople`) and the `with:` search a person runs       |
+| `AppModel+Links.swift`        | Links to an email (`nimbra://message/…`): opened from anywhere, and copied  |
+| `AvatarColors.swift`          | The colours picked behind initials: read once per address, shown at once when picked |
+| `RowPeople.swift`             | Who a row names: the senders, or the recipients in Sent and Drafts          |
+| `SignaturePictures.swift`     | A signature's picture: laid out, taken apart again to edit, added and shown |
+| `SnoozeText.swift`            | A time typed in words (`parseSnoozeText`), in the app's language            |
 | `SenderPictures.swift`        | Senders' pictures on screen: kept ones first, then the network, 4 at a time  |
 | `ImapSetup.swift`             | 10 · IMAP setup's steps (its own `@Observable`, owned by the screen)         |
 
@@ -139,13 +144,20 @@ What each upcoming area starts from:
   the Mac's `dark_mail.js` in a content world of its own), the reader (`blocks`) otherwise, attachments in protected
   temporary files for Quick Look and sharing, and `markReadAfterMs`.
 - **Compose and sending** (done): the composer (`Composer`, `Features/Compose/`) opens from the tab bar, an answer
-  (`startAnswer`), a draft (`draftForThread`, or `draft` by its id for one saved here) or a `mailto:` link, and
+  (`startAnswer`), a draft (`draftForThread`, or `draft` by its id for one saved here) or a `mailto:` link
+  (whose `from=` counts only when it is one of the user's own accounts that is on, or an alias of one: `ownSender`), and
   saves itself (`saveDraft`, which answers the draft's id and thread: Gmail moves a draft that is not a reply to a
   new thread at every save, so `savedDrafts` keeps every thread it was listed under). Send holds the
   message for the undo time (`queueSend`, `OutgoingSend`) with Undo in the toast; offline it waits and goes with
   `catchUp`, and an earlier run's mail comes back through `unsent`. Send later is `scheduleSend` and
   `sendDueWithReport`; the Sent copies an IMAP account kept are filed with `fileSentCopies` (`AppModel+SentCopies`);
   `suggestContacts` fills the recipient fields.
+- **Signature pictures** (done): a signature is always saved with its picture's address (`nimbra-sig:…`, from
+  `addSignaturePicture`), never the picture itself; Compose and the editor show `signatureHtmlShown`'s copy, with the
+  picture as `data:`. A layout the editor doesn't make itself is edited as HTML.
+- **Links to an email** (done): `nimbra://message/…` comes from other apps (`onOpenURL`) and from inside mail
+  (`ThreadView`). A link is anyone's, so it is only read by `parseMessageLink` and only ever shows a conversation
+  `findLinkedMessage` finds in the user's own accounts.
 - **Mailboxes**: `mailboxes[account]` already lists them; `show(ListingKey(…))` lists any of them.
   `cachedAllInboxes` and `allInboxes` for All inboxes.
 - **Snooze and notifications**: `snooze` and `snoozedThreads` are wired; `wakeDue`, `pendingWork`, `checkForChanges`,

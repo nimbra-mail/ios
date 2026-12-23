@@ -463,6 +463,9 @@ struct ThreadView: View {
                 Label { Text("Move to Inbox") } icon: { Icon(.inbox) }
             }
         }
+        Button { Task { await app.copyMessageLink(to: id) } } label: {
+            Label { Text("Copy Nimbra link") } icon: { Icon(.link) }
+        }
         if let gmail = app.gmailURL(for: id) {
             Button { openURL(gmail) } label: {
                 Label { Text("Open in Gmail") } icon: { Icon(.link) }
@@ -486,9 +489,13 @@ struct ThreadView: View {
 
     // MARK: Leaving the thread
 
-    /// A web link shows its address first; a mail link opens a new message from the
-    /// thread's account.
+    /// A web link shows its address first; a mail link opens a new message; a link to an
+    /// email opens it here in Nimbra.
     private func follow(_ url: URL, in thread: MailThread?) {
+        if AppModel.isMessageLink(url) {
+            app.openMessageLink(url)
+            return
+        }
         guard MailNavigation.leavesApp(url) else { return }
         if url.scheme?.lowercased() == "mailto" {
             _ = app.openMailto(url)

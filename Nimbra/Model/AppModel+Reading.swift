@@ -139,7 +139,10 @@ extension AppModel {
         var thread = opened[id] ?? summary
         thread.arrange(read.messages.map(Message.init), in: bin(openedIn: id))
         thread.messageCount = thread.messages.count
-        if let latest = thread.messages.last { thread.sender = latest.from }
+        if let latest = thread.messages.last {
+            thread.sender = latest.from
+            thread.isDraft = latest.isDraft
+        }
         opened[id] = thread
     }
 

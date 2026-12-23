@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where the mail view may go: nowhere. Only the document Nimbra hands it loads; a link the
-/// person tapped to the web or to mail is handed to the app (which shows the address
+/// person tapped to the web, to mail or to an email in Nimbra is handed to the app (which shows the address
 /// first); everything else the mail starts by itself (a meta refresh needs no script, a
 /// frame, a form) is cancelled. As the Mac's `webview.rs`.
 nonisolated enum MailNavigation: Equatable {
@@ -20,8 +20,14 @@ nonisolated enum MailNavigation: Equatable {
         if !tapped, mainFrame, pendingLoads > 0, url.absoluteString == "about:blank" {
             return .load
         }
-        if tapped, leavesApp(url) { return .open(url) }
+        if tapped, isFollowed(url) { return .open(url) }
         return .cancel
+    }
+
+    /// The links a person may tap in mail: to the web, to mail, or to another email of theirs
+    /// (`nimbra:`), which never leaves the app.
+    static func isFollowed(_ url: URL) -> Bool {
+        leavesApp(url) || AppModel.isMessageLink(url)
     }
 
     /// Only web and mail links may leave the app.

@@ -180,6 +180,9 @@ struct AccountSettingsView: View {
             .padding(.vertical, 8)
         }
         GroupFootnote("Tints what is selected in Mailboxes while this account is shown.")
+        SectionHeader("AVATAR COLOR")
+        GroupCard { AvatarColorSwatches(address: account.email) }
+        GroupFootnote("Behind your initials wherever there is no photo, on your mail too.")
     }
 
     /// Keeps what the Name field holds, once.

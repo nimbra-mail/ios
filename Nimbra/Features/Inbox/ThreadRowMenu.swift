@@ -50,8 +50,9 @@ struct ThreadRowMenu: View {
         }
         // Without glyphs, as the rest of the row's menu.
         RelatedMailItems(id: id, showsIcons: false)
+        Divider()
+        Button("Copy Nimbra link") { Task { await app.copyMessageLink(to: id) } }
         if let gmail = app.gmailURL(for: id) {
-            Divider()
             Button("Open in Gmail") { openURL(gmail) }
         }
     }

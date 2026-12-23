@@ -17,7 +17,9 @@ extension AppModel {
             .filter { $0.id.account == account && seen.insert($0.id).inserted }
         return threads
             .filter { thread in
-                let text = [thread.sender?.name ?? "", thread.sender?.email ?? "", thread.subject, thread.snippet].joined(separator: " ")
+                let people = [thread.sender].compactMap(\.self) + thread.senders + thread.recipients
+                let names = people.flatMap { [$0.name, $0.email] }
+                let text = (names + [thread.subject, thread.snippet]).joined(separator: " ")
                 return words.allSatisfy { text.localizedStandardContains($0) }
             }
             .sorted { $0.date > $1.date }

@@ -37,7 +37,9 @@ struct RootView: View {
                 // The iPad's 720 pt page (04 · Compose); on the iPhone, the usual sheet.
                 .presentationSizing(.compose)
         }
-        .onOpenURL { url in app.openMailto(url) }
+        .onOpenURL { url in
+            if AppModel.isMessageLink(url) { app.openMessageLink(url) } else { app.openMailto(url) }
+        }
         // MARK: Sending
         // What waits to be sent goes while the app is in front (`AppModel+Sending`).
         .task(id: Foreground(isActive: scenePhase == .active, phase: app.phase, account: nil)) {

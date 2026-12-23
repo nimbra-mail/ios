@@ -27,6 +27,10 @@ nonisolated struct SampleSettings {
     /// there follows the account's default.
     var aliasSignatures: [String: [String: AliasSignatureChoice]] = [:]
     var avatarSources = SampleData.avatarSources
+    /// The colours picked behind people's initials, by lowercased address.
+    var avatarColors: [String: String] = [:]
+    /// The pictures added to signatures, by their `nimbra-sig:` address.
+    var signaturePictures: [String: Data] = [:]
     /// Label colours by account then label id (`setLabelColor`), the sample's to start.
     var labelColors: [String: [String: String]] = SampleData.labelColors.mapValues { colors in
         Dictionary(uniqueKeysWithValues: colors.map { (SampleEngine.labelID($0.key), $0.value) })
@@ -98,6 +102,44 @@ nonisolated extension SampleEngine {
     static func paletteColor(_ color: String) -> String? {
         let color = color.lowercased()
         return AppModel.palette.contains { $0.hex == color } ? color : nil
+    }
+
+    // MARK: Avatar colours
+
+    func avatarColor(address: String) -> String? {
+        settings.withLock { $0.avatarColors[SystemContact.normalized(address)] }
+    }
+
+    func setAvatarColor(address: String, color: String?) throws {
+        let kept = color.flatMap(Self.paletteColor)
+        settings.withLock { $0.avatarColors[SystemContact.normalized(address)] = kept }
+    }
+
+    // MARK: Pictures in signatures
+
+    /// Keeps the file as it is, for as long as the app runs: the engine would make it small.
+    func addSignaturePicture(bytes: Data) throws -> KeptSignaturePicture {
+        guard let size = SignaturePictures.pixels(bytes) else {
+            throw NimbraError.Invalid(message: "the file is not a PNG, JPEG, GIF or WebP picture")
+        }
+        return settings.withLock { state in
+            let id = String(format: "%064x", state.signaturePictures.count + 1)
+            let src = SignaturePictures.scheme + id
+            state.signaturePictures[src] = bytes
+            return KeptSignaturePicture(id: id, src: src, width: UInt32(size.width), height: UInt32(size.height))
+        }
+    }
+
+    func signaturePictureDataUri(src: String) -> String? {
+        let bytes = settings.withLock { $0.signaturePictures[src] }
+        return bytes.map { "data:\(RemoteImageScheme.mimeType($0));base64,\($0.base64EncodedString())" }
+    }
+
+    func signatureHtmlShown(html: String) -> String {
+        let sources = settings.withLock { Array($0.signaturePictures.keys) }
+        return sources.reduce(html) { shown, src in
+            shown.replacingOccurrences(of: src, with: signaturePictureDataUri(src: src) ?? "")
+        }
     }
 
     // MARK: Backup

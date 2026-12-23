@@ -67,6 +67,12 @@ final class SenderPictures {
         scheduleRead()
     }
 
+    /// Whether a picture shows for `address`'s mail, at any size, rather than its initials.
+    func hasPicture(address: String, authenticity: Authenticity, ownCopy: Bool) -> Bool {
+        let address = SystemContact.normalized(address)
+        return found.keys.contains { $0.address == address && $0.authenticity == authenticity && $0.ownCopy == ownCopy }
+    }
+
     /// The avatar drawing from `slot` went away: a picture not asked for yet no longer is.
     func hide(_ key: SenderPictureKey, in slot: SenderPictureSlot) {
         guard var slots = shown[key] else { return }

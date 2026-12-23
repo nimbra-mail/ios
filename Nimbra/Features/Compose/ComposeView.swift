@@ -114,9 +114,7 @@ struct ComposeView: View {
         }
         .task(id: query) { await suggest() }
         .onAppear(perform: setUp)
-        .onChange(of: composer.signature) {
-            editor.showSignature(composer.signature?.html, edited: composer.signature?.isEdited == true)
-        }
+        .onChange(of: composer.signature) { showSignature() }
         .confirmationDialog("Save this draft?", isPresented: $isClosing, titleVisibility: .visible) {
             Button("Save draft") {
                 composer.isKeptDraft = true
@@ -479,7 +477,7 @@ struct ComposeView: View {
         }
         editor.ready = {
             editor.load(html: composer.written, quoted: composer.quoted, focus: false)
-            editor.showSignature(composer.signature?.html, edited: composer.signature?.isEdited == true)
+            showSignature()
         }
         if composer.to.isEmpty && composer.kind != .draft {
             focus = .recipients(.to)
@@ -492,6 +490,22 @@ struct ComposeView: View {
         default: break
         }
         #endif
+    }
+
+    /// Shows the signature in the page, its own pictures read from the device first: the
+    /// composer keeps their addresses, which the engine sends as pictures.
+    private func showSignature() {
+        let signature = composer.signature
+        guard let html = signature?.html, html.contains(SignaturePictures.scheme) else {
+            editor.showSignature(signature?.html, edited: signature?.isEdited == true)
+            return
+        }
+        Task {
+            let shown = await app.signatureShown(html)
+            // Another one was chosen while they were read.
+            guard composer.signature == signature else { return }
+            editor.showSignature(shown, edited: signature?.isEdited == true)
+        }
     }
 
     private func startLink() {

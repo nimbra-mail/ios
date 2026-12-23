@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The kit's Thread Row: avatar, sender, count and label, time, then the subject on its
+/// The kit's Thread Row: avatar, who it names (`RowPeople`), count and label, time, then the subject on its
 /// own line and two lines of the latest message (Subject=Own line), or the subject and the
 /// start of the message side by side on one line (Subject=Beside), as Settings › Appearance
 /// › Subject on its own line says.
@@ -42,7 +42,9 @@ struct ThreadRow: View {
                     .padding(.top, (Self.avatarSize - SelectionCheck.size) / 2)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            if let sender = namedSender {
+            if let people {
+                RowFaces(people: people, thread: thread, ownCopies: ownCopies, size: Self.avatarSize)
+            } else if let sender = namedSender {
                 SenderAvatar(person: sender, authenticity: thread.authenticity, ownCopy: ownCopies, size: Self.avatarSize)
             } else if let placeholder {
                 AvatarView(person: placeholder, size: Self.avatarSize)
@@ -122,20 +124,19 @@ struct ThreadRow: View {
     /// The sender, the count, the pill and the time.
     private func header(showsPill: Bool) -> some View {
         HStack(spacing: 6) {
-            Text(verbatim: senderName)
-                .nimbraText(.sender)
-                .foregroundStyle(Color.textPrimary)
-                .lineLimit(1)
+            names
             if thread.messageCount > 1 {
                 Text(thread.messageCount, format: .number)
                     .nimbraText(.caption)
                     .foregroundStyle(Color.textTertiary)
             }
             if !showsPill {
-                EmptyView()
-            } else if let pill, !(inDrafts && namedSender == nil) {
+                if saysDraft { draftMark }
+            } else if let pill, !(inDrafts && namedSender == nil && people == nil) {
                 // A draft to no one already says "Draft" in place of the sender.
                 LabelPill(name: pill.name, dot: pill.dot)
+            } else if saysDraft {
+                LabelPill(name: String(localized: "Draft"), icon: .draft)
             } else if showsPlace, let place = thread.place, place != .inbox, let title = place.title {
                 LabelPill(name: String(localized: title), icon: place.icon)
             } else if let label = thread.labels.first(where: { $0 != ownLabel }) {
@@ -146,6 +147,37 @@ struct ThreadRow: View {
                 .nimbraText(.footnote)
                 .foregroundStyle(Color.textTertiary)
         }
+    }
+
+    /// Who the row names, and how many more there are.
+    @ViewBuilder private var names: some View {
+        let people = people
+        let more = people?.more ?? 0
+        let shown = people?.names(me: String(localized: "Me")) ?? senderName
+        Text(verbatim: shown)
+            .nimbraText(.sender)
+            .foregroundStyle(Color.textPrimary)
+            .lineLimit(1)
+            .accessibilityLabel(more > 0 ? Text("\(shown) and \(more) more") : Text(verbatim: shown))
+        if more > 0 {
+            Text(verbatim: "+\(more)")
+                .nimbraText(.caption)
+                .foregroundStyle(Color.textTertiary)
+                .fixedSize()
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The latest message is a draft waiting, said everywhere but in Drafts, where every row is.
+    private var saysDraft: Bool {
+        thread.isDraft && !inDrafts
+    }
+
+    /// The Draft pill's glyph alone, where the row is too narrow for it.
+    private var draftMark: some View {
+        Icon(.draft, size: 14)
+            .foregroundStyle(Color.textTertiary)
+            .accessibilityLabel(Text("Draft"))
     }
 
     private var subject: some View {
@@ -169,6 +201,11 @@ struct ThreadRow: View {
             .nimbraText(.subhead)
             .foregroundStyle(Color.textTertiary)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Everyone the row can name; nil for a row that does not know them.
+    private var people: RowPeople? {
+        RowPeople(thread, recipients: ownCopies, own: app.account(thread.id.account)?.addresses ?? [])
     }
 
     /// The sender, unless the row names no one (a draft to no one yet).

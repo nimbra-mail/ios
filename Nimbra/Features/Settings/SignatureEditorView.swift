@@ -23,6 +23,12 @@ struct SignatureEditorView: View {
     @State private var source = ""
     /// The text editor keeps all of `source`.
     @State private var isComplete = true
+    /// The picture beside or above what is written (`SignaturePictureCard`).
+    @State private var picture: SignaturePicture?
+    /// Whether `text` and `picture` are the `source`'s, whose picture takes a moment to
+    /// read: until then the source counts.
+    @State private var isRead = false
+    @State private var reading: Task<Void, Never>?
     @State private var isSaving = false
     @State private var asksForLink = false
     @State private var typedLink = ""
@@ -40,6 +46,9 @@ struct SignatureEditorView: View {
             editor
                 .padding(.top, 4)
             GroupFootnote("Links, tables and images from the web are kept. Scripts and forms are taken out when it is saved.")
+            if mode == .text, isComplete, isRead {
+                SignaturePictureCard(picture: $picture)
+            }
             if let signature {
                 GroupCard {
                     Button { confirmsDelete = true } label: {
@@ -116,6 +125,8 @@ struct SignatureEditorView: View {
                         .foregroundStyle(Color.textPrimary)
                         .scrollContentBackground(.hidden)
                         .scrollDisabled(true)
+                        // Its picture is still being read: what is typed would be lost.
+                        .disabled(!isRead)
                         .accessibilityLabel(Text("Signature"))
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
@@ -138,19 +149,12 @@ struct SignatureEditorView: View {
                     .scrollDisabled(true)
                     .accessibilityLabel(Text("Signature’s HTML"))
             case .preview:
-                let preview = SignatureHTML.text(from: currentHTML, font: font, preview: true).text
-                Group {
-                    if preview.characters.isEmpty {
-                        Text("This signature is empty.").foregroundStyle(Color.textTertiary)
-                    } else {
-                        Text(preview).foregroundStyle(Color.textPrimary)
-                    }
+                if source.contains(SignaturePictures.scheme) {
+                    SignaturePicturePreview(html: source)
+                        .padding(.vertical, 8)
+                } else {
+                    textPreview
                 }
-                .nimbraText(.reading)
-                .tint(Color.accent)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 8)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 176, alignment: .topLeading)
@@ -162,11 +166,34 @@ struct SignatureEditorView: View {
         .tint(Color.accent)
     }
 
+    private var textPreview: some View {
+        let preview = SignatureHTML.text(from: currentHTML, font: font, preview: true).text
+        return Group {
+            if preview.characters.isEmpty {
+                Text("This signature is empty.").foregroundStyle(Color.textTertiary)
+            } else {
+                Text(preview).foregroundStyle(Color.textPrimary)
+            }
+        }
+        .nimbraText(.reading)
+        .tint(Color.accent)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 8)
+    }
+
     // MARK: Content
 
     /// The HTML as it stands: from the text editor when it holds it all, else as typed.
     private var currentHTML: String {
-        mode == .text && isComplete ? SignatureHTML.html(from: text, context: fontContext) : source
+        mode == .text ? writtenHTML : source
+    }
+
+    /// The text editor's, its picture put in by its `nimbra-sig:` address.
+    private var writtenHTML: String {
+        guard isComplete, isRead else { return source }
+        let written = SignatureHTML.html(from: text, context: fontContext)
+        return picture.map { SignaturePictures.html(written, $0) } ?? written
     }
 
     private func load() async {
@@ -185,14 +212,31 @@ struct SignatureEditorView: View {
     }
 
     private func readSource() {
-        let parsed = SignatureHTML.text(from: source, font: font)
+        reading?.cancel()
+        isRead = false
+        guard source.contains(SignaturePictures.scheme) else {
+            show(SignatureParts(text: source, picture: nil))
+            return
+        }
+        let html = source
+        reading = Task {
+            let parts = await app.signatureParts(html)
+            guard !Task.isCancelled, mode == .text else { return }
+            show(parts)
+        }
+    }
+
+    private func show(_ parts: SignatureParts) {
+        let parsed = SignatureHTML.text(from: parts.text, font: font)
         text = parsed.text
         isComplete = parsed.isComplete
+        picture = parts.picture
         selection = AttributedTextSelection()
+        isRead = true
     }
 
     private func switchMode(from old: SignatureEditorMode, to new: SignatureEditorMode) {
-        if old == .text, isComplete { source = SignatureHTML.html(from: text, context: fontContext) }
+        if old == .text { source = writtenHTML }
         if new == .text { readSource() }
     }
 

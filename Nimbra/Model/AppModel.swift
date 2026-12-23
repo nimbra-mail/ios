@@ -278,6 +278,15 @@ final class AppModel {
     @ObservationIgnored var avatarSourcesEdits = 0
     /// Senders' pictures for the avatars on screen.
     let pictures = SenderPictures()
+    /// The colours picked behind people's initials (`AvatarColors`).
+    let avatarColors = AvatarColors()
+
+    // MARK: Links
+
+    /// The email link being looked for (`openMessageLink`).
+    @ObservationIgnored var openingLink: Task<Void, Never>?
+    /// The link that started the app, until its accounts are listed.
+    @ObservationIgnored var waitingLink: URL?
 
     // MARK: People
 
@@ -374,6 +383,7 @@ final class AppModel {
         makeHost = { host }
         systemContacts = contacts
         pictures.attach(host)
+        avatarColors.attach(host)
         systemContacts.attach(host)
         followSystemContacts()
     }
@@ -412,6 +422,7 @@ final class AppModel {
         } catch {
             alert = error
             phase = .welcome
+            waitingLink = nil
             return
         }
         let place = restoreAccount()
@@ -420,6 +431,7 @@ final class AppModel {
         // Gmail's Send mail as addresses and JMAP identities, for From, while the inbox comes up.
         Task { await refreshListedAliases() }
         restoreSplit(place)
+        openWaitingLink()
         await showInbox()
     }
 
@@ -442,6 +454,7 @@ final class AppModel {
             if host == nil {
                 host = opened
                 pictures.attach(opened)
+                avatarColors.attach(opened)
                 systemContacts.attach(opened)
             }
         case .failure(let error): throw error

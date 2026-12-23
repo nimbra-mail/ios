@@ -71,6 +71,11 @@ struct ReadingTests {
         #expect(MailNavigation.decide(blank, tapped: false, mainFrame: true, pendingLoads: 0) == .cancel)
         #expect(MailNavigation.decide(web, tapped: true, mainFrame: true, pendingLoads: 0) == .open(web))
         #expect(MailNavigation.decide(mail, tapped: true, mainFrame: true, pendingLoads: 0) == .open(mail))
+        // An email in Nimbra opens when it is tapped, and never leaves the app.
+        let email = URL(string: "nimbra://message/a@x.test")!
+        #expect(MailNavigation.decide(email, tapped: true, mainFrame: true, pendingLoads: 0) == .open(email))
+        #expect(MailNavigation.decide(email, tapped: false, mainFrame: true, pendingLoads: 0) == .cancel)
+        #expect(!MailNavigation.leavesApp(email))
         // What the mail starts by itself (a meta refresh, a frame) goes nowhere.
         #expect(MailNavigation.decide(web, tapped: false, mainFrame: true, pendingLoads: 1) == .cancel)
         #expect(MailNavigation.decide(web, tapped: false, mainFrame: false, pendingLoads: 0) == .cancel)

@@ -122,6 +122,8 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Several threads' rows, fresh, in the order given; nil for a thread gone from the
     /// account. Network.
     func threadSummaries(accountId: String, threadIds: [String]) throws -> [NimbraCore.ThreadRow?]
+    /// One thread's row, fresh. Network.
+    func threadSummary(accountId: String, threadId: String) throws -> NimbraCore.ThreadRow
     /// Network.
     func loadMore(accountId: String, mailbox: Mailbox, page: String) throws -> ThreadPage
     /// Whether a run of `mailbox`'s rows (as listed, newest first) has files attached, one
@@ -189,6 +191,12 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// shows it with no check, `received` only on `pass`. Nil for anyone else. Disk.
     func ownPicture(address: String, held: MailHeld) -> OwnPicture?
 
+    /// The colour picked behind the initials of `address` (any case), one of
+    /// `colorPalette()`'s; nil for the one its address gives. Memory.
+    func avatarColor(address: String) -> String?
+    /// Picks that colour, or nil for the address's own. Disk.
+    func setAvatarColor(address: String, color: String?) throws
+
     // MARK: Apple Contacts
 
     /// Takes every card read from Contacts in place of those handed over before (the first
@@ -214,6 +222,9 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func cachedThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread?
     /// Network.
     func readThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread
+    /// Finds the email a Nimbra link names (`parseMessageLink`), asking each account that
+    /// is on until one has it; nil when none does. Only finds, never changes anything. Network.
+    func findLinkedMessage(messageId: String) throws -> LinkedMessage?
     /// An attachment's content. Network.
     func downloadAttachment(accountId: String, messageId: String, attachmentId: String) throws -> Data
     /// One of a message's remote images, when the user asked for them: https on a public
@@ -412,6 +423,17 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Makes Gmail's signature for `address` one of the account's: the alias's own, or the
     /// account's default for its own address. Its id. Disk.
     func importGmailSignature(accountId: String, address: String) throws -> String
+
+    // MARK: Pictures in signatures
+
+    /// Prepares and keeps a picture for signatures (PNG, JPEG, GIF or WebP, up to 10 MB);
+    /// one it does not take is `Invalid`. Disk.
+    func addSignaturePicture(bytes: Data) throws -> KeptSignaturePicture
+    /// The kept picture a signature's `<img src>` points to, as a `data:` address; nil when
+    /// it is not one, or no longer kept. Disk.
+    func signaturePictureDataUri(src: String) -> String?
+    /// A signature's HTML to show, its pictures in it: never saved. Disk.
+    func signatureHtmlShown(html: String) -> String
 }
 
 nonisolated extension Engine: MailEngine {
@@ -432,6 +454,23 @@ nonisolated extension Engine: MailEngine {
     /// The engine's free function, as a method fakes can answer.
     func contactScanPauseSeconds() -> UInt32 {
         NimbraCore.contactScanPauseSeconds()
+    }
+
+    // MARK: Pictures in signatures
+
+    /// The engine's free function, as a method fakes can answer.
+    func addSignaturePicture(bytes: Data) throws -> KeptSignaturePicture {
+        try NimbraCore.addSignaturePicture(bytes: bytes)
+    }
+
+    /// The engine's free function, as a method fakes can answer.
+    func signaturePictureDataUri(src: String) -> String? {
+        NimbraCore.signaturePictureDataUri(src: src)
+    }
+
+    /// The engine's free function, as a method fakes can answer.
+    func signatureHtmlShown(html: String) -> String {
+        NimbraCore.signatureHtmlShown(html: html)
     }
 
     // MARK: People

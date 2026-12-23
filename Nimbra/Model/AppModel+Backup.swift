@@ -78,6 +78,7 @@ extension AppModel {
             await spaceMutesChanged()
         }
         await loadPreferences()
+        avatarColors.readAgain()
         await applyDevicePreferences(from: bytes)
         let added = Set(done.added.map { $0.lowercased() })
         for account in allAccounts {

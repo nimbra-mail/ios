@@ -257,7 +257,7 @@ private struct MailWebRepresentable: UIViewRepresentable {
             _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
             for action: WKNavigationAction, windowFeatures: WKWindowFeatures
         ) -> WKWebView? {
-            if action.navigationType == .linkActivated, let url = action.request.url, MailNavigation.leavesApp(url) {
+            if action.navigationType == .linkActivated, let url = action.request.url, MailNavigation.isFollowed(url) {
                 open(url)
             }
             return nil
