@@ -230,8 +230,8 @@ final class Composer: Identifiable {
 
     /// Whether `address` is one of `chips`, which may have a name before it ("Ana <a@b.co>").
     private static func holds(_ address: String, in chips: [String]) -> Bool {
-        let bare = Recipients.address(in: address)
-        return chips.contains { Recipients.address(in: $0).caseInsensitiveCompare(bare) == .orderedSame }
+        let bare = Recipients.address(of: address)
+        return chips.contains { Recipients.address(of: $0).caseInsensitiveCompare(bare) == .orderedSame }
     }
 
     /// Every address in the fields, for suggestions to leave out.
