@@ -219,6 +219,8 @@ struct ProtectionTests {
         #expect(composer.protection == encrypted)
         clock.advance(by: .seconds(20))
         await sending.value
+        // The engine's time moves on too, so this one is held for the undo time as well.
+        engine.state.withLock { $0.now += 20_000 }
         let again = Task { await app.send(composer) }
         #expect(await eventually { app.outbox.count == 1 })
         #expect(queued(engine).map(\.protection) == [encrypted, encrypted])

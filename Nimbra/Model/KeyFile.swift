@@ -27,8 +27,10 @@ nonisolated struct KeyFile: Sendable, Equatable, CustomStringConvertible, Custom
         defer { try? handle.close() }
         var bytes = Data()
         while bytes.count <= limit {
-            guard let more = try? handle.read(upToCount: limit + 1 - bytes.count) else { return nil }
-            if more.isEmpty { break }
+            let more: Data?
+            do { more = try handle.read(upToCount: limit + 1 - bytes.count) } catch { return nil }
+            // Nil at the end of the file, which is no failure.
+            guard let more, !more.isEmpty else { break }
             bytes.append(more)
         }
         return bytes.count <= limit ? KeyFile(name: url.lastPathComponent, bytes: bytes) : nil
