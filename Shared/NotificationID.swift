@@ -15,6 +15,16 @@ nonisolated enum NotificationID {
 
     static func thread(account: String, thread: String) -> String { "acct:\(account):\(thread)" }
     static func summary(account: String) -> String { "acct:\(account):\(summaryThread)" }
+    /// A Send later message that could not go (`AppModel+HeldSends`); no thread's, so nothing a
+    /// thread's notification does touches it.
+    static func heldSend(account: String, draft: String) -> String { "send:\(account):\(draft)" }
+    /// The account a `heldSend` id is of; nil for any other text.
+    static func heldSendAccount(_ id: String) -> String? {
+        guard id.hasPrefix("send:") else { return nil }
+        let parts = id.dropFirst(5).split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
+        return String(parts[0])
+    }
     /// Notification Center groups an account's notifications under this.
     static func group(account: String) -> String { "acct:\(account)" }
 

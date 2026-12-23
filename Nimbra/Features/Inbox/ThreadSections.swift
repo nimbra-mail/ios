@@ -16,6 +16,8 @@ struct ThreadSections: View {
     @State private var labelling: LabelRequest?
     /// Never set: the inbox has no Delete forever (only Trash does).
     @State private var deleting: MailThread.ID?
+    /// Whose sender "Always show in…" is about.
+    @State private var sorting: MailThread.ID?
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
     /// Not private: a private stored property would make the memberwise init private on
     /// older Swift compilers (Xcode 26), which callers need.
@@ -39,6 +41,7 @@ struct ThreadSections: View {
         .environment(\.listsEveryAccount, app.inboxKey?.isEveryAccount == true)
         .snoozesThread($snoozing, app: app)
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
+        .sortsSender($sorting)
         #if DEBUG
         // `-SwipeDemo leading|trailing|full`: the first row opens its swipe, for screenshots.
         .onAppear {
@@ -77,7 +80,7 @@ struct ThreadSections: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        ThreadRowMenu(thread: thread, mailbox: .inbox, labelling: $labelling, deleting: $deleting, select: key.map { key -> () -> Void in
+                        ThreadRowMenu(thread: thread, mailbox: .inbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, select: key.map { key -> () -> Void in
                             { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
                         })
                     }

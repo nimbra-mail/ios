@@ -102,6 +102,8 @@ struct InboxList: View {
                             .padding(.bottom, 24)
                             .task { await app.loadMoreInbox() }
                     }
+                } else if listing?.isUnavailable == true {
+                    MessagesUnavailable { await app.refreshInbox() }
                 } else if listing?.isListed != true {
                     // Rows' shapes while the first page comes, then the rows over them.
                     LoadingRows()

@@ -136,6 +136,10 @@ final class Composer: Identifiable {
     /// A draft save is out; `resave` asks for another once it is back.
     @ObservationIgnored var isSaving = false
     @ObservationIgnored var resave = false
+    /// Closed unsaved, it came back once to be fixed: the next time it is only kept.
+    @ObservationIgnored var hasComeBack = false
+    /// Names it among the messages kept on disk until they are saved (`HeldDraftStore`).
+    @ObservationIgnored var heldAs: UUID?
     /// It was closed (`AppModel.close`): what still comes from its page is saved at once.
     @ObservationIgnored var isClosed = false
 

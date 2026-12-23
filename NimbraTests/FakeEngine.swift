@@ -198,6 +198,19 @@ nonisolated final class FakeEngine: MailEngine {
         var keyless: Set<String> = []
         /// Every message `queueSend` and `scheduleSend` took, and whose it is.
         var queued: [(account: String, message: OutgoingMessage)] = []
+        // MARK: Inbox categories and messages (`FakeEngine+Messages`)
+        /// How each inbox is divided (else a Gmail one in its categories, the others whole),
+        /// and what was chosen for a sender, by lowercased address.
+        var categories: [String: InboxCategories] = [:]
+        var senderCategories: [String: InboxCategory] = [:]
+        /// The first page of each list of messages, and the ones after it by name.
+        var messagePages: [ListingKey: ThreadPage] = [:]
+        var nextMessages: [String: ThreadPage] = [:]
+        var foundMessages = ThreadPage(threads: [], nextPage: nil)
+        /// The accounts an every-account list could not reach.
+        var unreached: Set<String> = []
+        /// Who the engine reads a due draft's sender as, once: what `draft` answers by id.
+        var drafts: [String: DraftMessage] = [:]
     }
 
     let state = Mutex(State())
@@ -477,11 +490,14 @@ nonisolated final class FakeEngine: MailEngine {
         let account = state.withLock { $0.accounts.first { $0.id == accountId } }
         guard let account else { throw NimbraError.Invalid(message: "no such account") }
         guard !account.off else { throw Self.turnedOff }
-        let kind = account.kind
-        let split = kind == .gmail
-            ? [MailboxEntry(mailbox: .inbox, section: .split, name: nil)]
-                + SplitCategory.allCases.map { MailboxEntry(mailbox: $0.mailbox, section: .split, name: nil) }
-            : []
+        let style = try inboxCategories(accountId: accountId).style
+        let categories: [Nimbra.SplitCategory] = switch style {
+        case .off: []
+        case .categories: Nimbra.SplitCategory.gmail
+        case .importantOther: [.important, .other]
+        }
+        let split = categories.isEmpty ? [] : [MailboxEntry(mailbox: .inbox, section: .split, name: nil)]
+            + categories.map { MailboxEntry(mailbox: $0.mailbox, section: .split, name: nil) }
         // As the engine: a shared mailbox's folders are only in `labels`.
         let labels = state.withLock { $0.labels[accountId, default: Self.travel] }.filter { $0.shared == nil }
         return split + [MailboxEntry(mailbox: .starred, section: .mailboxes, name: nil)]
@@ -742,7 +758,7 @@ nonisolated final class FakeEngine: MailEngine {
 
     func draft(accountId: String, draftId: String) throws -> DraftMessage {
         try record("draftByID \(draftId)", "draft")
-        guard let draft = state.withLock({ $0.draft }) else { throw NimbraError.NotFound }
+        guard let draft = state.withLock({ $0.drafts[draftId] ?? $0.draft }) else { throw NimbraError.NotFound }
         return draft
     }
 
@@ -825,11 +841,12 @@ nonisolated final class FakeEngine: MailEngine {
         gate?.wait()
         try record("allInboxes \(perAccount)", "allInboxes")
         return state.withLock { state in
-            let unread = Dictionary(grouping: state.allInboxes.filter(\.unread), by: { $0.accountId ?? "" })
+            let rows = state.allInboxes.filter { !state.unreached.contains($0.accountId ?? "") }
+            let unread = Dictionary(grouping: rows.filter(\.unread), by: { $0.accountId ?? "" })
             return AllInboxesPage(
-                threads: state.allInboxes,
+                threads: rows,
                 unread: unread.map { LabelCount(labelId: $0.key, unread: UInt32($0.value.count), total: 0) },
-                failedAccounts: 0
+                failedAccounts: UInt32(state.unreached.count)
             )
         }
     }
@@ -1249,6 +1266,7 @@ nonisolated enum Fixture {
         app.deviceDefaults = device
         app.notificationStore = NotificationStore(defaults: device)
         app.placeStore = PlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        app.categoryStore = CategoryStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.spacePlaces = SpacePlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.firstSyncStore = FirstSyncStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         // MARK: Push

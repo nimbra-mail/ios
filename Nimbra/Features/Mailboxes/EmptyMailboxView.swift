@@ -1,6 +1,27 @@
 import NimbraCore
 import SwiftUI
 
+/// A list of messages, one a row, that could not be fetched: they are not kept on this iPhone,
+/// so it says so, with Try again, rather than wait for them.
+struct MessagesUnavailable: View {
+    let refresh: () async -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("These emails aren’t kept on this iPhone, and Nimbra couldn’t get them now.")
+                .nimbraText(.subhead)
+                .foregroundStyle(Color.textSecondary)
+                .multilineTextAlignment(.center)
+            Button("Try again") { Task { await refresh() } }
+                .buttonStyle(.bordered)
+                .tint(Color.accent)
+        }
+        .padding(.horizontal, 40)
+        .padding(.top, 160)
+        .frame(maxWidth: .infinity)
+    }
+}
+
 /// An empty mailbox, in the Mac's words: what will show up here, or how to put something
 /// here (Snoozed, Reminders).
 struct EmptyMailboxView: View {

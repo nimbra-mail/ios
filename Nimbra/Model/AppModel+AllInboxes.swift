@@ -21,7 +21,7 @@ nonisolated extension ListingKey {
 /// account's newest threads fetched side by side, a page more as the list is scrolled.
 extension AppModel {
     /// One page of each account's mailbox.
-    static let allInboxesPage: UInt32 = 30
+    nonisolated static let allInboxesPage: UInt32 = 30
 
     /// The mailboxes Mailboxes lists for every account at once, as the Mac's sidebar does
     /// under All inboxes.
@@ -70,10 +70,12 @@ extension AppModel {
         await refreshEvery(.inbox)
     }
 
-    /// Every account's newest threads of `mailbox`, as far as the list was scrolled. An
-    /// account that cannot be reached is left out; all of them failing is the error.
+    /// Every account's newest threads of `mailbox`, as far as the list was scrolled, over
+    /// what the device keeps (`everyUpToDate`). An account that cannot be reached keeps the
+    /// rows it had; all of them failing is the error.
     /// Network.
     func refreshEvery(_ mailbox: Mailbox) async {
+        if listsMessages(mailbox) { return await refreshEveryMessages(mailbox) }
         let key = ListingKey.every(mailbox)
         await loadCachedEvery(mailbox)
         guard listings[key]?.isRefreshing != true else { return }
@@ -89,11 +91,21 @@ extension AppModel {
         if page.failedAccounts == 0 { isOffline = false }
         // MARK: First sync
         if mailbox == .inbox { finishFirstSyncs(page) }
+        // What the device keeps past the page (an account's older mail), and of an account
+        // that did not answer all of it, stays listed: a list does not shorten as it comes up
+        // to date.
+        let kept = await engine { try mailbox == .inbox ? $0.cachedAllInboxes() : $0.cachedEveryMailbox(mailbox: mailbox) }
+        guard generation == spaceGeneration else { return }
         let names = labelNamesByAccount
         var listing = listings[key] ?? Listing()
+        let before = kept?.map { Self.thread($0, names: names) } ?? listing.threads
+        let merged = Self.everyUpToDate(
+            page.threads.map { Self.thread($0, names: names) }, over: before,
+            answered: Set(page.unread.map(\.labelId)), failed: page.failedAccounts > 0, perAccount: Int(perAccount)
+        )
         // An account that could not be reached is missing from the page, so only a whole
         // page says what left is gone.
-        listing.threads = keepingOutLeft(page.threads.map { Self.thread($0, names: names) }, in: key, fresh: page.failedAccounts == 0)
+        listing.threads = keepingOutLeft(merged, in: key, fresh: page.failedAccounts == 0)
         // A full page from some account means it may have more.
         let byAccount = Dictionary(grouping: page.threads, by: { $0.accountId ?? "" })
         listing.nextPage = byAccount.values.contains { $0.count >= Int(perAccount) } ? String(perAccount) : nil
@@ -113,7 +125,8 @@ extension AppModel {
     /// empty one is Inbox zero before the network answers. Disk.
     private func loadCachedEvery(_ mailbox: Mailbox) async {
         let key = ListingKey.every(mailbox)
-        guard listings[key] == nil else { return }
+        // Messages listed one by one are not kept.
+        guard listings[key] == nil, !listsMessages(mailbox) else { return }
         let names = labelNamesByAccount
         // MARK: Spaces: kept only while the Space it was read for is still shown.
         let generation = spaceGeneration
@@ -133,12 +146,50 @@ extension AppModel {
 
     /// The next page of every account's `mailbox`. Network.
     func loadMoreEvery(_ mailbox: Mailbox) async {
+        if listsMessages(mailbox) { return await loadMoreEveryMessages(mailbox) }
         let key = ListingKey.every(mailbox)
         guard let listing = listings[key], listing.nextPage != nil, !listing.isLoadingMore else { return }
+        let now = everyPerAccount[mailbox] ?? Self.allInboxesPage
+        let next = Self.nextPerAccount(listing.threads, now: now)
+        guard next > now else {
+            // As far as the engine lists every account's together.
+            listings[key]?.nextPage = nil
+            return
+        }
         listings[key]?.isLoadingMore = true
         defer { listings[key]?.isLoadingMore = false }
-        everyPerAccount[mailbox, default: Self.allInboxesPage] += Self.allInboxesPage
+        everyPerAccount[mailbox] = next
         await refreshEvery(mailbox)
+    }
+
+    /// Every account's newest rows, just fetched (`fresh`, at most `perAccount` of each), over
+    /// what the device keeps (`kept`), newest first and each once: an account's older kept rows
+    /// follow its fresh ones where the two meet (`olderThan`), and one that could not be
+    /// reached (`failed`, and not in `answered`) keeps its own.
+    nonisolated static func everyUpToDate(
+        _ fresh: [MailThread], over kept: [MailThread], answered: Set<Account.ID>, failed: Bool, perAccount: Int
+    ) -> [MailThread] {
+        let byAccount = Dictionary(grouping: fresh, by: \.id.account)
+        let answered = answered.union(byAccount.keys)
+        let older = Dictionary(grouping: kept, by: \.id.account).flatMap { account, rows -> [MailThread] in
+            guard answered.contains(account) else { return failed ? rows : [] }
+            let new = byAccount[account] ?? []
+            return olderThan(new, listed: rows, whole: new.count < perAccount)
+        }
+        var seen: Set<MailThread.ID> = []
+        return (fresh + older).filter { seen.insert($0.id).inserted }.sorted { $0.date > $1.date }
+    }
+
+    /// The most of one account's threads the engine lists for every account at once.
+    nonisolated static let everyMost = 480
+
+    /// How many of each account's threads the next page asks for: a page more than the
+    /// shortest listed of those that may have more, so it brings rows not listed yet.
+    nonisolated static func nextPerAccount(_ listed: [MailThread], now: UInt32) -> UInt32 {
+        let page = Int(allInboxesPage)
+        let counts = Dictionary(grouping: listed, by: \.id.account).values.map(\.count)
+        let shortest = counts.filter { $0 >= Int(now) }.min() ?? Int(now)
+        return UInt32(min((shortest + page - 1) / page * page + page, everyMost))
     }
 
     /// Each account's label names, by account.

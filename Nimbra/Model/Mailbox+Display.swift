@@ -4,11 +4,14 @@ import NimbraCore
 /// How a mailbox reads in Mailboxes and at the top of its list: its name and kit icon, as
 /// the Mac's sidebar names and draws them (`app.rs`, `sidebar.rs`).
 nonisolated extension Mailbox {
-    /// The name of a mailbox every account has; nil for a label (its name is its own).
+    /// The name of a mailbox every account has; nil for a label (its name is its own). An
+    /// inbox category's is the account's to say (`AppModel.title(of:in:)`): here, Gmail's.
     var title: LocalizedStringResource? {
         switch self {
         case .inbox: "Inbox"
-        case .split(let category): SplitCategory(category).title
+        case .split(let category): SplitCategory(category).title(asGmail: true)
+        case .priority: SplitCategory.important.title(asGmail: true)
+        case .other: SplitCategory.other.title(asGmail: true)
         case .starred: "Starred"
         case .important: "Important"
         case .snoozed: "Snoozed"
@@ -27,6 +30,8 @@ nonisolated extension Mailbox {
         switch self {
         case .inbox: .inbox
         case .split(let category): SplitCategory(category).icon
+        case .priority: SplitCategory.important.icon
+        case .other: SplitCategory.other.icon
         case .starred: .star
         case .important: .activity
         case .snoozed: .clock
@@ -41,11 +46,11 @@ nonisolated extension Mailbox {
         }
     }
 
-    /// The inbox or a Split Inbox category: Done takes a thread out of it, and Move to a
+    /// The inbox or one of its categories: Done takes a thread out of it, and Move to a
     /// label moves it (rather than adding the label).
     var isInboxLike: Bool {
         switch self {
-        case .inbox, .split: true
+        case .inbox, .split, .priority, .other: true
         default: false
         }
     }
@@ -67,24 +72,14 @@ nonisolated extension Mailbox {
         switch self {
         case .inbox: ["INBOX"]
         case .split(let category): SplitCategory(category).labelIDs
+        case .priority: SplitCategory.important.labelIDs
+        case .other: SplitCategory.other.labelIDs
         case .important: ["IMPORTANT"]
         // Spam's unread, so a real message caught as spam is seen, as on the Mac.
         case .spam: ["SPAM"]
         case .drafts: ["DRAFT"]
         case .label(let id): [id]
         default: []
-        }
-    }
-}
-
-nonisolated extension SplitCategory {
-    /// The app's category for the engine's.
-    init(_ category: NimbraCore.SplitCategory) {
-        self = switch category {
-        case .primary: .primary
-        // The engine lists Gmail's Social mail in Updates.
-        case .updates, .social: .updates
-        case .promotions: .promotions
         }
     }
 }

@@ -97,6 +97,13 @@ struct RootView: View {
         } message: { error in
             Text(verbatim: error.message)
         }
+        // MARK: Sending
+        .onChange(of: scenePhase, initial: true) { _, phase in app.isInFront = phase == .active }
+        // Back online: messages closed offline are saved to Drafts.
+        .onChange(of: app.isOffline) { wasOffline, isOffline in
+            if wasOffline, !isOffline { Task { await app.saveHeldDrafts() } }
+        }
+        .tellsHeldSends()
     }
 
     private struct OnTime: Equatable {

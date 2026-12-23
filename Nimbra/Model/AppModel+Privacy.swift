@@ -32,6 +32,7 @@ extension AppModel {
         contactsLearnt = []
         accountPhotos = [:]
         everyPerAccount = [:]
+        everyMessagesNext = [:]
         people = []
         // What came from Apple Contacts goes too, and the switch goes off, as on the Mac.
         await systemContacts.reset()

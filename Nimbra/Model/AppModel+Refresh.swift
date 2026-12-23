@@ -16,7 +16,11 @@ extension AppModel {
         }.compactMap(\.self)
         await withDiscardingTaskGroup { group in
             for key in keys {
-                group.addTask { await self.refresh(key) }
+                // Messages are fetched for the list shown only: nothing keeps the others'.
+                let behind = key != inboxKey && listsMessages(key.mailbox)
+                group.addTask {
+                    if behind { await self.refreshBehindMessages(key) } else { await self.refresh(key) }
+                }
             }
         }
         if let merged {

@@ -12,6 +12,8 @@ struct ThreadRowMenu: View {
     @Binding var labelling: LabelRequest?
     /// Delete forever, asked first by the list (`deletesForever`); only in Trash.
     @Binding var deleting: MailThread.ID?
+    /// "Always show in…", its sheet presented by the list (`sortsSender`).
+    @Binding var sorting: MailThread.ID?
     /// Starts selecting in the list with this row picked; nil where the list cannot select.
     var select: (() -> Void)?
     @Environment(AppModel.self) private var app
@@ -39,6 +41,9 @@ struct ThreadRowMenu: View {
             Button("Label…") { labelling = LabelRequest(thread: id, mode: .label) }
         }
         Button("Move to…") { labelling = LabelRequest(thread: id, mode: .move) }
+        if app.sortsSender(id) {
+            Button("Always show in…") { sorting = id }
+        }
         Divider()
         if mailbox == .trash {
             Button("Delete forever", role: .destructive) { deleting = id }

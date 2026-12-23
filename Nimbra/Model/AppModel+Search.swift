@@ -14,7 +14,8 @@ extension AppModel {
         let threads = listings
             .filter { $0.key.account == account || $0.key.isEveryAccount }
             .flatMap(\.value.threads)
-            .filter { $0.id.account == account && seen.insert($0.id).inserted }
+            // Only rows of the kind the server's results are: conversations, or messages.
+            .filter { $0.id.account == account && $0.id.isMessage == searchesMessages && seen.insert($0.id).inserted }
         return threads
             .filter { thread in
                 let people = [thread.sender].compactMap(\.self) + thread.senders + thread.recipients
@@ -25,6 +26,41 @@ extension AppModel {
             .sorted { $0.date > $1.date }
             .prefix(limit)
             .map(\.self)
+    }
+
+    /// Search finds messages, one a row, as the lists show them.
+    var searchesMessages: Bool { !preferences.conversations }
+
+    /// A page of the server's results: conversations, or messages. Network.
+    private func searched(_ query: String, in account: Account.ID, page: String?) async -> ThreadPage? {
+        let messages = searchesMessages
+        return await engine(for: account) { engine in
+            messages ? try engine.searchMessages(accountId: account, query: query, page: page, limit: 30)
+                : try engine.search(accountId: account, query: query, page: page, limit: 30)
+        }
+    }
+
+    /// Whether the results that do not say (Gmail's) have files attached, asked apart from
+    /// them as the lists' are (`askAttachmentFlags`), with the same search. A failure leaves
+    /// them without a paperclip. Network.
+    private func askFoundFiles(_ query: String, in account: Account.ID, of rows: [NimbraCore.ThreadRow]) async {
+        let unknown = rows.filter { $0.hasAttachments == nil }
+        guard !unknown.isEmpty, self.account(account)?.kind == .gmail, let host else { return }
+        for start in stride(from: 0, to: unknown.count, by: Self.attachmentRun) {
+            let run = unknown[start..<min(start + Self.attachmentRun, unknown.count)]
+            let ids = run.map(\.id)
+            let newest = run.map(\.timestampMs).max() ?? 0
+            guard !Task.isCancelled, let facts = try? await host.call({
+                try $0.searchAttachmentFacts(accountId: account, query: query, threadIds: ids, newestMs: newest)
+            }) else { return }
+            let files = Dictionary(zip(ids, facts.map(\.files)), uniquingKeysWith: { first, _ in first })
+            searchResults = searchResults.map { thread in
+                guard thread.id.account == account, thread.hasAttachments == nil, let has = files[thread.id.thread] else { return thread }
+                var thread = thread
+                thread.hasAttachments = has
+                return thread
+            }
+        }
     }
 
     /// The account Search looks in: a Find related search's thread's, else the one shown
@@ -68,13 +104,16 @@ extension AppModel {
         isFinding = true
         defer { isFinding = false }
         let names = labelNames(account)
-        guard let page = await engine(for: account, work: { try $0.search(accountId: account, query: query, page: nil, limit: 30) }),
-              !Task.isCancelled else { return }
+        let generation = rowsGeneration
+        guard let page = await searched(query, in: account, page: nil),
+              !Task.isCancelled, generation == rowsGeneration else { return }
         reached(account)
         let found = page.threads.map { MailThread(row: $0, account: account, labelNames: names) }
         let known = Set(found.map(\.id))
         searchResults = (found + local.filter { !known.contains($0.id) }).sorted { $0.date > $1.date }
         searchNextPage = page.nextPage
+        isFinding = false
+        await askFoundFiles(query, in: account, of: page.threads)
     }
 
     /// The server's next page of results. Network.
@@ -84,10 +123,14 @@ extension AppModel {
         isFinding = true
         defer { isFinding = false }
         let names = labelNames(account)
-        guard let page = await engine(for: account, work: { try $0.search(accountId: account, query: query, page: next, limit: 30) }) else { return }
+        let generation = rowsGeneration
+        // Another search meanwhile: this page is no longer the one after what is listed.
+        guard let page = await searched(query, in: account, page: next), generation == rowsGeneration, searchNextPage == next else { return }
         let known = Set(searchResults.map(\.id))
         searchResults += page.threads.map { MailThread(row: $0, account: account, labelNames: names) }.filter { !known.contains($0.id) }
         searchNextPage = page.nextPage
+        isFinding = false
+        await askFoundFiles(query, in: account, of: page.threads)
     }
 }
 

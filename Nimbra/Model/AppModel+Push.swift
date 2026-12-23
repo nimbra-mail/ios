@@ -89,6 +89,10 @@ extension AppModel {
         notificationPermission = await notifier.permission()
         guard let preferences = await engine(work: { $0.preferences() }) else { return }
         let on = preferences.notifications && notificationPermission == .allowed
+        // Which accounts tell of important mail only decides which are pushed (`pushTellsTooMuch`).
+        for account in accounts where account.kind == .microsoft && categories[account.id] == nil {
+            await loadCategories(account.id)
+        }
         var reenabling = reenabling
         for round in 0..<2 {
             var deviceReady = false
@@ -113,7 +117,7 @@ extension AppModel {
         // One turned off keeps no push: stopping it needs nothing of the account opened.
         for account in allAccounts {
             let registration = pushStore.account(account.id)?.registration
-            guard on, !account.isOff, notifies(account.id), canPush(account) else {
+            guard on, !account.isOff, notifies(account.id), canPush(account), !pushTellsTooMuch(account.id) else {
                 if let registration {
                     await stopPush(account.id, server: server, registration: registration, host: host)
                 }
@@ -157,8 +161,15 @@ extension AppModel {
     /// Whether the account's new mail is shown by its push (Microsoft, while live): the
     /// app's own check then holds it back (`PushOwnership`).
     func pushShows(_ id: Account.ID) -> Bool {
-        guard pushStore.device != nil, let registration = pushStore.account(id)?.registration else { return false }
+        guard pushStore.device != nil, !pushTellsTooMuch(id), let registration = pushStore.account(id)?.registration else { return false }
         return registration.graph && registration.expires > clock.now()
+    }
+
+    /// Whether the account's push would tell of mail it was asked not to: Microsoft's is filled
+    /// in by the extension, which cannot tell what is important (`setImportantOnly`). Such an
+    /// account is not pushed: the app's own check tells, as for an account without push.
+    func pushTellsTooMuch(_ id: Account.ID) -> Bool {
+        account(id)?.kind == .microsoft && notifiesImportantOnly(id)
     }
 
     // MARK: Steps
@@ -283,7 +294,8 @@ extension AppModel {
         snapshot.pictureSources = sources.filter(\.enabled).map(\.id.snapshotID)
         for (account, hint) in pushed {
             snapshot.accounts[hint] = PushSnapshot.Account(
-                accountID: account.id, address: account.email, blocked: blocked[account.id] ?? [], muted: silent.contains(account.id)
+                accountID: account.id, address: account.email, blocked: blocked[account.id] ?? [],
+                muted: silent.contains(account.id) || pushTellsTooMuch(account.id)
             )
         }
         let secrets = pushStore.secrets

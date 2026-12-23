@@ -106,9 +106,7 @@ extension AppModel {
         var messages = opened[id].map { $0.messages.map(\.id) } ?? []
         if messages.isEmpty {
             let read = await engine(for: id.account, report: true) { engine in
-                let kept = try engine.cachedThread(accountId: id.account, threadId: id.thread)
-                let thread = try kept ?? engine.readThread(accountId: id.account, threadId: id.thread)
-                return thread.messages.map(\.messageId)
+                try engine.thread(of: id).messages.map(\.messageId)
             }
             guard let read else {
                 sayIfOffline()

@@ -136,6 +136,34 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Network.
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage
 
+    // MARK: Mailboxes · one row per message (`AppModel+Messages`)
+
+    /// A page of `mailbox`'s messages, one a row, newest first. Never kept on the device; a
+    /// page may be short, or empty with more behind it. Network.
+    func messagesPage(accountId: String, mailbox: Mailbox, page: String?, limit: UInt32) throws -> ThreadPage
+    /// `search`, one row per message. Network.
+    func searchMessages(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage
+    /// Whether a run of a search's rows has files attached, as `attachmentFlags`: the ids
+    /// all conversations, or all messages. Network for Gmail.
+    func searchAttachmentFacts(accountId: String, query: String, threadIds: [String], newestMs: Int64) throws -> [AttachmentFacts]
+
+    // MARK: Mailboxes · inbox categories (`AppModel+Categories`)
+
+    /// How the account's inbox is divided, and the categories a sender can be put in. Memory only.
+    func inboxCategories(accountId: String) throws -> InboxCategories
+    /// Changes nothing on the server. Disk.
+    func setCategoryStyle(accountId: String, style: CategoryStyle) throws
+    /// Which of the inbox's new mail `checkForChanges` names. Disk.
+    func setImportantOnly(accountId: String, on: Bool) throws
+    /// Gmail only: from then on the engine moves automated mail to its category on Gmail
+    /// too. Off, what was moved stays where it is. Disk.
+    func setSortOnGmail(accountId: String, on: Bool) throws
+    /// The category a sender's mail always goes to; nil: what their mail says. Memory only.
+    func senderCategory(accountId: String, address: String) throws -> InboxCategory?
+    /// Keeps a sender's category (nil: automatic). On Gmail their conversations are asked
+    /// to be moved too, and a refusal is not reported. Network for Gmail.
+    func chooseSenderCategory(accountId: String, address: String, category: InboxCategory?) throws
+
     // MARK: Mailboxes · labels, blocking, All inboxes
 
     /// Disk.
@@ -222,6 +250,9 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func cachedThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread?
     /// Network.
     func readThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread
+    /// One message, by the id of its own row (`isMessageRow`): the thread has it alone.
+    /// Never kept on the device. Network.
+    func readMessage(accountId: String, rowId: String) throws -> NimbraCore.MailThread
     /// Finds the email a Nimbra link names (`parseMessageLink`), asking each account that
     /// is on until one has it; nil when none does. Only finds, never changes anything. Network.
     func findLinkedMessage(messageId: String) throws -> LinkedMessage?

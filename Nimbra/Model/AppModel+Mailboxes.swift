@@ -4,12 +4,16 @@ import NimbraCore
 /// Mailboxes and the inbox: what the device keeps comes first, at once and offline, then
 /// the server's changes (`refresh`), then more pages as the list is scrolled (`loadMore`).
 extension AppModel {
-    /// Whether the account has the split inbox (Gmail's categories), as the engine lists
-    /// its mailboxes. Accounts with their own servers have one inbox.
-    func hasSplitInbox(_ account: Account.ID?) -> Bool {
-        guard let account else { return false }
-        return mailboxes[account]?.contains { $0.section == .split } ?? false
+    /// The categories an account's inbox is divided in, as the engine lists them; none: it is
+    /// one list.
+    func splits(_ account: Account.ID?) -> [SplitCategory] {
+        guard let account else { return [] }
+        let listed = Set((mailboxes[account] ?? []).filter { $0.section == .split }.compactMap { SplitCategory($0.mailbox) })
+        return SplitCategory.allCases.filter(listed.contains)
     }
+
+    /// Whether the account's inbox is divided in categories.
+    func hasSplitInbox(_ account: Account.ID?) -> Bool { !splits(account).isEmpty }
 
     /// The Inbox tab lists every account's inbox merged: the iPhone's, with more than one
     /// account (in the Space shown).
@@ -17,16 +21,24 @@ extension AppModel {
         inboxMergesAccounts && spaceAccounts.count > 1
     }
 
-    /// Whether the Inbox tab has the split inbox's chips: the account's, or merged, any
-    /// account's (a category then lists every Gmail account's).
-    var inboxHasSplit: Bool {
-        isInboxMerged ? spaceAccounts.contains { hasSplitInbox($0.id) } : hasSplitInbox(accountID)
+    /// The categories the Inbox tab offers: the account's, or merged, any account's (a
+    /// category then lists every account's that has it).
+    var inboxSplits: [SplitCategory] {
+        guard isInboxMerged else { return splits(accountID) }
+        let any = Set(spaceAccounts.flatMap { splits($0.id) })
+        return SplitCategory.allCases.filter(any.contains)
+    }
+
+    /// Whether the Inbox tab has the categories' chips.
+    var inboxHasSplit: Bool { !inboxSplits.isEmpty }
+
+    /// The category picked, while the inbox shown has it; nil: the whole inbox.
+    var shownSplit: SplitCategory? {
+        split.flatMap { inboxSplits.contains($0) ? $0 : nil }
     }
 
     /// The mailbox the Inbox tab lists: the category picked, or the whole inbox.
-    var inboxMailbox: Mailbox {
-        inboxHasSplit ? split?.mailbox ?? .inbox : .inbox
-    }
+    var inboxMailbox: Mailbox { shownSplit?.mailbox ?? .inbox }
 
     /// The Inbox tab's listing: every account's (merged), else the account's; none in an
     /// empty Space.
@@ -47,10 +59,13 @@ extension AppModel {
 
     /// Unread threads in a split inbox category of the account shown, or (nil) in its
     /// whole inbox.
-    /// Merged, every account's together.
+    /// Merged, every account's together (a category's, of those that have it).
     func unreadCount(_ category: SplitCategory?) -> Int {
         let mailbox = category?.mailbox ?? .inbox
-        if isInboxMerged { return spaceAccounts.reduce(0) { $0 + count(mailbox, in: $1.id) } }
+        if isInboxMerged {
+            let having = spaceAccounts.filter { account in category.map { splits(account.id).contains($0) } ?? true }
+            return having.reduce(0) { $0 + count(mailbox, in: $1.id) }
+        }
         return accountID.map { count(mailbox, in: $0) } ?? 0
     }
 
@@ -105,10 +120,13 @@ extension AppModel {
     /// A mailbox as kept on the device. An inbox the device has listed before is kept as
     /// it was, so an empty one is Inbox zero before the network answers. Disk.
     func loadCached(_ key: ListingKey) async {
+        // Messages listed one by one are not kept.
+        guard !listsMessages(key.mailbox) else { return }
+        let generation = rowsGeneration
         let names = labelNames(key.account)
         // Only while nothing lists it yet: a second reader, or a refresh, came first.
         guard let rows = await engine(for: key.account, work: { try $0.cachedThreads(accountId: key.account, mailbox: key.mailbox) }),
-              listings[key] == nil else { return }
+              generation == rowsGeneration, listings[key] == nil else { return }
         var listing = Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
         listing.threads = keepingOutLeft(threads, in: key, fresh: false)
@@ -120,12 +138,19 @@ extension AppModel {
     /// Brings a mailbox up to date with the server and lists it from the device again,
     /// with the account's counts and labels. Network.
     func refresh(_ key: ListingKey) async {
+        if listsMessages(key.mailbox) {
+            async let behind: Void = refreshBehindMessages(key)
+            await refreshMessages(key)
+            await behind
+            return
+        }
         // What the device keeps first, whichever asks first (the launch's inbox, or the
         // refresh of every account beside it), so nothing waits on the network for it.
         if listings[key] == nil { await loadCached(key) }
         guard listings[key]?.isRefreshing != true else { return }
+        let generation = rowsGeneration
         listings[key, default: Listing()].isRefreshing = true
-        defer { listings[key]?.isRefreshing = false }
+        defer { if generation == rowsGeneration { listings[key]?.isRefreshing = false } }
         let started = clock.now()
         // MARK: First sync
         let isInbox = key.mailbox == .inbox
@@ -133,22 +158,13 @@ extension AppModel {
 
         let labelIDs = countedLabels(key.account)
         let fetched = await engine(for: key.account) { engine -> (ThreadPage, [NimbraCore.ThreadRow], [MailboxEntry], [LabelCount]) in
-            let page: ThreadPage
-            do {
-                page = try engine.refreshMailbox(accountId: key.account, mailbox: key.mailbox)
-            } catch NimbraError.HistoryExpired {
-                // The change feed was too old: the engine lists it afresh on the next try.
-                page = try engine.refreshMailbox(accountId: key.account, mailbox: key.mailbox)
-            }
+            let page = try engine.refreshKept(key)
             let rows = try engine.cachedThreads(accountId: key.account, mailbox: key.mailbox)
             let boxes = try engine.mailboxes(accountId: key.account)
-            // The server's counts; what was kept when they cannot be fetched.
-            let counts = try (try? engine.counts(accountId: key.account, labelIds: labelIDs))
-                ?? engine.cachedCounts(accountId: key.account)
-            return (page, rows, boxes, counts)
+            return (page, rows, boxes, try engine.countsNow(key.account, labelIDs))
         }
         if isInbox { finishFirstSync(key.account, loaded: fetched != nil) }
-        guard let (page, rows, boxes, counts) = fetched else { return }
+        guard generation == rowsGeneration, let (page, rows, boxes, counts) = fetched else { return }
         reached(key.account)
         if key.mailbox == .inbox {
             inboxCurrentSince[key.account] = started
@@ -169,10 +185,13 @@ extension AppModel {
 
     /// The next page of a mailbox, kept after what is listed. Network.
     func loadMore(_ key: ListingKey) async {
+        if listsMessages(key.mailbox) { return await loadMoreMessages(key) }
+        let generation = rowsGeneration
         guard let listing = listings[key], let page = listing.nextPage, !listing.isLoadingMore else { return }
         listings[key]?.isLoadingMore = true
-        defer { listings[key]?.isLoadingMore = false }
-        guard let more = await engine(for: key.account, work: { try $0.loadMore(accountId: key.account, mailbox: key.mailbox, page: page) }) else { return }
+        defer { if generation == rowsGeneration { listings[key]?.isLoadingMore = false } }
+        guard let more = await engine(for: key.account, work: { try $0.loadMore(accountId: key.account, mailbox: key.mailbox, page: page) }),
+              generation == rowsGeneration else { return }
         reached(key.account)
         let names = labelNames(key.account)
         var threads = listings[key]?.threads ?? []
@@ -222,17 +241,15 @@ extension AppModel {
 
     // MARK: Helpers
 
-    /// The labels whose counts the app shows: the inbox, the split inbox, and every one of
+    /// The labels whose counts the app shows: the inbox, its categories, and every one of
     /// the account's labels and of its shared mailboxes' folders, as the Mac counts them
     /// (Gmail's engine asks about only its first few, each count being a request of its own).
-    private func countedLabels(_ account: Account.ID) -> [String] {
+    func countedLabels(_ account: Account.ID) -> [String] {
         var ids = ["INBOX"]
         // Mailboxes: Important's and Spam's unread and Drafts' total, as 06 · Mailboxes
         // shows them.
-        if hasSplitInbox(account) {
-            ids += SplitCategory.allCases.flatMap(\.labelIDs)
-            ids.append("IMPORTANT")
-        }
+        for label in splits(account).flatMap(\.labelIDs) where !ids.contains(label) { ids.append(label) }
+        if self.account(account)?.kind == .gmail { ids.append("IMPORTANT") }
         ids += ["DRAFT", "SPAM"]
         for entry in mailboxes[account] ?? [] {
             if case .label(let id) = entry.mailbox { ids.append(id) }
@@ -250,7 +267,7 @@ extension AppModel {
         return names
     }
 
-    private func setCounts(_ counts: [LabelCount], for account: Account.ID) {
+    func setCounts(_ counts: [LabelCount], for account: Account.ID) {
         var byLabel = unread[account] ?? [:]
         var total = totals[account] ?? [:]
         for count in counts {

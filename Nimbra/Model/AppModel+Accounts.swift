@@ -45,6 +45,7 @@ extension AppModel {
         signedOut.formIntersection(ids)
         for account in accounts {
             await loadMailboxes(account.id)
+            await loadCategories(account.id)
             await loadCachedCounts(account.id)
         }
     }
@@ -76,6 +77,8 @@ extension AppModel {
         forgetMail(of: id)
         forgetFirstSync(id)
         setAttachesOwnKey(false, for: id)
+        forgetCategories(id)
+        forgetHeldDrafts(of: id)
         await reloadAccounts()
         await forgetPush(id)
         if accounts.isEmpty {

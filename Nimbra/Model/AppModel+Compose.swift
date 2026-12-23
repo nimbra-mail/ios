@@ -66,7 +66,8 @@ extension AppModel {
             if composer.isDirty, composer.hasContent { await saveDraft(composer) }
             // A save still out finishes first, so Drafts lists what it saved.
             while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
-            // Not saved (it cannot be protected as it asks, say): it comes back.
+            // Not saved: it is kept until it can be, or comes back to be fixed
+            // (`AppModel+HeldDrafts`).
             await keepUnsaved(composer)
             closingComposers[closing] = nil
             showUnsaved()
@@ -89,6 +90,7 @@ extension AppModel {
         draftSaves.removeValue(forKey: composer.id)?.cancel()
         composer.resave = false
         unsavedComposers.removeAll { $0.id == composer.id }
+        forgetHeld(composer)
         Task {
             // A save that is out finishes first, so its draft is the one deleted.
             while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
@@ -175,6 +177,7 @@ extension AppModel {
                 composer.savedEdits = max(composer.savedEdits, edits)
                 composer.inDraftsAt = clock.now()
                 followDraft(saved, of: composer)
+                if !composer.isDirty { forgetHeld(composer) }
             }
         }
         if composer.resave, !composer.isSending {

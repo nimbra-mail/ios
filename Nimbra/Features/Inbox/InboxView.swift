@@ -60,6 +60,8 @@ struct InboxView: View {
                         EmptySpaceView(space: space)
                             .padding(.horizontal, FloatingChrome.margin)
                             .padding(.top, 12)
+                    } else if listing?.isUnavailable == true {
+                        MessagesUnavailable { await app.refreshInbox() }
                     } else {
                         // Rows' shapes while the first page comes, then the rows over them.
                         LoadingRows()

@@ -47,7 +47,7 @@ struct MailboxesTests {
 
     @Test func sectionsFollowTheEnginesOrder() async {
         let app = await app(FakeEngine(accounts: [Fixture.gmail]))
-        #expect(app.mailboxes("g1", in: .split).map(\.mailbox) == [.inbox] + SplitCategory.allCases.map(\.mailbox))
+        #expect(app.mailboxes("g1", in: .split).map(\.mailbox) == [.inbox] + SplitCategory.gmail.map(\.mailbox))
         #expect(app.mailboxes("g1", in: .mailboxes).map(\.mailbox) == [.starred])
         #expect(app.labels("g1").map(\.name) == ["Travel"])
     }

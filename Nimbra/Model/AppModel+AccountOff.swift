@@ -86,12 +86,16 @@ extension AppModel {
         if searchAccount == id { searchAccount = nil }
         if notifiedThread?.id.account == id { notifiedThread = nil }
         // MARK: Notifications
+        forgetHeldSends(id)
         notificationStore.forget(id)
     }
 
     /// The accounts turned on changed: every list, count, notification and push follows.
     private func accountsSwitched() async {
         await reloadAccounts()
+        // One on again may have a message kept from before it was off.
+        areHeldDraftsRestored = false
+        await restoreHeldDrafts()
         spaceChanged()
         // The Space shown has no account on any more: the Space of the account now shown.
         if isInEmptySpace, let accountID { await showSpace(of: accountID) }
@@ -105,8 +109,9 @@ extension AppModel {
     /// one stays open, a closed one comes back once Settings closes. Network.
     private func putAwayComposers(from id: Account.ID) async -> Bool {
         // Not saved the last time it was turned off: tried again.
-        let again = unsavedComposers.filter { $0.from == id }
+        let again = (unsavedComposers + heldDrafts).filter { $0.from == id }
         unsavedComposers.removeAll { $0.from == id }
+        heldDrafts.removeAll { $0.from == id }
         for composer in again { close(composer) }
 
         var closed: [Composer.ID: Composer] = [:]

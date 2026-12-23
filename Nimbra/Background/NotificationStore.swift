@@ -21,6 +21,8 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         static let waiting = "Notifications.WaitingForPush"
         static let buttons = "Notifications.Buttons"
         static let soundName = "Notifications.SoundName"
+        static let heldTold = "Notifications.HeldSendsTold"
+        static let heldNotified = "Notifications.HeldSendsNotified"
         static func cursor(_ account: Account.ID) -> String { "Notifications.Cursor.\(account)" }
     }
 
@@ -48,6 +50,18 @@ nonisolated final class NotificationStore: @unchecked Sendable {
     var waitingForPush: [WaitingNote] {
         get { defaults.data(forKey: Key.waiting).flatMap { try? JSONDecoder().decode([WaitingNote].self, from: $0) } ?? [] }
         set { defaults.set(newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue), forKey: Key.waiting) }
+    }
+
+    /// The Send later messages held back that the person was told of in the app, and those a
+    /// notification was shown for (`AppModel+HeldSends`): ids and times, nothing of the messages.
+    var toldHeldSends: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.heldTold) ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: Key.heldTold) }
+    }
+
+    var notifiedHeldSends: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.heldNotified) ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: Key.heldNotified) }
     }
 
     /// The buttons new-mail notifications show (Settings › Notifications), Done and Mark as

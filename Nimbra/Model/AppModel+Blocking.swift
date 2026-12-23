@@ -56,6 +56,8 @@ extension AppModel {
         await loadBlocked(id.account)
         // MARK: Push: the extension skips the sender too.
         await writePushSnapshot()
+        // Their other messages went too, where each has a row of its own.
+        await relistMessages(after: id)
         let name = person.name.isEmpty ? person.email : person.name
         // Six seconds, as the Mac's Undo pill.
         show(Toast(icon: .ban, text: String(localized: "\(name) is blocked."), duration: .seconds(6))) { [weak self] in

@@ -52,6 +52,17 @@ nonisolated struct MailNotification: Equatable, Sendable {
         NotificationID.parse(id)
     }
 
+    /// A Send later message that was due and cannot be protected as it asks. It names neither
+    /// its subject nor who it is to: either may be what was to be encrypted.
+    static func heldSend(account: Account.ID, draft: String, sound: Bool, soundName: String? = nil) -> MailNotification {
+        MailNotification(
+            id: NotificationID.heldSend(account: account, draft: draft), account: account, thread: nil,
+            title: String(localized: "A scheduled message was not sent"),
+            body: String(localized: "Open Nimbra to see why."),
+            sound: sound, soundName: soundName
+        )
+    }
+
     // MARK: Encrypted mail
 
     /// What the device knows of a thread before its words go on the lock screen.

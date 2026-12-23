@@ -72,14 +72,14 @@ nonisolated struct SpacePlaceStore: @unchecked Sendable {
         all[space].map { kept in
             PlaceStore.Place(
                 account: kept.account,
-                split: kept.split.flatMap { id in SplitCategory.allCases.first { $0.labelID == id } },
+                split: kept.split.flatMap(SplitCategory.init(saved:)),
                 allInboxes: kept.allInboxes
             )
         }
     }
 
     func keep(_ place: PlaceStore.Place, for space: String) {
-        all[space] = Kept(account: place.account, split: place.split?.labelID, allInboxes: place.allInboxes)
+        all[space] = Kept(account: place.account, split: place.split?.saved, allInboxes: place.allInboxes)
     }
 
     /// Forgets the places of the Spaces not in `spaces` (deleted, or replaced by a backup).
@@ -195,6 +195,7 @@ extension AppModel {
         let every = listings.keys.filter(\.isEveryAccount)
         for key in every { listings[key] = nil }
         everyPerAccount = [:]
+        everyMessagesNext = [:]
         if spaceAccountIDs.count < 2, showsEveryAccount { showsEveryAccount = false }
         if let searched = searchAccount, hasSpaces, !spaceAccountIDs.contains(searched) { searchAccount = nil }
         // What Search found was another Space's mail.
@@ -241,7 +242,7 @@ extension AppModel {
         let several = ids.count >= 2
         if let place = spacePlaces.place(activeSpace), ids.contains(place.account), several || !place.allInboxes {
             accountID = place.account
-            if hasSplitInbox(place.account) { split = place.split }
+            split = place.split.flatMap { splits(place.account).contains($0) ? $0 : nil }
             showsEveryAccount = place.allInboxes
         } else {
             accountID = spaceDefaultAccountID.flatMap { ids.contains($0) ? $0 : nil } ?? first

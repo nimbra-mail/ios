@@ -31,7 +31,7 @@ nonisolated final class SampleEngine: MailEngine {
 
     private let state: Mutex<State>
     /// The demo's offline state (`-Offline YES`): sends wait for the connection.
-    private let offline: Bool
+    let offline: Bool
     /// Accounts whose sign-in the demo has the server refuse (`-SettingsScreen signed-out`).
     private let signedOut: Set<String>
     // MARK: Settings
@@ -46,6 +46,11 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Spaces
     /// The Spaces (`SampleEngine+Spaces`): none unless the demo asks for them.
     let spaceBook = Mutex(SpaceBook())
+    // MARK: Inbox categories and messages
+    /// How each inbox is divided (`SampleEngine+Categories`), and what was done to single
+    /// messages (`SampleEngine+Messages`).
+    let categoryBook = Mutex(SampleCategories())
+    let messageRows = Mutex(SampleMessages())
     // MARK: Signing and encrypting
     /// The keys and certificates (`SampleEngine+Security`).
     let keys: Mutex<SampleSecurity>
@@ -313,13 +318,12 @@ nonisolated final class SampleEngine: MailEngine {
     func mailboxes(accountId: String) throws -> [MailboxEntry] {
         let account = try account(accountId)
         let gmail = account.kind == .gmail
-        let split: [MailboxEntry] = gmail
-            ? [MailboxEntry(mailbox: .inbox, section: .split, name: nil)]
-                + SplitCategory.allCases.map { MailboxEntry(mailbox: $0.mailbox, section: .split, name: nil) }
-            : []
-        // As the engine lists them: an account with its own servers has its inbox here and
-        // no Important.
-        let boxes: [Mailbox] = (gmail ? [.starred, .important] : [.inbox, .starred])
+        let categories = try splits(accountId)
+        let split: [MailboxEntry] = categories.isEmpty ? [] : [MailboxEntry(mailbox: .inbox, section: .split, name: nil)]
+            + categories.map { MailboxEntry(mailbox: $0.mailbox, section: .split, name: nil) }
+        // As the engine lists them: an inbox that is not divided is here, and an account with
+        // its own servers has no Important.
+        let boxes: [Mailbox] = (categories.isEmpty ? [.inbox] : []) + (gmail ? [.starred, .important] : [.starred])
             + [.snoozed, .reminders, .drafts, .sent, .done, .allMail, .spam, .trash]
         let names = state.withLock { state in
             var names = state.labels[accountId] ?? []
@@ -339,7 +343,9 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func threadSummaries(accountId: String, threadIds: [String]) throws -> [NimbraCore.ThreadRow?] {
+        let isOfMessages = threadIds.contains(where: isMessageRow)
         let rows = try cachedThreads(accountId: accountId, mailbox: .allMail)
+            + (isOfMessages ? messagesPage(accountId: accountId, mailbox: .allMail, page: nil, limit: 100).threads : [])
         return threadIds.map { id in rows.first { $0.id == id } }
     }
 
@@ -350,6 +356,7 @@ nonisolated final class SampleEngine: MailEngine {
 
     func cachedThreads(accountId: String, mailbox: Mailbox) throws -> [NimbraCore.ThreadRow] {
         _ = try account(accountId)
+        let book = categoryBook.withLock { $0 }
         return state.withLock { state in
             if state.unlisted, Self.isInbox(mailbox) { return [] }
             let snoozed = Set(state.snoozed.map(\.threadId))
@@ -358,7 +365,8 @@ nonisolated final class SampleEngine: MailEngine {
             let filed = state.filed.filter { $0.thread.id.account == accountId }
             let threads: [MailThread] = switch mailbox {
             case .inbox: inboxes.map(\.thread)
-            case .split(let category): inboxes.filter { $0.category.map(\.mailbox) == .split(category: category) }.map(\.thread)
+            case .split, .priority, .other:
+                inboxes.filter { item in SplitCategory(mailbox).map { book.isIn($0, item) } ?? false }.map(\.thread)
             case .starred: (inboxes.map(\.thread) + filed.map(\.thread)).filter(\.isStarred)
             case .important: inboxes.filter { $0.category == .primary }.map(\.thread)
             case .snoozed, .reminders:
@@ -389,8 +397,7 @@ nonisolated final class SampleEngine: MailEngine {
 
     /// The inbox or one of its categories: what the demo's first sync has not kept yet.
     private static func isInbox(_ mailbox: Mailbox) -> Bool {
-        if case .split = mailbox { return true }
-        return mailbox == .inbox
+        mailbox == .inbox || SplitCategory(mailbox) != nil
     }
 
     /// The demo's first listing of the inbox (`-FirstSync YES`) takes `firstSyncHold`, as
@@ -418,6 +425,7 @@ nonisolated final class SampleEngine: MailEngine {
 
     func cachedCounts(accountId: String) throws -> [LabelCount] {
         _ = try account(accountId)
+        let book = categoryBook.withLock { $0 }
         return state.withLock { state in
             let unread = state.items.filter { $0.thread.id.account == accountId && $0.thread.isUnread }
             let inbox = LabelCount(labelId: "INBOX", unread: UInt32(unread.count), total: UInt32(unread.count))
@@ -427,9 +435,10 @@ nonisolated final class SampleEngine: MailEngine {
                 let count = UInt32(unread.count { $0.thread.labels.contains(name) })
                 return LabelCount(labelId: Self.labelID(name), unread: count, total: count)
             }
-            return [inbox] + SplitCategory.allCases.map { category in
-                let count = UInt32(unread.count { $0.category == category })
-                return LabelCount(labelId: category.labelID, unread: count, total: count)
+            // A category's count is its labels' together: all of it on its first.
+            return [inbox] + SplitCategory.gmail.map { category in
+                let count = UInt32(unread.count { book.isIn(category, $0) })
+                return LabelCount(labelId: category.labelIDs[0], unread: count, total: count)
             } + [
                 LabelCount(labelId: "DRAFT", unread: 0, total: drafts),
                 LabelCount(labelId: "IMPORTANT", unread: important, total: important),
@@ -518,11 +527,13 @@ nonisolated final class SampleEngine: MailEngine {
 
     func cachedEveryMailbox(mailbox: Mailbox) throws -> [NimbraCore.ThreadRow] {
         if case .label = mailbox { throw NimbraError.Invalid(message: "Labels are each account's own.") }
-        let gmailOnly: Bool = if case .split = mailbox { true } else { mailbox == .important }
+        let category = SplitCategory(mailbox)
         let accounts = listedInSpace(state.withLock { $0.accounts.filter { !$0.isOff } })
         return try accounts.flatMap { account -> [NimbraCore.ThreadRow] in
-            // As the engine does: Gmail's own mailboxes leave out the other accounts.
-            if gmailOnly, account.kind != .gmail { return [] }
+            // As the engine does: Important leaves out the accounts that are not Gmail, a
+            // category the ones without it.
+            if mailbox == .important, account.kind != .gmail { return [] }
+            if let category, try !splits(account.id).contains(category) { return [] }
             return try cachedThreads(accountId: account.id, mailbox: mailbox).map { row in
                 var row = row
                 row.accountId = account.id
@@ -585,6 +596,7 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func relabel(accountId: String, threadId: String, add: [String], remove: [String]) throws {
+        if isMessageRow(threadId) { return try relabelMessage(threadId, in: accountId, add: add, remove: remove) }
         try state.withLock { state in
             let names = state.labels[accountId] ?? []
             let name = { (id: String) in names.first { Self.labelID($0) == id } }
@@ -604,6 +616,9 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func moveToLabel(accountId: String, threadId: String, labelId: String, from: Mailbox) throws {
+        if isMessageRow(threadId) {
+            return try relabelMessage(threadId, in: accountId, add: [labelId], remove: ["INBOX"], movedTo: .label(id: labelId))
+        }
         try relabel(accountId: accountId, threadId: threadId, add: [labelId], remove: [])
         if from == .inbox || from.isInboxLike {
             _ = try apply(accountId: accountId, threadId: threadId, action: .done)
@@ -618,14 +633,15 @@ nonisolated final class SampleEngine: MailEngine {
             }
             if !(state.blocked[accountId] ?? []).contains(address) { state.blocked[accountId, default: []].append(address) }
         }
-        if let threadId {
+        // One message's row takes its conversation along, both ways.
+        if let threadId = threadId.map(conversation(of:)) {
             try moveToLabel(accountId: accountId, threadId: threadId, labelId: Self.labelID(AppModel.blockedLabel), from: from)
         }
     }
 
     func unblockSender(accountId: String, address: String, threadId: String?) throws {
         state.withLock { $0.blocked[accountId]?.removeAll { $0.caseInsensitiveCompare(address) == .orderedSame } }
-        if let threadId {
+        if let threadId = threadId.map(conversation(of:)) {
             try relabel(accountId: accountId, threadId: threadId, add: [], remove: [Self.labelID(AppModel.blockedLabel)])
             _ = try apply(accountId: accountId, threadId: threadId, action: .moveToInbox)
         }
@@ -743,7 +759,11 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Actions
 
     func apply(accountId: String, threadId: String, action: ThreadAction) throws -> ActionOutcome {
-        try state.withLock { state in
+        if isMessageRow(threadId) {
+            try applyToMessage(threadId, in: accountId, action: action)
+            return .done
+        }
+        return try state.withLock { state in
             let id = MailThread.ID(account: accountId, thread: threadId)
             if let index = state.items.firstIndex(where: { $0.thread.id == id }) {
                 switch action {
@@ -804,6 +824,7 @@ nonisolated final class SampleEngine: MailEngine {
     func contactScanPauseSeconds() -> UInt32 { 30 }
 
     func deleteThread(accountId: String, threadId: String) throws {
+        if isMessageRow(threadId) { return try deleteMessage(threadId, in: accountId) }
         state.withLock { state in
             let id = MailThread.ID(account: accountId, thread: threadId)
             state.items.removeAll { $0.thread.id == id }
@@ -825,6 +846,8 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func snooze(accountId: String, threadId: String, untilMs: Int64, onlyIfNoReply: Bool) throws {
+        // One message's row puts its conversation away.
+        let threadId = conversation(of: threadId)
         try state.withLock { state in
             let id = MailThread.ID(account: accountId, thread: threadId)
             guard let thread = state.items.first(where: { $0.thread.id == id })?.thread else { throw NimbraError.NotFound }
@@ -844,13 +867,16 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Compose
 
     func startAnswer(accountId: String, threadId: String, kind: AnswerKind, dateText: String) throws -> DraftStart {
+        // From one message's row, that message; else the conversation's latest.
+        let index = isMessageRow(threadId) ? threadId.split(separator: ":").last.flatMap { Int($0) } : nil
+        let threadId = conversation(of: threadId)
         let thread = try state.withLock { state in
             guard let item = state.items.first(where: { $0.thread.id == .init(account: accountId, thread: threadId) }) else {
                 throw NimbraError.NotFound
             }
             return item.thread
         }
-        let latest = thread.latest
+        let latest = index.map { thread.messages[$0] } ?? thread.latest
         let answering = try account(accountId)
         let own = answering.email
         // As the engine answers: reply-all keeps Cc, and on the account's own message
@@ -1010,6 +1036,7 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Notifications
 
     func unsnooze(accountId: String, threadId: String) throws {
+        let threadId = conversation(of: threadId)
         state.withLock { $0.snoozed.removeAll { $0.threadId == threadId && $0.accountId == accountId } }
     }
 
@@ -1133,7 +1160,7 @@ nonisolated final class SampleEngine: MailEngine {
         let place = filedIn.map { Self.systemLabel($0) } ?? "INBOX"
         let mine = filedIn == .sent || filedIn == .drafts
         let people = Self.people(thread, mine: mine)
-        let labels = [place].compactMap(\.self) + (item.category.map { [$0.labelID] } ?? []) + thread.labels.map(labelID)
+        let labels = [place].compactMap(\.self) + (item.category.map { [$0.labelIDs[0]] } ?? []) + thread.labels.map(labelID)
         return NimbraCore.ThreadRow(
             id: thread.id.thread, accountId: nil, sender: thread.sender?.name ?? "", senderAddress: thread.sender?.email,
             subject: thread.subject,

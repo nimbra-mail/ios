@@ -23,12 +23,17 @@ extension AppModel {
         await scheduleSnoozeReturns()
         // MARK: Push: registered at launch, renewed on coming back when due.
         await startPush()
+        // The deadline last looked at: one still there (a message that cannot go yet) is past,
+        // and is tried again in a minute, not over and over.
+        var tried: Date?
         while !Task.isCancelled {
             let deadline = await nextDeadline()
-            let wait = min(max(deadline.map { $0.timeIntervalSince(clock.now()) } ?? 60, 1), 60)
+            let least: TimeInterval = deadline != nil && deadline == tried ? 60 : 1
+            let wait = min(max(deadline.map { $0.timeIntervalSince(clock.now()) } ?? 60, least), 60)
             try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled else { break }
             if let deadline, deadline <= clock.now() {
+                tried = deadline
                 await wakeDueSnoozes()
                 await catchUpOutbox()
                 await updateBadge()
@@ -66,7 +71,8 @@ extension AppModel {
             guard !Task.isCancelled else { return }
             await withdrawReadNotificationsInBackground()
             guard !Task.isCancelled else { return }
-            await catchUpOutbox()
+            // In front, the app says it itself.
+            await catchUpOutbox(inBackground: !(isInFront && phase == .signedIn))
             guard !Task.isCancelled else { return }
             // MARK: Push: renewed when due.
             await syncPush()

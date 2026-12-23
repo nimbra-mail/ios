@@ -20,6 +20,8 @@ struct MailboxListView: View {
     @State private var labelEdit: LabelEdit?
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
+    /// Whose sender "Always show in…" is about.
+    @State private var sorting: MailThread.ID?
     /// Trash or Spam asked to be emptied (`EmptyBinButton`). Debug builds ask at launch,
     /// for screenshots: `-EmptyBin YES` (with `-Mailbox trash`).
     @State private var emptying: ListingKey?
@@ -102,7 +104,7 @@ struct MailboxListView: View {
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
+                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
                         }
                     }
                     if listing?.nextPage != nil {
@@ -124,6 +126,8 @@ struct MailboxListView: View {
                     EmptyMailboxView(mailbox: key.mailbox, name: title)
                         .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
                 }
+            } else if listing?.isUnavailable == true {
+                MessagesUnavailable { await app.refreshListing(key) }
             } else {
                 // Rows' shapes while the first page comes, then the rows over them.
                 LoadingRows()
@@ -174,6 +178,7 @@ struct MailboxListView: View {
         .labelEditing($labelEdit)
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
+        .sortsSender($sorting)
         .emptiesBin($emptying)
     }
 
@@ -237,7 +242,7 @@ struct MailboxListView: View {
         if key == .allInboxes { return String(localized: "All inboxes") }
         // MARK: Mailboxes · every account
         // Its own name, as the mailbox of one account (the subtitle says every account).
-        if let title = key.mailbox.title { return String(localized: title) }
+        if let title = app.title(of: key) { return String(localized: title) }
         if case .label(let id) = key.mailbox { return app.labels(key.account).first { $0.id == id }?.name ?? app.sharedFolder(id, in: key.account)?.title ?? "" }
         return ""
     }

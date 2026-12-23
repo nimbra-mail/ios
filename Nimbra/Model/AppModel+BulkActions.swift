@@ -222,6 +222,10 @@ extension AppModel {
         case .snooze, .unsnooze:
             for account in accounts { await loadSnoozed(account) }
             await scheduleSnoozeReturns()
+            // A message's row takes its whole conversation with it.
+            for account in accounts {
+                if let item = went.first(where: { $0.id.account == account && $0.id.isMessage }) { await relistMessages(after: item.id) }
+            }
         default:
             break
         }

@@ -20,9 +20,9 @@ extension AppModel {
         present(composer)
     }
 
-    /// Answers a thread's latest message: who it goes to, the subject, the quote, a
-    /// forward's files and the account's default signature come from the engine. The
-    /// composer opens once they are there; a failure shows in an alert.
+    /// Answers a thread's latest message, or the one message a row is of (`isMessage`): who it
+    /// goes to, the subject, the quote, a forward's files and the account's default signature
+    /// come from the engine. The composer opens once they are there; a failure shows in an alert.
     func startAnswer(_ answer: Answer, to thread: MailThread.ID) async {
         let date = self.thread(thread)?.latest?.date ?? self.thread(thread)?.date ?? clock.now()
         let dateText = date.formatted(date: .abbreviated, time: .shortened)
@@ -30,8 +30,9 @@ extension AppModel {
         // it would quote it in the clear.
         let begun = await engine(for: thread.account, report: true) { engine -> (DraftStart, MessageProtection?) in
             let started = try engine.startAnswer(accountId: thread.account, threadId: thread.thread, kind: answer.kind, dateText: dateText)
-            let read = try engine.cachedThread(accountId: thread.account, threadId: thread.thread)
-                ?? engine.readThread(accountId: thread.account, threadId: thread.thread)
+            // From one message's row, that message alone is answered, whatever came after it.
+            let read = try engine.thread(of: thread)
+            guard !read.messages.isEmpty else { throw NimbraError.NotFound }
             return (started, .answering(read.messages))
         }
         guard let (started, protection) = begun else { return }
@@ -84,6 +85,12 @@ extension AppModel {
             return
         }
         reached(thread.account)
+        await openDraft(draft, listedAs: thread)
+    }
+
+    /// Opens a draft just read to go on writing it; `thread`: its row in Drafts.
+    @discardableResult
+    func openDraft(_ draft: DraftMessage, listedAs thread: MailThread.ID) async -> Composer {
         let composer = Composer(draft: draft, from: thread.account)
         composer.alias = account(thread.account)?.alias(draft.from?.address)
         composer.recallAlwaysBcc(account(thread.account)?.alwaysBcc ?? [])
@@ -96,6 +103,7 @@ extension AppModel {
         }
         await loadSecurity(composer)
         present(composer)
+        return composer
     }
 
     /// The saved signature a draft's is: the draft may hold its pictures themselves, where
@@ -182,13 +190,19 @@ extension AppModel {
 
     /// Catches every account up: what an earlier run left (`unsent`), Send later that is
     /// due (`sendDueWithReport`), then what waited for the connection (`catchUp`). Safe to
-    /// call often: from the foreground, from a background task, when back online.
-    func catchUpOutbox() async {
+    /// call often: from the foreground, from a background task (`inBackground`), when back
+    /// online. Messages closed unsaved are saved too (`saveHeldDrafts`).
+    func catchUpOutbox(inBackground: Bool = false) async {
         guard host != nil, !accounts.isEmpty else { return }
+        if !inBackground { await restoreHeldDrafts() }
         for account in accounts.map(\.id) {
             if Task.isCancelled { break }
+            await saveHeldDrafts(of: account, inBackground: inBackground)
             await pickUpUnsent(account)
-            let reports = await engineWakingNetwork(for: account) { try $0.sendDueWithReport(accountId: account) } ?? []
+            // Never while one of them is being taken off to be opened (`openHeldSend`).
+            let reports = await SendLaterLock.shared.whileHeld {
+                await self.engineWakingNetwork(for: account) { try $0.sendDueWithReport(accountId: account) }
+            } ?? []
             // Sent, or gone (sent already, or deleted): off the list, as before.
             let sent = reports.filter { $0.outcome != .unknown }
             if !sent.isEmpty, phase == .signedIn {
@@ -205,6 +219,7 @@ extension AppModel {
             }
             await loadPendingWork(account)
             await loadScheduled(account)
+            await checkHeldSends(account, inBackground: inBackground)
             guard waitingMessages[account, default: 0] > 0 || queuedChanges[account, default: 0] > 0 else { continue }
             guard let done = await engineWakingNetwork(for: account, work: { try $0.catchUp(accountId: account) }) else { continue }
             reached(account)

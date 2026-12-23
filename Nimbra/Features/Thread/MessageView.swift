@@ -130,14 +130,19 @@ struct MessageView: View {
         if let changed = changedKey {
             ChangedKeyNotice(address: message.from.email) { settings(.key(changed)) }
         }
+        if app.preferences.attachmentsAbove {
+            FilesAbove(files: message.attachments, thread: thread, preview: preview)
+        }
         if message.isLocked {
             locked
         } else {
             content
                 .environment(\.mailTextScale, app.preferences.textSize.scale)
         }
-        ForEach(message.attachments, id: \.self) { file in
-            AttachmentChip(attachment: file, thread: thread, preview: preview)
+        if !app.preferences.attachmentsAbove {
+            ForEach(message.attachments, id: \.self) { file in
+                AttachmentChip(attachment: file, thread: thread, preview: preview)
+            }
         }
         if let file = offeredKey {
             KeyNotice(
@@ -335,6 +340,34 @@ struct MessageView: View {
         return names.count > 2
             ? String(localized: "to \(shown) and \(names.count - 2) more")
             : String(localized: "to \(shown)")
+    }
+}
+
+/// A message's files over its text (Settings › Appearance › Show attachments): the first few,
+/// and the rest a tap away, so the text is not pushed off the screen.
+private struct FilesAbove: View {
+    let files: [Attachment]
+    let thread: MailThread.ID
+    let preview: (URL) -> Void
+    @State private var showsAll = false
+
+    private static let shownAtFirst = 2
+
+    var body: some View {
+        let shown = showsAll ? files : Array(files.prefix(Self.shownAtFirst))
+        let more = files.count - shown.count
+        ForEach(shown, id: \.self) { file in
+            AttachmentChip(attachment: file, thread: thread, preview: preview)
+        }
+        if more > 0 {
+            Button {
+                withAnimation(.smooth(duration: 0.3)) { showsAll = true }
+            } label: {
+                ChipLabel(title: Text("+\(more) more"), icon: .clip, isSelected: false)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Show \(more) more attachments"))
+        }
     }
 }
 

@@ -71,6 +71,40 @@ nonisolated extension MarkReadChoice: @retroactive Identifiable, @retroactive Ca
     }
 }
 
+/// Where a message's attachments are: under its text, or above it.
+nonisolated enum AttachmentsPlace: CaseIterable, Identifiable, Sendable {
+    case below, above
+
+    var id: Self { self }
+
+    var label: LocalizedStringResource {
+        switch self {
+        case .below: "Below message"
+        case .above: "Above message"
+        }
+    }
+}
+
+nonisolated extension Preferences {
+    var attachmentsPlace: AttachmentsPlace {
+        get { attachmentsAbove ? .above : .below }
+        set { attachmentsAbove = newValue == .above }
+    }
+}
+
+nonisolated extension CategoryStyle: @retroactive Identifiable, @retroactive CaseIterable {
+    public var id: Self { self }
+    public static var allCases: [CategoryStyle] { [.off, .categories, .importantOther] }
+
+    var label: LocalizedStringResource {
+        switch self {
+        case .off: "Off"
+        case .categories: "Categories"
+        case .importantOther: "Important & Other"
+        }
+    }
+}
+
 /// The app's theme: the iPhone's, or always light or dark. Kept on this device.
 nonisolated enum Appearance: String, CaseIterable, Identifiable, Sendable {
     case system, light, dark

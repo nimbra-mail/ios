@@ -31,13 +31,13 @@ nonisolated struct PlaceStore: @unchecked Sendable {
     var place: Place? {
         get {
             guard let account = defaults?.string(forKey: Key.account) else { return nil }
-            let split = defaults?.string(forKey: Key.split).flatMap { id in SplitCategory.allCases.first { $0.labelID == id } }
+            let split = defaults?.string(forKey: Key.split).flatMap(SplitCategory.init(saved:))
             let allInboxes = defaults?.bool(forKey: Key.allInboxes) ?? false
             return Place(account: account, split: split, allInboxes: allInboxes)
         }
         nonmutating set {
             defaults?.set(newValue?.account, forKey: Key.account)
-            defaults?.set(newValue?.split?.labelID, forKey: Key.split)
+            defaults?.set(newValue?.split?.saved, forKey: Key.split)
             defaults?.set(newValue?.allInboxes, forKey: Key.allInboxes)
         }
     }
@@ -59,10 +59,11 @@ extension AppModel {
         return place
     }
 
-    /// Its category, once the account's mailboxes say whether it has the split inbox, and
-    /// All inboxes while there is more than one account to show.
+    /// Its category, once the account's mailboxes say whether it still has it (another style
+    /// of categories may have been chosen since: the whole inbox then), and All inboxes while
+    /// there is more than one account to show.
     func restoreSplit(_ place: PlaceStore.Place?) {
-        if let place, place.account == accountID, hasSplitInbox(accountID) { split = place.split }
+        if let place, place.account == accountID { split = place.split.flatMap { splits(place.account).contains($0) ? $0 : nil } }
         if let place, place.allInboxes, spaceAccounts.count > 1 { showsEveryAccount = true }
         isPlaceRestored = true
         keepPlace()

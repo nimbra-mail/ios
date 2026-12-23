@@ -42,6 +42,8 @@ struct ThreadView: View {
     // MARK: Mailboxes
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
+    /// Whose sender "Always show in…" is about.
+    @State private var sorting: MailThread.ID?
     /// The messages the thread sets aside here are shown among the others.
     @State private var showingAside = false
     /// Where the subject ends, in the page's content.
@@ -235,6 +237,7 @@ struct ThreadView: View {
         // MARK: Mailboxes
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
+        .sortsSender($sorting)
         .quickLookPreview($previewURL)
         // Closed, or another file shown: the one before it goes.
         .onChange(of: previewURL) { before, _ in
@@ -470,6 +473,11 @@ struct ThreadView: View {
         }
         // MARK: Mailboxes · Label, Move to, Star, Block sender
         ThreadMailboxMenu(id: id, labelling: $labelling)
+        if app.sortsSender(id) {
+            Button { sorting = id } label: {
+                Label { Text("Always show in…") } icon: { Icon(.inbox) }
+            }
+        }
         if let latest = thread.latest, latest.html != nil {
             Button { app.switchView(latest) } label: {
                 if app.showsOriginal(latest) {

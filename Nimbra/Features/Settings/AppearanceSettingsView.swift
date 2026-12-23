@@ -45,6 +45,7 @@ struct AppearanceSettingsView: View {
                     title: Text("Inbox type"), icon: .star,
                     options: InboxType.allCases, selection: $inboxType
                 ) { Text($0.label) }
+                SettingsToggleRow(title: Text("Group messages into conversations"), icon: .mail, isOn: app.preference(\.conversations))
                 SettingsToggleRow(title: Text("Newest message first"), icon: .sort, isOn: app.preference(\.newestFirst))
                 SettingsToggleRow(title: Text("Subject on its own line"), icon: .list, isOn: app.preference(\.subjectOwnLine))
                 // Only a list of several accounts has rows to tell apart.
@@ -64,6 +65,7 @@ struct AppearanceSettingsView: View {
             // The size applies to the text of emails only: the rest of the app follows
             // Dynamic Type.
             GroupFootnote("Text size is for the text of emails.")
+            GroupFootnote("Replies sit together in one row. Off, the list shows each email on its own. Lists and search then need a connection.")
 
             SectionHeader("READING")
             GroupCard {
@@ -71,6 +73,10 @@ struct AppearanceSettingsView: View {
                 SettingsToggleRow(title: Text("Darken emails in dark theme"), icon: .moon, isOn: app.preference(\.darkEmails))
                 SettingsToggleRow(title: Text("Load remote images"), icon: .image, isOn: app.preference(\.loadImages))
                 SettingsToggleRow(title: Text("Show images in reader mode"), icon: .news, isOn: app.preference(\.readerImages))
+                SettingsMenuRow(
+                    title: Text("Show attachments"), icon: .clip,
+                    options: AttachmentsPlace.allCases, selection: app.preference(\.attachmentsPlace)
+                ) { Text($0.label) }
                 NavigationLink(value: SettingsRoute.imagesFrom) {
                     ListRow(Text("Always load images from"), icon: .users) {
                         if !app.preferences.imagesFrom.isEmpty {

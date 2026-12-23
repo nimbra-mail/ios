@@ -14,6 +14,8 @@ struct MailboxThreadLink: View {
     @Binding var labelling: LabelRequest?
     /// Delete forever, asked first by the list (`deletesForever`).
     @Binding var deleting: MailThread.ID?
+    /// "Always show in…", the sheet the list's (`sortsSender`).
+    @Binding var sorting: MailThread.ID?
     /// The list's row whose swipe buttons show.
     @Binding var openRow: String?
     /// The thread a swipe is snoozing, its sheet up (the list's).
@@ -44,7 +46,7 @@ struct MailboxThreadLink: View {
         .buttonStyle(.plain)
         .contextMenu {
             if !selecting {
-                ThreadRowMenu(thread: thread, mailbox: mailbox, labelling: $labelling, deleting: $deleting, select: listKey.map { key -> () -> Void in
+                ThreadRowMenu(thread: thread, mailbox: mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, select: listKey.map { key -> () -> Void in
                     let id = thread.id
                     return { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
                 })

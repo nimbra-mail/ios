@@ -141,10 +141,11 @@ struct SidebarView: View {
     private func sections(of account: Account) -> some View {
         let name = account.name.uppercased()
         if app.hasSplitInbox(account.id) {
-            header("SPLIT INBOX · \(name)")
+            // The Mac's words once the person chose how it is divided; Gmail's own until then.
+            if app.namesAsGmail(account.id) { header("SPLIT INBOX · \(name)") } else { header("INBOX CATEGORIES · \(name)") }
             inbox(nil, icon: .inbox, title: Text("Inbox"))
-            ForEach(SplitCategory.allCases) { category in
-                inbox(category, icon: category.icon, title: Text(category.title))
+            ForEach(app.splits(account.id)) { category in
+                inbox(category, icon: category.icon, title: Text(app.title(of: category, in: account.id)))
             }
             header("MAILBOX · \(name)")
         } else {
@@ -211,7 +212,7 @@ struct SidebarView: View {
     private func inbox(_ category: SplitCategory?, icon: NimbraIcon, title: Text) -> some View {
         SidebarRow(
             icon: icon, title: title, count: app.unreadCount(category),
-            isSelected: list == .inbox && app.split == category
+            isSelected: list == .inbox && app.shownSplit == category
         ) {
             list = .inbox
             Task { await app.selectSplit(category) }

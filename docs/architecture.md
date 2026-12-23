@@ -55,9 +55,13 @@ its own file:
 | `AppModel+ComposeHooks.swift` | What other areas call: `compose`, `startAnswer`, `openDraft`, `openMailto`, `startUnsubscribe`, `catchUpOutbox`, `outboxDeadline` |
 | `AppModel+Sending.swift`      | Send (held for the undo time, Undo in the toast), waiting for the connection, Send later, the toast (`show(_:undo:)`) |
 | `AppModel+Protection.swift`   | What a message asks to be signed and encrypted with, read before anything is saved or sent; Find key; Send unencrypted |
+| `AppModel+HeldDrafts.swift`   | Closed messages that could not be saved: kept on this iPhone (`HeldDraftStore`), said once, saved when they can be |
+| `AppModel+HeldSends.swift`    | Send later messages due that cannot be protected: told once, opened off the list, `SendLaterLock` |
 | `AppModel+Keys.swift`         | The accounts' keys and certificates, other people's keys (Settings › Keys), Add key |
 | `AppModel+Search.swift`       | Search: the device's matches at once, then the server's, a page at a time    |
 | `AppModel+AllInboxes.swift`   | All inboxes: every account's inbox merged, a page more as it scrolls         |
+| `AppModel+Messages.swift`     | One row per message: its lists, what a message's row opens, and what follows a change to one |
+| `AppModel+Categories.swift`   | Inbox categories: each account's style, the names, "Always show in…", important mail only |
 | `AppModel+AttachmentFlags.swift` | Paperclips on Gmail rows: asked in the background after a page lands, a run of 50 at a time, one call per account |
 | `AppModel+Labels.swift`       | Labels: list, create, rename, delete, put on or take off, Move to            |
 | `AppModel+Selection.swift`    | Selecting threads in a list: pick, Shift to extend, Select all (pages load), what the bar offers (`BulkOptions`) |
@@ -100,12 +104,28 @@ the protection it asks for, or it stays in Compose. `Composer.protection` starts
 `ensureProtection` reads before anything is saved or sent (a Keychain that refuses stops both); From only ever adds to
 it, and drafts carry it. `sealable` asks the engine's `protectionProblem` before every Send and Send later; what it
 refuses is a `ProtectionBlock`, shown as a card. Less is only what the person taps: `SendWithout` holds for one sending
-of exactly that message. A closed message that could not be saved comes back (`unsavedComposers`). A signature reads as
+of exactly that message. A closed message that could not be saved comes back once (`unsavedComposers`); offline, or refused again, it is held
+instead (`heldDrafts`, a file each with complete protection) until it is saved, sent or discarded, never reopened over and
+over. A Send later message that cannot be protected when due stays on the engine's list: `checkHeldSends` tells of it, and
+`openHeldSend` takes it off the list and opens it under the one `SendLaterLock` the due send takes too, so it is either
+sent or opened. A signature reads as
 trusted only by `MessageSecurity.seals`. Screens that show or take a secret are `coveredInSwitcher()`; passphrases live
 in the screen's own state only, and key files are read in memory, up to a size, by `KeyFile`. What was decrypted stays
 in the engine's store: notifications go through `withheld`, which keeps back the subject and words of anything not known
 to have come in the clear, and attachments of encrypted mail are shared from memory (`AttachmentDownload`). Quick Look
 takes only a file: `AttachmentFiles` writes it with complete protection and removes it as the preview closes.
+
+**One row per message** (`AppModel+Messages`, `Preferences.conversations` off). A row's id is the engine's
+(`isMessageRow`), handed back whole and never taken apart. Everything that reads what a row opens goes through
+`MailEngine.thread(of:)`, which reads that message and never falls back to its conversation. Actions take the row's id as a
+conversation's; a change that took the whole conversation (Snooze, Block) lists again (`relistMessages`). The engine keeps
+none of these lists: offline there is what this run listed, else `Listing.isUnavailable` says so. Turning the setting on or
+off forgets every list (`rowsGeneration`), so no page of the other kind lands.
+
+**Inbox categories** (`AppModel+Categories`, `SplitCategory`). The engine's `mailboxes` say which categories an account
+has (`splits`). Gmail's keep Gmail's names until a style is chosen on this iPhone (`CategoryStore`). Sort on Gmail too is
+never turned on but by its own switch, after asking; the engine doesn't say when Gmail refused a move, so no words claim one.
+A Microsoft account that tells of important mail only is not pushed: the extension can't tell which mail that is.
 
 **Senders' pictures.** `SenderAvatar` draws `AvatarView`'s initials at once and tells `app.pictures` (`SenderPictures`)
 while it is on screen, keyed by address, the mail's authenticity (passed on from the row or message as it is) and the

@@ -327,7 +327,8 @@ struct MailboxesView: View {
         let name = account.name.uppercased()
         let split = app.mailboxes(account.id, in: .split)
         if !split.isEmpty {
-            SectionHeader("SPLIT INBOX · \(name)")
+            // The Mac's words once the person chose how it is divided; Gmail's own until then.
+            if app.namesAsGmail(account.id) { SectionHeader("SPLIT INBOX · \(name)") } else { SectionHeader("INBOX CATEGORIES · \(name)") }
             GroupCard {
                 ForEach(Array(split.enumerated()), id: \.element.mailbox) { index, entry in
                     link(entry.mailbox, in: account, divider: index > 0)
@@ -440,9 +441,10 @@ struct MailboxesView: View {
     }
 
     private func link(_ mailbox: Mailbox, in account: Account, divider: Bool) -> some View {
-        Button { openMailbox(ListingKey(account: account.id, mailbox: mailbox)) } label: {
+        let key = ListingKey(account: account.id, mailbox: mailbox)
+        return Button { openMailbox(key) } label: {
             MailboxRow(
-                icon: mailbox.icon, title: mailbox.title.map { Text($0) } ?? Text(verbatim: ""),
+                icon: mailbox.icon, title: app.title(of: key).map { Text($0) } ?? Text(verbatim: ""),
                 count: app.count(mailbox, in: account.id), divider: divider
             )
         }

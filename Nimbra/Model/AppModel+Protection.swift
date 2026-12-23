@@ -225,23 +225,6 @@ extension AppModel {
 
     // MARK: What could not be saved
 
-    /// A message closed with what could not be saved is brought back with why, or kept until
-    /// nothing else is written.
-    func keepUnsaved(_ composer: Composer) async {
-        guard let error = composer.saveRefused, composer.isDirty, composer.hasContent, composer.isClosed else { return }
-        // Turning the account off keeps it itself (`putAwayComposers`); a removed one has no Drafts.
-        guard !switchingAccounts.contains(composer.from), accounts.contains(where: { $0.id == composer.from }) else { return }
-        composer.notice = Self.draftNotSaved(error)
-        if !unsavedComposers.contains(where: { $0.id == composer.id }) { unsavedComposers.append(composer) }
-        if self.composer != nil || showsSettings {
-            alert = .failed(Self.draftNotSaved(error))
-            return
-        }
-        // Its sheet is still closing: another one opens only once it has.
-        try? await clock.sleep(Self.sheetCloses)
-        showUnsaved()
-    }
-
     /// A message put away while Send was still asking whether it can go, and it cannot: shown
     /// again with why, or once nothing else is written.
     func bringBack(_ composer: Composer) {

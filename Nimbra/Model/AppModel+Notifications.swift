@@ -407,6 +407,7 @@ extension AppModel {
     /// `subject` is the thread's as the notification showed it; `delivered` the
     /// notification's own id, when it is not `id` (a push's), to take it away.
     func answerNotification(id: String, action: String, subject: String = "", delivered: String? = nil) async {
+        if NotificationID.heldSendAccount(id) != nil { return await showHeldSend(notification: id) }
         guard let about = MailNotification.parse(id) else { return }
         do throws(MailError) { try await openEngine() } catch { return }
         if accounts.isEmpty { await reloadAccounts() }

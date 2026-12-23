@@ -10,7 +10,13 @@ extension AppModel {
     @discardableResult
     func loadPreferences() async -> Bool {
         guard let read = await engine(work: { $0.preferences() }) else { return false }
+        let grouped = preferences.conversations
         preferences = read
+        // Changed elsewhere (a settings backup): the lists follow.
+        if grouped != read.conversations {
+            forgetRows()
+            if phase == .signedIn { Task { await showInbox() } }
+        }
         return true
     }
 
@@ -31,6 +37,7 @@ extension AppModel {
             readingOptions.readerImages = preferences.readerImages
             readerImagesFlipped = []
         }
+        if keyPath as AnyKeyPath == \Preferences.conversations { await rowsChanged() }
         if keyPath as AnyKeyPath == \Preferences.badgeAllFolders, preferences.badgeAllFolders {
             // Counted at once, so the badge has them before the next check for mail.
             for account in accounts.map(\.id) { await countUnreadElsewhere(account) }

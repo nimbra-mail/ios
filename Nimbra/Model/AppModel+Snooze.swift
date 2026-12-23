@@ -23,7 +23,7 @@ extension AppModel {
         let shown = thread(id)
         let before = listings
         var places: [ListingKey: Int] = [:]
-        for (key, listing) in listings where key.account == id.account {
+        for (key, listing) in listings where key.account == id.account || key.isEveryAccount {
             if let index = listing.threads.firstIndex(where: { $0.id == id }) { places[key] = index }
         }
         remove(id)
@@ -37,6 +37,8 @@ extension AppModel {
         }
         await loadSnoozed(id.account)
         await scheduleSnoozeReturns()
+        // One message's row puts its whole conversation away: its other rows go too.
+        await relistMessages(after: id)
         guard let shown else { return nil }
         let undo = SnoozeUndo(thread: shown, until: date, onlyIfNoReply: onlyIfNoReply, places: places)
         let when = SnoozeTimeText.hint(date, now: clock.now())
@@ -77,6 +79,7 @@ extension AppModel {
         }
         await loadSnoozed(id.account)
         await scheduleSnoozeReturns()
+        if undo != nil { await relistMessages(after: id) }
         if undo == nil, let key = inboxKey, key.isEveryAccount || key.account == id.account {
             await refreshListing(key)
         }

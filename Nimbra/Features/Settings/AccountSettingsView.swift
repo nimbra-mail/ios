@@ -31,6 +31,7 @@ struct AccountSettingsView: View {
                 if !account.isOff {
                     signatureGroup(account)
                     addressesGroup(account)
+                    InboxCategoriesGroup(account: account)
                     mailGroup(account)
                 }
                 if account.isOff {

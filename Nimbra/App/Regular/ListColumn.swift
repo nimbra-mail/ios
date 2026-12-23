@@ -155,7 +155,7 @@ struct ListColumn: View {
             return String(localized: "Inbox")
         case .listing(let key):
             if key == .allInboxes { return String(localized: "All inboxes") }
-            if let title = key.mailbox.title { return String(localized: title) }
+            if let title = app.title(of: key) { return String(localized: title) }
             if case .label(let id) = key.mailbox { return app.labels(key.account).first { $0.id == id }?.name ?? app.sharedFolder(id, in: key.account)?.title ?? "" }
             return ""
         }

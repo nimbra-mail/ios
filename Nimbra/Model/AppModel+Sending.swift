@@ -43,6 +43,7 @@ extension AppModel {
             return
         }
         if self.composer?.id == composer.id { self.composer = nil }
+        forgetHeld(composer)
         // Sending uses the draft up; after Undo send, its next save follows it again.
         if let draftID { forgetDraft(draftID) }
         let item = OutboxItem(send: send, composer: composer)
@@ -157,10 +158,15 @@ extension AppModel {
     /// While the app is in front: catches up now, then whenever the engine says something
     /// is due (a retry, a send later), until the task is cancelled.
     func keepOutboxMoving() async {
+        // The deadline last looked at: one still there is a message that cannot go yet, and is
+        // tried again in a minute, not over and over.
+        var tried: Date?
         while !Task.isCancelled {
             await catchUpOutbox()
             let next = await outboxDeadline()
-            let wait = min(max((next ?? .distantFuture).timeIntervalSince(clock.now()), 5), 300)
+            let least: TimeInterval = next != nil && next == tried ? 60 : 5
+            tried = next.flatMap { $0 <= clock.now() ? $0 : nil }
+            let wait = min(max((next ?? .distantFuture).timeIntervalSince(clock.now()), least), 300)
             do { try await clock.sleep(.seconds(wait)) } catch { return }
         }
     }
@@ -260,6 +266,7 @@ extension AppModel {
         }
         reached(account)
         if self.composer?.id == composer.id { self.composer = nil }
+        forgetHeld(composer)
         await loadScheduled(account)
         let when = Date(milliseconds: scheduled.atMs).formatted(date: .abbreviated, time: .shortened)
         show(Toast(icon: .clock, text: String(localized: "Scheduled for \(when).")))
