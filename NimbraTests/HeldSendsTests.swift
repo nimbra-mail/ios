@@ -200,8 +200,8 @@ struct HeldSendsTests {
         let composer = writing(app)
         app.close(composer)
         #expect(await eventually { app.heldDrafts.count == 1 && app.toast != nil })
-        let toast = try #require(app.toast)
-        await app.toastUndos[toast.id]?()
+        // Undo, as the toast's button runs it.
+        await app.run(try #require(app.toast?.action))
         #expect(app.composer === composer)
         #expect(composer.text == "Friday?")
         engine.state.withLock { $0.failures = [:] }
