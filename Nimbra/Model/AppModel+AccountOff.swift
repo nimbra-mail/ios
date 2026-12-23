@@ -28,7 +28,7 @@ extension AppModel {
         }
         switchingAccounts.insert(id)
         defer { switchingAccounts.remove(id) }
-        guard await putAwayComposer(from: id) else { return false }
+        guard await putAwayComposers(from: id) else { return false }
         let turned: Bool
         do throws(MailError) {
             turned = try await host.call { try $0.turnAccountOff(accountId: id) }
@@ -97,22 +97,57 @@ extension AppModel {
         await notificationPreferencesChanged()
     }
 
-    /// Saves and closes a message being written from the account. False when it could not be
-    /// saved: it stays open, so nothing written is lost.
-    private func putAwayComposer(from id: Account.ID) async -> Bool {
-        guard let composer, composer.from == id else { return true }
-        guard !composer.isSending else {
-            alert = .invalid(Self.stillSending)
-            return false
+    /// Saves and closes what is being written from the account, before the engine refuses its
+    /// saves; one closed a moment ago finishes its save too. False, with why in the alert,
+    /// while a message of the account is being sent, or when one could not be saved: an open
+    /// one stays open, a closed one comes back once Settings closes. Network.
+    private func putAwayComposers(from id: Account.ID) async -> Bool {
+        // Not saved the last time it was turned off: tried again.
+        let again = unsavedComposers.filter { $0.from == id }
+        unsavedComposers.removeAll { $0.from == id }
+        for composer in again { close(composer) }
+
+        var closed: [Composer.ID: Composer] = [:]
+        while true {
+            let shown = composer?.from == id ? composer : nil
+            guard shown?.isSending != true, !outbox.contains(where: { $0.account == id }) else {
+                unsavedComposers += closed.values.filter { $0.isDirty && $0.hasContent && !$0.isSaving }
+                alert = .invalid(Self.stillSending)
+                return false
+            }
+            let closing = closingComposers.values.filter { $0.from == id }
+            for composer in closing { closed[composer.id] = composer }
+            if !closing.isEmpty || shown?.isSaving == true {
+                try? await clock.sleep(.milliseconds(200))
+                continue
+            }
+            let unsaved = closed.values.filter { $0.from == id && $0.isDirty && $0.hasContent }
+            guard unsaved.isEmpty else {
+                unsavedComposers += unsaved
+                alert = notSaved
+                return false
+            }
+            guard let open = shown else { return true }
+            guard open.isDirty, open.hasContent else {
+                // Nothing waits between this look and its closing, so nothing typed falls
+                // between.
+                draftSaves.removeValue(forKey: open.id)?.cancel()
+                open.isClosed = true
+                composer = nil
+                return true
+            }
+            let saved = open.savedEdits
+            await saveDraft(open)
+            // Typed in while it was saving: saved again. Not saved at all: it stays open.
+            if open.isDirty, open.savedEdits == saved, !open.isSaving {
+                alert = notSaved
+                return false
+            }
         }
-        if composer.isDirty, composer.hasContent { await saveDraft(composer) }
-        while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
-        guard !composer.isDirty || !composer.hasContent else {
-            alert = isOffline ? .offline : .failed(String(localized: "Something went wrong. Try again."))
-            return false
-        }
-        close(composer)
-        return true
+    }
+
+    private var notSaved: MailError {
+        isOffline ? .offline : .failed(String(localized: "Something went wrong. Try again."))
     }
 
     /// Takes away every notification of the account, shown or scheduled.

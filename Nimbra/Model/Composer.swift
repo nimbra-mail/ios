@@ -117,6 +117,8 @@ final class Composer: Identifiable {
     /// A draft save is out; `resave` asks for another once it is back.
     @ObservationIgnored var isSaving = false
     @ObservationIgnored var resave = false
+    /// It was closed (`AppModel.close`): what still comes from its page is saved at once.
+    @ObservationIgnored var isClosed = false
 
     /// Edits since it opened, and the last that was saved.
     private(set) var edits = 0

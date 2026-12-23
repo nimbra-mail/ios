@@ -133,6 +133,11 @@ final class AppModel {
     @ObservationIgnored var bulkBatchSize = 100
     /// Pending draft saves, by composer (debounced; `AppModel+Compose`).
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
+    /// Composers closed whose last save is not done, by closing (`close`).
+    @ObservationIgnored var closingComposers: [UUID: Composer] = [:]
+    /// Closed composers whose save failed while their account was being turned off: kept so
+    /// nothing written is lost, and shown again once Settings closes (`turnAccountOff`).
+    @ObservationIgnored var unsavedComposers: [Composer] = []
     /// Drafts saved here, by every thread Drafts may list them under: Gmail puts a draft
     /// that is not a reply in a new thread at every save, so its row opens it by its draft
     /// id, which stays the same (`AppModel+ComposeHooks.openDraft`).

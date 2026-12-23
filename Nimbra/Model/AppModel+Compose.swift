@@ -32,6 +32,7 @@ extension AppModel {
             // One composer at a time: what was open is kept as a draft.
             close(open)
         }
+        composer.isClosed = false
         self.composer = composer
     }
 
@@ -43,6 +44,7 @@ extension AppModel {
         get { composer }
         set {
             if let newValue {
+                newValue.isClosed = false
                 composer = newValue
             } else if let composer {
                 close(composer)
@@ -56,10 +58,15 @@ extension AppModel {
         if self.composer?.id == composer.id { self.composer = nil }
         draftSaves.removeValue(forKey: composer.id)?.cancel()
         guard !composer.isSending else { return }
+        composer.isClosed = true
+        // Turning its account off waits for this save.
+        let closing = UUID()
+        closingComposers[closing] = composer
         Task {
             if composer.isDirty, composer.hasContent { await saveDraft(composer) }
             // A save still out finishes first, so Drafts lists what it saved.
             while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
+            closingComposers[closing] = nil
             guard composer.draftID != nil else { return }
             await refreshDrafts(composer.from)
         }
@@ -101,6 +108,8 @@ extension AppModel {
     func composerChanged(_ composer: Composer) {
         composer.changed()
         composer.notice = nil
+        // Its page's last words came after it closed: saved now, not after a pause.
+        guard !composer.isClosed else { return close(composer) }
         let pause: Duration = composer.files.isEmpty && composer.kept.isEmpty ? .milliseconds(2500) : .seconds(10)
         draftSaves[composer.id]?.cancel()
         draftSaves[composer.id] = Task { [clock] in

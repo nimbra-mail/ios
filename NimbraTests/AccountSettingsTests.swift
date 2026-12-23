@@ -87,6 +87,136 @@ struct AccountSettingsTests {
         #expect(engine.state.withLock { $0.savedDrafts.map(\.subject) } == ["Half written"])
     }
 
+    /// An engine whose draft saves wait for `gate`, saying the subject of each as it starts.
+    private func holdingSaves(_ engine: FakeEngine) -> (DispatchSemaphore, AsyncStream<String>) {
+        let gate = DispatchSemaphore(value: 0)
+        let (started, starting) = AsyncStream.makeStream(of: String.self)
+        engine.state.withLock { state in
+            state.saveGate = gate
+            state.saveStarted = starting
+        }
+        return (gate, started)
+    }
+
+    /// Lets time pass on `clock` until the account is turned off, or was refused.
+    private func finishSwitching(_ app: AppModel, _ clock: TestClock) async -> Bool {
+        await eventually {
+            clock.advance(by: .milliseconds(200))
+            return app.switchingAccounts.isEmpty
+        }
+    }
+
+    @Test func aMessageClosedWhileItSavesKeepsItsTextWhenTheAccountIsTurnedOff() async throws {
+        let engine = FakeEngine(accounts: Self.two)
+        let clock = TestClock()
+        let app = Fixture.app(engine)
+        app.clock = clock.clock
+        await app.start()
+        let (gate, saves) = holdingSaves(engine)
+        var started = saves.makeAsyncIterator()
+        await app.compose()
+        let composer = try #require(app.composer)
+        composer.subject = "First words"
+        composer.changed()
+
+        // A save is out, more is typed, and it is closed before the save is back.
+        let save = Task { await app.saveDraft(composer) }
+        #expect(await started.next() == "First words")
+        composer.subject = "First words and the last"
+        composer.changed()
+        app.close(composer)
+        #expect(app.composer == nil)
+
+        let sleeping = clock.sleeping
+        let off = Task { await app.turnAccountOff("g1") }
+        // Both the closing and the turning off wait for the save, without asking the engine.
+        #expect(await eventually { clock.sleeping >= sleeping + 2 })
+        #expect(!engine.calls.contains("turnAccountOff g1"))
+
+        gate.signal()
+        #expect(await started.next() == "First words and the last")
+        #expect(!engine.calls.contains("turnAccountOff g1"))
+        gate.signal()
+        #expect(await finishSwitching(app, clock))
+        await save.value
+        #expect(await off.value)
+        #expect(engine.state.withLock { $0.savedDrafts.map(\.subject) } == ["First words", "First words and the last"])
+        #expect(app.accounts.map(\.id) == ["o1"])
+    }
+
+    @Test func aClosedMessageThatCouldNotBeSavedKeepsTheAccountOn() async throws {
+        let engine = FakeEngine(accounts: Self.two)
+        let clock = TestClock()
+        let app = Fixture.app(engine)
+        app.clock = clock.clock
+        await app.start()
+        let (gate, saves) = holdingSaves(engine)
+        var started = saves.makeAsyncIterator()
+        await app.compose()
+        let composer = try #require(app.composer)
+        composer.subject = "Half written"
+        composer.changed()
+        engine.fail("saveDraft", with: .Offline)
+        app.close(composer)
+        #expect(await started.next() == "Half written")
+
+        let off = Task { await app.turnAccountOff("g1") }
+        #expect(await eventually { app.switchingAccounts.contains("g1") })
+        gate.signal()
+        #expect(await finishSwitching(app, clock))
+        #expect(await off.value == false)
+        #expect(app.alert == .offline)
+        #expect(app.accounts.map(\.id) == ["g1", "o1"])
+        #expect(!engine.calls.contains("turnAccountOff g1"))
+
+        // Its text is not lost: it is open again once Settings closes.
+        app.settingsClosed()
+        #expect(app.composer === composer)
+        #expect(composer.subject == "Half written")
+        #expect(app.unsavedComposers.isEmpty)
+    }
+
+    @Test func whatIsTypedWhileAnOpenMessageSavesIsSavedToo() async throws {
+        let engine = FakeEngine(accounts: Self.two)
+        let clock = TestClock()
+        let app = Fixture.app(engine)
+        app.clock = clock.clock
+        await app.start()
+        let (gate, saves) = holdingSaves(engine)
+        var started = saves.makeAsyncIterator()
+        await app.compose()
+        let composer = try #require(app.composer)
+        composer.subject = "One"
+        composer.changed()
+
+        let off = Task { await app.turnAccountOff("g1") }
+        #expect(await started.next() == "One")
+        composer.subject = "One and two"
+        composer.changed()
+        gate.signal()
+        #expect(await started.next() == "One and two")
+        #expect(!engine.calls.contains("turnAccountOff g1"))
+        gate.signal()
+        #expect(await finishSwitching(app, clock))
+        #expect(await off.value)
+        #expect(app.composer == nil)
+        #expect(engine.state.withLock { $0.savedDrafts.last?.subject } == "One and two")
+    }
+
+    /// The editor's page can hand over its last words after the composer closed.
+    @Test func whatArrivesAfterClosingIsSavedAtOnce() async throws {
+        let engine = FakeEngine(accounts: Self.two)
+        let app = await started(engine)
+        await app.compose()
+        let composer = try #require(app.composer)
+        app.close(composer)
+        composer.subject = "Last words"
+        app.composerChanged(composer)
+        #expect(!app.closingComposers.isEmpty)
+        // No pause to wait for: the test's clock stands still.
+        #expect(await eventually { engine.state.withLock { $0.savedDrafts.map(\.subject) } == ["Last words"] })
+    }
+
     // MARK: Mute
 
     @Test func theSwitchesKeptHereMoveToTheEngineOnce() async {

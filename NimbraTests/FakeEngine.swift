@@ -91,6 +91,9 @@ nonisolated final class FakeEngine: MailEngine {
         /// Holds each `applyMany` and `relabelMany` until signalled, once it said it started.
         var manyGate: DispatchSemaphore?
         var manyStarted: AsyncStream<[String]>.Continuation?
+        /// Holds each `saveDraft` until signalled, once it said it started.
+        var saveGate: DispatchSemaphore?
+        var saveStarted: AsyncStream<String>.Continuation?
         var files: [String: Data] = [:]
         // MARK: Notifications
         var preferences = Fixture.preferences
@@ -642,7 +645,12 @@ nonisolated final class FakeEngine: MailEngine {
     /// Answers in thread `t<n>` for the n-th save, as Gmail moves a draft that is not a
     /// reply to a new thread at every save (`savedThread` overrides it; "" when not known).
     func saveDraft(accountId: String, draftId: String?, message: OutgoingMessage) throws -> SavedDraft {
+        let (gate, started) = state.withLock { ($0.saveGate, $0.saveStarted) }
+        started?.yield(message.subject)
+        gate?.wait()
         try record("saveDraft \(accountId) \(draftId ?? "new")", "saveDraft")
+        // As the engine: an account turned off meanwhile takes no draft.
+        if state.withLock({ $0.accounts.first { $0.id == accountId }?.off ?? false }) { throw Self.turnedOff }
         return state.withLock { state in
             state.savedDrafts.append(message)
             let id = draftId ?? "d\(state.savedDrafts.count)"

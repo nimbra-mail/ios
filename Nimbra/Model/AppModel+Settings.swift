@@ -97,9 +97,15 @@ extension AppModel {
         showsSettings = false
     }
 
-    /// The Settings sheet went away.
+    /// The Settings sheet went away. A message that could not be saved there
+    /// (`unsavedComposers`) is shown again.
     func settingsClosed() {
-        guard addsAccountAfterSettings else { return }
+        guard addsAccountAfterSettings else {
+            if composer == nil, let index = unsavedComposers.firstIndex(where: { unsaved in accounts.contains { $0.id == unsaved.from } }) {
+                present(unsavedComposers.remove(at: index))
+            }
+            return
+        }
         addsAccountAfterSettings = false
         addingAccount = .providers
     }
