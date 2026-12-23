@@ -9,29 +9,41 @@ struct FromField: View {
     /// The alias it is from; nil for the account's own address.
     let alias: Account.Alias?
     let isPicking: Bool
+    /// The message, for what it asks to be signed or encrypted with, at the end of the row.
+    let composer: Composer
     let pick: () -> Void
 
     var body: some View {
         ComposeField(label: "From", tap: pick) {
-            Button(action: pick) {
-                HStack(spacing: isPicking ? 6 : 4) {
-                    if isPicking, let account {
-                        AccountAvatar(account: account, size: 20)
-                    }
-                    Text(verbatim: address)
-                        .nimbraText(.subhead)
-                        .foregroundStyle(Color.textPrimary)
-                        .lineLimit(1)
-                    Icon(.down, size: 14)
-                        .foregroundStyle(Color.textTertiary)
+            HStack(spacing: 8) {
+                picker
+                if composer.showsProtection {
+                    Spacer(minLength: 0)
+                    ProtectionMenu(composer: composer).layoutPriority(1)
                 }
-                .contentShape(.rect)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("From"))
-            .accessibilityValue(Text(verbatim: address))
-            .accessibilityHint(Text("Picks the address it is sent from"))
         }
+    }
+
+    private var picker: some View {
+        Button(action: pick) {
+            HStack(spacing: isPicking ? 6 : 4) {
+                if isPicking, let account {
+                    AccountAvatar(account: account, size: 20)
+                }
+                Text(verbatim: address)
+                    .nimbraText(.subhead)
+                    .foregroundStyle(Color.textPrimary)
+                    .lineLimit(1)
+                Icon(.down, size: 14)
+                    .foregroundStyle(Color.textTertiary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("From"))
+        .accessibilityValue(Text(verbatim: address))
+        .accessibilityHint(Text("Picks the address it is sent from"))
     }
 
     private var address: String {

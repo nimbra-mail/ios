@@ -14,6 +14,7 @@ struct NimbraApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     init() {
+        AttachmentFiles.clearAtLaunch()
         let app = NimbraApp.makeModel()
         _app = State(initialValue: app)
         let responder = NotificationResponder(app: app)

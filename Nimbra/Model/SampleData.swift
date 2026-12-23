@@ -67,6 +67,11 @@ nonisolated enum SampleData {
         func id(_ account: Account, _ thread: String) -> MailThread.ID {
             MailThread.ID(account: account.id, thread: thread)
         }
+        func sealed(_ message: Message, _ security: MessageSecurity) -> Message {
+            var message = message
+            message.security = security
+            return message
+        }
         return [
             Item(thread: MailThread(
                 id: id(work, "launch"),
@@ -75,13 +80,14 @@ nonisolated enum SampleData {
                     Message(from: mira, to: [me, jonah], date: daysAgo(2), body: "First pass of the deck. Timeline still says Nov 28, fixing now."),
                     // Unread with the latest: the conversation opens on both (Folding.opening).
                     Message(from: jonah, to: [mira, me], date: daysAgo(1), body: "Numbers look right to me. Looping Luan in for final sign-off.", unread: true),
-                    Message(
+                    // Signed with a trusted certificate (`SampleSecurity`).
+                    sealed(Message(
                         from: mira, to: [me, jonah], cc: [ana],
                         replyTo: Person(name: "", email: "launch@northwind.studio"), date: today(9, 41),
                         body: "Hi Luan,\n\nFinal deck is attached with the updated timeline. We pushed the public launch to December 9, so the new onboarding flow gets one more round of testing.\n\nTwo things before Friday: the pricing tiers on slide 14, and a date for the press embargo.",
                         attachments: [Attachment(name: "Q4-Launch-Plan.pdf", kind: "PDF", size: .init(value: 4.2, unit: .megabytes))],
                         unread: true
-                    ),
+                    ), SampleSecurity.miras),
                 ],
                 labels: ["Needs reply", "Product", "Due Fri"], isUnread: true
             ), category: .primary),
@@ -98,8 +104,18 @@ nonisolated enum SampleData {
                 id: id(work, "audit"),
                 subject: "Component audit",
                 messages: [
-                    Message(from: elena, to: [jonah], date: daysAgo(1), body: "Can you look at the menus before the review?"),
-                    Message(from: jonah, to: [me], date: today(8, 47), body: "Two edge cases with focus rings in dark mode, and the menu spacing."),
+                    // With her OpenPGP key: Add key under it.
+                    Message(
+                        from: elena, to: [jonah], date: daysAgo(1), body: "Can you look at the menus before the review?",
+                        attachments: [Attachment(
+                            name: "OpenPGP_0xC49F06A15DE7B813.asc", kind: "ASC", size: .init(value: 3180, unit: .bytes), mime: "application/pgp-keys"
+                        )]
+                    ),
+                    // Encrypted, and signed by a key nobody compared.
+                    sealed(
+                        Message(from: jonah, to: [me], date: today(8, 47), body: "Two edge cases with focus rings in dark mode, and the menu spacing."),
+                        SampleSecurity.jonahs
+                    ),
                 ],
                 isUnread: true
             ), category: .primary),

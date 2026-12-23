@@ -15,16 +15,22 @@ extension AppModel {
 
     /// Sends the composer's message: checked and kept by the engine, then held for the
     /// undo time. What the engine refuses (no recipient, too large) stays in the composer
-    /// as a notice.
-    func send(_ composer: Composer) async {
+    /// as a notice, and so does one that cannot be signed or encrypted as it asks, as a card
+    /// (`sealable`). `without`: what the person said this one sending may go without.
+    func send(_ composer: Composer, without: SendWithout? = nil) async {
         guard !composer.isSending else { return }
         composer.isSending = true
+        let wasOpen = self.composer?.id == composer.id
         draftSaves.removeValue(forKey: composer.id)?.cancel()
         // A draft save that is out finishes first: sending uses that draft up.
         while composer.isSaving { try? await clock.sleep(.milliseconds(100)) }
-        let account = composer.from
-        await pickUpUnsent(account)
-        let message = composer.outgoing
+        composer.block = nil
+        await pickUpUnsent(composer.from)
+        guard let (account, message) = await sealable(composer, sendAt: nil, without: without) else {
+            composer.isSending = false
+            if wasOpen { bringBack(composer) }
+            return
+        }
         let draftID = composer.draftID
         let send: OutgoingSend
         do throws(MailError) {
@@ -32,12 +38,8 @@ extension AppModel {
             send = try await host.call { try $0.queueSend(accountId: account, message: message, draftId: draftID) }
         } catch {
             composer.isSending = false
-            switch error {
-            case .invalid(let words), .failed(let words): composer.notice = words
-            default:
-                handle(error, account: account, report: false)
-                composer.notice = error.message
-            }
+            refused(error, composer: composer, account: account, sendAt: nil, without: without)
+            if wasOpen { bringBack(composer) }
             return
         }
         if self.composer?.id == composer.id { self.composer = nil }
@@ -231,13 +233,18 @@ extension AppModel {
     /// Send later: saves the draft and keeps it for `date`. Nimbra sends it when it next
     /// runs at or after that time. False (with a notice in the composer) when it could not.
     @discardableResult
-    func scheduleSend(_ composer: Composer, at date: Date) async -> Bool {
+    func scheduleSend(_ composer: Composer, at date: Date, without: SendWithout? = nil) async -> Bool {
         guard !composer.isSending else { return false }
         composer.isSending = true
+        let wasOpen = self.composer?.id == composer.id
         draftSaves.removeValue(forKey: composer.id)?.cancel()
         while composer.isSaving { try? await clock.sleep(.milliseconds(100)) }
-        let account = composer.from
-        let message = composer.outgoing
+        composer.block = nil
+        guard let (account, message) = await sealable(composer, sendAt: date, without: without) else {
+            composer.isSending = false
+            if wasOpen { bringBack(composer) }
+            return false
+        }
         let draftID = composer.draftID
         let scheduled: ScheduledSend
         do throws(MailError) {
@@ -247,12 +254,8 @@ extension AppModel {
             }
         } catch {
             composer.isSending = false
-            switch error {
-            case .invalid(let words), .failed(let words): composer.notice = words
-            default:
-                handle(error, account: account, report: false)
-                composer.notice = error.message
-            }
+            refused(error, composer: composer, account: account, sendAt: date, without: without)
+            if wasOpen { bringBack(composer) }
             return false
         }
         reached(account)

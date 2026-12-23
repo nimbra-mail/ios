@@ -51,6 +51,8 @@ struct AccountSettingsView: View {
             }
             .task { await app.loadSignatures(accountID) }
             .task { await app.loadStorage() }
+            // What it signs and encrypts with, for Security's row.
+            .task { if !account.isOff { await app.loadKeys(accountID) } }
             .onAppear { nickname = account.nickname }
             .onChange(of: namesAccount) { _, focused in
                 if !focused { keepNickname() }
@@ -253,7 +255,7 @@ struct AccountSettingsView: View {
     }
 
     /// Mail (19 · Security · Account · Scrolled): Always Bcc, its notifications, the folders
-    /// it uses and, for Microsoft, the mailboxes shared with it.
+    /// it uses, what it signs and encrypts with and, for Microsoft, the mailboxes shared with it.
     @ViewBuilder
     private func mailGroup(_ account: Account) -> some View {
         SectionHeader("MAIL")
@@ -264,6 +266,13 @@ struct AccountSettingsView: View {
             } set: { muted in
                 Task { await app.setNotifies(!muted, for: account.id) }
             })
+            NavigationLink(value: SettingsRoute.security(account.id)) {
+                ListRow(Text("Security"), icon: .shield) {
+                    if let scheme = app.accountKeys[account.id]?.security.scheme { ListRowValue(Text(verbatim: scheme.name)) }
+                    ListRowChevron()
+                }
+            }
+            .buttonStyle(.plain)
             NavigationLink(value: SettingsRoute.roleFolders(account.id)) {
                 ListRow(Text("Mailbox behaviors"), icon: .folder) { ListRowChevron() }
             }

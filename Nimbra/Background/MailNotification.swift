@@ -14,7 +14,7 @@ nonisolated struct MailNotification: Equatable, Sendable {
     let thread: String?
     let title: String
     var subtitle = ""
-    let body: String
+    var body: String
     /// Plays Nimbra's mail sound (Preferences).
     let sound: Bool
     /// The notification sound file or option chosen in Settings.
@@ -50,6 +50,39 @@ nonisolated struct MailNotification: Equatable, Sendable {
     /// The account and thread an id is about; the thread is nil for the summary.
     static func parse(_ id: String) -> (account: Account.ID, thread: String?)? {
         NotificationID.parse(id)
+    }
+
+    // MARK: Encrypted mail
+
+    /// What the device knows of a thread before its words go on the lock screen.
+    enum Reading: Sendable {
+        /// None of its messages came encrypted.
+        case clear
+        /// One did: what the store has of it may be decrypted.
+        case sealed
+        /// It is not kept here, or could not be read.
+        case unknown
+
+        init(_ kept: NimbraCore.MailThread?) {
+            self = switch kept {
+            case nil: .unknown
+            case .some(let thread): thread.isSealed ? .sealed : .clear
+            }
+        }
+    }
+
+    /// The notification without the thread's subject and words, unless it is known to have
+    /// come in the clear: they may be decrypted ones. Who wrote it stays, which is never
+    /// encrypted.
+    func withholding(_ reading: Reading, from sender: String = "") -> MailNotification {
+        guard reading != .clear, thread != nil else { return self }
+        var note = self
+        note.subtitle = ""
+        note.body = switch reading {
+        case .sealed: String(localized: "Encrypted message")
+        default: sender.isEmpty ? String(localized: "New message") : sender
+        }
+        return note
     }
 
     // MARK: Rules

@@ -101,9 +101,9 @@ extension AppModel {
     /// (`unsavedComposers`) is shown again.
     func settingsClosed() {
         guard addsAccountAfterSettings else {
-            if composer == nil, let index = unsavedComposers.firstIndex(where: { unsaved in accounts.contains { $0.id == unsaved.from } }) {
-                present(unsavedComposers.remove(at: index))
-            }
+            showUnsaved()
+            // Its account may have a key now, or none any more.
+            if let composer { Task { await loadSecurity(composer) } }
             return
         }
         addsAccountAfterSettings = false

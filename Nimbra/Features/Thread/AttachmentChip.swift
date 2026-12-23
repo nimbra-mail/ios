@@ -1,3 +1,4 @@
+import NimbraCore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -42,6 +43,11 @@ struct AttachmentChip: View {
             }
     }
 
+    /// "PDF", or what an OpenPGP key is rather than "ASC".
+    private var kind: String {
+        isOpenpgpKeyFile(mime: attachment.mime) ? String(localized: "OpenPGP key") : attachment.kind
+    }
+
     private var hint: Text {
         isInvite ? Text("Adds the event to your calendar") : Text("Opens the file")
     }
@@ -69,7 +75,7 @@ struct AttachmentChip: View {
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text(verbatim: "\(attachment.kind) · \(attachment.size.formatted(.byteCount(style: .file)))")
+                Text(verbatim: "\(kind) · \(attachment.size.formatted(.byteCount(style: .file)))")
                     .nimbraText(.caption)
                     .foregroundStyle(Color.textTertiary)
             }
@@ -98,34 +104,49 @@ struct AttachmentChip: View {
         isDownloading = true
         Task {
             defer { isDownloading = false }
-            guard let url = await app.attachmentFile(attachment, in: thread) else { return }
-            let text = (try? Data(contentsOf: url)).flatMap { String(data: $0, encoding: .utf8) ?? String(data: $0, encoding: .isoLatin1) }
+            // Read from memory: no file is written for it.
+            guard let data = await app.attachmentData(attachment, in: thread) else { return }
+            let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
             if let found = text.flatMap(CalendarInvite.parse) {
                 invite = found
-            } else {
+            } else if let url = app.attachmentFile(data, of: attachment, in: thread) {
                 preview(url)
             }
         }
     }
 
-    /// The file for the share sheet, downloaded when it is shared.
+    /// The file for the share sheet, downloaded when it is shared; one of an encrypted message
+    /// from memory.
     private var download: AttachmentDownload {
-        AttachmentDownload(name: attachment.name) { [app, attachment, thread] in
+        AttachmentDownload(name: attachment.name, isSealed: attachment.isSealed) { [app, attachment, thread] in
+            guard let data = await app.attachmentData(attachment, in: thread) else { throw CocoaError(.fileReadUnknown) }
+            return data
+        } fetchFile: { [app, attachment, thread] in
             guard let url = await app.attachmentFile(attachment, in: thread) else { throw CocoaError(.fileReadUnknown) }
             return url
         }
     }
 }
 
-/// An attachment as the share sheet takes it: its file, fetched only once shared.
+/// An attachment as the share sheet takes it, fetched only once shared: its file, or for one
+/// that came in an encrypted message its bytes, so Nimbra writes none of it to the disk (what
+/// the person shares it with keeps its own copy).
 nonisolated struct AttachmentDownload: Transferable {
     let name: String
-    let fetch: @Sendable () async throws -> URL
+    let isSealed: Bool
+    let fetchData: @Sendable () async throws -> Data
+    let fetchFile: @Sendable () async throws -> URL
 
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .data) { item in
-            SentTransferredFile(try await item.fetch())
+        DataRepresentation(exportedContentType: .data) { item in
+            try await item.fetchData()
         }
         .suggestedFileName { $0.name }
+        .exportingCondition { $0.isSealed }
+        FileRepresentation(exportedContentType: .data) { item in
+            SentTransferredFile(try await item.fetchFile())
+        }
+        .suggestedFileName { $0.name }
+        .exportingCondition { !$0.isSealed }
     }
 }

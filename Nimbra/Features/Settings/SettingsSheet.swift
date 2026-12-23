@@ -11,24 +11,7 @@ struct SettingsSheet: View {
         NavigationStack(path: $path) {
             SettingsView()
                 .navigationDestination(for: SettingsRoute.self) { route in
-                    switch route {
-                    case .account(let id): AccountSettingsView(accountID: id)
-                    case .signature(let account, let id): SignatureEditorView(accountID: account, signatureID: id)
-                    case .addresses(let id): AddressesView(accountID: id)
-                    case .newAddress(let id): NewAddressView(accountID: id)
-                    case .address(let id, let address): AddressView(accountID: id, address: address)
-                    case .alwaysBcc(let id): AlwaysBccView(accountID: id)
-                    case .roleFolders(let id): RoleFoldersView(accountID: id)
-                    case .sharedMailboxes(let id): SharedMailboxesView(accountID: id)
-                    case .notifications: NotificationSettingsView()
-                    case .spaces: SpacesSettingsView()
-                    case .blockedSenders: BlockedSendersView()
-                    case .appearance: AppearanceSettingsView()
-                    case .profilePictures: ProfilePicturesView()
-                    case .imagesFrom: ImagesFromView()
-                    case .privacy: PrivacySettingsView()
-                    case .about: AboutView()
-                    }
+                    SettingsPage(route: route)
                 }
         }
         .presentationBackground(Color.surfaceRaised)
@@ -38,6 +21,7 @@ struct SettingsSheet: View {
             await app.loadPreferences()
             await app.loadAvatarSources()
             await app.loadAllBlocked()
+            await app.loadKeyBook()
         }
         .alert(app.alert?.title ?? "", isPresented: $app.showsAlert, presenting: app.alert) { _ in
             Button("OK", role: .cancel) {}
@@ -52,5 +36,68 @@ struct SettingsSheet: View {
         #else
         []
         #endif
+    }
+}
+
+/// The screen of a route.
+struct SettingsPage: View {
+    let route: SettingsRoute
+
+    var body: some View {
+        switch route {
+        case .account(let id): AccountSettingsView(accountID: id)
+        case .signature(let account, let id): SignatureEditorView(accountID: account, signatureID: id)
+        case .addresses(let id): AddressesView(accountID: id)
+        case .newAddress(let id): NewAddressView(accountID: id)
+        case .address(let id, let address): AddressView(accountID: id, address: address)
+        case .alwaysBcc(let id): AlwaysBccView(accountID: id)
+        case .roleFolders(let id): RoleFoldersView(accountID: id)
+        case .sharedMailboxes(let id): SharedMailboxesView(accountID: id)
+        case .security(let id): SecurityView(accountID: id)
+        case .accountKey(let id): AccountKeyView(accountID: id)
+        case .backUpKey(let id): BackUpKeyView(accountID: id)
+        case .importKey(let id): ImportKeyView(kind: .key(id))
+        case .importCertificate(let id): ImportKeyView(kind: .certificate(id))
+        case .keys: KeysView()
+        case .key(let fingerprint): KeyView(fingerprint: fingerprint)
+        case .importPublicKey: ImportKeyView(kind: .publicKeys)
+        case .notifications: NotificationSettingsView()
+        case .spaces: SpacesSettingsView()
+        case .blockedSenders: BlockedSendersView()
+        case .appearance: AppearanceSettingsView()
+        case .profilePictures: ProfilePicturesView()
+        case .imagesFrom: ImagesFromView()
+        case .privacy: PrivacySettingsView()
+        case .about: AboutView()
+        }
+    }
+}
+
+/// One page of Settings in a sheet of its own, over the screen that needs it (Compare
+/// fingerprint and Security, from a message): what it pushes opens inside it, and it shows its
+/// own alerts.
+struct SettingsPageSheet: View {
+    let route: SettingsRoute
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        @Bindable var app = app
+        NavigationStack {
+            SettingsPage(route: route)
+                .navigationDestination(for: SettingsRoute.self) { SettingsPage(route: $0) }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(role: .close) { dismiss() }
+                    }
+                }
+        }
+        .presentationBackground(Color.surfaceRaised)
+        .presentationDragIndicator(.visible)
+        .alert(app.alert?.title ?? "", isPresented: $app.showsAlert, presenting: app.alert) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { error in
+            Text(verbatim: error.message)
+        }
     }
 }

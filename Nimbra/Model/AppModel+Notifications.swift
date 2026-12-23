@@ -139,7 +139,7 @@ extension AppModel {
             guard !notes.isEmpty else { continue }
             switch notificationPermission {
             case .allowed:
-                for note in await withPictures(notes) { await notifier.post(note) }
+                for note in await withPictures(withheld(notes)) { await notifier.post(note) }
             case .notAsked where canAsk && !store.asked:
                 isAskingForNotifications = true
             default:
@@ -188,7 +188,8 @@ extension AppModel {
             notificationStore.scheduledReturns = []
             return
         }
-        let returns = MailNotification.returns(snoozed, now: clock.now(), muted: quietAccounts, sound: preferences.notificationSound, soundName: notificationStore.soundName)
+        let due = MailNotification.returns(snoozed, now: clock.now(), muted: quietAccounts, sound: preferences.notificationSound, soundName: notificationStore.soundName)
+        let returns = await withheld(due, snoozed: snoozed)
         let wanted = Set(returns.map(\.id))
         notifier.withdraw(pending: pending.filter { !wanted.contains($0) }, delivered: [])
         for note in returns { await notifier.post(note) }
@@ -231,10 +232,67 @@ extension AppModel {
         for item in woken {
             let note = MailNotification.snoozeReturn(item.thread, account: item.account, sound: preferences.notificationSound, soundName: notificationStore.soundName)
             if scheduled.remove(note.id) == nil, canNotify, !isQuiet(note.account) {
-                await notifier.post(note)
+                for shown in await withheld([note], snoozed: [item]) { await notifier.post(shown) }
             }
         }
         notificationStore.scheduledReturns = scheduled
+    }
+
+    // MARK: Encrypted mail
+
+    /// New mail as the server lists it: `check_for_changes` reads its rows from the server,
+    /// where an encrypted message has only its outer subject and no words, so a thread not
+    /// kept here shows as it is. One kept here that has an encrypted message, or that cannot
+    /// be read, shows neither. Disk.
+    func withheld(_ notes: [MailNotification]) async -> [MailNotification] {
+        var shown: [MailNotification] = []
+        for note in notes {
+            guard let thread = note.thread else {
+                shown.append(note)
+                continue
+            }
+            let account = note.account
+            let kept = await readKept(thread, account: account)
+            let reading: MailNotification.Reading = switch kept {
+            case .none: .unknown
+            case .some(nil): .clear
+            case .some(let kept): MailNotification.Reading(kept)
+            }
+            shown.append(note.withholding(reading))
+        }
+        return shown
+    }
+
+    /// What the store lists, a snooze's return and mail shown from the inbox kept here: its
+    /// subject and words may be decrypted ones even when the messages are no longer kept, so
+    /// they show only when the thread is known to have come in the clear. Disk.
+    func withheld(_ notes: [MailNotification], snoozed: [(account: Account.ID, thread: SnoozedThread)]) async -> [MailNotification] {
+        let senders = Dictionary(snoozed.map { item in
+            (MailNotification.id(account: item.thread.accountId ?? item.account, thread: item.thread.threadId), item.thread.sender)
+        }, uniquingKeysWith: { first, _ in first })
+        var shown: [MailNotification] = []
+        for note in notes {
+            shown.append(await withheldListed(note, from: senders[note.id] ?? ""))
+        }
+        return shown
+    }
+
+    /// One notification made from a row of the store (`withheld(_:snoozed:)`).
+    func withheldListed(_ note: MailNotification, from sender: String = "") async -> MailNotification {
+        guard let thread = note.thread else { return note }
+        let kept = await readKept(thread, account: note.account)
+        return note.withholding(MailNotification.Reading(kept ?? nil), from: sender)
+    }
+
+    /// The thread as the device keeps it: nil inside when it does not, nil when it could not
+    /// be read. A failure says nothing of the account. Disk.
+    private func readKept(_ thread: String, account: Account.ID) async -> NimbraCore.MailThread?? {
+        guard let host else { return nil }
+        do {
+            return .some(try await host.call { try $0.cachedThread(accountId: account, threadId: thread) })
+        } catch {
+            return nil
+        }
     }
 
     // MARK: Read

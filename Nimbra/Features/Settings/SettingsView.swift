@@ -58,6 +58,13 @@ struct SettingsView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                NavigationLink(value: SettingsRoute.keys) {
+                    ListRow(Text("Keys"), icon: .key) {
+                        if let count = app.keyBook?.count, count > 0 { ListRowValue(Text(count, format: .number)) }
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
             }
             GroupFootnote("Nimbra checks this often while it’s open. When it’s closed, iOS decides when to check.")
 

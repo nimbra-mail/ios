@@ -37,6 +37,11 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
     var unread = false
     /// Written but not sent, whoever wrote it: it says "Draft" beside its sender.
     var isDraft = false
+    // MARK: Signing and encrypting
+    /// What the engine found of its signature and its encryption; nil for ordinary mail.
+    var security: MessageSecurity?
+    /// The Subject its encryption hid (OpenPGP): the one to show of the conversation.
+    var protectedSubject: String?
 
     init(
         id: String = UUID().uuidString, from: Person, to: [Person], cc: [Person] = [], bcc: [Person] = [],
@@ -82,6 +87,12 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
         )
         bin = message.bin
         isDraft = message.draft
+        security = message.security
+        protectedSubject = message.protectedSubject
+        // Its files are as private as it is, once downloaded.
+        if isSealed {
+            for index in attachments.indices { attachments[index].isSealed = true }
+        }
     }
 
     /// Everyone it went to that the others could see: To, then Cc.
@@ -137,6 +148,8 @@ nonisolated struct Attachment: Hashable, Sendable {
     var messageID = ""
     var attachmentID = ""
     var mime = "application/octet-stream"
+    /// It came in an encrypted message: shared from memory, never as a file (`AttachmentDownload`).
+    var isSealed = false
 
     init(name: String, kind: String, size: Measurement<UnitInformationStorage>, messageID: String = "", attachmentID: String = "", mime: String = "application/octet-stream") {
         self.name = name

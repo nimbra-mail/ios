@@ -182,6 +182,22 @@ nonisolated final class FakeEngine: MailEngine {
         // MARK: Spaces
         /// The Spaces, as the engine keeps them (`FakeEngine+Spaces`).
         var spaceBook = SpaceBook()
+        // MARK: Signing and encrypting (`FakeEngine+Security`)
+        /// What each account signs and encrypts with, by id (none: nothing).
+        var securities: [String: AccountSecurity] = [:]
+        /// What `protectionProblem` answers.
+        var problem: @Sendable (OutgoingMessage) -> ProtectionProblem? = { _ in nil }
+        /// Each account's own key and certificate.
+        var ownKeys: [String: OpenPgpKey] = [:]
+        var certificates: [String: SecurityCertificate] = [:]
+        /// People's keys, the ones their domains and the key server have, and the addresses
+        /// `missingOpenpgpKeys` answers with.
+        var book: [KnownOpenPgpKey] = []
+        var onDomain: Set<String> = []
+        var onServer: Set<String> = []
+        var keyless: Set<String> = []
+        /// Every message `queueSend` and `scheduleSend` took, and whose it is.
+        var queued: [(account: String, message: OutgoingMessage)] = []
     }
 
     let state = Mutex(State())
@@ -200,6 +216,15 @@ nonisolated final class FakeEngine: MailEngine {
     func record(_ call: String, _ method: String) throws {
         try state.withLock { state in
             state.calls.append(call)
+            guard let (error, times) = state.failures[method] else { return }
+            state.failures[method] = times > 1 ? (error, times - 1) : nil
+            throw error
+        }
+    }
+
+    /// As `record`, for a read the tests do not count.
+    func failing(_ method: String) throws {
+        try state.withLock { state in
             guard let (error, times) = state.failures[method] else { return }
             state.failures[method] = times > 1 ? (error, times - 1) : nil
             throw error
@@ -522,7 +547,8 @@ nonisolated final class FakeEngine: MailEngine {
     // MARK: Reading
 
     func cachedThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread? {
-        state.withLock { $0.kept[threadId] }
+        try failing("cachedThread")
+        return state.withLock { $0.kept[threadId] }
     }
 
     func readThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread {
@@ -743,6 +769,7 @@ nonisolated final class FakeEngine: MailEngine {
                 self?.state.withLock { $0.outcomes.isEmpty ? .sent : $0.outcomes.removeFirst() } ?? .sent
             }
             state.sends.append(send)
+            state.queued.append((accountId, message))
             return send
         }
     }
@@ -925,7 +952,10 @@ nonisolated final class FakeEngine: MailEngine {
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {
         try record("schedule \(atMs)", "scheduleSend")
         let item = ScheduledSend(draftId: draftId ?? "d-later", atMs: atMs, subject: message.subject)
-        state.withLock { $0.scheduled.append(item) }
+        state.withLock { state in
+            state.scheduled.append(item)
+            state.queued.append((accountId, message))
+        }
         return item
     }
 

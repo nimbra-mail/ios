@@ -93,6 +93,10 @@ struct ComposeView: View {
         .presentationBackground(Color.surfaceRaised)
         // Sent or deleted from another device while it is open: said under the fields.
         .task(id: composer.id) { await app.watchDraft(composer) }
+        // What its account's new messages ask for: read as it opens, and again if that failed.
+        .task(id: composer.from) {
+            if !composer.from.isEmpty, composer.defaultsOf != composer.from { await app.startProtected(composer) }
+        }
         .sheet(isPresented: $isEditingAddresses) {
             NavigationStack {
                 AddressesView(accountID: composer.from)
@@ -179,6 +183,11 @@ struct ComposeView: View {
                             withAnimation(.smooth(duration: 0.2)) { scroll.scrollTo(field, anchor: .center) }
                         }
                     }
+                    // So does what stopped the message, as it comes up.
+                    .onChange(of: composer.block?.id) { _, block in
+                        guard block != nil else { return }
+                        withAnimation(.smooth(duration: 0.2)) { scroll.scrollTo(Self.protectionCard, anchor: .center) }
+                    }
                     .onChange(of: layout.fieldsHeight) {
                         if let field = focus { scroll.scrollTo(field, anchor: .center) }
                     }
@@ -202,7 +211,7 @@ struct ComposeView: View {
     private var fields: some View {
         @Bindable var composer = composer
         return VStack(spacing: 0) {
-            FromField(account: fromAccount, alias: composer.alias, isPicking: isPickingFrom) {
+            FromField(account: fromAccount, alias: composer.alias, isPicking: isPickingFrom, composer: composer) {
                 focus = nil
                 withAnimation(.smooth(duration: 0.2)) { isPickingFrom.toggle() }
             }
@@ -218,6 +227,7 @@ struct ComposeView: View {
                     }
                     .id(Focus.recipients(.bcc))
             }
+            protection
             ComposeField(label: "Subject", tap: { focus = .subject }) {
                 TextField(text: $composer.subject, prompt: Text(verbatim: "")) { Text("Subject") }
                     .nimbraText(.subheadMedium)
@@ -238,6 +248,21 @@ struct ComposeView: View {
             }
         }
     }
+
+    /// Why it was not sent as it asks, until the person decides, or that the keys were found.
+    @ViewBuilder
+    private var protection: some View {
+        if let block = composer.block {
+            ProtectionCard(composer: composer, block: block)
+                .id(Self.protectionCard)
+        } else if composer.foundKeys {
+            NoticeRow(icon: .shieldCheck, iconColor: .accentMint, text: Text("Found the keys. You can send it encrypted now."))
+                .padding(.horizontal, 4)
+                .id(Self.protectionCard)
+        }
+    }
+
+    private nonisolated static let protectionCard = "protection"
 
     // MARK: Parts
 

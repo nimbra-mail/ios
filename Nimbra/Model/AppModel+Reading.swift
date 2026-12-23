@@ -143,6 +143,7 @@ extension AppModel {
             thread.sender = latest.from
             thread.isDraft = latest.isDraft
         }
+        thread.subject = MailThread.protectedSubject(thread.messages, listed: thread.subject)
         opened[id] = thread
     }
 
@@ -161,7 +162,8 @@ extension AppModel {
 
     /// Whether a message shows its HTML in the web view (else the reader).
     func showsOriginal(_ message: Message) -> Bool {
-        guard message.html != nil else { return false }
+        // One that could not be decrypted has nothing of its own to show.
+        guard message.html != nil, !message.isLocked else { return false }
         return readingOptions.originalView != otherView.contains(message.id)
     }
 
@@ -247,14 +249,26 @@ extension AppModel {
 
     // MARK: Files
 
-    /// Downloads an attachment into a protected file of its own for Quick Look and sharing
-    /// (`AttachmentFiles`). Network. Nil when it failed (said in an alert).
-    func attachmentFile(_ attachment: Attachment, in thread: MailThread.ID) async -> URL? {
+    /// Downloads an attachment, into memory alone. Network. Nil when it failed (said in an
+    /// alert).
+    func attachmentData(_ attachment: Attachment, in thread: MailThread.ID) async -> Data? {
         let data = await engine(for: thread.account, report: true) {
             try $0.downloadAttachment(accountId: thread.account, messageId: attachment.messageID, attachmentId: attachment.attachmentID)
         }
-        guard let data else { return nil }
-        reached(thread.account)
+        if data != nil { reached(thread.account) }
+        return data
+    }
+
+    /// Downloads an attachment into a protected file of its own for Quick Look, which takes
+    /// nothing else, and for sharing one that came in the clear (`AttachmentFiles`). Network.
+    /// Nil when it failed (said in an alert).
+    func attachmentFile(_ attachment: Attachment, in thread: MailThread.ID) async -> URL? {
+        guard let data = await attachmentData(attachment, in: thread) else { return nil }
+        return attachmentFile(data, of: attachment, in: thread)
+    }
+
+    /// Writes a downloaded attachment into its protected file.
+    func attachmentFile(_ data: Data, of attachment: Attachment, in thread: MailThread.ID) -> URL? {
         do {
             return try AttachmentFiles.write(data, named: attachment.name, for: thread)
         } catch {

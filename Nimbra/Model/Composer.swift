@@ -52,6 +52,8 @@ final class Composer: Identifiable {
         var name: String
         var mime: String
         var bytes: Data
+        /// The account's public key (`Composer.attachKey`), not a file the person picked.
+        var isOwnKey = false
     }
 
     let id = UUID()
@@ -67,9 +69,26 @@ final class Composer: Identifiable {
     /// The addresses in Bcc that are there because its account always sends them a copy
     /// (`applyAlwaysBcc`): they go with the account when From changes.
     var alwaysBcc: [String] = []
-    /// A reopened draft was saved to be encrypted: it is sent so or not at all, never in the
-    /// clear.
+    // MARK: Protection
+    /// What it asks for, signed or encrypted: its account's defaults, what was picked, what
+    /// its draft was saved with. It is saved and sent with all of it or not at all
+    /// (`AppModel+Protection`).
     var protection: MessageProtection?
+    /// The account whose defaults are in `protection`; until it is `from`, nothing is saved
+    /// or sent (`ensureProtection`).
+    var defaultsOf: Account.ID?
+    /// What the account in From signs and encrypts with, once read.
+    var security: AccountSecurity?
+    /// That account's public key as a file, once read, when it has one.
+    @ObservationIgnored var ownKey: OutgoingFile?
+    /// Attach my public key as picked for this message; nil: as its account's setting says.
+    @ObservationIgnored var wantsKey: Bool?
+    /// Why it was not sent as it asks, until the person decides.
+    var block: ProtectionBlock?
+    /// The missing keys were found: it can be sent encrypted now.
+    var foundKeys = false
+    /// Why its last save was refused, until one works.
+    @ObservationIgnored var saveRefused: MailError?
     /// What is typed in To, Cc and Bcc and is not a chip yet.
     var typingTo = ""
     var typingCc = ""
@@ -138,13 +157,14 @@ final class Composer: Identifiable {
 
     var isDirty: Bool { edits != savedEdits }
 
-    /// Anything typed or attached. The addresses its account always puts in Bcc are neither.
+    /// Anything typed or attached. The addresses its account always puts in Bcc and its own
+    /// public key are neither.
     var hasContent: Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             || !(to + cc + bcc.filter { !Self.holds($0, in: alwaysBcc) }).isEmpty
             || [typingTo, typingCc, typingBcc].contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
             || !subject.trimmingCharacters(in: .whitespaces).isEmpty
-            || !files.isEmpty || !kept.isEmpty
+            || files.contains { !$0.isOwnKey } || !kept.isEmpty
     }
 
     func chips(_ field: Field) -> [String] {
@@ -281,7 +301,9 @@ extension Composer {
         bcc = Recipients.chips(draft.bcc)
         showsCcBcc = !cc.isEmpty || !bcc.isEmpty
         subject = draft.subject
-        if draft.protection?.encrypt == true { protection = draft.protection }
+        // As it was saved, Off too: its account's defaults are for new messages.
+        protection = draft.protection?.orNone
+        defaultsOf = from
         let html = draft.html ?? textToHtml(text: draft.body)
         let parts: DraftParts
         if draft.quoted != nil, let quote = draftParts(html: html) {

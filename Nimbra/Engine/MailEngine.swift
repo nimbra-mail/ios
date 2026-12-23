@@ -424,6 +424,62 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// account's default for its own address. Its id. Disk.
     func importGmailSignature(accountId: String, address: String) throws -> String
 
+    // MARK: Signing and encrypting (OpenPGP and S/MIME)
+
+    /// What the account signs and encrypts with, and what its new messages ask for. An error
+    /// (the Keychain refused) is never "no key". Keychain and disk.
+    func accountSecurity(accountId: String) throws -> AccountSecurity
+    /// Disk.
+    func setDefaultProtection(accountId: String, sign: Bool, encrypt: Bool) throws
+    /// The standard new mail uses, for an account with both. Disk.
+    func chooseSecurityScheme(accountId: String, scheme: SecurityScheme) throws
+    /// Why a message cannot be signed or encrypted as it asks; nil when it can. Keychain, disk.
+    func protectionProblem(accountId: String, message: OutgoingMessage) throws -> ProtectionProblem?
+    /// The account's own key: its facts, never the key. Keychain.
+    func openpgpKey(accountId: String) throws -> OpenPgpKey?
+    /// Makes the account a key, in place of any it had. Keychain.
+    func generateOpenpgpKey(accountId: String) throws -> OpenPgpKey
+    /// Imports a secret key; `KeyImport(needsPassphrase)` when it is locked and none is given.
+    /// Keychain.
+    func importOpenpgpKey(accountId: String, bytes: Data, passphrase: String?) throws -> OpenPgpKey
+    /// The public key, armored; nil without one. Keychain.
+    func exportOpenpgpPublicKey(accountId: String) throws -> String?
+    /// The secret key, armored and locked with `passphrase` (nil: open). Keychain.
+    func exportOpenpgpBackup(accountId: String, passphrase: String?) throws -> String?
+    /// Keychain.
+    func removeOpenpgpKey(accountId: String) throws
+    /// Asks the Keychain for the key again on next use. Memory only.
+    func refreshOpenpgpKey(accountId: String)
+    /// The public key as a file to attach; nil without one. Keychain.
+    func openpgpPublicKeyFile(accountId: String) throws -> OutgoingFile?
+    /// People's keys, and the accounts' own. Disk.
+    func openpgpBook() -> [KnownOpenPgpKey]
+    /// Disk.
+    func openpgpKnownKey(fingerprint: String) -> KnownOpenPgpKey?
+    /// The key a changed one took the place of. Disk.
+    func openpgpKeyBefore(fingerprint: String) -> KnownOpenPgpKey?
+    /// Disk.
+    func importOpenpgpPublicKeys(bytes: Data) throws -> [OpenPgpKey]
+    /// Adds the key a message carries as a file, not verified. Network.
+    func addAttachedOpenpgpKey(accountId: String, messageId: String, attachmentId: String) throws -> [OpenPgpKey]
+    /// The person compared the fingerprint, or accepts a changed key. Disk.
+    func verifyOpenpgpKey(fingerprint: String) throws
+    /// Disk.
+    func removeOpenpgpBookKey(fingerprint: String) throws
+    /// Which of `addresses` have no key to encrypt with. Disk.
+    func missingOpenpgpKeys(addresses: [String]) -> [String]
+    /// The key an address's own domain publishes, into the book. Network.
+    func discoverOpenpgpKey(accountId: String, address: String) throws -> OpenPgpKey?
+    /// The key keys.openpgp.org has, into the book: the server learns the address asked
+    /// for, so only when the person asks for it. Network.
+    func searchOpenpgpKeyserver(address: String) throws -> OpenPgpKey?
+    /// The account's certificate: its facts. Keychain.
+    func smimeCertificate(accountId: String) throws -> SecurityCertificate?
+    /// Imports a `.p12` with its private key. Keychain.
+    func importSmimeCertificate(accountId: String, p12: Data, password: String) throws -> SecurityCertificate
+    /// Keychain.
+    func removeSmimeCertificate(accountId: String) throws
+
     // MARK: Pictures in signatures
 
     /// Prepares and keeps a picture for signatures (PNG, JPEG, GIF or WebP, up to 10 MB);

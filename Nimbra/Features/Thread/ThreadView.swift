@@ -36,6 +36,9 @@ struct ThreadView: View {
     @State private var previewURL: URL?
     /// The thread was on screen: when it is gone after that, it left the mailbox.
     @State private var wasShown = false
+    // MARK: Signing and encrypting
+    /// A page of Settings over the thread: a key to compare, or the account's Security.
+    @State private var settingsPage: SettingsRoute?
     // MARK: Mailboxes
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
@@ -221,12 +224,36 @@ struct ThreadView: View {
         } message: { url in
             Text("Opens \(url.shownHost) in your browser to unsubscribe.")
         }
+        // MARK: Signing and encrypting
+        .sheet(isPresented: isPresent($settingsPage), onDismiss: readAgain) {
+            if let settingsPage { SettingsPageSheet(route: settingsPage) }
+        }
+        .task(id: holdsKeyFile) {
+            // Add key is offered to an account with a key of its own.
+            if holdsKeyFile { await app.loadKeys(id.account) }
+        }
         // MARK: Mailboxes
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
         .quickLookPreview($previewURL)
+        // Closed, or another file shown: the one before it goes.
+        .onChange(of: previewURL) { before, _ in
+            if let before { AttachmentFiles.remove(before) }
+        }
         .task(id: id) { await app.open(id) }
         .onDisappear { AttachmentFiles.remove(for: id) }
+    }
+
+    /// Whether any of its messages has an OpenPGP key attached.
+    private var holdsKeyFile: Bool {
+        let messages = app.thread(id)?.messages ?? []
+        return messages.contains { $0.attachments.contains { isOpenpgpKeyFile(mime: $0.mime) } }
+    }
+
+    /// Back from a page of Settings: a key imported there may open a message that was locked.
+    private func readAgain() {
+        guard app.thread(id)?.messages.contains(where: \.isLocked) == true else { return }
+        Task { await app.loadMessages(id) }
     }
 
     /// What the thread sets aside here, in a line with Show (or Hide), as Gmail does: "1
@@ -352,6 +379,7 @@ struct ThreadView: View {
                             message: message, thread: id,
                             open: { follow($0, in: app.thread(id)) },
                             preview: { previewURL = $0 },
+                            settings: { settingsPage = $0 },
                             isOpen: entryOpen,
                             toggle: toggle(message, open: !entryOpen, in: thread),
                             // A short conversation's folded messages are laid out ahead, so

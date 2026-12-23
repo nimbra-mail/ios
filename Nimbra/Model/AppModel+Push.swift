@@ -312,7 +312,8 @@ extension AppModel {
             let account = note.account
             guard let rows = await engine(for: account, work: { try $0.cachedThreads(accountId: account, mailbox: .inbox) }),
                   let row = rows.first(where: { $0.id == note.thread && $0.unread }) else { continue }
-            await notifier.post(await withPicture(MailNotification.thread(row, account: account, sound: preferences.notificationSound, soundName: notificationStore.soundName)))
+            let listed = MailNotification.thread(row, account: account, sound: preferences.notificationSound, soundName: notificationStore.soundName)
+            await notifier.post(await withPicture(await withheldListed(listed)))
         }
     }
 }

@@ -54,6 +54,8 @@ its own file:
 | `AppModel+Compose.swift`      | The composer (`Composer`): opening it, drafts saved once typing pauses, signatures, suggestions |
 | `AppModel+ComposeHooks.swift` | What other areas call: `compose`, `startAnswer`, `openDraft`, `openMailto`, `startUnsubscribe`, `catchUpOutbox`, `outboxDeadline` |
 | `AppModel+Sending.swift`      | Send (held for the undo time, Undo in the toast), waiting for the connection, Send later, the toast (`show(_:undo:)`) |
+| `AppModel+Protection.swift`   | What a message asks to be signed and encrypted with, read before anything is saved or sent; Find key; Send unencrypted |
+| `AppModel+Keys.swift`         | The accounts' keys and certificates, other people's keys (Settings › Keys), Add key |
 | `AppModel+Search.swift`       | Search: the device's matches at once, then the server's, a page at a time    |
 | `AppModel+AllInboxes.swift`   | All inboxes: every account's inbox merged, a page more as it scrolls         |
 | `AppModel+AttachmentFlags.swift` | Paperclips on Gmail rows: asked in the background after a page lands, a run of 50 at a time, one call per account |
@@ -92,6 +94,18 @@ off, whose every call that opens them the engine refuses. Anything that asks the
 **Errors.** `engine(for: account, report: …) { … }` returns nil on failure and hands the error to `handle`: offline sets
 `isOffline` (never an alert), a gone sign-in adds the account to `signedOut`, and `report: true` (what a person did)
 sets `alert`. `reached(account)` clears both when a call got through to the server.
+
+**Signing and encrypting** (`AppModel+Protection`, `AppModel+Keys`, `Protection`, `Seal`). A message goes out with all
+the protection it asks for, or it stays in Compose. `Composer.protection` starts from the account's defaults, which
+`ensureProtection` reads before anything is saved or sent (a Keychain that refuses stops both); From only ever adds to
+it, and drafts carry it. `sealable` asks the engine's `protectionProblem` before every Send and Send later; what it
+refuses is a `ProtectionBlock`, shown as a card. Less is only what the person taps: `SendWithout` holds for one sending
+of exactly that message. A closed message that could not be saved comes back (`unsavedComposers`). A signature reads as
+trusted only by `MessageSecurity.seals`. Screens that show or take a secret are `coveredInSwitcher()`; passphrases live
+in the screen's own state only, and key files are read in memory, up to a size, by `KeyFile`. What was decrypted stays
+in the engine's store: notifications go through `withheld`, which keeps back the subject and words of anything not known
+to have come in the clear, and attachments of encrypted mail are shared from memory (`AttachmentDownload`). Quick Look
+takes only a file: `AttachmentFiles` writes it with complete protection and removes it as the preview closes.
 
 **Senders' pictures.** `SenderAvatar` draws `AvatarView`'s initials at once and tells `app.pictures` (`SenderPictures`)
 while it is on screen, keyed by address, the mail's authenticity (passed on from the row or message as it is) and the

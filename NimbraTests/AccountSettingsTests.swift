@@ -437,7 +437,7 @@ struct AccountSettingsTests {
 
     @Test func aProtectedMessageThatCannotGoSaysWhy() {
         let missing = MailError(NimbraError.Protection(problem: .missingKeys(scheme: .openPgp, addresses: ["ana@example.com"])))
-        #expect(missing.message == "This message can’t be encrypted: there is no key or certificate for ana@example.com.")
+        #expect(missing.message == "Can’t encrypt for ana@example.com: there is no OpenPGP key for them yet.")
         #expect(MailError(NimbraError.KeyImport(problem: .wrongPassphrase)) == .keyImport(.wrongPassphrase))
     }
 }

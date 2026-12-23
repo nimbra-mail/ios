@@ -74,6 +74,8 @@ extension AppModel {
         waitingMessages[id] = nil
         queuedChanges[id] = nil
         scheduledSends[id] = nil
+        accountKeys[id] = nil
+        keysRefused[id] = nil
         inboxCurrentSince[id] = nil
         filesWanted[id] = nil
         filesAsking.removeValue(forKey: id)?.cancel()
@@ -124,7 +126,7 @@ extension AppModel {
             let unsaved = closed.values.filter { $0.from == id && $0.isDirty && $0.hasContent }
             guard unsaved.isEmpty else {
                 unsavedComposers += unsaved
-                alert = notSaved
+                alert = unsaved.first?.saveRefused ?? notSaved
                 return false
             }
             guard let open = shown else { return true }
@@ -140,7 +142,7 @@ extension AppModel {
             await saveDraft(open)
             // Typed in while it was saving: saved again. Not saved at all: it stays open.
             if open.isDirty, open.savedEdits == saved, !open.isSaving {
-                alert = notSaved
+                alert = open.saveRefused ?? notSaved
                 return false
             }
         }

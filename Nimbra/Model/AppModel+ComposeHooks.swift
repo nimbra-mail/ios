@@ -16,6 +16,7 @@ extension AppModel {
         composer.alias = account(from)?.newMessageAlias
         composer.applyAlwaysBcc(account(from)?.alwaysBcc ?? [])
         composer.signature = await startingSignature(for: from, alias: composer.alias)
+        await startProtected(composer)
         present(composer)
     }
 
@@ -25,10 +26,15 @@ extension AppModel {
     func startAnswer(_ answer: Answer, to thread: MailThread.ID) async {
         let date = self.thread(thread)?.latest?.date ?? self.thread(thread)?.date ?? clock.now()
         let dateText = date.formatted(date: .abbreviated, time: .shortened)
-        let started = await engine(for: thread.account, report: true) {
-            try $0.startAnswer(accountId: thread.account, threadId: thread.thread, kind: answer.kind, dateText: dateText)
+        // With whether what it answers came encrypted: not known, the answer does not open, as
+        // it would quote it in the clear.
+        let begun = await engine(for: thread.account, report: true) { engine -> (DraftStart, MessageProtection?) in
+            let started = try engine.startAnswer(accountId: thread.account, threadId: thread.thread, kind: answer.kind, dateText: dateText)
+            let read = try engine.cachedThread(accountId: thread.account, threadId: thread.thread)
+                ?? engine.readThread(accountId: thread.account, threadId: thread.thread)
+            return (started, .answering(read.messages))
         }
-        guard let started else { return }
+        guard let (started, protection) = begun else { return }
         let composer = Composer(kind: answer.composerKind, from: thread.account)
         composer.answers = thread
         composer.to = started.to
@@ -44,6 +50,8 @@ extension AppModel {
         composer.signature = started.signature.map { Composer.Signature($0) }
         // From the alias the answered message was sent to, as on the Mac.
         composer.alias = account(thread.account)?.alias(started.from)
+        composer.protection = protection
+        await startProtected(composer)
         present(composer)
     }
 
@@ -86,6 +94,7 @@ extension AppModel {
             let known = await signatures(for: thread.account)
             composer.signature?.id = await savedSignature(like: signature.html, in: known)
         }
+        await loadSecurity(composer)
         present(composer)
     }
 
@@ -141,6 +150,7 @@ extension AppModel {
         Task {
             let signature = await startingSignature(for: from, alias: alias)
             if composer.signature == nil, composer.from == from, composer.alias == alias { composer.signature = signature }
+            await startProtected(composer)
         }
         return true
     }
@@ -162,6 +172,9 @@ extension AppModel {
         composer.written = body.isEmpty ? "<div><br></div>" : textToHtml(text: body)
         composer.signature = nil
         composer.applyAlwaysBcc(self.account(account)?.alwaysBcc ?? [])
+        // A program reads it: no key with it, whatever the account's new messages carry.
+        composer.wantsKey = false
+        await startProtected(composer)
         present(composer)
     }
 

@@ -135,8 +135,9 @@ final class AppModel {
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
     /// Composers closed whose last save is not done, by closing (`close`).
     @ObservationIgnored var closingComposers: [UUID: Composer] = [:]
-    /// Closed composers whose save failed while their account was being turned off: kept so
-    /// nothing written is lost, and shown again once Settings closes (`turnAccountOff`).
+    /// Closed composers whose save failed (they cannot be protected as they ask, offline, their
+    /// account being turned off): kept so nothing written is lost, and shown again once
+    /// nothing else is written and Settings is closed (`keepUnsaved`, `turnAccountOff`).
     @ObservationIgnored var unsavedComposers: [Composer] = []
     /// Drafts saved here, by every thread Drafts may list them under: Gmail puts a draft
     /// that is not a reply in a new thread at every save, so its row opens it by its draft
@@ -211,6 +212,15 @@ final class AppModel {
     var preferences = Preferences.standard
     /// Each account's signatures, as last read (`loadSignatures`).
     var signatures: [Account.ID: [SignatureInfo]] = [:]
+
+    // MARK: Keys and certificates (`AppModel+Keys`)
+
+    /// What each account signs and encrypts with, as last read (`loadKeys`): nothing secret.
+    var accountKeys: [Account.ID: AccountKeys] = [:]
+    /// Why an account's keys could not be read, in words: it is never shown as one without.
+    var keysRefused: [Account.ID: String] = [:]
+    /// People's OpenPGP keys, the accounts' own aside; nil until read (`loadKeyBook`).
+    var keyBook: [KnownOpenPgpKey]?
 
     // MARK: Mailboxes · All inboxes, labels, blocking, search
 

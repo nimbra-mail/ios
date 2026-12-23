@@ -75,6 +75,7 @@ extension AppModel {
         accountStorage[id] = nil
         forgetMail(of: id)
         forgetFirstSync(id)
+        setAttachesOwnKey(false, for: id)
         await reloadAccounts()
         await forgetPush(id)
         if accounts.isEmpty {

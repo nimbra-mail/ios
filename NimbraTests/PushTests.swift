@@ -322,6 +322,8 @@ struct PushTests {
             state.changes["o1"] = news([t1, t2])
             state.changes["i1"] = news([Fixture.row("x", unread: true)])
             state.cached[ListingKey(account: "o1", mailbox: .inbox)] = [t1, t2]
+            // Known to have come in the clear: its subject shows.
+            state.kept["t2"] = NimbraCore.MailThread(id: "t2", messages: [SecurityFixture.message()])
         }
         await app.checkForNewMail(canAsk: false)
         // Only the account the push does not cover shows its mail (and its summary).

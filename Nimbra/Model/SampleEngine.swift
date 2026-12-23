@@ -46,6 +46,9 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Spaces
     /// The Spaces (`SampleEngine+Spaces`): none unless the demo asks for them.
     let spaceBook = Mutex(SpaceBook())
+    // MARK: Signing and encrypting
+    /// The keys and certificates (`SampleEngine+Security`).
+    let keys: Mutex<SampleSecurity>
 
     /// How long the demo's first listing of the inbox takes (`-FirstSync YES`).
     static let firstSyncHold: TimeInterval = 8
@@ -65,6 +68,7 @@ nonisolated final class SampleEngine: MailEngine {
         ))
         self.offline = offline
         self.signedOut = signedOut
+        keys = Mutex(SampleSecurity(accounts: accounts))
     }
 
     // MARK: Setup
@@ -906,7 +910,7 @@ nonisolated final class SampleEngine: MailEngine {
         }
         return DraftMessage(
             id: threadId, threadId: threadId, to: message.to, cc: message.cc, bcc: message.bcc, subject: message.subject, body: message.body,
-            quoted: start?.quoted, html: message.html, attachments: message.kept, reply: message.reply, from: message.from
+            quoted: start?.quoted, html: message.html, attachments: message.kept, reply: message.reply, from: message.from, protection: message.protection
         )
     }
 
@@ -1184,7 +1188,8 @@ nonisolated final class SampleEngine: MailEngine {
             authenticity: SampleData.authenticity(of: message.from),
             // What the user wrote is the account's own copy (its Sent or Drafts).
             ownCopy: SampleData.accounts.contains { $0.email.lowercased() == message.from.email.lowercased() },
-            bin: message.bin, unread: message.unread, draft: message.isDraft
+            bin: message.bin, unread: message.unread,
+            security: message.security, protectedSubject: message.protectedSubject, draft: message.isDraft
         )
     }
 }
