@@ -95,6 +95,11 @@ nonisolated extension Message {
     /// It came encrypted and nothing here opens it: there is nothing of it to show.
     var isLocked: Bool { security?.encryption == .locked }
 
+    /// S/MIME decrypted it, and its encryption does not show that it was changed on the way:
+    /// an image put around the secret text would send it to whoever changed it (EFAIL).
+    /// OpenPGP mail that was changed is never decrypted.
+    var isChangeable: Bool { security?.scheme == .smime && security?.encryption == .decrypted }
+
     /// It came encrypted, opened here or not: what it says and its files stay off the disk and
     /// out of notifications.
     var isSealed: Bool { protectedSubject != nil || (security.map { $0.encryption != .none } ?? false) }

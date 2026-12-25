@@ -121,10 +121,10 @@ struct MessageView: View {
         if readerImagesDiffer {
             ReaderImagesStrip(shown: app.readerImagesShown(thread)) { app.flipReaderImages(thread) }
         } else if hidesImages {
-            RemoteImagesNotice(choices: app.alwaysLoadChoices(message)) {
+            RemoteImagesNotice(choices: app.alwaysLoadChoices(message, in: thread)) {
                 app.imagesAllowed.insert(message.id)
             } always: { choice in
-                Task { await app.alwaysLoadImages(choice, for: message) }
+                Task { await app.alwaysLoadImages(choice, for: message, in: thread) }
             }
         }
         if let changed = changedKey {
@@ -291,7 +291,7 @@ struct MessageView: View {
     @ViewBuilder
     private var content: some View {
         if app.showsOriginal(message), let html = message.html {
-            MailHTMLView(html: html, images: app.loadsImages(message), open: open) {
+            MailHTMLView(html: html, images: app.loadsImages(message, in: thread), open: open) {
                 withAnimation(.smooth(duration: 0.35)) { htmlIsReady = true }
             }
                 // Edge to edge: the mail's own background fills the width, and its page
@@ -315,7 +315,7 @@ struct MessageView: View {
     /// reader, only while it shows images at all.
     private var hidesImages: Bool {
         if app.showsOriginal(message), let html = message.html {
-            return !app.loadsImages(message) && MailDocument.hasRemoteImages(html)
+            return !app.loadsImages(message, in: thread) && MailDocument.hasRemoteImages(html)
         }
         return readerHasImages && app.readerImagesShown(thread) && !app.readerLoadsImages(message, in: thread)
     }

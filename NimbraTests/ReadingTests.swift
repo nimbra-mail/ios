@@ -362,13 +362,14 @@ struct ReadingTests {
         let app = Fixture.app(FakeEngine())
         let html = Message(id: "h", from: SampleData.mira, to: [], date: .now, body: "", html: "<img src=https://a/x>")
         let plain = Message(id: "p", from: SampleData.mira, to: [], date: .now, body: "")
+        let thread = Nimbra.MailThread.ID(account: "g1", thread: "t1")
         app.readingOptions.loadImages = true
-        #expect(app.showsOriginal(html) && app.loadsImages(html))
-        #expect(!app.loadsImages(plain))
+        #expect(app.showsOriginal(html) && app.loadsImages(html, in: thread))
+        #expect(!app.loadsImages(plain, in: thread))
         app.readingOptions.loadImages = false
-        #expect(!app.loadsImages(html))
+        #expect(!app.loadsImages(html, in: thread))
         app.imagesAllowed.insert("h")
-        #expect(app.loadsImages(html))
+        #expect(app.loadsImages(html, in: thread))
         // Switching one message to the reader, and back.
         app.switchView(html)
         #expect(!app.showsOriginal(html))
