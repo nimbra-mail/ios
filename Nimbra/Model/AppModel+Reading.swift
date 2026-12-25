@@ -176,15 +176,45 @@ extension AppModel {
     /// Whether a message's remote images load: the original view follows Preferences (Load
     /// remote images, or a sender whose images always load and whose message passed DMARC:
     /// the engine's `imagesLoad`), the reader asks every time, as on the Mac. The user's own
-    /// copies follow the plain setting. "Load images" allows them for the session.
-    func loadsImages(_ message: Message) -> Bool {
+    /// copies follow the plain setting. "Load images" allows them for the session: the only
+    /// way in Spam and Trash (`isBinned`), and in a conversation with a message S/MIME
+    /// decrypted (`Message.isChangeable`) unless its sender is listed and passed DMARC.
+    func loadsImages(_ message: Message, in thread: MailThread.ID) -> Bool {
         if imagesAllowed.contains(message.id) { return true }
-        guard showsOriginal(message) else { return false }
-        if message.ownCopy { return readingOptions.loadImages }
+        guard showsOriginal(message), !isBinned(message, in: thread) else { return false }
+        let loadImages = readingOptions.loadImages && !conversation(of: message, in: thread).contains(where: \.isChangeable)
+        if message.ownCopy { return loadImages }
+        if message.isChangeable, message.authenticity != .pass { return false }
         var rule = preferences
-        rule.loadImages = readingOptions.loadImages
+        rule.loadImages = loadImages
         rule.imagesFrom = readingOptions.imagesFrom
         return imagesLoad(preferences: rule, address: message.from.email, authenticity: message.authenticity)
+    }
+
+    /// Whether a message is in Spam or Trash, or its conversation in Spam, wherever it is
+    /// open (a search finds it too): an image loading there tells a spammer that someone reads
+    /// the address. Trash counts because spam is deleted into it. A conversation with only
+    /// some message deleted is not, but that message is.
+    func isBinned(_ message: Message, in thread: MailThread.ID) -> Bool {
+        message.bin != nil || conversation(of: message, in: thread).contains { $0.bin == .spam } || isListedOnlyInBins(thread)
+    }
+
+    /// A message with the others of its conversation, those set aside too.
+    private func conversation(of message: Message, in thread: MailThread.ID) -> [Message] {
+        [message] + (opened[thread].map { $0.messages + $0.aside } ?? [])
+    }
+
+    /// Whether every list a thread is in is a Trash or a Spam: for messages that do not say
+    /// where they are (kept before they did, or a shared mailbox's, whose folders are its own).
+    private func isListedOnlyInBins(_ id: MailThread.ID) -> Bool {
+        let keys = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key)
+        return !keys.isEmpty && keys.allSatisfy { key in
+            if case .label(let label) = key.mailbox {
+                let role = sharedFolder(label, in: id.account)?.role
+                return role == .trash || role == .spam
+            }
+            return Self.bin(of: key.mailbox) != nil
+        }
     }
 
     // MARK: Images in the reader
@@ -206,14 +236,15 @@ extension AppModel {
     /// them is asking for them to load). Never while they are left out.
     func readerLoadsImages(_ message: Message, in thread: MailThread.ID) -> Bool {
         guard readerImagesShown(thread) else { return false }
-        return loadsImages(message) || !readingOptions.readerImages
+        return loadsImages(message, in: thread) || !readingOptions.readerImages
     }
 
     /// What "Always from" adds to the senders whose images always load for this message:
     /// its address, and its domain. Empty unless the message passed DMARC (a forged sender
-    /// is never trusted), is someone else's, and its sender is not listed already.
-    func alwaysLoadChoices(_ message: Message) -> [ImagesSource] {
-        guard message.authenticity == .pass, !message.ownCopy,
+    /// is never trusted), is someone else's, is not in Spam or Trash (where the list
+    /// loads nothing), and its sender is not listed already.
+    func alwaysLoadChoices(_ message: Message, in thread: MailThread.ID) -> [ImagesSource] {
+        guard message.authenticity == .pass, !message.ownCopy, !isBinned(message, in: thread),
               !imagesListed(imagesFrom: readingOptions.imagesFrom, address: message.from.email) else { return [] }
         return [false, true].compactMap { wholeDomain in
             imagesEntry(address: message.from.email, wholeDomain: wholeDomain).map { ImagesSource(entry: $0, wholeDomain: wholeDomain) }
@@ -222,8 +253,8 @@ extension AppModel {
 
     /// Always loads remote images from the message's sender or their domain: added to
     /// Preferences (read again first, so nothing else changes), and the message's load at once.
-    func alwaysLoadImages(_ source: ImagesSource, for message: Message) async {
-        guard alwaysLoadChoices(message).contains(source) else { return }
+    func alwaysLoadImages(_ source: ImagesSource, for message: Message, in thread: MailThread.ID) async {
+        guard alwaysLoadChoices(message, in: thread).contains(source) else { return }
         imagesAllowed.insert(message.id)
         guard await loadPreferences(), !preferences.imagesFrom.contains(source.entry) else { return }
         await setPreference(\.imagesFrom, preferences.imagesFrom + [source.entry])

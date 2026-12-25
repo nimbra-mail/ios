@@ -100,6 +100,8 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - **A warning before your password goes to another organization.** When the mail server listed for an address belongs to someone else, Nimbra names it and asks before sending your password there (core 0.1.118).
 
 ### Fixed
+- **Opening spam no longer tells its sender.** With Load remote images on, as it is unless you turn it off, an email opened in Spam loaded its images, which can tell a spammer that your address is read, when, and from which IP address. In Spam and in Trash, where deleted spam goes, images now always wait for Load images, wherever you open the email from. Thanks, [kurrat](https://github.com/kurrat).
+- **Images wait in mail encrypted with S/MIME.** S/MIME can't show that an encrypted email was changed on its way, and a changed one could send its text to someone else through an image. Remote images in such conversations now wait for Load images, except from senders whose images you always load, when the email passed its sender check. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **A message closed offline is kept.** Closing one while you're offline now keeps it on your iPhone and saves it to Drafts when you're back. Nimbra says so once, instead of opening it again and again.
 - **Undo works on a snooze in All inboxes.** Undo after snoozing there puts the conversation back there at once.
 - **New mail shows in All inboxes at once.** All inboxes could stay on Inbox zero for several seconds after new mail was counted, while the account's own inbox already listed it. Each account's mail now appears there as soon as it arrives, without waiting for the other accounts. Thanks, [jab098](https://github.com/jab098).
