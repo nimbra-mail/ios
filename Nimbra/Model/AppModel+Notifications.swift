@@ -104,22 +104,41 @@ extension AppModel {
     /// Asks every account's server (or `only` those) what is new since the last look and
     /// notifies about it. `canAsk`: in front, the first new mail brings up 16 · Ask when
     /// Nimbra never asked. Network.
-    func checkForNewMail(canAsk: Bool, only: Set<Account.ID>? = nil) async {
-        guard !isCheckingMail, !accounts.isEmpty else {
-            PushLog.logger.notice("check: skipped, already checking \(self.isCheckingMail, privacy: .public)")
-            return
-        }
-        isCheckingMail = true
-        defer { isCheckingMail = false }
-        guard let preferences = await engine(work: { $0.preferences() }) else { return }
+    @discardableResult
+    func checkForNewMail(canAsk: Bool, only: Set<Account.ID>? = nil, waitForGate: Duration? = nil) async -> Bool {
+        guard !accounts.isEmpty else { return true }
+        guard let preferences = await engine(work: { $0.preferences() }) else { return false }
         let ids = accounts.map(\.id).filter { only?.contains($0) ?? true }
         // A slow connection must not consume the time another account has to notify.
-        await withDiscardingTaskGroup { group in
+        let checked = await withTaskGroup(of: Bool.self) { group in
             for account in ids {
-                group.addTask { await self.checkForNewMail(in: account, preferences: preferences, canAsk: canAsk) }
+                group.addTask { await self.checkInTurn(account, preferences: preferences, canAsk: canAsk, waitForGate: waitForGate) }
             }
+            var all = true
+            for await one in group where !one { all = false }
+            return all
         }
+        guard !Task.isCancelled else { return false }
         await showOverduePushMail(preferences)
+        return checked && !Task.isCancelled
+    }
+
+    /// One account's check, once the one already running for it is done, so it starts from
+    /// the cursor that one left. False when its turn did not come (cancelled, or `waitForGate`
+    /// passed).
+    private func checkInTurn(_ account: Account.ID, preferences: Preferences, canAsk: Bool, waitForGate: Duration?) async -> Bool {
+        let gate = mailCheckGates[account] ?? MailCheckGate()
+        mailCheckGates[account] = gate
+        if gate.isHeld { PushLog.logger.notice("check: waiting for current account check") }
+        let acquired = await gate.acquire(within: waitForGate)
+        if acquired {
+            if accounts.contains(where: { $0.id == account }) {
+                await checkForNewMail(in: account, preferences: preferences, canAsk: canAsk)
+            }
+            gate.release()
+        }
+        if !gate.isHeld, mailCheckGates[account] === gate { mailCheckGates.removeValue(forKey: account) }
+        return acquired
     }
 
     /// Each account owns its own cursor. The checks may run side by side, while the

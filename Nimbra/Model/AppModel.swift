@@ -370,8 +370,9 @@ final class AppModel {
     @ObservationIgnored var deviceDefaults = UserDefaults.standard
     /// The app is in front (`RootView`): what it has to say is said there.
     @ObservationIgnored var isInFront = false
-    /// A check for new mail is running: another one would notify twice.
-    @ObservationIgnored var isCheckingMail = false
+    /// Checks read and advance each account's notification cursor one at a time.
+    @ObservationIgnored var mailCheckGates: [Account.ID: MailCheckGate] = [:]
+    var isCheckingMail: Bool { mailCheckGates.values.contains(where: \.isHeld) }
     /// When each account's inbox was last brought up to date (its start): what it lists as
     /// read is the truth for notifications shown before then (`withdrawReadNotifications`).
     @ObservationIgnored var inboxCurrentSince: [Account.ID: Date] = [:]

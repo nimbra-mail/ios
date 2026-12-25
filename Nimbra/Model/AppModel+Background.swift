@@ -72,12 +72,16 @@ extension AppModel {
         let work = Task {
             await wakeDueSnoozes()
             guard !Task.isCancelled else { return }
+            // A notification check may be waiting for the foreground to finish. Due
+            // sends must still get their chance within the background time.
+            // In front, the app says it itself.
+            let inBackground = !(isInFront && phase == .signedIn)
+            async let sent: Void = catchUpOutbox(inBackground: inBackground)
             await checkForNewMail(canAsk: false)
             guard !Task.isCancelled else { return }
             await withdrawReadNotificationsInBackground()
             guard !Task.isCancelled else { return }
-            // In front, the app says it itself.
-            await catchUpOutbox(inBackground: !(isInFront && phase == .signedIn))
+            await sent
             guard !Task.isCancelled else { return }
             // MARK: Push: renewed when due.
             await syncPush()
@@ -166,19 +170,23 @@ extension AppModel {
     /// (`BlockingWork.run`).
     private static func finishes(_ work: Task<Void, Never>, within budget: Duration) async -> Bool {
         let race = Race()
-        return await withCheckedContinuation { continuation in
-            let timer = Task {
-                try? await Task.sleep(for: budget)
-                if race.finish(false, continuation) {
-                    work.cancel()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                let timer = Task {
+                    try? await Task.sleep(for: budget)
+                    if race.finish(false, continuation) {
+                        work.cancel()
+                    }
+                }
+                Task {
+                    await work.value
+                    if race.finish(!work.isCancelled, continuation) {
+                        timer.cancel()
+                    }
                 }
             }
-            Task {
-                await work.value
-                if race.finish(true, continuation) {
-                    timer.cancel()
-                }
-            }
+        } onCancel: {
+            work.cancel()
         }
     }
 }
