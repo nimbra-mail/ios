@@ -39,6 +39,9 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Settings
     /// Preferences and signatures (`SampleEngine+Settings`).
     let settings = Mutex(SampleSettings())
+    // MARK: Templates
+    /// The mail templates (`SampleEngine+Templates`).
+    let templateBook: Mutex<TemplateBook>
     // MARK: Apple Contacts
     /// The cards handed over (`SampleEngine+SystemContacts`): none until Apple Contacts is on.
     let systemContacts = Mutex<[SystemContact]>([])
@@ -62,8 +65,9 @@ nonisolated final class SampleEngine: MailEngine {
 
     init(
         accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false, signedOut: Set<String> = [],
-        firstSync: Bool = false
+        firstSync: Bool = false, templates: [MailTemplate] = SampleData.templates
     ) {
+        templateBook = Mutex(TemplateBook(templates))
         let ids = Set(accounts.map(\.id))
         state = Mutex(State(
             accounts: accounts, items: items,

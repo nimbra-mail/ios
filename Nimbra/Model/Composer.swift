@@ -202,7 +202,7 @@ final class Composer: Identifiable {
     /// Anything typed or attached. The addresses its account always puts in Bcc and its own
     /// public key are neither.
     var hasContent: Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || TemplateText.hasPicture(written)
             || !(to + cc + bcc.filter { !Self.holds($0, in: alwaysBcc) }).isEmpty
             || [typingTo, typingCc, typingBcc].contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
             || !subject.trimmingCharacters(in: .whitespaces).isEmpty

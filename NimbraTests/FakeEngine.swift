@@ -188,6 +188,13 @@ nonisolated final class FakeEngine: MailEngine {
         // MARK: Account settings
         /// What `roleFolders` answers, by account.
         var roleFolders: [String: [RoleFolder]] = [:]
+        // MARK: Templates (`FakeEngine+Templates`)
+        var templateBook = TemplateBook()
+        /// The templates in the backup, added by `importSettingsBackup`.
+        var backupTemplates: [MailTemplate] = []
+        /// Holds each `templates` until signalled, once it said it started.
+        var templatesGate: DispatchSemaphore?
+        var templatesStarted: AsyncStream<Void>.Continuation?
         // MARK: Spaces
         /// The Spaces, as the engine keeps them (`FakeEngine+Spaces`).
         var spaceBook = SpaceBook()
@@ -346,6 +353,7 @@ nonisolated final class FakeEngine: MailEngine {
                     jmapPassword: false, replyTo: "", gmailSignature: false
                 ))
             }
+            state.templateBook.templates += state.backupTemplates
             return review
         }
     }

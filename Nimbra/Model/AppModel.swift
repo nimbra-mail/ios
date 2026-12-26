@@ -129,6 +129,14 @@ final class AppModel {
     var gatekeeperOn: Set<Account.ID> = []
     var changingGatekeeper: Set<Account.ID> = []
 
+    // MARK: Templates
+
+    /// The mail templates, in the order they were made: one list for every account and Space
+    /// (`AppModel+Templates`).
+    var templates: [SavedTemplate] = []
+    /// Bumped by each read of them: an older read keeps nothing it brings.
+    @ObservationIgnored var templatesRevision = 0
+
     // MARK: Compose
 
     /// The message being written, while the composer is up (`AppModel+Compose`).
@@ -454,13 +462,14 @@ final class AppModel {
     /// held a while (`-FirstSync YES`, the first-sync card).
     /// `spaces`: the desktop sample's three Spaces over a third account (`-SampleSpaces YES`).
     /// `gatekeeper`: on for the work account, with four people waiting (`-Gatekeeper YES`).
+    /// `templates`: the mail templates it has, none with `-Templates none`.
     static func sample(
         signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], appleContacts: SampleContactSource.Demo = .off,
-        firstSync: Bool = false, spaces: Bool = false, gatekeeper: Bool = false
+        firstSync: Bool = false, spaces: Bool = false, gatekeeper: Bool = false, templates: [MailTemplate] = SampleData.templates
     ) -> AppModel {
         let spaced = signedIn && spaces
         let accounts = spaced ? SampleData.spaced : signedIn ? SampleData.accounts : []
-        let engine = SampleEngine(accounts: accounts, offline: offline, signedOut: signedOut, firstSync: firstSync)
+        let engine = SampleEngine(accounts: accounts, offline: offline, signedOut: signedOut, firstSync: firstSync, templates: templates)
         if spaced { engine.makeSampleSpaces() }
         if signedIn, gatekeeper { try? engine.setScreener(accountId: SampleData.work.id, on: true) }
         let contacts = SystemContacts(source: SampleContactSource(demo: appleContacts), isOn: appleContacts.isOn)

@@ -388,6 +388,25 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// mail being read. (`Engine` answers with the free function.)
     func contactScanPauseSeconds() -> UInt32
 
+    // MARK: Templates
+
+    /// The mail templates, in the order they were made: every account's. Memory only.
+    func templates() -> [MailTemplate]
+    /// The template of that name (case and spaces aside), which `saveTemplate` would replace.
+    /// Memory only.
+    func templateNamed(name: String) -> MailTemplate?
+    /// Saves a message as a template: `html` is what was written, without the signature and the
+    /// quote. One of that name is replaced, in its place; without a name it is `untitled`. As it
+    /// was kept. This and the next three throw `TemplateError`. Disk.
+    func saveTemplate(name: String, untitled: String, subject: String, html: String) throws -> MailTemplate
+    /// An empty name changes nothing. Disk.
+    func renameTemplate(templateId: String, name: String) throws
+    /// The template as it was, for `restoreTemplate`; nil when there is no such one. Disk.
+    func deleteTemplate(templateId: String) throws -> DeletedTemplate?
+    /// Puts a deleted template back in its place, unless its name was taken since or there is
+    /// no room for it. Disk.
+    func restoreTemplate(deleted: DeletedTemplate) throws
+
     // MARK: Sending
 
     /// Checks and keeps the message, held for the undo time. Disk and Keychain.
