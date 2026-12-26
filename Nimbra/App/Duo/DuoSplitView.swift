@@ -102,7 +102,6 @@ struct DuoSplitView: View {
                             detail(window: window, sky: DuoSky(window: window, posture: posture, isOn: false, isClear: isInboxZero), origin: .zero)
                                 // Its actions float over the tab bar, across both columns.
                                 .environment(\.threadActionsAreCompact, true)
-                                .environment(\.keepsTabBar, true)
                         }
                     }
                     .background { sky.at(.zero) }

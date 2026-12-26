@@ -60,16 +60,21 @@ struct MailboxesView: View {
                     .pullToRefresh { await refresh(); return nil }
                     // The page's slide (a fade with Reduce Motion) when another Space shows.
                     .animation(.smooth(duration: 0.3), value: app.activeSpace)
-                    // MARK: Spaces: the switcher above the tab bar; a sideways swipe steps.
+                    // MARK: Spaces: a sideways swipe steps. The phone switches in its bar
+                    // (`PhoneTabBarView`); beside a list (the Duo's open screen, which has the
+                    // system's bar), the switcher sits above the tabs.
                     .simultaneousGesture(spaceSwipe, including: app.hasSpaces ? .all : .subviews)
                     .safeAreaInset(edge: .bottom) {
-                        SpaceSwitcher()
-                            .padding(.leading, FloatingChrome.margin)
-                            .padding(.trailing, FloatingChrome.margin + Self.composeRoom)
-                            .padding(.bottom, 12)
+                        if opensMailbox != nil {
+                            SpaceSwitcher()
+                                .padding(.leading, FloatingChrome.margin)
+                                .padding(.trailing, FloatingChrome.margin + Self.composeRoom)
+                                .padding(.bottom, 12)
+                        }
                     }
                 }
             }
+            .clearsTabBar()
             .background(Color.bgList)
             .onChange(of: reselections) {
                 if !path.isEmpty {

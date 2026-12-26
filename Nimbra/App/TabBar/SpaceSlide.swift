@@ -1,0 +1,60 @@
+import Foundation
+
+/// What a finger moving on the Spaces does: opens the row out of the button and picks along
+/// it, scrolls the open row, or picks along an open row with nothing to scroll.
+nonisolated enum SpaceDrag: Equatable, Sendable {
+    case slide, scroll
+
+    /// A finger that moved this far is no longer a tap or a hold.
+    static let threshold: CGFloat = 8
+
+    init(wasOpen: Bool, scrolls: Bool) {
+        self = wasOpen && scrolls ? .scroll : .slide
+    }
+}
+
+/// Press and slide: the Space under the finger, picked when it lifts.
+nonisolated struct SpaceSlide: Equatable, Sendable {
+    enum Outcome: Equatable, Sendable {
+        case pick(Int)
+        /// New Space.
+        case add
+        /// The finger hardly left the button: the row stays open, as after a tap.
+        case stay
+        /// It lifted well above the bar.
+        case cancel
+    }
+
+    private(set) var target: SpaceRow.Target?
+    /// + opens under the finger that pressed the button: it counts only once the finger has
+    /// been somewhere else.
+    private var hasLeftButton: Bool
+
+    init(current: Int, wasOpen: Bool) {
+        target = .space(current)
+        hasLeftButton = wasOpen
+    }
+
+    /// The Space shown under the finger.
+    var space: Int? {
+        if case .space(let index) = target { index } else { nil }
+    }
+
+    /// True when something else is under the finger now.
+    mutating func move(to next: SpaceRow.Target?) -> Bool {
+        if !hasLeftButton, next == .add { return false }
+        hasLeftButton = true
+        guard next != target else { return false }
+        target = next
+        return true
+    }
+
+    var outcome: Outcome {
+        guard hasLeftButton else { return .stay }
+        return switch target {
+        case .space(let index): .pick(index)
+        case .add: .add
+        case nil: .cancel
+        }
+    }
+}

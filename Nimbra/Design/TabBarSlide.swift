@@ -1,35 +1,26 @@
 import SwiftUI
 import UIKit
 
-/// Shows and hides the system tab bar around a thread pushed in a tab: the bar slides down
-/// past the screen edge as the thread opens (its action bar comes in with the page, at the
-/// bar's place) and back up as the list returns, on a spring; a cross-fade with Reduce
-/// Motion.
-///
-/// The thread does not hide it with `toolbarVisibility`: with that the system keeps the bar
-/// invisible for the whole push or pop and only puts it back once the pop ends, so it
-/// popped in. The thread says so with `slidesTabBarAway()` instead: the bar goes as the
-/// thread starts to appear, and comes back as a pop away from it starts (for an edge swipe,
-/// as the finger lifts on a swipe that goes through; a cancelled swipe leaves it hidden).
-/// A thread in a sheet (Search's) leaves the bar alone.
+/// Shows and hides the system tab bar on the layouts that have it (`DuoSplitView`), around a
+/// selection's actions, which take its place: the bar slides down past the screen edge and
+/// back up on a spring; a cross-fade with Reduce Motion. The phone has a bar of its own
+/// (`PhoneTabBar`).
 ///
 /// The bar moves by its bounds' origin, never its `transform`: UIKit lays the bar out by
-/// its frame at times of its own (as a pop ends, as the bar minimizes or expands), and a
-/// frame set under a transform puts the view off by that transform for good. A frame set
-/// keeps the bounds' origin, so a layout mid-slide changes nothing, and the slide always
-/// ends on UIKit's own frame.
+/// its frame at times of its own (as it minimizes or expands), and a frame set under a
+/// transform puts the view off by that transform for good. A frame set keeps the bounds'
+/// origin, so a layout mid-slide changes nothing, and the slide always ends on UIKit's own
+/// frame.
 enum TabBarSlide {
-    /// About the length of the system pop.
     private static let showDuration: TimeInterval = 0.6
-    /// Shorter, and past the edge with room to spare: the bar must be gone as the thread
-    /// lands.
+    /// Shorter, and past the edge with room to spare.
     private static let hideDuration: TimeInterval = 0.35
     private static let hideOvershoot: CGFloat = 40
     private static let fadeDuration: TimeInterval = 0.25
 
     static func set(visible: Bool, animated: Bool = true) {
         guard let tabs = tabBarController() else { return }
-        // Already on its way there (the pop started it): left to finish.
+        // Already on its way there: left to finish.
         guard tabs.isTabBarHidden == visible else { return }
         let tabBar = tabs.tabBar
         // Turned back halfway: goes back from where it is.
@@ -63,13 +54,13 @@ enum TabBarSlide {
 
     private static func hide(_ tabs: UITabBarController, animated: Bool, reduceMotion: Bool) {
         let tabBar = tabs.tabBar
-        // The thread lays out without the bar from its first frame (its action bar takes
-        // the bar's place), so the bar is hidden at once, then shown again where it was to
+        // The page lays out without the bar from the first frame (the actions take the
+        // bar's place), so the bar is hidden at once, then shown again where it was to
         // slide away. Not a snapshot: one drops the Liquid Glass platter.
         let shown = tabBar.frame.minY
         tabs.setTabBarHidden(true, animated: false)
-        // A tab not on screen yet (switched to with its thread open) is put on screen by
-        // UIKit only after this: the bar goes at once.
+        // A tab not on screen yet is put on screen by UIKit only after this: the bar goes
+        // at once.
         let onScreen = tabs.selectedViewController?.viewIfLoaded?.window != nil
         guard animated, onScreen else { return }
         let lift = shown - tabBar.frame.minY
@@ -124,7 +115,7 @@ enum TabBarSlide {
     }
 
     /// `navigation` is the stack of the tab on screen (not a sheet's, not another tab's).
-    fileprivate static func isSelectedTab(_ navigation: UINavigationController) -> Bool {
+    static func isSelectedTab(_ navigation: UINavigationController) -> Bool {
         tabBarController()?.selectedViewController?.isAncestor(of: navigation) == true
     }
 
@@ -180,136 +171,6 @@ enum TabBarSlide {
             }
         }
     }
-
-    /// Starts the bar as a pop away from a thread starts. Sits in front of SwiftUI's own
-    /// navigation delegate and hands every call on.
-    fileprivate final class PopWatch: NSObject, UINavigationControllerDelegate {
-        private weak var original: UINavigationControllerDelegate?
-        private static var key: UInt8 = 0
-
-        static func install(on navigation: UINavigationController) {
-            if navigation.delegate is PopWatch { return }
-            let watch = PopWatch()
-            watch.original = navigation.delegate
-            // The delegate is weak: the stack keeps its watch.
-            objc_setAssociatedObject(navigation, &key, watch, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-            navigation.delegate = watch
-        }
-
-        func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
-            original?.navigationController?(navigationController, willShow: viewController, animated: animated)
-            // Only a pop, whose page is already off the stack, to a page that keeps the bar.
-            guard let coordinator = navigationController.transitionCoordinator,
-                  let leaving = coordinator.viewController(forKey: .from),
-                  !navigationController.viewControllers.contains(leaving),
-                  !TabBarHider.hides(viewController),
-                  TabBarSlide.isSelectedTab(navigationController)
-            else { return }
-            if coordinator.isInteractive {
-                coordinator.notifyWhenInteractionChanges { context in
-                    if !context.isCancelled { TabBarSlide.set(visible: true) }
-                }
-            } else {
-                TabBarSlide.set(visible: true)
-            }
-        }
-
-        // UIKit asks these from the main thread; the delegate is only touched there.
-        nonisolated override func responds(to selector: Selector!) -> Bool {
-            MainActor.assumeIsolated {
-                super.responds(to: selector) || (original?.responds(to: selector) ?? false)
-            }
-        }
-
-        nonisolated override func forwardingTarget(for selector: Selector!) -> Any? {
-            let target = MainActor.assumeIsolated { () -> ForwardTarget in
-                ForwardTarget(object: original?.responds(to: selector) == true ? original : nil)
-            }
-            return target.object
-        }
-    }
-}
-
-extension View {
-    /// The tab bar steps aside while this page is up in a tab (see `TabBarSlide`).
-    func slidesTabBarAway() -> some View {
-        modifier(TabBarSlideAway())
-    }
-}
-
-extension EnvironmentValues {
-    /// The tab bar stays while a thread is up: beside the list on an iPhone Duo's open
-    /// portrait, where the bar runs under both.
-    @Entry var keepsTabBar = false
-}
-
-private struct TabBarSlideAway: ViewModifier {
-    @Environment(\.keepsTabBar) private var keepsTabBar
-
-    func body(content: Content) -> some View {
-        content.background { if !keepsTabBar { TabBarHider() } }
-    }
-}
-
-/// Hides the tab bar as its page starts to appear in the tab on screen, and shows it again
-/// once the page has left (popped, or its tab switched away from). A child controller of
-/// the page's, so UIKit hands it the page's appearance calls.
-private struct TabBarHider: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> Controller { Controller() }
-    func updateUIViewController(_ controller: Controller, context: Context) {}
-
-    /// `controller` holds a page that hides the bar.
-    static func hides(_ controller: UIViewController) -> Bool {
-        controller.children.contains { $0 is Controller || hides($0) }
-    }
-
-    final class Controller: UIViewController {
-        private weak var navigation: UINavigationController?
-
-        override func loadView() {
-            view = UIView()
-            view.isUserInteractionEnabled = false
-        }
-
-        override func viewWillAppear(_ animated: Bool) {
-            super.viewWillAppear(animated)
-            navigation = stackChild(of: self)?.parent as? UINavigationController
-            guard let navigation, TabBarSlide.isSelectedTab(navigation) else { return }
-            TabBarSlide.PopWatch.install(on: navigation)
-            // Animated with a push; at once when the app opens on the thread.
-            let moving = navigation.transitionCoordinator ?? stackChild(of: self)?.transitionCoordinator
-            TabBarSlide.set(visible: false, animated: moving?.isAnimated ?? animated)
-        }
-
-        override func viewDidDisappear(_ animated: Bool) {
-            super.viewDidDisappear(animated)
-            guard let navigation, let tabs = TabBarSlide.tabBarController(), tabs.isTabBarHidden else { return }
-            if !TabBarSlide.isSelectedTab(navigation) {
-                // Another tab is on screen, with this thread still open in its own.
-                if let selected = tabs.selectedViewController, !TabBarHider.hidesTop(in: selected) {
-                    TabBarSlide.set(visible: true)
-                }
-            } else if let top = navigation.topViewController, !TabBarHider.hides(top) {
-                // Popped: the pop has shown it already, unless the stack went back without
-                // the delegate's call (a path set to fewer pages).
-                TabBarSlide.set(visible: true)
-            }
-        }
-    }
-
-    /// The top page of `tab`'s stack hides the bar.
-    private static func hidesTop(in tab: UIViewController) -> Bool {
-        guard let navigation = firstNavigation(in: tab), let top = navigation.topViewController else { return false }
-        return hides(top)
-    }
-
-    private static func firstNavigation(in controller: UIViewController) -> UINavigationController? {
-        if let navigation = controller as? UINavigationController { return navigation }
-        for child in controller.children {
-            if let found = firstNavigation(in: child) { return found }
-        }
-        return nil
-    }
 }
 
 private extension UIView {
@@ -330,10 +191,4 @@ private extension UIViewController {
         }
         return false
     }
-}
-
-/// Carries the forwarding target out of the main-actor block; it is used on the main
-/// thread, where UIKit asked for it.
-nonisolated private struct ForwardTarget: @unchecked Sendable {
-    let object: AnyObject?
 }

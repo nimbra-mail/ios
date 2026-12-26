@@ -83,6 +83,8 @@ private struct SelectionBar: ViewModifier {
     @Environment(AppModel.self) private var app
     /// The tabs' toast, shown over the bar rather than on it.
     @Environment(\.threadToastHost) private var toastHost
+    /// The phone's bar; nil on a layout with the system's (`TabBarSlide`).
+    @Environment(\.phoneTabBar) private var phoneBar
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var labelling: LabelRequest?
     @State private var snoozing = false
@@ -114,8 +116,9 @@ private struct SelectionBar: ViewModifier {
                 }
             }
             .animation(.smooth(duration: 0.3), value: selecting)
+            .clearsTabBar(unless: selecting || !sitsOnTabBar)
             .onChange(of: selecting) { _, now in
-                if sitsOnTabBar { TabBarSlide.set(visible: !now) }
+                setTabBar(visible: !now)
             }
             // Another account, category or mailbox in the same place: start again.
             .onChange(of: key) { old, _ in
@@ -124,7 +127,7 @@ private struct SelectionBar: ViewModifier {
             .onDisappear {
                 guard app.isSelecting(in: key) else { return }
                 app.endSelecting()
-                if sitsOnTabBar { TabBarSlide.set(visible: true) }
+                setTabBar(visible: true)
             }
             .sheet(item: $labelling) { request in
                 LabelsSheet(request: request)
@@ -166,6 +169,11 @@ private struct SelectionBar: ViewModifier {
                 for id in ids { app.toggleSelected(id) }
             }
             #endif
+    }
+
+    private func setTabBar(visible: Bool) {
+        guard sitsOnTabBar else { return }
+        if let phoneBar { phoneBar.set(visible: visible) } else { TabBarSlide.set(visible: visible) }
     }
 
     /// Opening Snooze counts what it is for, as the sheet's line.

@@ -1,11 +1,12 @@
 import NimbraCore
 import SwiftUI
 
-/// 18 · Spaces · Mailboxes: the glass band at the bottom of Mailboxes (and of the iPad's
-/// sidebar), one Space Item per Space and + at the right end. It scrolls sideways when
-/// they don't fit, keeping the Space shown in view. A tap shows a Space, touch and hold
-/// opens its menu (`SpaceMenu`). Without Spaces: Home, standing for every account, and +,
-/// which makes the first one.
+/// 18 · Spaces · Mailboxes: the glass band at the bottom of the sidebar, and of Mailboxes on
+/// an iPhone Duo's open screen (the phone's Spaces are in its bar, `PhoneTabBarView`), one
+/// Space Item per Space and + at the right end. It scrolls sideways when they don't fit,
+/// keeping the Space shown in view. A tap shows a Space, touch and hold opens its menu
+/// (`SpaceMenu`). Without Spaces: Home, standing for every account, and +, which makes the
+/// first one.
 struct SpaceSwitcher: View {
     @Environment(AppModel.self) private var app
     @State private var editing: SpaceSheetMode?

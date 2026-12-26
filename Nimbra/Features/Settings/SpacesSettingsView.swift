@@ -127,7 +127,7 @@ struct SpacesSettingsView: View {
 
     @ViewBuilder
     private var spacesCards: some View {
-        lede(Text("Each Space has its own inbox, search and From menu. Switch at the bottom of Mailboxes; touch and hold a Space for its menu.", comment: "Settings › Spaces with Spaces: under the page's title."))
+        lede(Text("Each Space has its own inbox, search and From menu. Switch at the bottom of the screen; touch and hold a Space for its menu.", comment: "Settings › Spaces with Spaces: under the page's title."))
         ForEach(app.spaces, id: \.id) { space in
             card(space)
         }
