@@ -27868,151 +27868,151 @@
         }
       }
     },
-    "At the bottom of Mailboxes, or swipe sideways." : {
+    "At the bottom of the screen, or swipe sideways on Mailboxes." : {
       "comment" : "Settings › Spaces: under Switch in a moment.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dole ve Schránkách, nebo přejetím do strany."
+            "value" : "Dole na obrazovce, nebo přejetím do strany ve Schránkách."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nederst i Postkasser, eller ved at stryge til siden."
+            "value" : "Nederst på skærmen, eller ved at stryge til siden i Postkasser."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unten in Postfächer oder per Wischen zur Seite."
+            "value" : "Unten auf dem Bildschirm oder per Wischen zur Seite in Postfächer."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Στο κάτω μέρος των Γραμματοκιβωτίων ή με σάρωση στο πλάι."
+            "value" : "Στο κάτω μέρος της οθόνης ή με σάρωση στο πλάι στα Γραμματοκιβώτια."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En la parte inferior de Buzones, o deslizando hacia un lado."
+            "value" : "En la parte inferior de la pantalla, o deslizando hacia un lado en Buzones."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Postilaatikoiden alareunasta tai pyyhkäisemällä sivulle."
+            "value" : "Näytön alareunasta tai pyyhkäisemällä sivulle Postilaatikoissa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En bas de Boîtes aux lettres, ou en balayant de côté."
+            "value" : "En bas de l’écran, ou en balayant de côté dans Boîtes aux lettres."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Postafiókok alján, vagy oldalra húzással."
+            "value" : "A képernyő alján, vagy oldalra húzással a Postafiókokban."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In fondo a Caselle, o scorrendo di lato."
+            "value" : "In fondo allo schermo, o scorrendo di lato in Caselle."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メールボックスの下部、または横にスワイプして切り替えます。"
+            "value" : "画面の下部、またはメールボックスを横にスワイプして切り替えます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "메일상자 하단에서, 또는 옆으로 쓸어넘겨 전환하세요."
+            "value" : "화면 하단에서, 또는 메일상자를 옆으로 쓸어넘겨 전환하세요."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nederst i Postbokser, eller ved å sveipe til siden."
+            "value" : "Nederst på skjermen, eller ved å sveipe til siden i Postbokser."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onderaan Mailboxen, of door opzij te vegen."
+            "value" : "Onder aan het scherm, of door opzij te vegen in Mailboxen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na dole Skrzynek albo przesunięciem w bok."
+            "value" : "Na dole ekranu albo przesunięciem w bok w Skrzynkach."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na parte de baixo de Caixas de correio, ou deslizando para o lado."
+            "value" : "Na parte de baixo da tela, ou deslizando para o lado em Caixas de correio."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na parte inferior de Caixas de correio, ou deslizando para o lado."
+            "value" : "Na parte inferior do ecrã, ou deslizando para o lado em Caixas de correio."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "În partea de jos a Căsuțelor poștale sau glisând lateral."
+            "value" : "În partea de jos a ecranului sau glisând lateral în Căsuțe poștale."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Внизу «Почтовых ящиков» или смахиванием в сторону."
+            "value" : "Внизу экрана или смахиванием в сторону в «Почтовых ящиках»."
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Në fund të Kutive postare, ose duke rrëshqitur anash."
+            "value" : "Në fund të ekranit, ose duke rrëshqitur anash te Kutitë postare."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Längst ned i Brevlådor, eller genom att svepa åt sidan."
+            "value" : "Längst ned på skärmen, eller genom att svepa åt sidan i Brevlådor."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posta Kutuları’nın altından ya da yana kaydırarak."
+            "value" : "Ekranın altından ya da Posta Kutuları’nda yana kaydırarak."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Унизу «Поштових скриньок» або жестом убік."
+            "value" : "Унизу екрана або жестом убік у «Поштових скриньках»."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在邮箱底部，或左右轻扫。"
+            "value" : "在屏幕底部，或在邮箱中左右轻扫。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在信箱底部，或左右滑動。"
+            "value" : "在螢幕底部，或在信箱中左右滑動。"
           }
         }
       }

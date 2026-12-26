@@ -84,7 +84,7 @@ struct SpacesSettingsView: View {
             )
             point(
                 .zap, title: Text("Switch in a moment", comment: "Settings › Spaces: the second point."),
-                detail: Text("At the bottom of Mailboxes, or swipe sideways.", comment: "Settings › Spaces: under Switch in a moment."),
+                detail: Text("At the bottom of the screen, or swipe sideways on Mailboxes.", comment: "Settings › Spaces: under Switch in a moment."),
                 divider: true
             )
             point(
