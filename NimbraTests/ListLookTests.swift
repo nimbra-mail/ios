@@ -23,12 +23,18 @@ struct ListLookTests {
         #expect(app.accountStripe("i1") == "#16a766")
     }
 
-    @Test func withoutAColourARowTakesThePalettesColourOfItsAccountsPlace() async {
-        let app = await app([Fixture.gmail, Fixture.imap, Fixture.microsoft])
-        let palette = AppModel.palette.map(\.hex)
-        #expect(app.accountStripe("g1") == palette[0])
-        #expect(app.accountStripe("i1") == palette[1])
-        #expect(app.accountStripe("o1") == palette[2])
+    @Test func theFirstAccountsWithoutAColourTakeOnesEasyToTellApart() async {
+        let ids = (1...5).map { "a\($0)" }
+        let app = await app(ids.map { id in
+            NimbraCore.Account(id: id, email: "\(id)@example.org", kind: .imap, isDefault: id == "a1", aliases: [])
+        })
+        // Red, blue, yellow, green, purple.
+        #expect(ids.map { app.accountStripe($0) } == ["#fb4c2f", "#4a86e8", "#fad165", "#16a766", "#a479e2"])
+    }
+
+    @Test func theAutomaticColoursAreTheEnginesPaletteEachOnce() {
+        #expect(AppModel.automaticAccountColors.sorted() == AppModel.palette.map(\.hex).sorted())
+        #expect(Set(AppModel.automaticAccountColors).count == AppModel.automaticAccountColors.count)
     }
 
     @Test func oneAccountHasNoRowsToTellApart() async {
