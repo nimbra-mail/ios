@@ -92,6 +92,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Changed
+- **Account colors that are easier to tell apart.** Accounts you chose no color for now take theirs in the same order as on desktop: red, blue, yellow, green, then purple, so the first few no longer look alike. The color of such an account may change once; a color you chose stays.
 - **All inboxes opens with your mail, offline too.** What your iPhone keeps shows at once and stays as new mail comes in over it, so the list no longer gets shorter, and an account that can't be reached keeps its mail in it (core 0.1.119).
 - **Rows name everyone in a conversation.** A row shows the people who wrote, with how many more there are, and two faces when two people write; Sent and Drafts name who it goes to (core 0.1.118).
 - **Email links can say who to write from.** A `mailto:` link that asks for a From address starts the message from it when it is one of your own accounts or addresses, and leaves From alone for any other (core 0.1.118).
