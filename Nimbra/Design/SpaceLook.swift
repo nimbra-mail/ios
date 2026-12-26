@@ -235,9 +235,10 @@ extension SpaceGlyph {
 
 // MARK: - The kit's Space Item
 
-/// The kit's iOS/Space Item: a Space in the switcher band. Shown, its glyph in its colour on
-/// its 16% wash, with its name; otherwise its glyph alone in text/secondary, with a violet
-/// dot for unread mail (grey when the Space is muted), ringed in the band's colour.
+/// The kit's iOS/Space Bar Item: a Space in the switcher's row, measured as in the phone's
+/// bar (`SpaceRow`). Shown, its glyph in its colour on its 16% wash, with its name; otherwise
+/// its glyph alone in text/secondary, with a violet dot for unread mail (grey when the Space
+/// is muted).
 struct SpaceItem: View {
     let icon: String?
     let name: String
@@ -245,46 +246,86 @@ struct SpaceItem: View {
     let isShown: Bool
     /// Its unread dot: none, violet, or grey (muted).
     var dot: Dot = .none
+    /// The row's, in which the wash slides from one Space to the next.
+    var row: Namespace.ID?
 
     enum Dot { case none, unread, muted }
 
-    @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = 28
+    static let glyphSize: CGFloat = 22
+    static let height = TabBarGeometry.height - 2 * TabBarGeometry.inset
 
     var body: some View {
-        HStack(spacing: 6) {
-            SpaceGlyph(icon: icon, name: name)
+        HStack(spacing: SpaceRow.nameStart - SpaceRow.nameLead - Self.glyphSize) {
+            SpaceGlyph(icon: icon, name: name, size: Self.glyphSize)
                 .foregroundStyle(isShown ? tint.ink : Color.textSecondary)
-            if isShown {
-                Text(verbatim: name)
-                    .nimbraText(.subheadMedium)
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(1)
+                .overlay(alignment: .topTrailing) {
+                    if dot != .none, !isShown {
+                        SpaceUnreadDot(color: dot == .muted ? .textFaint : .accent, size: 7)
+                            .offset(x: 5.5, y: -6.5)
+                    }
+                }
+            if isShown, !name.isEmpty {
+                WidthCap(most: SpaceRow.longestItem - SpaceRow.nameStart - SpaceRow.nameEnd) {
+                    Text(verbatim: name)
+                        .nimbraText(.subheadMedium)
+                        .foregroundStyle(Color.textPrimary)
+                        .lineLimit(1)
+                }
+                .transition(.opacity)
             }
         }
-        .padding(.leading, 6)
-        .padding(.trailing, isShown ? 10 : 6)
-        .frame(minWidth: height, minHeight: height)
+        .padding(.leading, isShown && !name.isEmpty ? SpaceRow.nameLead : 0)
+        .padding(.trailing, isShown && !name.isEmpty ? SpaceRow.nameEnd : 0)
+        .frame(minWidth: SpaceRow.itemWidth)
+        .frame(height: Self.height)
         .background {
-            if isShown { RoundedRectangle(cornerRadius: 9).fill(tint.wash) }
-        }
-        .overlay(alignment: .topTrailing) {
-            if dot != .none {
-                Circle()
-                    .fill(dot == .muted ? Color.textTertiary : Color.accent)
-                    .frame(width: 6, height: 6)
-                    .padding(1.5)
-                    .background(Circle().fill(Color.bgList))
-                    .offset(x: 1.5, y: -1.5)
-                    .accessibilityHidden(true)
+            if isShown {
+                if let row {
+                    Capsule().fill(tint.wash).matchedGeometryEffect(id: "wash", in: row)
+                } else {
+                    Capsule().fill(tint.wash)
+                }
             }
         }
-        .contentShape(.rect(cornerRadius: 9))
+        .contentShape(.capsule)
+    }
+}
+
+/// A Space's unread dot, cut out of what is under it by a ring in the page's colour.
+struct SpaceUnreadDot: View {
+    let color: Color
+    let size: CGFloat
+    private static let ring: CGFloat = 1.5
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: size, height: size)
+            .padding(Self.ring)
+            .background(Circle().fill(Color.bgList))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Its content as wide as it likes, up to `most`: also in a sideways scroll, which offers
+/// endless room.
+private struct WidthCap: Layout {
+    let most: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let ideal = content.sizeThatFits(.unspecified).width
+        return content.sizeThatFits(ProposedViewSize(width: min(ideal, most, proposal.width ?? .infinity), height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
 extension SpaceItem {
-    init(_ space: NimbraCore.Space, isShown: Bool, dot: Dot = .none) {
-        self.init(icon: space.icon, name: space.name, tint: SpaceTint(space.color), isShown: isShown, dot: dot)
+    init(_ space: NimbraCore.Space, isShown: Bool, dot: Dot = .none, row: Namespace.ID? = nil) {
+        self.init(icon: space.icon, name: space.name, tint: SpaceTint(space.color), isShown: isShown, dot: dot, row: row)
     }
 }
 

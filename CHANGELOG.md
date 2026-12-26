@@ -95,6 +95,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ### Changed
 - **Spaces live in the bar at the bottom.** A round button beside the tabs shows the Space you are in, from the Inbox as well as Mailboxes, with a dot when another has unread mail. Tap it and the tabs fold into one icon while your Spaces open in a row, or press it and slide to the one you want. Touch and hold the button or a Space for its menu, and tap + for a new one, whose name, icon and color you now see as you choose them.
+- **The same Spaces on iPad.** The Spaces at the bottom of the sidebar now look and work as they do in the iPhone's bar: a tap or a slide moves the highlight along the row, and + stays in place while a long row scrolls. Swipe the sidebar sideways, with a finger or two on a trackpad, to go to the next Space.
 - **Inbox categories are off until you choose them.** Every account's inbox is one list now, Gmail's too, where Primary, Updates and Promotions used to show by themselves. Turn them on in Settings › an account › Inbox categories, where they are People, Notifications and Newsletters on every account, as on the Mac (core 0.1.122).
 - **A reply no longer moves its conversation up the inbox.** Conversations are in the order their mail came in, so answering an old one leaves it where it was (core 0.1.125).
 - **Clearing the mail on this iPhone keeps what you asked for.** Snoozes, reminders, scheduled messages and messages waiting for the connection now stay when you clear kept mail (core 0.1.129).

@@ -333,19 +333,18 @@ private struct SwitcherPreview: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: SpaceRow.itemGap) {
             SpaceItem(
                 icon: SpaceIcon.briefcase.rawValue, name: String(localized: "Work", comment: "Spaces: the sample mail's work Space (screenshots)."),
                 tint: SpaceTint(app.palette.indices.contains(6) ? app.palette[6].hex : nil), isShown: true
             )
             SpaceItem(icon: SpaceIcon.house.rawValue, name: "", tint: SpaceTint(nil), isShown: false, dot: .unread)
             Spacer(minLength: 0)
-            Icon(.plus, size: 18)
+            Icon(.plus, size: SpaceItem.glyphSize)
                 .foregroundStyle(Color.textSecondary)
-                .frame(width: 28, height: 28)
+                .frame(width: SpaceRow.itemWidth)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, SpaceRow.inset)
         .frame(height: SpaceSwitcher.height)
         .glassEffect(.regular, in: .capsule)
         .accessibilityHidden(true)

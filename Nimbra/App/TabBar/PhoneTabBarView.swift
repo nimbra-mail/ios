@@ -41,8 +41,6 @@ struct PhoneTabBarView: View {
     /// How far the icon and its name sit from the pill's middle.
     private static let iconLift: CGFloat = 7.5
     private static let labelDrop: CGFloat = 12.5
-    /// Around an unread dot, in the page's colour.
-    private static let dotRing: CGFloat = 1.5
 
     var body: some View {
         GeometryReader { proxy in
@@ -291,7 +289,7 @@ struct PhoneTabBarView: View {
                 .foregroundStyle(isNamed ? SpaceTint(space.color).ink : Color.textSecondary)
                 .overlay(alignment: isRTL ? .topLeading : .topTrailing) {
                     if dot != .none {
-                        unreadDot(dot == .muted ? Color.textFaint : Color.accent, size: 7)
+                        SpaceUnreadDot(color: dot == .muted ? .textFaint : .accent, size: 7)
                             .offset(x: isRTL ? -5.5 : 5.5, y: -6.5)
                             .opacity(late * (1 - named))
                     }
@@ -343,18 +341,10 @@ struct PhoneTabBarView: View {
 
     /// Another Space, not muted, has unread mail.
     private var unreadBadge: some View {
-        unreadDot(Color.accent, size: 10)
+        SpaceUnreadDot(color: .accent, size: 10)
             .offset(x: isRTL ? 2.5 : -2.5, y: 0.5)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-    }
-
-    private func unreadDot(_ color: Color, size: CGFloat) -> some View {
-        Circle()
-            .fill(color)
-            .frame(width: size, height: size)
-            .padding(Self.dotRing)
-            .background(Circle().fill(Color.bgList))
     }
 
     private var othersUnread: Int {
