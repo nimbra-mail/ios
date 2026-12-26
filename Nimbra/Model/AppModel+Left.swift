@@ -31,6 +31,12 @@ extension AppModel {
         left.removeAll { $0.id == id }
     }
 
+    /// What `id` had in Trash or Spam was deleted for good: any of it left elsewhere is
+    /// listed there again as the server brings it.
+    func forgetLeftOutsideBins(_ id: MailThread.ID) {
+        left.removeAll { $0.id == id && $0.key.mailbox != .trash && $0.key.mailbox != .spam }
+    }
+
     /// `threads`, as listing `key` brings them, without those that left it lately.
     /// `fresh`: the server's whole listing, just fetched; a thread it no longer has is
     /// gone there too, and is no longer kept out.

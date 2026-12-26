@@ -2,6 +2,7 @@
 nonisolated struct MailboxNavigation {
     enum MailboxPage: Hashable, Sendable {
         case mailbox(ListingKey)
+        case scheduled(ScheduledList)
         case thread(MailThread.ID)
     }
 
@@ -22,8 +23,14 @@ nonisolated struct MailboxNavigation {
             return key
         }
         set {
-            if newValue != mailbox { mailboxPath = newValue.map { [.mailbox($0)] } ?? [] }
+            if newValue != mailbox || (newValue == nil && scheduled != nil) { mailboxPath = newValue.map { [.mailbox($0)] } ?? [] }
         }
+    }
+
+    /// The Scheduled list, opened from Mailboxes as a mailbox is.
+    var scheduled: ScheduledList? {
+        guard case .scheduled(let list) = mailboxPath.first else { return nil }
+        return list
     }
 
     /// The conversation stack in the mailbox shown beside Mailboxes on the Duo.
@@ -62,6 +69,12 @@ nonisolated struct MailboxNavigation {
                 }
             case .listing:
                 mailboxThreadPath = newValue.map { [$0] } ?? []
+            case .scheduled:
+                // Its messages open in Compose: a thread shown (a notification's) is the Inbox's.
+                if newValue != nil {
+                    tab = .inbox
+                    inboxThread = newValue
+                }
             }
         }
     }
@@ -70,6 +83,7 @@ nonisolated struct MailboxNavigation {
     var list: ListChoice {
         get {
             if tab == .mailboxes, let mailbox { return .listing(mailbox) }
+            if tab == .mailboxes, let scheduled { return .scheduled(scheduled) }
             return .inbox
         }
         set {
@@ -81,6 +95,9 @@ nonisolated struct MailboxNavigation {
             case .listing(let key):
                 tab = .mailboxes
                 mailbox = key
+            case .scheduled(let scheduled):
+                tab = .mailboxes
+                if self.scheduled != scheduled { mailboxPath = [.scheduled(scheduled)] }
             }
             if changed { readerThread = nil }
         }

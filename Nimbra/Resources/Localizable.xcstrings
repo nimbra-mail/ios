@@ -2274,6 +2274,155 @@
         }
       }
     },
+    "%@ was not scheduled. It is in Drafts." : {
+      "comment" : "The subject in quotes, or \"A message\".",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se nenaplánovalo. Je v konceptech."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ blev ikke planlagt. Den ligger i Kladder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde nicht geplant. Sie liegt in den Entwürfen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το %@ δεν προγραμματίστηκε. Βρίσκεται στα Πρόχειρα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no se programó. Está en Borradores."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viestiä %@ ei ajastettu. Se on luonnoksissa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas été programmé. Il est dans Brouillons."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs ütemezve: %@. A Piszkozatokban van."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è stato programmato. È in Bozze."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は予約されませんでした。下書きにあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 메시지를 예약하지 못했습니다. 임시 보관함에 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ble ikke planlagt. Den ligger i Utkast."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is niet gepland. Het staat in Concepten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie zaplanowano wiadomości %@. Jest w wersjach roboczych."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não foi programada. Está em Rascunhos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não foi agendada. Está em Rascunhos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nu a fost programat. Este în Ciorne."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Письмо %@ не запланировано. Оно в черновиках."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nuk u planifikua. Është te Skicat."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ schemalades inte. Det ligger i Utkast."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ planlanmadı. Taslaklarda duruyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не заплановано. Лист у «Чернетках»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未安排%@。它在草稿中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@未排程。它在草稿中。"
+          }
+        }
+      }
+    },
     "%@ was not sent." : {
       "comment" : "Shown by AppModel+Sending.",
       "localizations" : {
@@ -34002,6 +34151,155 @@
         }
       }
     },
+    "Cancel schedule" : {
+      "comment" : "In a scheduled message's menu: it stays in Drafts.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrušit plán"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuller plan"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planung aufheben"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ακύρωση προγραμματισμού"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar programación"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peru ajastus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler la programmation"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ütemezés visszavonása"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla programmazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信予約をキャンセル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예약 취소"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avbryt planlegging"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuleer planning"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anuluj harmonogram"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar programação"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar agendamento"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anulează programarea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить отправку"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anulo planifikimin"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avbryt schema"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planı iptal et"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скасувати розклад"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消定时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消排程"
+          }
+        }
+      }
+    },
     "Can’t decrypt" : {
       "comment" : "A message’s seal: what it says of who signed it and how it came.",
       "localizations" : {
@@ -35339,6 +35637,155 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "副本 密件副本"
+          }
+        }
+      }
+    },
+    "Change time" : {
+      "comment" : "In a scheduled message's menu, and the title of the sheet it opens.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změnit čas"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skift tidspunkt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit ändern"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αλλαγή ώρας"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar hora"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muuta aikaa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l’heure"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Időpont módosítása"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia orario"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時刻を変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시간 변경"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre tid"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wijzig tijdstip"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień termin"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudar horário"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar hora"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schimbă ora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить время"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndrysho kohën"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändra tid"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamanı değiştir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити час"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改時間"
           }
         }
       }
@@ -66267,6 +66714,155 @@
         }
       }
     },
+    "It is being sent now." : {
+      "comment" : "A scheduled message was tapped while it is being sent.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Právě se odesílá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den bliver sendt nu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie wird gerade gesendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Στέλνεται τώρα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se está enviando ahora."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viestiä lähetetään nyt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est en cours d’envoi."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éppen most megy el."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È in invio proprio ora."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在送信中です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 보내는 중입니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den sendes nå."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het wordt nu verstuurd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jest właśnie wysyłana."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ela está sendo enviada agora."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está a ser enviada agora."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se trimite chiar acum."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Письмо отправляется прямо сейчас."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po dërgohet tani."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det skickas just nu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şu anda gönderiliyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лист уже надсилається."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在寄出。"
+          }
+        }
+      }
+    },
     "Its %lld Spaces replace yours." : {
       "comment" : "Settings › Backup › Import: the file brings its own Spaces (two or more).",
       "localizations" : {
@@ -70967,6 +71563,155 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中"
+          }
+        }
+      }
+    },
+    "Messages you Send later wait here until they go." : {
+      "comment" : "Scheduled, with nothing in it.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zprávy odeslané později tu čekají, než odejdou."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beskeder, du sender senere, venter her, indtil de sendes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachrichten, die du später sendest, warten hier, bis sie rausgehen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Τα μηνύματα με «Αποστολή αργότερα» περιμένουν εδώ μέχρι να σταλούν."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los mensajes que envíes más tarde esperan aquí hasta que salgan."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Myöhemmin lähetettävät viestit odottavat täällä lähtöään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les messages envoyés plus tard attendent ici leur départ."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Küldés később funkcióval küldött üzenetek itt várnak, amíg el nem mennek."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I messaggi che invii più tardi aspettano qui finché non partono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「あとで送信」にしたメッセージは、送信されるまでここで待機します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나중에 보내기로 한 메시지는 발송될 때까지 여기에서 대기합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldinger du sender senere, venter her til de går."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berichten die je later verstuurt, wachten hier tot ze weg zijn."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiadomości wysyłane później czekają tu, aż wyjdą."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As mensagens que você manda com Enviar mais tarde esperam aqui até sair."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As mensagens a enviar mais tarde esperam aqui até partirem."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesajele pe care le trimiteți mai târziu așteaptă aici până pleacă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Письма, отправленные позже, ждут здесь своего часа."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesazhet që i dërgoni më vonë presin këtu deri sa të nisen."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meddelanden du skickar senare väntar här tills de går iväg."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha sonra gönder ile gönderdiğiniz iletiler gidene kadar burada bekler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Листи, надіслані пізніше, чекають тут, доки не підуть."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你选择“稍后发送”的邮件会在这里等待发送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你設定稍後寄出的郵件會在這裡等待寄出。"
           }
         }
       }
@@ -80217,6 +80962,155 @@
         }
       }
     },
+    "Reschedule" : {
+      "comment" : "The button of the Change time sheet.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přeplánovat"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flyt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu planen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επαναπρογραμματισμός"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprogramar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajasta uudelleen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprogrammer"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Átütemezés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprogramma"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予約を変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예약 변경"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan opnieuw"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień termin"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprogramar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reagendar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprogramează"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенести"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riplanifiko"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planera om"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden planla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенести"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新安排"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新排程"
+          }
+        }
+      }
+    },
     "Rocket" : {
       "comment" : "Spaces: the name of a Space's icon.",
       "localizations" : {
@@ -80668,6 +81562,155 @@
         }
       }
     },
+    "Scheduled" : {
+      "comment" : "The mailbox of the messages Send later keeps, in Mailboxes and as its list's title.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naplánované"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planlagt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geplant"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προγραμματισμένα"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programados"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajastetut"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmés"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ütemezett"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信予定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예약됨"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planlagt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepland"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaplanowane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programados"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agendados"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programate"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запланированные"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Të planifikuara"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schemalagt"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planlananlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заплановані"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安排"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已排程"
+          }
+        }
+      }
+    },
     "Search keys.openpgp.org" : {
       "comment" : "Compose, signing and encrypting: what the message asks for, or why it was not sent.",
       "localizations" : {
@@ -80813,6 +81856,155 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋 keys.openpgp.org"
+          }
+        }
+      }
+    },
+    "Send now" : {
+      "comment" : "In a scheduled message's menu.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odeslat hned"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send nu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt senden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αποστολή τώρα"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar ahora"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lähetä nyt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer maintenant"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küldés most"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia ora"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今すぐ送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 보내기"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send nå"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstuur nu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyślij teraz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar agora"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar agora"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trimite acum"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправить сейчас"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dërgo tani"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skicka nu"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi gönder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надіслати зараз"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即寄出"
           }
         }
       }
@@ -92625,6 +93817,155 @@
         }
       }
     },
+    "This message is scheduled for %@. Your edits keep that time; Send sends it now." : {
+      "comment" : "In Compose, over a draft Send later keeps. The date and time.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tato zpráva je naplánovaná na %@. Úpravy tento čas zachovají; Odeslat ji odešle hned."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne besked er planlagt til %@. Dine rettelser beholder det tidspunkt; Send sender den nu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Nachricht ist für %@ geplant. Deine Änderungen behalten diese Zeit; „Senden“ sendet sie sofort."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το μήνυμα είναι προγραμματισμένο για %@. Οι αλλαγές σας κρατούν αυτή την ώρα· η «Αποστολή» το στέλνει τώρα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este mensaje está programado para el %@. Tus cambios mantienen esa hora; Enviar lo envía ahora."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä viesti on ajastettu: %@. Muokkauksesi säilyttävät ajan. Lähetä lähettää sen heti."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce message est programmé pour %@. Vos modifications gardent cette heure ; Envoyer l’envoie maintenant."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az üzenet erre van ütemezve: %@. A módosítások megtartják ezt az időpontot; a Küldés most elküldi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo messaggio è programmato per %@. Le tue modifiche mantengono quell’orario; Invia lo manda subito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このメッセージは%@に送信予定です。編集しても時刻は変わりません。「送信」を押すと今すぐ送信します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 메시지는 %@에 보내도록 예약되어 있습니다. 편집해도 예약 시간은 유지되며, 보내기를 누르면 지금 보냅니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne meldingen er planlagt %@. Endringene dine beholder det tidspunktet; Send sender den nå."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit bericht is gepland voor %@. Je wijzigingen houden dat tijdstip; Verstuur verstuurt het nu."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta wiadomość jest zaplanowana na %@. Twoje zmiany zachowają ten termin; Wyślij wysyła ją teraz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta mensagem está programada para %@. Suas edições mantêm esse horário; Enviar a envia agora."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta mensagem está agendada para %@. As alterações mantêm essa hora; Enviar envia-a já."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest mesaj este programat pentru %@. Modificările păstrează ora; Trimite îl trimite acum."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это письмо запланировано: %@. Правки сохраняют это время; «Отправить» отправит его сейчас."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ky mesazh është planifikuar për %@. Ndryshimet tuaja e ruajnë atë kohë; Dërgo e dërgon tani."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meddelandet är schemalagt till %@. Dina ändringar behåller den tiden; Skicka skickar det nu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ileti şu zamana planlandı: %@. Düzenlemeleriniz bu zamanı korur; Gönder şimdi gönderir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей лист заплановано на %@. Після ваших змін час не зміниться; «Надіслати» надішле його зараз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此邮件已安排在 %@ 发送。你的编辑会保留该时间；点按“发送”会立即发送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此郵件已排程於 %@ 寄出。你的編輯會保留該時間；按「寄出」會立即寄出。"
+          }
+        }
+      }
+    },
     "This message was encrypted for you, and decrypted on this iPhone." : {
       "comment" : "A message’s seal: what it says of who signed it and how it came.",
       "localizations" : {
@@ -92770,6 +94111,453 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這封郵件是為你加密的，並已在這部 iPhone 上解密。"
+          }
+        }
+      }
+    },
+    "To: %@" : {
+      "comment" : "A row of Scheduled: who the message goes to, by name.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komu: %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An: %@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προς: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para: %@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastaanottaja: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À : %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Címzett: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宛先：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받는 사람: %@"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aan: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para: %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Către: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кому: %@"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Për: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Till: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kime: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кому: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件人：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件人：%@"
+          }
+        }
+      }
+    },
+    "To: (no recipients)" : {
+      "comment" : "A row of Scheduled whose message has no recipient.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komu: (žádní příjemci)"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til: (ingen modtagere)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An: (keine Empfänger)"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προς: (χωρίς παραλήπτες)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para: (sin destinatarios)"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastaanottaja: (ei vastaanottajia)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À : (aucun destinataire)"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Címzett: (nincs címzett)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A: (nessun destinatario)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宛先：（受信者なし）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받는 사람: (수신자 없음)"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til: (ingen mottakere)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aan: (geen ontvangers)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do: (brak odbiorców)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para: (sem destinatários)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para: (sem destinatários)"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Către: (niciun destinatar)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кому: (нет получателей)"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Për: (pa marrës)"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Till: (inga mottagare)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kime: (alıcı yok)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кому: (немає одержувачів)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件人：（无）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件人：（無收件人）"
+          }
+        }
+      }
+    },
+    "To: …" : {
+      "comment" : "A row of Scheduled until its message is read.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komu: …"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til: …"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An: …"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προς: …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para: …"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastaanottaja: …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À : …"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Címzett: …"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A: …"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宛先：…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받는 사람: …"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til: …"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aan: …"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do: …"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para: …"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para: …"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Către: …"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кому: …"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Për: …"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Till: …"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kime: …"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кому: …"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件人：…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件人：…"
           }
         }
       }
@@ -138339,299 +140127,299 @@
         }
       }
     },
-    "Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Snoozes and reminders, blocked senders, address suggestions, profile pictures and messages waiting to send from this iPhone are deleted too." : {
+    "Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Blocked senders, address suggestions and profile pictures are deleted too. Snoozes, reminders and messages waiting to be sent stay." : {
       "comment" : "Settings › Privacy: the alert before clearing the mail kept on this iPhone.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra smaže svou kopii tvé pošty z tohoto iPhonu. Tvá pošta zůstane na serveru a podle potřeby se stáhne znovu. Smažou se i odložení a připomenutí, blokovaní odesílatelé, návrhy adres, profilové obrázky a zprávy čekající na odeslání z tohoto iPhonu."
+            "value" : "Nimbra smaže svou kopii tvé pošty z tohoto iPhonu. Tvá pošta zůstane na serveru a podle potřeby se stáhne znovu. Smažou se i blokovaní odesílatelé, návrhy adres a profilové obrázky. Odložení, připomenutí a zprávy čekající na odeslání zůstanou."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra sletter sin kopi af din mail fra denne iPhone. Din mail bliver på serveren og hentes igen efter behov. Udsatte samtaler og påmindelser, blokerede afsendere, adresseforslag, profilbilleder og beskeder, der venter på at blive sendt fra denne iPhone, slettes også."
+            "value" : "Nimbra sletter sin kopi af din mail fra denne iPhone. Din mail bliver på serveren og hentes igen efter behov. Blokerede afsendere, adresseforslag og profilbilleder slettes også. Udsatte samtaler, påmindelser og beskeder, der venter på at blive sendt, bliver."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra löscht seine Kopie deiner E‑Mails von diesem iPhone. Deine E‑Mails bleiben auf dem Server und werden bei Bedarf neu geladen. Zurückgestellte E‑Mails und Erinnerungen, blockierte Absender, Adressvorschläge, Profilbilder und Nachrichten, die auf diesem iPhone auf das Senden warten, werden ebenfalls gelöscht."
+            "value" : "Nimbra löscht seine Kopie deiner E‑Mails von diesem iPhone. Deine E‑Mails bleiben auf dem Server und werden bei Bedarf neu geladen. Blockierte Absender, Adressvorschläge und Profilbilder werden ebenfalls gelöscht. Zurückgestellte E‑Mails, Erinnerungen und Nachrichten, die auf das Senden warten, bleiben."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το Nimbra διαγράφει το αντίγραφο της αλληλογραφίας σας από αυτό το iPhone. Η αλληλογραφία σας μένει στον διακομιστή και κατεβαίνει ξανά όταν χρειάζεται. Διαγράφονται επίσης οι αναβολές και οι υπενθυμίσεις, οι αποκλεισμένοι αποστολείς, οι προτάσεις διευθύνσεων, οι εικόνες προφίλ και τα μηνύματα που περιμένουν να σταλούν από αυτό το iPhone."
+            "value" : "Το Nimbra διαγράφει το αντίγραφο της αλληλογραφίας σας από αυτό το iPhone. Η αλληλογραφία σας μένει στον διακομιστή και κατεβαίνει ξανά όταν χρειάζεται. Διαγράφονται επίσης οι αποκλεισμένοι αποστολείς, οι προτάσεις διευθύνσεων και οι εικόνες προφίλ. Οι αναβολές, οι υπενθυμίσεις και τα μηνύματα που περιμένουν να σταλούν μένουν."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra elimina su copia de tu correo de este iPhone. Tu correo se queda en el servidor y se vuelve a descargar cuando hace falta. También se eliminan los mensajes pospuestos y los recordatorios, los remitentes bloqueados, las sugerencias de direcciones, las fotos de perfil y los mensajes pendientes de envío desde este iPhone."
+            "value" : "Nimbra elimina su copia de tu correo de este iPhone. Tu correo se queda en el servidor y se vuelve a descargar cuando hace falta. También se eliminan los remitentes bloqueados, las sugerencias de direcciones y las fotos de perfil. Los mensajes pospuestos, los recordatorios y los mensajes pendientes de envío se conservan."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra poistaa tästä iPhonesta oman kopionsa sähköposteistasi. Viestisi pysyvät palvelimella ja ladataan uudelleen tarvittaessa. Myös torkutukset ja muistutukset, estetyt lähettäjät, osoite-ehdotukset, profiilikuvat ja tästä iPhonesta lähtöä odottavat viestit poistetaan."
+            "value" : "Nimbra poistaa tästä iPhonesta oman kopionsa sähköposteistasi. Viestisi pysyvät palvelimella ja ladataan uudelleen tarvittaessa. Myös estetyt lähettäjät, osoite-ehdotukset ja profiilikuvat poistetaan. Torkutukset, muistutukset ja lähtöä odottavat viestit säilyvät."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra supprime sa copie de votre courrier de cet iPhone. Votre courrier reste sur le serveur et se télécharge de nouveau au besoin. Les reports et rappels, les expéditeurs bloqués, les suggestions d’adresses, les photos de profil et les messages en attente d’envoi depuis cet iPhone sont aussi supprimés."
+            "value" : "Nimbra supprime sa copie de votre courrier de cet iPhone. Votre courrier reste sur le serveur et se télécharge de nouveau au besoin. Les expéditeurs bloqués, les suggestions d’adresses et les photos de profil sont aussi supprimés. Les reports, les rappels et les messages en attente d’envoi sont conservés."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Nimbra törli a levelei másolatát erről az iPhone-ról. A levelei a szerveren maradnak, és szükség szerint újra letöltődnek. A halasztások és emlékeztetők, a letiltott feladók, a címjavaslatok, a profilképek és az erről az iPhone-ról küldésre váró üzenetek is törlődnek."
+            "value" : "A Nimbra törli a levelei másolatát erről az iPhone-ról. A levelei a szerveren maradnak, és szükség szerint újra letöltődnek. A letiltott feladók, a címjavaslatok és a profilképek is törlődnek. A halasztások, az emlékeztetők és a küldésre váró üzenetek megmaradnak."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra elimina la sua copia della tua posta da questo iPhone. La tua posta resta sul server e viene scaricata di nuovo quando serve. Vengono eliminati anche posticipi e promemoria, mittenti bloccati, suggerimenti di indirizzi, immagini del profilo e messaggi in attesa di invio da questo iPhone."
+            "value" : "Nimbra elimina la sua copia della tua posta da questo iPhone. La tua posta resta sul server e viene scaricata di nuovo quando serve. Vengono eliminati anche mittenti bloccati, suggerimenti di indirizzi e immagini del profilo. Posticipi, promemoria e messaggi in attesa di invio restano."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbraは、このiPhoneに保存したメールのコピーを削除します。メールはサーバーに残り、必要に応じて再度ダウンロードされます。スヌーズとリマインダー、ブロックした送信者、アドレスの候補、プロフィール画像、このiPhoneから送信待ちのメッセージも削除されます。"
+            "value" : "Nimbraは、このiPhoneに保存したメールのコピーを削除します。メールはサーバーに残り、必要に応じて再度ダウンロードされます。ブロックした送信者、アドレスの候補、プロフィール画像も削除されます。スヌーズ、リマインダー、送信待ちのメッセージは残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra가 이 iPhone에서 메일 사본을 삭제합니다. 메일은 서버에 남아 있으며 필요할 때 다시 다운로드됩니다. 다시 알림 및 리마인더, 차단한 발신자, 주소 제안, 프로필 사진, 이 iPhone에서 보내기를 기다리는 메시지도 삭제됩니다."
+            "value" : "Nimbra가 이 iPhone에서 메일 사본을 삭제합니다. 메일은 서버에 남아 있으며 필요할 때 다시 다운로드됩니다. 차단한 발신자, 주소 제안, 프로필 사진도 삭제됩니다. 다시 알림, 리마인더, 보내기를 기다리는 메시지는 유지됩니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra sletter sin kopi av e‑posten din fra denne iPhonen. E‑posten blir på tjeneren og lastes ned igjen ved behov. Slumrende samtaler og påminnelser, blokkerte avsendere, adresseforslag, profilbilder og meldinger som venter på å bli sendt fra denne iPhonen, slettes også."
+            "value" : "Nimbra sletter sin kopi av e‑posten din fra denne iPhonen. E‑posten blir på tjeneren og lastes ned igjen ved behov. Blokkerte avsendere, adresseforslag og profilbilder slettes også. Slumrende samtaler, påminnelser og meldinger som venter på å bli sendt, blir værende."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra verwijdert zijn kopie van je e‑mail van deze iPhone. Je e‑mail blijft op de server en wordt opnieuw gedownload wanneer nodig. Uitgestelde gesprekken en herinneringen, geblokkeerde afzenders, adressuggesties, profielfoto’s en berichten die op deze iPhone wachten om verstuurd te worden, worden ook verwijderd."
+            "value" : "Nimbra verwijdert zijn kopie van je e‑mail van deze iPhone. Je e‑mail blijft op de server en wordt opnieuw gedownload wanneer nodig. Geblokkeerde afzenders, adressuggesties en profielfoto’s worden ook verwijderd. Uitgestelde gesprekken, herinneringen en berichten die wachten om verstuurd te worden, blijven."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra usuwa ze swojej pamięci na tym iPhonie kopię twojej poczty. Poczta zostaje na serwerze i w razie potrzeby zostanie pobrana ponownie. Odłożone wątki i przypomnienia, zablokowani nadawcy, podpowiedzi adresów, zdjęcia profilowe i wiadomości czekające na wysłanie z tego iPhone’a też zostaną usunięte."
+            "value" : "Nimbra usuwa ze swojej pamięci na tym iPhonie kopię twojej poczty. Poczta zostaje na serwerze i w razie potrzeby zostanie pobrana ponownie. Zablokowani nadawcy, podpowiedzi adresów i zdjęcia profilowe też zostaną usunięte. Odłożone wątki, przypomnienia i wiadomości czekające na wysłanie pozostaną."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Nimbra apaga a cópia dos seus e‑mails deste iPhone. Seus e‑mails continuam no servidor e são baixados de novo quando necessário. Adiamentos e lembretes, remetentes bloqueados, sugestões de endereços, fotos de perfil e mensagens esperando envio deste iPhone também são apagados."
+            "value" : "O Nimbra apaga a cópia dos seus e‑mails deste iPhone. Seus e‑mails continuam no servidor e são baixados de novo quando necessário. Remetentes bloqueados, sugestões de endereços e fotos de perfil também são apagados. Adiamentos, lembretes e mensagens esperando envio continuam."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Nimbra elimina deste iPhone a cópia que tem do seu e‑mail. O seu e‑mail fica no servidor e volta a ser transferido quando for preciso. Os adiamentos e lembretes, os remetentes bloqueados, as sugestões de endereços, as imagens de perfil e as mensagens à espera de envio a partir deste iPhone também são eliminados."
+            "value" : "O Nimbra elimina deste iPhone a cópia que tem do seu e‑mail. O seu e‑mail fica no servidor e volta a ser transferido quando for preciso. Os remetentes bloqueados, as sugestões de endereços e as imagens de perfil também são eliminados. Os adiamentos, os lembretes e as mensagens à espera de envio mantêm-se."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra șterge copia e‑mailurilor dvs. de pe acest iPhone. E‑mailurile rămân pe server și se descarcă din nou la nevoie. Se șterg și amânările și mementourile, expeditorii blocați, sugestiile de adrese, pozele de profil și mesajele care așteaptă să fie trimise de pe acest iPhone."
+            "value" : "Nimbra șterge copia e‑mailurilor dvs. de pe acest iPhone. Se șterg și expeditorii blocați, sugestiile de adrese și pozele de profil. Amânările, mementourile și mesajele care așteaptă să fie trimise rămân."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra удаляет свою копию вашей почты с этого iPhone. Почта остаётся на сервере и загружается снова по мере надобности. Отложенные письма и напоминания, заблокированные отправители, подсказки адресов, фото профилей и письма, ожидающие отправки с этого iPhone, тоже удаляются."
+            "value" : "Nimbra удаляет свою копию вашей почты с этого iPhone. Почта остаётся на сервере и загружается снова по мере надобности. Заблокированные отправители, подсказки адресов и фото профилей тоже удаляются. Отложенные письма, напоминания и письма, ожидающие отправки, остаются."
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra fshin kopjen e postës suaj nga ky iPhone. Posta juaj mbetet në server dhe shkarkohet përsëri sipas nevojës. Fshihen gjithashtu shtyrjet dhe kujtesat, dërguesit e bllokuar, sugjerimet e adresave, fotot e profilit dhe mesazhet që presin të dërgohen nga ky iPhone."
+            "value" : "Nimbra fshin kopjen e postës suaj nga ky iPhone. Posta juaj mbetet në server dhe shkarkohet përsëri sipas nevojës. Fshihen gjithashtu dërguesit e bllokuar, sugjerimet e adresave dhe fotot e profilit. Shtyrjet, kujtesat dhe mesazhet që presin të dërgohen mbeten."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra raderar sin kopia av din e‑post från den här iPhonen. Din e‑post stannar på servern och hämtas igen vid behov. Snoozade konversationer och påminnelser, blockerade avsändare, adressförslag, profilbilder och meddelanden som väntar på att skickas från den här iPhonen raderas också."
+            "value" : "Nimbra raderar sin kopia av din e‑post från den här iPhonen. Din e‑post stannar på servern och hämtas igen vid behov. Blockerade avsändare, adressförslag och profilbilder raderas också. Snoozade konversationer, påminnelser och meddelanden som väntar på att skickas finns kvar."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra, postanızın bu iPhone’daki kopyasını siler. Postanız sunucuda kalır ve gerektiğinde yeniden indirilir. Ertelemeler ve anımsatıcılar, engellenen gönderenler, adres önerileri, profil resimleri ve bu iPhone’dan gönderilmeyi bekleyen iletiler de silinir."
+            "value" : "Nimbra, postanızın bu iPhone’daki kopyasını siler. Postanız sunucuda kalır ve gerektiğinde yeniden indirilir. Engellenen gönderenler, adres önerileri ve profil resimleri de silinir. Ertelemeler, anımsatıcılar ve gönderilmeyi bekleyen iletiler kalır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra видаляє свою копію вашої пошти з цього iPhone. Ваша пошта залишається на сервері й завантажується знову за потреби. Відкладені листи й нагадування, заблоковані відправники, підказки адрес, зображення профілів і листи, що чекають надсилання з цього iPhone, теж видаляються."
+            "value" : "Nimbra видаляє свою копію вашої пошти з цього iPhone. Ваша пошта залишається на сервері й завантажується знову за потреби. Заблоковані відправники, підказки адрес і зображення профілів теж видаляються. Відкладені листи, нагадування й листи, що чекають надсилання, залишаються."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra 会从这台 iPhone 上删除你邮件的副本。你的邮件保留在服务器上，需要时会重新下载。延后和提醒、已阻止的发件人、地址建议、头像以及这台 iPhone 上等待发送的邮件也会被删除。"
+            "value" : "Nimbra 会从这台 iPhone 上删除你邮件的副本。你的邮件保留在服务器上，需要时会重新下载。已阻止的发件人、地址建议和头像也会被删除。延后、提醒和等待发送的邮件会保留。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra 會從這部 iPhone 刪除你郵件的副本。你的郵件會保留在伺服器上，需要時會重新下載。延後和提醒、已封鎖的寄件人、地址建議、個人資料圖片，以及這部 iPhone 上等待寄出的郵件也會一併刪除。"
+            "value" : "Nimbra 會從這部 iPhone 刪除你郵件的副本。你的郵件會保留在伺服器上，需要時會重新下載。已封鎖的寄件人、地址建議和個人資料圖片也會一併刪除。延後、提醒和等待寄出的郵件會保留。"
           }
         }
       }
     },
-    "Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Snoozes and reminders, blocked senders, address suggestions, profile pictures and messages waiting to send from this iPhone are deleted too. What Nimbra keeps from Apple Contacts is deleted too, and Apple Contacts is turned off." : {
+    "Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Blocked senders, address suggestions and profile pictures are deleted too. Snoozes, reminders and messages waiting to be sent stay. What Nimbra keeps from Apple Contacts is deleted too, and Apple Contacts is turned off." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra smaže svou kopii tvé pošty z tohoto iPhonu. Tvá pošta zůstane na serveru a podle potřeby se stáhne znovu. Smažou se i odložení a připomenutí, blokovaní odesílatelé, návrhy adres, profilové obrázky a zprávy čekající na odeslání z tohoto iPhonu. Smaže se i to, co si Nimbra uložila z Kontaktů Apple, a Kontakty Apple se vypnou."
+            "value" : "Nimbra smaže svou kopii tvé pošty z tohoto iPhonu. Tvá pošta zůstane na serveru a podle potřeby se stáhne znovu. Smažou se i blokovaní odesílatelé, návrhy adres a profilové obrázky. Odložení, připomenutí a zprávy čekající na odeslání zůstanou. Smaže se i to, co si Nimbra uložila z Kontaktů Apple, a Kontakty Apple se vypnou."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra sletter sin kopi af din mail fra denne iPhone. Din mail bliver på serveren og hentes igen efter behov. Udsatte samtaler og påmindelser, blokerede afsendere, adresseforslag, profilbilleder og beskeder, der venter på at blive sendt fra denne iPhone, slettes også. Det, Nimbra gemmer fra Apple Kontakter, slettes også, og Apple Kontakter slås fra."
+            "value" : "Nimbra sletter sin kopi af din mail fra denne iPhone. Din mail bliver på serveren og hentes igen efter behov. Blokerede afsendere, adresseforslag og profilbilleder slettes også. Udsatte samtaler, påmindelser og beskeder, der venter på at blive sendt, bliver. Det, Nimbra gemmer fra Apple Kontakter, slettes også, og Apple Kontakter slås fra."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra löscht seine Kopie deiner E‑Mails von diesem iPhone. Deine E‑Mails bleiben auf dem Server und werden bei Bedarf neu geladen. Zurückgestellte E‑Mails und Erinnerungen, blockierte Absender, Adressvorschläge, Profilbilder und Nachrichten, die auf diesem iPhone auf das Senden warten, werden ebenfalls gelöscht. Was Nimbra aus Apple Kontakte gespeichert hat, wird auch gelöscht, und Apple Kontakte wird ausgeschaltet."
+            "value" : "Nimbra löscht seine Kopie deiner E‑Mails von diesem iPhone. Deine E‑Mails bleiben auf dem Server und werden bei Bedarf neu geladen. Blockierte Absender, Adressvorschläge und Profilbilder werden ebenfalls gelöscht. Zurückgestellte E‑Mails, Erinnerungen und Nachrichten, die auf das Senden warten, bleiben. Was Nimbra aus Apple Kontakte gespeichert hat, wird auch gelöscht, und Apple Kontakte wird ausgeschaltet."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το Nimbra διαγράφει το αντίγραφο της αλληλογραφίας σας από αυτό το iPhone. Η αλληλογραφία σας μένει στον διακομιστή και κατεβαίνει ξανά όταν χρειάζεται. Διαγράφονται επίσης οι αναβολές και οι υπενθυμίσεις, οι αποκλεισμένοι αποστολείς, οι προτάσεις διευθύνσεων, οι εικόνες προφίλ και τα μηνύματα που περιμένουν να σταλούν από αυτό το iPhone. Διαγράφεται επίσης ό,τι κρατά το Nimbra από τις Επαφές Apple, και οι Επαφές Apple απενεργοποιούνται."
+            "value" : "Το Nimbra διαγράφει το αντίγραφο της αλληλογραφίας σας από αυτό το iPhone. Η αλληλογραφία σας μένει στον διακομιστή και κατεβαίνει ξανά όταν χρειάζεται. Διαγράφονται επίσης οι αποκλεισμένοι αποστολείς, οι προτάσεις διευθύνσεων και οι εικόνες προφίλ. Οι αναβολές, οι υπενθυμίσεις και τα μηνύματα που περιμένουν να σταλούν μένουν. Διαγράφεται επίσης ό,τι κρατά το Nimbra από τις Επαφές Apple, και οι Επαφές Apple απενεργοποιούνται."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra elimina su copia de tu correo de este iPhone. Tu correo se queda en el servidor y se vuelve a descargar cuando hace falta. También se eliminan los mensajes pospuestos y los recordatorios, los remitentes bloqueados, las sugerencias de direcciones, las fotos de perfil y los mensajes pendientes de envío desde este iPhone. Lo que Nimbra guarda de Contactos de Apple también se elimina, y Contactos de Apple se desactiva."
+            "value" : "Nimbra elimina su copia de tu correo de este iPhone. Tu correo se queda en el servidor y se vuelve a descargar cuando hace falta. También se eliminan los remitentes bloqueados, las sugerencias de direcciones y las fotos de perfil. Los mensajes pospuestos, los recordatorios y los mensajes pendientes de envío se conservan. Lo que Nimbra guarda de Contactos de Apple también se elimina, y Contactos de Apple se desactiva."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra poistaa tästä iPhonesta oman kopionsa sähköposteistasi. Viestisi pysyvät palvelimella ja ladataan uudelleen tarvittaessa. Myös torkutukset ja muistutukset, estetyt lähettäjät, osoite-ehdotukset, profiilikuvat ja tästä iPhonesta lähtöä odottavat viestit poistetaan. Myös se, mitä Nimbra säilyttää Apple Yhteystiedoista, poistetaan, ja Apple Yhteystiedot laitetaan pois päältä."
+            "value" : "Nimbra poistaa tästä iPhonesta oman kopionsa sähköposteistasi. Viestisi pysyvät palvelimella ja ladataan uudelleen tarvittaessa. Myös estetyt lähettäjät, osoite-ehdotukset ja profiilikuvat poistetaan. Torkutukset, muistutukset ja lähtöä odottavat viestit säilyvät. Myös se, mitä Nimbra säilyttää Apple Yhteystiedoista, poistetaan, ja Apple Yhteystiedot laitetaan pois päältä."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra supprime sa copie de votre courrier de cet iPhone. Votre courrier reste sur le serveur et se télécharge de nouveau au besoin. Les reports et rappels, les expéditeurs bloqués, les suggestions d’adresses, les photos de profil et les messages en attente d’envoi depuis cet iPhone sont aussi supprimés. Ce que Nimbra conserve de Contacts Apple est aussi supprimé, et Contacts Apple est désactivé."
+            "value" : "Nimbra supprime sa copie de votre courrier de cet iPhone. Votre courrier reste sur le serveur et se télécharge de nouveau au besoin. Les expéditeurs bloqués, les suggestions d’adresses et les photos de profil sont aussi supprimés. Les reports, les rappels et les messages en attente d’envoi sont conservés. Ce que Nimbra conserve de Contacts Apple est aussi supprimé, et Contacts Apple est désactivé."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Nimbra törli a levelei másolatát erről az iPhone-ról. A levelei a szerveren maradnak, és szükség szerint újra letöltődnek. A halasztások és emlékeztetők, a letiltott feladók, a címjavaslatok, a profilképek és az erről az iPhone-ról küldésre váró üzenetek is törlődnek. Amit a Nimbra az Apple Kontaktokból tárol, az is törlődik, és az Apple Kontaktok kikapcsol."
+            "value" : "A Nimbra törli a levelei másolatát erről az iPhone-ról. A levelei a szerveren maradnak, és szükség szerint újra letöltődnek. A letiltott feladók, a címjavaslatok és a profilképek is törlődnek. A halasztások, az emlékeztetők és a küldésre váró üzenetek megmaradnak. Amit a Nimbra az Apple Kontaktokból tárol, az is törlődik, és az Apple Kontaktok kikapcsol."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra elimina la sua copia della tua posta da questo iPhone. La tua posta resta sul server e viene scaricata di nuovo quando serve. Vengono eliminati anche posticipi e promemoria, mittenti bloccati, suggerimenti di indirizzi, immagini del profilo e messaggi in attesa di invio da questo iPhone. Viene eliminato anche ciò che Nimbra conserva da Contatti di Apple, e Contatti di Apple viene disattivato."
+            "value" : "Nimbra elimina la sua copia della tua posta da questo iPhone. La tua posta resta sul server e viene scaricata di nuovo quando serve. Vengono eliminati anche mittenti bloccati, suggerimenti di indirizzi e immagini del profilo. Posticipi, promemoria e messaggi in attesa di invio restano. Viene eliminato anche ciò che Nimbra conserva da Contatti di Apple, e Contatti di Apple viene disattivato."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbraは、このiPhoneに保存したメールのコピーを削除します。メールはサーバーに残り、必要に応じて再度ダウンロードされます。スヌーズとリマインダー、ブロックした送信者、アドレスの候補、プロフィール画像、このiPhoneから送信待ちのメッセージも削除されます。NimbraがApple連絡先から保存した情報も削除され、Apple連絡先はオフになります。"
+            "value" : "Nimbraは、このiPhoneに保存したメールのコピーを削除します。メールはサーバーに残り、必要に応じて再度ダウンロードされます。ブロックした送信者、アドレスの候補、プロフィール画像も削除されます。スヌーズ、リマインダー、送信待ちのメッセージは残ります。NimbraがApple連絡先から保存した情報も削除され、Apple連絡先はオフになります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra가 이 iPhone에서 메일 사본을 삭제합니다. 메일은 서버에 남아 있으며 필요할 때 다시 다운로드됩니다. 다시 알림 및 리마인더, 차단한 발신자, 주소 제안, 프로필 사진, 이 iPhone에서 보내기를 기다리는 메시지도 삭제됩니다. Nimbra가 Apple 연락처에서 보관한 정보도 삭제되며 Apple 연락처는 꺼집니다."
+            "value" : "Nimbra가 이 iPhone에서 메일 사본을 삭제합니다. 메일은 서버에 남아 있으며 필요할 때 다시 다운로드됩니다. 차단한 발신자, 주소 제안, 프로필 사진도 삭제됩니다. 다시 알림, 리마인더, 보내기를 기다리는 메시지는 유지됩니다. Nimbra가 Apple 연락처에서 보관한 정보도 삭제되며 Apple 연락처는 꺼집니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra sletter sin kopi av e‑posten din fra denne iPhonen. E‑posten blir på tjeneren og lastes ned igjen ved behov. Slumrende samtaler og påminnelser, blokkerte avsendere, adresseforslag, profilbilder og meldinger som venter på å bli sendt fra denne iPhonen, slettes også. Det Nimbra lagrer fra Apple Kontakter, slettes også, og Apple Kontakter slås av."
+            "value" : "Nimbra sletter sin kopi av e‑posten din fra denne iPhonen. E‑posten blir på tjeneren og lastes ned igjen ved behov. Blokkerte avsendere, adresseforslag og profilbilder slettes også. Slumrende samtaler, påminnelser og meldinger som venter på å bli sendt, blir værende. Det Nimbra lagrer fra Apple Kontakter, slettes også, og Apple Kontakter slås av."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra verwijdert zijn kopie van je e‑mail van deze iPhone. Je e‑mail blijft op de server en wordt opnieuw gedownload wanneer nodig. Uitgestelde gesprekken en herinneringen, geblokkeerde afzenders, adressuggesties, profielfoto’s en berichten die op deze iPhone wachten om verstuurd te worden, worden ook verwijderd. Wat Nimbra uit Apple Contacten bewaart, wordt ook verwijderd, en Apple Contacten wordt uitgeschakeld."
+            "value" : "Nimbra verwijdert zijn kopie van je e‑mail van deze iPhone. Je e‑mail blijft op de server en wordt opnieuw gedownload wanneer nodig. Geblokkeerde afzenders, adressuggesties en profielfoto’s worden ook verwijderd. Uitgestelde gesprekken, herinneringen en berichten die wachten om verstuurd te worden, blijven. Wat Nimbra uit Apple Contacten bewaart, wordt ook verwijderd, en Apple Contacten wordt uitgeschakeld."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra usuwa ze swojej pamięci na tym iPhonie kopię twojej poczty. Poczta zostaje na serwerze i w razie potrzeby zostanie pobrana ponownie. Odłożone wątki i przypomnienia, zablokowani nadawcy, podpowiedzi adresów, zdjęcia profilowe i wiadomości czekające na wysłanie z tego iPhone’a też zostaną usunięte. To, co Nimbra przechowuje z Kontaktów Apple, też zostanie usunięte, a Kontakty Apple zostaną wyłączone."
+            "value" : "Nimbra usuwa ze swojej pamięci na tym iPhonie kopię twojej poczty. Poczta zostaje na serwerze i w razie potrzeby zostanie pobrana ponownie. Zablokowani nadawcy, podpowiedzi adresów i zdjęcia profilowe też zostaną usunięte. Odłożone wątki, przypomnienia i wiadomości czekające na wysłanie pozostaną. To, co Nimbra przechowuje z Kontaktów Apple, też zostanie usunięte, a Kontakty Apple zostaną wyłączone."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Nimbra apaga a cópia dos seus e‑mails deste iPhone. Seus e‑mails continuam no servidor e são baixados de novo quando necessário. Adiamentos e lembretes, remetentes bloqueados, sugestões de endereços, fotos de perfil e mensagens esperando envio deste iPhone também são apagados. O que o Nimbra guarda dos Contatos da Apple também é apagado, e os Contatos da Apple são desativados."
+            "value" : "O Nimbra apaga a cópia dos seus e‑mails deste iPhone. Seus e‑mails continuam no servidor e são baixados de novo quando necessário. Remetentes bloqueados, sugestões de endereços e fotos de perfil também são apagados. Adiamentos, lembretes e mensagens esperando envio continuam. O que o Nimbra guarda dos Contatos da Apple também é apagado, e os Contatos da Apple são desativados."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Nimbra elimina deste iPhone a cópia que tem do seu e‑mail. O seu e‑mail fica no servidor e volta a ser transferido quando for preciso. Os adiamentos e lembretes, os remetentes bloqueados, as sugestões de endereços, as imagens de perfil e as mensagens à espera de envio a partir deste iPhone também são eliminados. O que o Nimbra guarda dos Contactos da Apple também é eliminado, e os Contactos da Apple são desativados."
+            "value" : "O Nimbra elimina deste iPhone a cópia que tem do seu e‑mail. O seu e‑mail fica no servidor e volta a ser transferido quando for preciso. Os remetentes bloqueados, as sugestões de endereços e as imagens de perfil também são eliminados. Os adiamentos, os lembretes e as mensagens à espera de envio mantêm-se. O que o Nimbra guarda dos Contactos da Apple também é eliminado, e os Contactos da Apple são desativados."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra șterge copia e‑mailurilor dvs. de pe acest iPhone. E‑mailurile rămân pe server și se descarcă din nou la nevoie. Se șterg și amânările și mementourile, expeditorii blocați, sugestiile de adrese, pozele de profil și mesajele care așteaptă să fie trimise de pe acest iPhone. Se șterge și ce păstrează Nimbra din Contacte Apple, iar Contacte Apple se dezactivează."
+            "value" : "Nimbra șterge copia e‑mailurilor dvs. de pe acest iPhone. Se șterg și expeditorii blocați, sugestiile de adrese și pozele de profil. Amânările, mementourile și mesajele care așteaptă să fie trimise rămân. Se șterge și ce păstrează Nimbra din Contacte Apple, iar Contacte Apple se dezactivează."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra удаляет свою копию вашей почты с этого iPhone. Почта остаётся на сервере и загружается снова по мере надобности. Отложенные письма и напоминания, заблокированные отправители, подсказки адресов, фото профилей и письма, ожидающие отправки с этого iPhone, тоже удаляются. Данные, полученные Nimbra из Контактов Apple, тоже удаляются, а Контакты Apple отключаются."
+            "value" : "Nimbra удаляет свою копию вашей почты с этого iPhone. Почта остаётся на сервере и загружается снова по мере надобности. Заблокированные отправители, подсказки адресов и фото профилей тоже удаляются. Отложенные письма, напоминания и письма, ожидающие отправки, остаются. Данные, полученные Nimbra из Контактов Apple, тоже удаляются, а Контакты Apple отключаются."
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra fshin kopjen e postës suaj nga ky iPhone. Posta juaj mbetet në server dhe shkarkohet përsëri sipas nevojës. Fshihen gjithashtu shtyrjet dhe kujtesat, dërguesit e bllokuar, sugjerimet e adresave, fotot e profilit dhe mesazhet që presin të dërgohen nga ky iPhone. Fshihet edhe ajo që Nimbra mban nga Apple Contacts, dhe Apple Contacts çaktivizohet."
+            "value" : "Nimbra fshin kopjen e postës suaj nga ky iPhone. Posta juaj mbetet në server dhe shkarkohet përsëri sipas nevojës. Fshihen gjithashtu dërguesit e bllokuar, sugjerimet e adresave dhe fotot e profilit. Shtyrjet, kujtesat dhe mesazhet që presin të dërgohen mbeten. Fshihet edhe ajo që Nimbra mban nga Apple Contacts, dhe Apple Contacts çaktivizohet."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra raderar sin kopia av din e‑post från den här iPhonen. Din e‑post stannar på servern och hämtas igen vid behov. Snoozade konversationer och påminnelser, blockerade avsändare, adressförslag, profilbilder och meddelanden som väntar på att skickas från den här iPhonen raderas också. Det Nimbra sparar från Apple Kontakter raderas också, och Apple Kontakter stängs av."
+            "value" : "Nimbra raderar sin kopia av din e‑post från den här iPhonen. Din e‑post stannar på servern och hämtas igen vid behov. Blockerade avsändare, adressförslag och profilbilder raderas också. Snoozade konversationer, påminnelser och meddelanden som väntar på att skickas finns kvar. Det Nimbra sparar från Apple Kontakter raderas också, och Apple Kontakter stängs av."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra, postanızın bu iPhone’daki kopyasını siler. Postanız sunucuda kalır ve gerektiğinde yeniden indirilir. Ertelemeler ve anımsatıcılar, engellenen gönderenler, adres önerileri, profil resimleri ve bu iPhone’dan gönderilmeyi bekleyen iletiler de silinir. Nimbra’nın Apple Kişiler’den sakladıkları da silinir ve Apple Kişiler kapatılır."
+            "value" : "Nimbra, postanızın bu iPhone’daki kopyasını siler. Postanız sunucuda kalır ve gerektiğinde yeniden indirilir. Engellenen gönderenler, adres önerileri ve profil resimleri de silinir. Ertelemeler, anımsatıcılar ve gönderilmeyi bekleyen iletiler kalır. Nimbra’nın Apple Kişiler’den sakladıkları da silinir ve Apple Kişiler kapatılır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra видаляє свою копію вашої пошти з цього iPhone. Ваша пошта залишається на сервері й завантажується знову за потреби. Відкладені листи й нагадування, заблоковані відправники, підказки адрес, зображення профілів і листи, що чекають надсилання з цього iPhone, теж видаляються. Дані, які Nimbra отримала з Контактів Apple, теж видаляються, а Контакти Apple вимикаються."
+            "value" : "Nimbra видаляє свою копію вашої пошти з цього iPhone. Ваша пошта залишається на сервері й завантажується знову за потреби. Заблоковані відправники, підказки адрес і зображення профілів теж видаляються. Відкладені листи, нагадування й листи, що чекають надсилання, залишаються. Дані, які Nimbra отримала з Контактів Apple, теж видаляються, а Контакти Apple вимикаються."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra 会从这台 iPhone 上删除你邮件的副本。你的邮件保留在服务器上，需要时会重新下载。延后和提醒、已阻止的发件人、地址建议、头像以及这台 iPhone 上等待发送的邮件也会被删除。Nimbra 从 Apple 通讯录保存的内容也会被删除，并且 Apple 通讯录会被关闭。"
+            "value" : "Nimbra 会从这台 iPhone 上删除你邮件的副本。你的邮件保留在服务器上，需要时会重新下载。已阻止的发件人、地址建议和头像也会被删除。延后、提醒和等待发送的邮件会保留。Nimbra 从 Apple 通讯录保存的内容也会被删除，并且 Apple 通讯录会被关闭。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimbra 會從這部 iPhone 刪除你郵件的副本。你的郵件會保留在伺服器上，需要時會重新下載。延後和提醒、已封鎖的寄件人、地址建議、個人資料圖片，以及這部 iPhone 上等待寄出的郵件也會一併刪除。Nimbra 從 Apple「聯絡人」保存的內容也會刪除，並會關閉 Apple「聯絡人」。"
+            "value" : "Nimbra 會從這部 iPhone 刪除你郵件的副本。你的郵件會保留在伺服器上，需要時會重新下載。已封鎖的寄件人、地址建議和個人資料圖片也會一併刪除。延後、提醒和等待寄出的郵件會保留。Nimbra 從 Apple「聯絡人」保存的內容也會刪除，並會關閉 Apple「聯絡人」。"
           }
         }
       }
@@ -151933,155 +153721,6 @@
         }
       }
     },
-    "Primary" : {
-      "comment" : "Shown by SplitCategory.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primární"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primær"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allgemein"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Κύρια"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principal"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ensisijainen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principale"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elsődleges"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principale"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "メイン"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기본"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primær"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primair"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Główne"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principal"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principal"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principale"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Несортированные"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kryesore"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primärt"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Birincil"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Основні"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主要"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主要"
-          }
-        }
-      }
-    },
     "Privacy" : {
       "localizations" : {
         "cs" : {
@@ -152671,155 +154310,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "個人資料圖片"
-          }
-        }
-      }
-    },
-    "Promotions" : {
-      "comment" : "Shown by SplitCategory.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promo akce"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kampagner"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Werbung"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Προωθήσεις"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promociones"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarjoukset"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promotions"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promóciók"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promozioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロモーション"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "프로모션"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kampanjer"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reclame"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oferty"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promoções"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promoções"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promoții"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Промоакции"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promovime"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kampanjer"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promosyonlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Промоакції"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "推广"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "促銷內容"
           }
         }
       }
@@ -175293,155 +176783,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "花點時間陪伴比你年長的人。"
-          }
-        }
-      }
-    },
-    "SPLIT INBOX · %@" : {
-      "comment" : "Shown by MailboxesView and SidebarView.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ROZDĚLENÁ POŠTA · %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OPDELT INDBAKKE · %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GETEILTER POSTEINGANG · %@"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ΔΙΑΧΩΡΙΣΜΕΝΑ ΕΙΣΕΡΧΟΜΕΝΑ · %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BANDEJA DIVIDIDA · %@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JAETUT SAAPUNEET · %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BOÎTE DE RÉCEPTION RÉPARTIE · %@"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FELOSZTOTT BEJÖVŐ · %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "POSTA IN ARRIVO DIVISA · %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分割受信ボックス · %@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "분할 받은 편지함 · %@"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DELT INNBOKS · %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GESPLITSTE INBOX · %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PODZIELONA SKRZYNKA · %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CAIXA DE ENTRADA DIVIDIDA · %@"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CAIXA DE ENTRADA DIVIDIDA · %@"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "INBOX ÎMPĂRȚIT · %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "РАЗДЕЛЁННЫЕ ВХОДЯЩИЕ · %@"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KUTIA HYRËSE E NDARË · %@"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DELAD INKORG · %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BÖLÜNMÜŞ GELEN KUTUSU · %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "РОЗДІЛЕНІ ВХІДНІ · %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分类收件箱 · %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分類收件匣 · %@"
           }
         }
       }
@@ -198629,155 +199970,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已是最新狀態"
-          }
-        }
-      }
-    },
-    "Updates" : {
-      "comment" : "Shown by SplitCategory.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktualizace"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opdateringer"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benachrichtigungen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ενημερώσεις"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notificaciones"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Päivitykset"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notifications"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frissítések"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiornamenti"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新着"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "업데이트"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oppdateringer"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Updates"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Powiadomienia"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atualizações"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atualizações"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noutăți"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оповещения"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Përditësime"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uppdateringar"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Güncellemeler"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оновлення"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "动态"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最新快訊"
           }
         }
       }
@@ -239494,6 +240686,751 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你已離線。恢復連線後就會寄出。"
+          }
+        }
+      }
+    },
+    "Schedule cancelled. It is in Drafts." : {
+      "comment" : "Shown by AppModel+Scheduled.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plán zrušen. Zpráva je v konceptech."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planen er annulleret. Beskeden ligger i Kladder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planung aufgehoben. Die Nachricht liegt in den Entwürfen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο προγραμματισμός ακυρώθηκε. Βρίσκεται στα Πρόχειρα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programación cancelada. Está en Borradores."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajastus peruttu. Viesti on luonnoksissa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmation annulée. Le message est dans Brouillons."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ütemezés visszavonva. A Piszkozatokban van."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmazione annullata. Il messaggio è in Bozze."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信予約をキャンセルしました。下書きにあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예약을 취소했습니다. 임시 보관함에 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planlagt sending avbrutt. Den ligger i Utkast."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planning geannuleerd. Het staat in Concepten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anulowano harmonogram. Wiadomość jest w wersjach roboczych."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programação cancelada. A mensagem está em Rascunhos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agendamento cancelado. Está em Rascunhos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programare anulată. Mesajul este în Ciorne."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка отменена. Письмо в черновиках."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifikimi u anulua. Mesazhi është te Skicat."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schemat har avbrutits. Meddelandet ligger i Utkast."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan iptal edildi. İleti Taslaklarda."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розклад скасовано. Лист у «Чернетках»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消定时。它在草稿中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消排程。它在草稿中。"
+          }
+        }
+      }
+    },
+    "It is no longer scheduled." : {
+      "comment" : "Shown by AppModel+Scheduled.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Už není naplánováno."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den er ikke længere planlagt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie ist nicht mehr geplant."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν είναι πια προγραμματισμένο."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya no está programado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viesti ei ole enää ajastettu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’est plus programmé."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Már nincs ütemezve."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è più programmato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう送信予約されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 이상 예약되어 있지 않습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den er ikke lenger planlagt."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het is niet meer gepland."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie jest już zaplanowana."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ela não está mais programada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já não está agendada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu mai este programat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Письмо больше не запланировано."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuk është më i planifikuar."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det är inte längre schemalagt."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artık planlı değil."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лист більше не заплановано."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已不再定时。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已不再排程。"
+          }
+        }
+      }
+    },
+    "Rescheduled for %@." : {
+      "comment" : "Shown by AppModel+Scheduled.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přeplánováno na %@."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flyttet til %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu geplant für %@."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επαναπρογραμματίστηκε για %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprogramado para el %@."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajastettu uudelleen: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprogrammé pour %@."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Átütemezve: %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprogrammato per %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に予約を変更しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(으)로 예약을 변경했습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flyttet til %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw gepland voor %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowy termin: %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprogramada para %@."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reagendada para %@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprogramat pentru %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенесено: %@."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riplanifikuar për %@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omplanerat till %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden planlandı: %@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенесено на %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已改为在 %@ 发送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已重新排程至 %@。"
+          }
+        }
+      }
+    },
+    "%@ is no longer in Drafts: check Sent to see if it went out." : {
+      "comment" : "Shown by AppModel+Scheduled.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ už v konceptech není: v Odeslaných zjistíš, jestli odešlo."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ er ikke længere i Kladder: tjek Sendt for at se, om den blev sendt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht mehr in den Entwürfen: Sieh unter „Gesendet“ nach, ob sie rausging."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το %@ δεν βρίσκεται πια στα Πρόχειρα: ελέγξτε τα Απεσταλμένα για να δείτε αν στάλθηκε."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya no está en Borradores: mira en Enviados si salió."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ei ole enää luonnoksissa: katso Lähetetyistä, lähtikö se."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est plus dans Brouillons : regardez dans Envoyés s’il est parti."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Már nincs a Piszkozatokban: %@. Az Elküldött mappában nézze meg, hogy elment-e."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è più in Bozze: controlla Inviati per vedere se è partito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は下書きにもうありません。送信されたかどうか送信済みを確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 메시지가 더 이상 임시 보관함에 없습니다. 전송되었는지 보낸 편지함을 확인하십시오."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ er ikke lenger i Utkast: sjekk Sendt for å se om den ble sendt."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ staat niet meer in Concepten: kijk in Verstuurd of het weg is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiadomości %@ nie ma już w wersjach roboczych: sprawdź Wysłane, czy wyszła."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não está mais em Rascunhos: veja em Enviados se ela saiu."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ já não está em Rascunhos: veja em Enviados se já partiu."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nu mai este în Ciorne: verificați în Trimise dacă a plecat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Письма %@ больше нет в черновиках: проверьте «Отправленные», ушло ли оно."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nuk është më te Skicat: kontrolloni Të dërguarat për të parë nëse u nis."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ finns inte längre i Utkast: titta i Skickat om det har gått iväg."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ artık Taslaklarda değil: gidip gitmediğini görmek için Gönderilenler’e bakın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ уже немає в «Чернетках»: перевірте «Надіслані», чи лист пішов."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已不在草稿中：请查看“已发送”确认是否已发出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已不在草稿中：請查看寄件備份，確認是否已寄出。"
+          }
+        }
+      }
+    },
+    "%@ was not sent. It stays scheduled." : {
+      "comment" : "Shown by AppModel+Scheduled.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se neodeslalo. Zůstává naplánované."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ blev ikke sendt. Den forbliver planlagt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde nicht gesendet. Sie bleibt geplant."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το %@ δεν στάλθηκε. Παραμένει προγραμματισμένο."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no se envió. Sigue programado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viestiä %@ ei lähetetty. Se pysyy ajastettuna."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas été envoyé. Il reste programmé."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs elküldve: %@. Ütemezve marad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è stato inviato. Resta programmato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は送信されませんでした。予約はそのまま残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 메시지를 보내지 못했습니다. 예약은 유지됩니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ble ikke sendt. Den forblir planlagt."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is niet verstuurd. Het blijft gepland."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiadomość %@ nie została wysłana. Pozostaje zaplanowana."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não foi enviada. Ela continua programada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não foi enviada. Continua agendada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nu a fost trimis. Rămâne programat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Письмо %@ не отправлено. Оно остаётся запланированным."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nuk u dërgua. Mbetet i planifikuar."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ skickades inte. Det är fortfarande schemalagt."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gönderilmedi. Planlı kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не надіслано. Він залишається запланованим."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@未发送。它仍保持定时状态。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@未寄出。它仍保持排程。"
           }
         }
       }

@@ -329,8 +329,9 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// `apply` for a selection: one outcome for each thread, in order (done, queued while
     /// offline, or failed with why). A few hundred at most a call. Network.
     func applyMany(accountId: String, threadIds: [String], action: ThreadAction) throws -> [ThreadOutcome]
-    /// Deletes a thread for good, from the server too (Gmail may need `NeedsFullAccess`
-    /// first: Google's full mail access). Network.
+    /// Deletes what a thread has in Trash (else in Spam) for good, from the server too; its
+    /// messages elsewhere stay (Gmail may need `NeedsFullAccess` first: Google's full mail
+    /// access). Network.
     func deleteThread(accountId: String, threadId: String) throws
     /// Empty Trash or Empty Spam: everything in the account's `bin` deleted for good, every
     /// page of it; how many it deleted (0: it was empty). Gmail may need `NeedsFullAccess`
@@ -429,9 +430,9 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
 
     /// Disk.
     func setPreferences(preferences: Preferences) throws
-    /// Clears the mail every account keeps on this device, with the snoozes and reminders
-    /// kept here, what waits for the connection, the blocked senders and the learnt
-    /// addresses. The server's mail, the sign-ins and the settings stay. Disk.
+    /// Clears the mail every account keeps on this device, with the blocked senders and the
+    /// learnt addresses. The server's mail, the sign-ins and the settings stay, and so do the
+    /// snoozes, the reminders, Send later and what waits for the connection. Disk.
     func clearKeptMail()
     /// A new, empty signature for the account. Its id. Disk.
     func addSignature(accountId: String) throws -> String

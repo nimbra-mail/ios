@@ -49,7 +49,7 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Inbox categories and messages
     /// How each inbox is divided (`SampleEngine+Categories`), and what was done to single
     /// messages (`SampleEngine+Messages`).
-    let categoryBook = Mutex(SampleCategories())
+    let categoryBook: Mutex<SampleCategories>
     let messageRows = Mutex(SampleMessages())
     // MARK: Signing and encrypting
     /// The keys and certificates (`SampleEngine+Security`).
@@ -71,6 +71,7 @@ nonisolated final class SampleEngine: MailEngine {
             blocked: SampleData.blocked.filter { ids.contains($0.key) },
             unlisted: firstSync
         ))
+        categoryBook = Mutex(SampleCategories.chosen(for: accounts))
         self.offline = offline
         self.signedOut = signedOut
         keys = Mutex(SampleSecurity(accounts: accounts))
@@ -436,7 +437,7 @@ nonisolated final class SampleEngine: MailEngine {
                 return LabelCount(labelId: Self.labelID(name), unread: count, total: count)
             }
             // A category's count is its labels' together: all of it on its first.
-            return [inbox] + SplitCategory.gmail.map { category in
+            return [inbox] + SplitCategory.categories.map { category in
                 let count = UInt32(unread.count { book.isIn(category, $0) })
                 return LabelCount(labelId: category.labelIDs[0], unread: count, total: count)
             } + [
@@ -1007,7 +1008,11 @@ nonisolated final class SampleEngine: MailEngine {
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {
         let id = try saveDraft(accountId: accountId, draftId: draftId, message: message).id
         let item = ScheduledSend(draftId: id, atMs: atMs, subject: message.subject)
-        state.withLock { $0.scheduled[accountId, default: []].append(item) }
+        state.withLock { state in
+            // One time for each draft, as the engine keeps them.
+            state.scheduled[accountId, default: []].removeAll { $0.draftId == id }
+            state.scheduled[accountId, default: []].append(item)
+        }
         return item
     }
 

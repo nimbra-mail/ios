@@ -228,6 +228,14 @@ struct ComposeView: View {
                     .id(Focus.recipients(.bcc))
             }
             protection
+            if let date = composer.scheduledFor {
+                let when = date.formatted(date: .abbreviated, time: .shortened)
+                NoticeRow(
+                    icon: .clockArrowUp, iconColor: .accent,
+                    text: Text("This message is scheduled for \(when). Your edits keep that time; Send sends it now.")
+                )
+                .padding(.horizontal, 4)
+            }
             ComposeField(label: "Subject", tap: { focus = .subject }) {
                 TextField(text: $composer.subject, prompt: Text(verbatim: "")) { Text("Subject") }
                     .nimbraText(.subheadMedium)

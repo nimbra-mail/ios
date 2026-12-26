@@ -1,25 +1,6 @@
 import Foundation
 import NimbraCore
 
-/// The accounts whose categories were chosen on this device, kept in its defaults: account
-/// ids only. A Gmail account not in it keeps Gmail's own names for its categories.
-nonisolated struct CategoryStore: @unchecked Sendable {
-    // UserDefaults is thread-safe; nil keeps nothing (the sample mail, previews).
-    private let defaults: UserDefaults?
-    private static let key = "Categories.Chosen"
-
-    init(defaults: UserDefaults? = .standard) {
-        self.defaults = defaults
-    }
-
-    static let nowhere = CategoryStore(defaults: nil)
-
-    var chosen: Set<Account.ID> {
-        get { Set(defaults?.stringArray(forKey: Self.key) ?? []) }
-        nonmutating set { defaults?.set(newValue.sorted(), forKey: Self.key) }
-    }
-}
-
 /// A sender whose mail can be put in a category for good ("Always show in…"), and where it
 /// goes now.
 nonisolated struct SenderSorting: Equatable, Sendable {
@@ -47,39 +28,13 @@ nonisolated extension InboxCategory {
 
 /// Inbox categories, as on the Mac: how each account's inbox is divided (off, People,
 /// Notifications and Newsletters, or Important and Other), which of it notifies, and the
-/// category a sender's mail always goes to. Nothing changes until the person chooses, and
-/// nothing is ever moved in Gmail until Sort on Gmail too is turned on.
+/// category a sender's mail always goes to. Off for every account until the person chooses,
+/// and nothing is ever moved in Gmail until Sort on Gmail too is turned on.
 extension AppModel {
-    // MARK: Names
-
-    /// Whether Gmail's own names are used for the categories: a Gmail account's until a style
-    /// is chosen here. `account` nil: the inbox shown, merged or not, where every account
-    /// with categories must agree.
-    func namesAsGmail(_ account: Account.ID? = nil) -> Bool {
-        let named = account.map { [$0] } ?? (isInboxMerged || showsEveryAccount
-            ? spaceAccounts.map(\.id).filter { hasSplitInbox($0) }
-            : [accountID].compactMap(\.self))
-        return named.allSatisfy { id in
-            self.account(id)?.kind == .gmail && !chosenCategories.contains(id)
-        }
-    }
-
-    /// A category's name in an account's inbox, or (nil) in the inbox shown.
-    func title(of category: SplitCategory, in account: Account.ID? = nil) -> LocalizedStringResource {
-        category.title(asGmail: namesAsGmail(account))
-    }
-
-    /// A mailbox's name as its list is titled; nil for a label, whose name is its own.
-    func title(of key: ListingKey) -> LocalizedStringResource? {
-        guard let category = SplitCategory(key.mailbox) else { return key.mailbox.title }
-        return title(of: category, in: key.isEveryAccount ? nil : key.account)
-    }
-
     // MARK: An account's
 
     /// How an account's inbox is divided, for its settings and "Always show in…". Memory only.
     func loadCategories(_ account: Account.ID) async {
-        chosenCategories = categoryStore.chosen
         guard let read = await engine(for: account, work: { try $0.inboxCategories(accountId: account) }) else { return }
         categories[account] = read
     }
@@ -89,7 +44,6 @@ extension AppModel {
     func setCategoryStyle(_ style: CategoryStyle, for account: Account.ID) async {
         guard categories[account]?.style != style,
               await engine(for: account, report: true, work: { try $0.setCategoryStyle(accountId: account, style: style) }) != nil else { return }
-        categoryStore.chosen.insert(account)
         await loadCategories(account)
         await loadMailboxes(account)
         // MARK: Push: which mail notifies follows the style.
@@ -114,13 +68,6 @@ extension AppModel {
         await loadCategories(account)
         // MARK: Push: the extension cannot tell what is important (`pushTellsTooMuch`).
         await syncPush()
-    }
-
-    /// The account was removed: its choice goes with it.
-    func forgetCategories(_ account: Account.ID) {
-        categories[account] = nil
-        categoryStore.chosen.remove(account)
-        chosenCategories = categoryStore.chosen
     }
 
     /// Whether only the account's important mail notifies now.

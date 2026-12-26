@@ -49,6 +49,7 @@ struct ParityTests {
     @Test func theInboxOpensWhereItWasLeft() async {
         let other = NimbraCore.Account(id: "g2", email: "ben@gmail.com", kind: .gmail, isDefault: false, aliases: [])
         let engine = FakeEngine(accounts: [Fixture.gmail, other])
+        engine.state.withLock { $0.categories["g2"] = FakeEngine.categories(.categories) }
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let first = Fixture.app(engine)
         first.placeStore = PlaceStore(defaults: defaults)
@@ -162,6 +163,26 @@ struct ParityTests {
         #expect(app.listings[trash]?.threads.map(\.id.thread) == ["t2"])
         #expect(app.toast?.text == "Deleted forever")
         #expect(app.toast?.action == nil)
+    }
+
+    @Test func whatDeleteForeverLeavesElsewhereIsListedAgain() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let (inbox, trash) = (ListingKey(account: "g1", mailbox: .inbox), ListingKey(account: "g1", mailbox: .trash))
+        engine.state.withLock { state in
+            for key in [inbox, trash] {
+                state.cached[key] = [Fixture.row("t1")]
+                state.fresh[key] = ThreadPage(threads: [Fixture.row("t1")], nextPage: nil)
+            }
+        }
+        let app = Fixture.app(engine)
+        await app.start()
+        await app.show(trash)
+        #expect(await app.deleteForever(Nimbra.MailThread.ID(account: "g1", thread: "t1")) == .deleted)
+        // A reply that came since is still in the inbox; Trash may lag behind.
+        await app.refresh(inbox)
+        await app.refresh(trash)
+        #expect(app.listings[inbox]?.threads.map(\.id.thread) == ["t1"])
+        #expect(app.listings[trash]?.threads.isEmpty == true)
     }
 
     @Test func deleteForeverAsksForFullAccessAndPutsTheThreadBack() async {

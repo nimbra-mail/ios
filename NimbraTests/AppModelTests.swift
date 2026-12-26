@@ -63,6 +63,7 @@ struct AppModelTests {
         let engine = FakeEngine(accounts: [Fixture.imap, Fixture.gmail])
         let inbox = ListingKey(account: "g1", mailbox: .inbox)
         engine.state.withLock { state in
+            state.categories["g1"] = FakeEngine.categories(.categories)
             state.cached[inbox] = [Fixture.row("old")]
             state.fresh[inbox] = ThreadPage(threads: [Fixture.row("new", unread: true), Fixture.row("old")], nextPage: "p2")
             state.counts["g1"] = [
@@ -76,7 +77,7 @@ struct AppModelTests {
         #expect(app.phase == .signedIn)
         #expect(app.accountID == "g1")
         #expect(app.hasSplitInbox("g1"))
-        // The whole Inbox comes first, before Gmail's categories.
+        // The whole Inbox comes first, before its categories.
         #expect(app.split == nil)
         #expect(app.inboxMailbox == .inbox)
         #expect(app.inboxThreads.map(\.id.thread) == ["new", "old"])
@@ -90,7 +91,10 @@ struct AppModelTests {
         let other = NimbraCore.Account(id: "g2", email: "ben@gmail.com", kind: .gmail, isDefault: false, aliases: [])
         let engine = FakeEngine(accounts: [Fixture.gmail, other])
         let primary = ListingKey(account: "g1", mailbox: .split(category: .primary))
-        engine.state.withLock { $0.cached[primary] = [Fixture.row("p")] }
+        engine.state.withLock { state in
+            state.categories["g1"] = FakeEngine.categories(.categories)
+            state.cached[primary] = [Fixture.row("p")]
+        }
         let app = Fixture.app(engine)
         await app.start()
 

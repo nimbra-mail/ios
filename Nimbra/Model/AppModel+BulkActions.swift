@@ -268,6 +268,7 @@ extension AppModel {
             }
         }
         putBack(back)
+        for item in deleted { forgetLeftOutsideBins(item.id) }
         let accounts = Set(deleted.map(\.id.account))
         for account in accounts {
             reached(account)

@@ -91,14 +91,15 @@ extension AppModel {
         composer.resave = false
         unsavedComposers.removeAll { $0.id == composer.id }
         forgetHeld(composer)
+        if composer.scheduledFor != nil { discardingComposers.append(composer) }
         Task {
+            defer { discardingComposers.removeAll { $0.id == composer.id } }
             // A save that is out finishes first, so its draft is the one deleted.
             while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
             showUnsaved()
             guard let draft = composer.draftID else { return }
             forgetDraft(draft)
-            let account = composer.from
-            await engine(for: account) { try $0.deleteDraft(accountId: account, draftId: draft) }
+            await deleteDraft(draft, of: composer.from, scheduled: composer.scheduledFor != nil)
         }
     }
 
@@ -151,11 +152,19 @@ extension AppModel {
         let account = composer.from
         let message = composer.outgoing
         let draftID = composer.draftID
+        let isScheduled = composer.scheduledFor != nil
         let edits = composer.edits
         var saved: SavedDraft?
         do throws(MailError) {
             guard let host else { throw .notFound }
-            saved = try await host.call { try $0.saveDraft(accountId: account, draftId: draftID, message: message) }
+            if isScheduled, let draftID {
+                switch await saveScheduled(message, draft: draftID, of: composer, account: account) {
+                case .success(let draft): saved = draft
+                case .failure(let error): throw error
+                }
+            } else {
+                saved = try await host.call { try $0.saveDraft(accountId: account, draftId: draftID, message: message) }
+            }
         } catch {
             handle(error, account: account, report: false)
             composer.saveRefused = error
@@ -169,8 +178,9 @@ extension AppModel {
             if composer.from != account {
                 // From changed while it was saving: that draft is in the other account's
                 // Drafts. Delete it there; the next save is from the account picked.
-                Task { await engine(for: account) { try $0.deleteDraft(accountId: account, draftId: saved.id) } }
+                Task { await deleteDraft(saved.id, of: account, scheduled: isScheduled) }
                 composer.draftID = nil
+                composer.scheduledFor = nil
                 composer.resave = true
             } else {
                 composer.draftID = saved.id
@@ -215,6 +225,14 @@ extension AppModel {
         let state = try? await host?.call { try $0.draftState(accountId: account, draftId: draft, threadId: thread, savedAtMs: savedAt) }
         // Saved since (a new draft, or the same again): that save knows better.
         guard let state, state != .saved, !composer.isSaving, composer.draftID == draft, composer.from == account else { return }
+        if composer.scheduledFor != nil {
+            // Its draft is gone, and what is written on is another one: that has no time.
+            Task {
+                await engine(for: account) { try $0.cancelScheduled(accountId: account, draftId: draft) }
+                await scheduledChanged(account)
+            }
+            composer.scheduledFor = nil
+        }
         composer.draftID = nil
         composer.listedAs = nil
         forgetDraft(draft)
@@ -250,6 +268,11 @@ extension AppModel {
         let old = composer.from
         let oldAlias = composer.alias
         guard old != account || oldAlias != alias else { return }
+        // Another account's draft is another one: this one is not to go by itself any more.
+        let wasScheduled = old != account && composer.scheduledFor != nil
+        if wasScheduled, !composer.isSaving {
+            guard await unschedule(composer), composer.from == old else { return }
+        }
         let oldStart = await startingSignature(for: old, alias: oldAlias)
         composer.alias = alias
         composer.from = account
@@ -272,6 +295,7 @@ extension AppModel {
             Task { await engine(for: old) { try $0.deleteDraft(accountId: old, draftId: draft) } }
         }
         composerChanged(composer)
+        if wasScheduled { composer.notice = String(localized: "It is no longer scheduled.") }
         await startProtected(composer)
     }
 

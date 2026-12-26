@@ -76,7 +76,7 @@ struct MainTabView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onWindowSizeChange { windowWidth = $0.width }
         .onAppear {
-            if usesFloatingSidebar, navigation.tab == .mailboxes, navigation.mailbox == nil {
+            if usesFloatingSidebar, navigation.tab == .mailboxes, navigation.mailboxPath.isEmpty {
                 navigation.tab = .inbox
             }
         }
@@ -120,6 +120,9 @@ struct MainTabView: View {
                             onPortraitAccountSelected: { navigation.list = .inbox }
                         )
                         .id(key)
+                    } else if let scheduled = navigation.scheduled {
+                        NavigationStack { ScheduledView(list: scheduled) }
+                            .id(scheduled)
                     } else {
                         Color.bgList.ignoresSafeArea()
                     }

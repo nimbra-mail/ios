@@ -283,7 +283,7 @@ extension AppModel {
         listings = [:]
         selection = nil
         searchResults = []
-        searchNextPage = nil
+        searchNextPages = [:]
     }
 
     /// `forgetRows`, then what is shown is listed again. Network.

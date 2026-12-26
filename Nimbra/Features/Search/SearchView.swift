@@ -1,9 +1,9 @@
 import NimbraCore
 import SwiftUI
 
-/// Search, as the Mac's finder: the account shown, the people the accounts know and the
-/// threads the device has listed at once, then the server's (Gmail's search words) merged
-/// in, more as the list scrolls. Picking a person searches their mail. The field's clear
+/// Search, as the Mac's finder: the account shown (every one of the Space from All inboxes),
+/// the people the accounts know and the threads the device has listed at once, then the
+/// server's (Gmail's search words) merged in, more as the list scrolls. Picking a person searches their mail. The field's clear
 /// button empties it; with nothing typed, the search tips (Gmail's search words, which the
 /// engine also understands for an account with its own servers). Trash and Spam are left
 /// out unless their switch is on (`in:anywhere`). Find related opens it with its search
@@ -25,6 +25,11 @@ struct SearchView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    if app.spaceAccounts.count > 1 {
+                        SearchScopes()
+                            .padding(.top, 4)
+                            .padding(.bottom, 8)
+                    }
                     anywhereSwitch
                     if query.trimmingCharacters(in: .whitespaces).isEmpty {
                         tips
@@ -40,15 +45,16 @@ struct SearchView: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search mail"))
             .navigationDestination(for: MailThread.ID.self) { ThreadView(id: $0) }
-            .task(id: Asked(query: query, anywhere: anywhere)) {
+            .task(id: Asked(query: query, anywhere: anywhere, accounts: app.searchedAccounts)) {
                 // The device's matches and people at once; the server once typing pauses.
                 // An empty Space has no account to search: it finds nothing.
-                guard let account = app.searchedAccount else {
+                let accounts = app.searchedAccounts
+                guard !accounts.isEmpty else {
                     app.people = []
                     await app.find(query, anywhere: anywhere)
                     return
                 }
-                app.searchResults = app.localMatches(query, in: account)
+                app.searchResults = app.localMatches(query, in: accounts)
                 await app.findPeople(query)
                 do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
                 await app.find(query, anywhere: anywhere)
@@ -60,7 +66,6 @@ struct SearchView: View {
                 path = []
                 app.searchRequest = nil
             }
-            .onDisappear { app.searchAccount = nil }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
@@ -69,6 +74,8 @@ struct SearchView: View {
         }
         .environment(\.barSubject, barSubject)
         .overlay(alignment: .top) { BarSubjectRow(bar: barSubject) }
+        // On the whole of Search: a result opened over the list keeps the accounts picked.
+        .onDisappear { app.forgetSearchAccount() }
     }
 
     @ViewBuilder
@@ -89,13 +96,13 @@ struct SearchView: View {
         if app.isFinding {
             HStack(spacing: 8) {
                 ProgressView()
-                Text(app.account?.kind == .gmail ? "Searching Gmail" : "Searching")
+                Text(isGmailOnly ? "Searching Gmail" : "Searching")
                     .nimbraText(.subhead)
                     .foregroundStyle(Color.textTertiary)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-        } else if app.searchNextPage != nil {
+        } else if !app.searchNextPages.isEmpty {
             ProgressView()
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
@@ -117,6 +124,10 @@ struct SearchView: View {
         }
     }
 
+    private var isGmailOnly: Bool {
+        app.searchedAccounts.allSatisfy { app.account($0)?.kind == .gmail }
+    }
+
     /// The Trash and Spam switch, as a chip over the results (the Mac's search panel has it
     /// beside its accounts).
     private var anywhereSwitch: some View {
@@ -134,10 +145,11 @@ struct SearchView: View {
         .accessibilityHint(Text("Search Trash and Spam too"))
     }
 
-    /// What a search asks: rerun when either changes.
+    /// What a search asks: rerun when any of it changes.
     private struct Asked: Equatable {
         let query: String
         let anywhere: Bool
+        let accounts: [Account.ID]
     }
 
     /// The search words, as the Mac's finder lists them.

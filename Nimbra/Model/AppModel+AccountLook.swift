@@ -112,9 +112,9 @@ extension AppModel {
     }
 
     /// Clears what one account keeps on this iPhone, as Privacy's Clear does for every
-    /// account: its lists and threads, snoozes and reminders kept here, what waits for
-    /// the connection, its blocked senders and learnt addresses. Its mail on the server,
-    /// its sign-in and its settings stay; its mailboxes download again as they are opened.
+    /// account: its lists and threads, its blocked senders and learnt addresses. Its mail on
+    /// the server, its sign-in and its settings stay, and so do its snoozes and reminders and
+    /// what waits to be sent; its mailboxes download again as they are opened.
     /// Whether it was cleared. Disk.
     @discardableResult
     func clearAccountMail(_ id: Account.ID) async -> Bool {
@@ -126,7 +126,6 @@ extension AppModel {
         firstSyncStore.forget(id)
         listings = listings.filter { $0.key.account != id }
         opened = opened.filter { $0.key.account != id }
-        snoozedThreads[id] = nil
         blockedSenders[id] = nil
         // A chosen picture stays; the provider's comes back as the engine has it.
         if !chosenPictures.contains(id) { accountPhotos[id] = nil }

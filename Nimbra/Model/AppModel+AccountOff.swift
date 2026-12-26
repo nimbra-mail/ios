@@ -75,6 +75,7 @@ extension AppModel {
         waitingMessages[id] = nil
         queuedChanges[id] = nil
         scheduledSends[id] = nil
+        scheduledPreviews = scheduledPreviews.filter { $0.key.account != id }
         accountKeys[id] = nil
         keysRefused[id] = nil
         inboxCurrentSince[id] = nil

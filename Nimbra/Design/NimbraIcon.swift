@@ -20,6 +20,7 @@ nonisolated enum NimbraIcon: String {
     case clip
     case clipboard
     case clock
+    case clockArrowUp = "clock-arrow-up"
     case code
     case compose
     case copy

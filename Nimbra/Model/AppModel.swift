@@ -83,10 +83,6 @@ final class AppModel {
     var listings: [ListingKey: Listing] = [:]
     /// How each account's inbox is divided, as last read (`AppModel+Categories`).
     var categories: [Account.ID: InboxCategories] = [:]
-    /// Accounts whose categories were chosen on this device: they read as the Mac names them.
-    var chosenCategories: Set<Account.ID> = []
-    /// Where `chosenCategories` is kept.
-    @ObservationIgnored var categoryStore = CategoryStore()
     /// Threads that left a listing here and are kept out of what it brings back, until
     /// the server's listing agrees (`AppModel+Left`).
     @ObservationIgnored var left: [LeftListing] = []
@@ -112,8 +108,11 @@ final class AppModel {
     /// A search asked for from elsewhere (Find related), for Search to run: it opens with it,
     /// or takes it in while open.
     var searchRequest: SearchRequest?
-    /// The account a Find related search looks in, when not the one shown; nil otherwise.
+    /// The one account Search is narrowed to: a Find related search's, or the one picked
+    /// among those searched. Nil: the account shown, or every one from All inboxes.
     var searchAccount: Account.ID?
+    /// All accounts was picked in Search, where one account alone is shown.
+    var searchesAllAccounts = false
     /// The add-account sheet, while it is up.
     var addingAccount: AddAccountStart?
 
@@ -144,6 +143,8 @@ final class AppModel {
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
     /// Composers closed whose last save is not done, by closing (`close`).
     @ObservationIgnored var closingComposers: [UUID: Composer] = [:]
+    /// Scheduled drafts being discarded: not sent on their way out (`discard`).
+    @ObservationIgnored var discardingComposers: [Composer] = []
     /// Closed composers whose save failed (they cannot be protected as they ask, offline, their
     /// account being turned off): kept so nothing written is lost, and shown again once
     /// nothing else is written and Settings is closed (`keepUnsaved`, `turnAccountOff`).
@@ -180,6 +181,11 @@ final class AppModel {
     var queuedChanges: [Account.ID: Int] = [:]
     /// Send later, by account, soonest first.
     var scheduledSends: [Account.ID: [ScheduledSend]] = [:]
+    /// The Send later messages being sent now, moved or taken off (`AppModel+Scheduled`).
+    var changingScheduled: Set<ScheduledItem.ID> = []
+    /// Who each Send later message is to and what it says, read from its draft for the
+    /// Scheduled list (`loadScheduledPreviews`).
+    var scheduledPreviews: [ScheduledItem.ID: ScheduledPreview] = [:]
     /// Send later messages that were due and cannot be protected as they ask, to tell of
     /// (`AppModel+HeldSends`).
     var heldSends: [HeldSend] = []
@@ -248,8 +254,10 @@ final class AppModel {
     var snoozes: [Account.ID: [SnoozedThread]] = [:]
     /// Each account's blocked addresses.
     var blockedSenders: [Account.ID: [String]] = [:]
-    /// Where the last search's next page starts.
-    var searchNextPage: String?
+    /// Where the last search's next page starts in each account that has one.
+    var searchNextPages: [Account.ID: String] = [:]
+    /// The last search, counted: what an earlier one finds is dropped.
+    @ObservationIgnored var searchRun = 0
     /// The search under way (the server's results are on the way).
     var isFinding = false
     /// How many of each account's threads an every-account mailbox lists (Starred, Sent…),
@@ -445,7 +453,6 @@ final class AppModel {
         app.placeStore = .nowhere
         app.spacePlaces = .nowhere
         app.firstSyncStore = .nowhere
-        app.categoryStore = .nowhere
         // MARK: Push: the sample accounts are not pushed; nothing in the Keychain.
         app.pushStore = PushStore(defaults: UserDefaults(suiteName: "sample.push") ?? .standard, secrets: MemorySecrets())
         app.notificationLedger = NotificationLedger(defaults: UserDefaults(suiteName: "sample.push") ?? .standard)

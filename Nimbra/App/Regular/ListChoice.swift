@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// What the list column shows beside the sidebar: the inbox of the account shown (its
-/// split inbox category, `app.split`), or another mailbox's list.
+/// split inbox category, `app.split`), another mailbox's list, or the Scheduled list.
 nonisolated enum ListChoice: Hashable, Sendable {
     case inbox
     case listing(ListingKey)
+    /// Its messages are drafts: they open in Compose, never in the thread column.
+    case scheduled(ScheduledList)
 }
 
 extension AppModel {
@@ -13,6 +15,7 @@ extension AppModel {
         switch choice {
         case .inbox: inboxFilter.apply(inboxThreads)
         case .listing(let key): listings[key]?.threads ?? []
+        case .scheduled: []
         }
     }
 
@@ -21,6 +24,7 @@ extension AppModel {
         switch choice {
         case .inbox: !isInEmptySpace && inboxThreads.isEmpty && inboxListing?.isListed != true
         case .listing(let key): (listings[key]?.threads ?? []).isEmpty && listings[key]?.isListed != true
+        case .scheduled: false
         }
     }
 
@@ -30,6 +34,7 @@ extension AppModel {
         switch choice {
         case .inbox: isInEmptySpace || (inboxThreads.isEmpty && inboxListing?.isListed == true)
         case .listing(let key): key == .allInboxes && (listings[key]?.threads ?? []).isEmpty && listings[key]?.isListed == true
+        case .scheduled: false
         }
     }
 }

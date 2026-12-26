@@ -242,7 +242,7 @@ struct MailboxListView: View {
         if key == .allInboxes { return String(localized: "All inboxes") }
         // MARK: Mailboxes · every account
         // Its own name, as the mailbox of one account (the subtitle says every account).
-        if let title = app.title(of: key) { return String(localized: title) }
+        if let title = key.mailbox.title { return String(localized: title) }
         if case .label(let id) = key.mailbox { return app.labels(key.account).first { $0.id == id }?.name ?? app.sharedFolder(id, in: key.account)?.title ?? "" }
         return ""
     }

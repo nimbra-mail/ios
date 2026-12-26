@@ -82,9 +82,9 @@ struct PrivacySettingsView: View {
             }
         } message: {
             if app.appleContactsAreOn {
-                Text("Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Snoozes and reminders, blocked senders, address suggestions, profile pictures and messages waiting to send from this iPhone are deleted too. What Nimbra keeps from Apple Contacts is deleted too, and Apple Contacts is turned off.")
+                Text("Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Blocked senders, address suggestions and profile pictures are deleted too. Snoozes, reminders and messages waiting to be sent stay. What Nimbra keeps from Apple Contacts is deleted too, and Apple Contacts is turned off.")
             } else {
-                Text("Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Snoozes and reminders, blocked senders, address suggestions, profile pictures and messages waiting to send from this iPhone are deleted too.")
+                Text("Nimbra deletes its copy of your mail from this iPhone. Your mail stays on the server and downloads again as needed. Blocked senders, address suggestions and profile pictures are deleted too. Snoozes, reminders and messages waiting to be sent stay.")
             }
         }
     }

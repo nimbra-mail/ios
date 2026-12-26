@@ -1,11 +1,18 @@
 import Foundation
 import NimbraCore
 
-/// How the demo's inboxes are divided: Gmail's own categories, the others whole, until changed.
+/// How the demo's inboxes are divided: whole, as the engine has them, until changed. The
+/// sample's Gmail accounts start with Categories chosen, to show them.
 nonisolated struct SampleCategories: Sendable {
     var kept: [String: InboxCategories] = [:]
     /// A sender's category as chosen, by account and lowercased address.
     var senders: [String: [String: InboxCategory]] = [:]
+
+    /// Categories chosen for the Gmail ones of `accounts`.
+    static func chosen(for accounts: [Account]) -> SampleCategories {
+        let style = InboxCategories(style: .categories, sortOnGmail: false, importantOnly: false, choices: [])
+        return SampleCategories(kept: Dictionary(uniqueKeysWithValues: accounts.filter { $0.kind == .gmail }.map { ($0.id, style) }))
+    }
 
     /// The category a sample thread is in: its sender's as chosen, else the sample's own.
     func category(of item: SampleData.Item) -> SplitCategory {
@@ -33,7 +40,7 @@ nonisolated extension SampleEngine {
     func splits(_ accountId: String) throws -> [SplitCategory] {
         switch try inboxCategories(accountId: accountId).style {
         case .off: []
-        case .categories: SplitCategory.gmail
+        case .categories: SplitCategory.categories
         case .importantOther: [.important, .other]
         }
     }
@@ -46,7 +53,7 @@ nonisolated extension SampleEngine {
     func inboxCategories(accountId: String) throws -> InboxCategories {
         let isGmail = try isGmail(accountId)
         var sorting = categoryBook.withLock { $0.kept[accountId] } ?? InboxCategories(
-            style: isGmail ? .categories : .off, sortOnGmail: false, importantOnly: false, choices: []
+            style: .off, sortOnGmail: false, importantOnly: false, choices: []
         )
         sorting.choices = switch sorting.style {
         case _ where isGmail && !sorting.sortOnGmail: []
