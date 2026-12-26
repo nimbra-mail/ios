@@ -98,6 +98,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - **A reply no longer moves its conversation up the inbox.** Conversations are in the order their mail came in, so answering an old one leaves it where it was (core 0.1.125).
 - **Clearing the mail on this iPhone keeps what you asked for.** Snoozes, reminders, scheduled messages and messages waiting for the connection now stay when you clear kept mail (core 0.1.129).
 - **Delete forever deletes only what is in Trash.** Messages of the same conversation that are elsewhere, such as in the inbox or Sent, stay (core 0.1.129).
+- **Account colors that are easier to tell apart.** Accounts you chose no color for now take theirs in the same order as on desktop: red, blue, yellow, green, then purple, so the first few no longer look alike. The color of such an account may change once; a color you chose stays.
 - **All inboxes opens with your mail, offline too.** What your iPhone keeps shows at once and stays as new mail comes in over it, so the list no longer gets shorter, and an account that can't be reached keeps its mail in it (core 0.1.119).
 - **Rows name everyone in a conversation.** A row shows the people who wrote, with how many more there are, and two faces when two people write; Sent and Drafts name who it goes to (core 0.1.118).
 - **Email links can say who to write from.** A `mailto:` link that asks for a From address starts the message from it when it is one of your own accounts or addresses, and leaves From alone for any other (core 0.1.118).

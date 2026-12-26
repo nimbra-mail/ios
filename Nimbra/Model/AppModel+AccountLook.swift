@@ -9,6 +9,22 @@ extension AppModel {
 
     nonisolated static let palette = NimbraCore.colorPalette()
 
+    /// The colours accounts that chose none take, in turn: `palette`'s, in the Mac's order
+    /// (`AUTOMATIC`), so that the first few are easy to tell apart (the palette's own puts
+    /// green beside mint).
+    nonisolated static let automaticAccountColors = [
+        "#fb4c2f", // Red
+        "#4a86e8", // Blue
+        "#fad165", // Yellow
+        "#16a766", // Green
+        "#a479e2", // Purple
+        "#ffad47", // Orange
+        "#2da2bb", // Teal
+        "#f691b3", // Pink
+        "#43d692", // Mint
+        "#999999", // Gray
+    ]
+
     // MARK: Name and colour
 
     /// What the account is called where accounts are listed ("Work"); empty shows its
@@ -40,13 +56,13 @@ extension AppModel {
 
     /// The colour (`#rrggbb`) at the left of an account's rows in a list of several accounts
     /// (Settings › Appearance › Account colors), as the Mac's `stripe_hex` gives it: the one
-    /// chosen for it, else, in the accounts' order, the palette's colours no account chose,
-    /// in turn, so no two bars look alike (the whole palette again once every colour is
+    /// chosen for it, else, in the accounts' order, the `automaticAccountColors` no account
+    /// chose, in turn, so no two bars look alike (all of them again once every colour is
     /// chosen). Nil with one account, which has no rows to tell apart, and for an account no
     /// longer there.
     func accountStripe(_ id: Account.ID) -> String? {
         guard accounts.count > 1, let index = allAccounts.firstIndex(where: { $0.id == id }) else { return nil }
-        return Self.stripe(chosen: allAccounts.map(\.color), index: index, palette: palette.map(\.hex))
+        return Self.stripe(chosen: allAccounts.map(\.color), index: index, palette: Self.automaticAccountColors)
     }
 
     /// `accountStripe`'s rule, for `chosen`, each account's own colour in order.
