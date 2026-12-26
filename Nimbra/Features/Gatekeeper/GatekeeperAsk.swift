@@ -33,6 +33,8 @@ struct GatekeeperAsk: View {
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(fill, in: .capsule)
+                // The tint is over the list's own background, not the block's violet.
+                .background(Color.bgList, in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
