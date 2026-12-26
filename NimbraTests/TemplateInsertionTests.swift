@@ -1,0 +1,145 @@
+import Foundation
+import Testing
+import UIKit
+import WebKit
+@testable import Nimbra
+
+/// A template put into a message, in the editor's own page.
+@MainActor
+struct TemplateInsertionTests {
+    private let template = "<div>Thank you for your time.</div><div>Talk soon.</div>"
+
+    @Test func itFillsAMessageWithNothingWritten() async throws {
+        let page = try await Page(written: "")
+        #expect(try await page.insert(template) == ["Thank you for your time.", "Talk soon."])
+    }
+
+    @Test func aLineWithTextKeepsItWithAnEmptyLineAfter() async throws {
+        let page = try await Page(written: "<div>Hi Ana,</div>")
+        try await page.select(line: 0, from: 7, to: 7)
+        #expect(try await page.insert(template) == ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
+    }
+
+    @Test func anEmptyLineTakesItAsItIs() async throws {
+        let page = try await Page(written: "<div>Hi Ana,</div><div><br></div>")
+        try await page.select(line: 1, from: 0, to: 0)
+        #expect(try await page.insert(template) == ["Hi Ana,", "Thank you for your time.", "Talk soon."])
+    }
+
+    @Test func itTakesTheSelectionsPlace() async throws {
+        let page = try await Page(written: "<div>Hi Ana,</div><div>xxxx</div><div>Bye</div>")
+        try await page.select(line: 1, from: 0, to: 4)
+        #expect(try await page.insert(template) == ["Hi Ana,", "Thank you for your time.", "Talk soon.", "Bye"])
+    }
+
+    @Test func withNoCursorYetItGoesAtTheEnd() async throws {
+        let page = try await Page(written: "<div>Hi Ana,</div>")
+        #expect(try await page.insert(template) == ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
+    }
+
+    @Test func aPictureStaysAndNothingThatRunsOrLoadsDoes() async throws {
+        let page = try await Page(written: "")
+        _ = try await page.insert(
+            "<div>Here:</div><div><img src=\"data:image/png;base64,iVBORw0KGgo=\" width=\"210\" onload=\"x()\"></div>"
+                + "<div><img src=\"https://example.com/a.png\">Ring twice.</div><script>x()</script>"
+        )
+        let html = try await page.html
+        #expect(html.contains("src=\"data:image/png;base64,iVBORw0KGgo=\""))
+        #expect(html.contains("width=\"210\""))
+        #expect(!html.contains("onload"))
+        #expect(!html.contains("example.com"))
+        #expect(!html.contains("script"))
+        // Loaded again (a draft, Undo send), it is still there.
+        page.editor.load(html: html, quoted: nil, focus: false)
+        #expect(try await page.html.contains("data:image/png"))
+    }
+
+    @Test func theSignatureAndTheQuoteStayAndOneUndoTakesItBack() async throws {
+        let page = try await Page(written: "<div>Hi Ana,</div>", signature: "<div>Luan</div>", quoted: "Ana wrote:")
+        try await page.select(line: 0, from: 7, to: 7)
+        _ = try await page.insert(template)
+        #expect(try await page.text("signature") == "Luan")
+        #expect(try await page.text("quote") == "Ana wrote:")
+        _ = try await page.web.evaluateJavaScript("document.execCommand('undo')")
+        #expect(try await page.lines == ["Hi Ana,"])
+    }
+
+    @Test func theAppIsToldWhatIsWrittenNow() async throws {
+        let page = try await Page(written: "")
+        var told: [String] = []
+        page.editor.changed = { _, text in told.append(text) }
+        _ = try await page.insert(template)
+        try await page.wait { told.last?.contains("Talk soon.") == true }
+    }
+
+    // MARK: The page
+
+    @MainActor
+    private final class Page {
+        let editor = ComposeEditorModel()
+        let web: WKWebView
+        private let window: UIWindow
+
+        init(written: String, signature: String? = nil, quoted: String? = nil) async throws {
+            web = editor.makeWebView()
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+            let controller = UIViewController()
+            window.rootViewController = controller
+            web.frame = window.bounds
+            controller.view.addSubview(web)
+            window.isHidden = false
+            var isReady = false
+            editor.ready = { isReady = true }
+            try await wait { isReady }
+            editor.load(html: written, quoted: quoted, focus: false)
+            editor.showSignature(signature, edited: false)
+        }
+
+        func wait(_ done: () -> Bool) async throws {
+            for _ in 0..<200 where !done() { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(done())
+        }
+
+        var html: String {
+            get async throws { try #require(try await web.evaluateJavaScript("document.getElementById('editor').innerHTML") as? String) }
+        }
+
+        /// What is written, line by line, as it shows.
+        var lines: [String] {
+            get async throws {
+                let text = try await web.evaluateJavaScript("document.getElementById('editor').innerText")
+                return try #require(text as? String).components(separatedBy: "\n")
+            }
+        }
+
+        func text(_ id: String) async throws -> String {
+            try #require(try await web.evaluateJavaScript("document.getElementById('\(id)').textContent") as? String)
+        }
+
+        func select(line: Int, from: Int, to: Int) async throws {
+            _ = try await web.evaluateJavaScript("""
+            (() => {
+              const editor = document.getElementById('editor');
+              editor.focus();
+              const line = editor.childNodes[\(line)];
+              const node = line.firstChild.nodeType === 3 ? line.firstChild : line;
+              const range = document.createRange();
+              range.setStart(node, \(from));
+              range.setEnd(node, \(to));
+              const selection = window.getSelection();
+              selection.removeAllRanges();
+              selection.addRange(range);
+            })()
+            """)
+            // The page hears of a new selection a moment after.
+            try await Task.sleep(for: .milliseconds(150))
+        }
+
+        func insert(_ html: String) async throws -> [String] {
+            editor.insertTemplate(html)
+            return try await lines
+        }
+    }
+}

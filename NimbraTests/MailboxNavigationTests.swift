@@ -40,6 +40,19 @@ struct MailboxNavigationTests {
         #expect(navigation.list == .inbox)
     }
 
+    @Test func theTemplatesPageIsTheSameInTheTabsAndTheSidebar() {
+        var navigation = MailboxNavigation(tab: .mailboxes)
+        navigation.mailboxPath = [.templates]
+        #expect(navigation.list == .templates)
+        navigation.list = .listing(.allInboxes)
+        #expect(!navigation.showsTemplates)
+        navigation.list = .templates
+        #expect(navigation.tab == .mailboxes)
+        #expect(navigation.mailboxPath == [.templates])
+        navigation.list = .inbox
+        #expect(navigation.mailboxPath.isEmpty)
+    }
+
     @Test func inboxReaderFollowsTheSameThreadBetweenStackAndSplitLayout() {
         let first = MailThread.ID(account: "g1", thread: "first")
         let second = MailThread.ID(account: "g1", thread: "second")
