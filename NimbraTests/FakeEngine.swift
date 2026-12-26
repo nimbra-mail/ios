@@ -185,6 +185,11 @@ nonisolated final class FakeEngine: MailEngine {
         var backupReview: BackupReview?
         /// The bytes last reviewed or imported.
         var backupRead: Data?
+        /// What a scan of a computer's code brings: its settings, or why they did not come.
+        /// Nil: the computer never answers, until the scan is cancelled.
+        var phoneSetup: Result<Data, PhoneSetupError>?
+        /// Each code scanned, with the name this iPhone gave.
+        var scans: [String] = []
         // MARK: Account settings
         /// What `roleFolders` answers, by account.
         var roleFolders: [String: [RoleFolder]] = [:]
@@ -338,6 +343,8 @@ nonisolated final class FakeEngine: MailEngine {
             return review
         }
     }
+
+    func phoneSetup() -> any PhoneSetupProtocol { FakePhoneSetup(engine: self) }
 
     func removeAccount(accountId: String) throws {
         try record("remove \(accountId)", "removeAccount")

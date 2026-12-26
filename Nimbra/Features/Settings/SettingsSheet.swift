@@ -23,7 +23,7 @@ struct SettingsSheet: View {
             await app.loadAllBlocked()
             await app.loadKeyBook()
         }
-        .alert(app.alert?.title ?? "", isPresented: $app.showsAlert, presenting: app.alert) { _ in
+        .alert(app.alert?.title ?? "", isPresented: $app.showsSettingsAlert, presenting: app.alert) { _ in
             Button("OK", role: .cancel) {}
         } message: { error in
             Text(verbatim: error.message)

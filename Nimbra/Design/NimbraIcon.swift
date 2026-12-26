@@ -65,6 +65,7 @@ nonisolated enum NimbraIcon: String {
     case replyAll = "reply-all"
     case reply
     case rocket
+    case scan
     case search
     case settings
     case send
@@ -73,6 +74,7 @@ nonisolated enum NimbraIcon: String {
     case shieldCheck = "shield-check"
     case shieldX = "shield-x"
     case sidebar
+    case smartphone
     case sort
     case sparkles
     case star

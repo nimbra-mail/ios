@@ -13,7 +13,10 @@ struct RootView: View {
         Group {
             switch app.phase {
             case .launching: Color.bgList.ignoresSafeArea()
-            case .welcome: WelcomeView()
+            case .welcome: WelcomeView().accessibilityHidden(app.setsUpOverRoot)
+            // Accounts just came from a computer: the tabs wait until its screen closes,
+            // or VoiceOver would read them behind it.
+            case .signedIn where app.setsUpOverRoot: Color.bgList.ignoresSafeArea()
             // The tabs, or the iPad's and the Duo's columns, by the window's width.
             case .signedIn: AdaptiveRoot()
             }
@@ -31,6 +34,9 @@ struct RootView: View {
         .sheet(item: $app.addingAccount) { start in
             AddAccountSheet(start: start)
         }
+        // MARK: Setting up from a computer
+        // Here rather than in Welcome, which gives way to the tabs once accounts came.
+        .fullScreenCover(isPresented: $app.setsUpOverRoot) { PhoneSetupView() }
         // MARK: Compose
         .sheet(item: $app.presentedComposer) { composer in
             ComposeView(composer: composer)

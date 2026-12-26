@@ -27,7 +27,8 @@ struct WelcomeView: View {
                 // does (01 · Welcome · Split left portrait).
                 case nil where isSplitPortrait: portrait
                 case nil where isSplitLandscape: splitLandscape
-                case nil: phone
+                // It scrolls when the text is too large for the screen.
+                case nil: ViewThatFits(in: .vertical) { phone; ScrollView { phone } }
                 case .landscape?: landscape
                 case .portrait?: portrait
                 }
@@ -186,11 +187,30 @@ struct WelcomeView: View {
                 .nimbraText(.bodyMedium)
                 .foregroundStyle(Color.accent)
                 .padding(.top, 2)
+            computerRow
             Text("Private by default. No ads, no tracking.")
                 .nimbraText(.footnote)
                 .foregroundStyle(Color.textTertiary)
         }
         .disabled(app.isSigningIn)
+    }
+
+    /// For who already has Nimbra on a computer: quiet, under the sign-ins and a hairline.
+    private var computerRow: some View {
+        Button { app.setsUpFromComputer = true } label: {
+            HStack(spacing: 12) {
+                Icon(.smartphone).foregroundStyle(Color.accent)
+                Text("Set up from my computer")
+                    .nimbraText(.bodyMedium)
+                    .foregroundStyle(Color.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .top) { Divider().overlay(Color.borderSubtle) }
     }
 
     /// Where the glow sits: over the icon (Figma: the Glow ellipse's centre).

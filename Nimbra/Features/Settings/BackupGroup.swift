@@ -4,7 +4,8 @@ import UniformTypeIdentifiers
 
 /// Settings › Backup, as the Mac's: Export… writes the engine's backup file where the person
 /// picks (the system's exporter), Import… reads one (the system's picker), shows what it
-/// would do (`BackupReviewSheet`) and imports it once confirmed. The footnote says what the
+/// would do (`BackupReviewSheet`) and imports it once confirmed. Scan a code brings them
+/// straight from a computer instead (`PhoneSetupView`). The footnote says what the
 /// file holds until one is used, then how it went.
 struct BackupGroup: View {
     @Environment(AppModel.self) private var app
@@ -26,8 +27,15 @@ struct BackupGroup: View {
                 ListRow(Text("Import…"), icon: .folder)
             }
             .buttonStyle(.plain)
+            Button { app.setsUpFromComputer = true } label: {
+                ListRow(Text("Scan a code"), icon: .scan)
+            }
+            .buttonStyle(.plain)
         }
         .disabled(app.isBackingUp)
+        .fullScreenCover(isPresented: Bindable(app).setsUpOverSettings) {
+            PhoneSetupView { outcome = $0 }
+        }
         .fileExporter(
             isPresented: $exports, document: exported, contentType: .json,
             defaultFilename: exported?.backup.name ?? NimbraCore.settingsBackupFileName()

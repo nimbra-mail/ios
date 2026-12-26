@@ -173,6 +173,9 @@ nonisolated extension SampleEngine {
         try reviewSettingsBackup(bytes: bytes)
     }
 
+    /// No computer shows a code to the sample.
+    func phoneSetup() -> any PhoneSetupProtocol { SamplePhoneSetup() }
+
     func signatures(accountId: String) -> [SignatureInfo] {
         settings.withLock { $0.signatures.filter { $0.accountId == accountId } }
     }

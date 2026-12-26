@@ -188,7 +188,7 @@ extension AppModel {
                         allPosted = false
                     }
                 }
-            case .notAsked where canAsk && !store.asked:
+            case .notAsked where canAsk && !store.asked && !setsUpFromComputer:
                 isAskingForNotifications = true
             default:
                 break

@@ -19,6 +19,8 @@ open Nimbra.xcodeproj
 
 Run the `Nimbra` scheme on an iOS 26 simulator. To sign in with Google or Microsoft, fill in the OAuth client ids first (see [Sign-in](#sign-in)); another address works without them. In a debug build the launch argument `-SignedIn YES` starts on built-in sample mail instead (for screenshots), and `-Present add-account` or `-Present other-address` opens that sheet at launch. `-Present settings -SettingsScreen profile-pictures` (or `account`, `privacy`, and the others in `SettingsRoute.atLaunch`) opens a screen of Settings, `-AccountPicture chosen` gives the work account a chosen picture, and `-Present search -SearchQuery mi` opens Search with People. `-AppleContacts on|limited|denied|failed` sets the demo's Apple Contacts (off by default). `-SampleSpaces YES` adds a third sample account and the Mac's three sample Spaces (Work, Personal, Side project), Work shown.
 
+`-PhoneSetup camera` opens Set up from my computer on the sample data (or `connecting`, `no-camera`, `not-found`, `interrupted`, `newer`, `reconnect`, `one-signed-in`, `all-signed-in` and `no-account`). The simulator has no camera: on the real engine, `-SetupCode 'nimbra-setup:…'` hands that screen a code once it is open, as if the camera saw it. Neither exists in release builds.
+
 Run `xcodegen` again after adding, moving or removing files: `Nimbra.xcodeproj` is generated from `project.yml` and not committed.
 
 The mail engine, [nimbra-core](https://github.com/nimbra-mail/core), is a Swift package that Xcode resolves from its GitHub release (pinned in `project.yml`), with the engine prebuilt as `NimbraFFI.xcframework`: no Rust needed. To change the engine and the app together, see [Working on the engine](#working-on-the-engine).

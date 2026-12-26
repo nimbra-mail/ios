@@ -1,7 +1,8 @@
 import NimbraCore
 import SwiftUI
 
-/// Settings › Backup › Import: what importing the file picked does, before anything
+/// Settings › Backup › Import, and Scan a code: what importing the file picked (or what the
+/// computer sent) does, before anything
 /// changes, in the Mac's words: the accounts here whose setup it replaces, the ones it adds
 /// signed out (to sign in to after), and the ones it cannot add. Replace imports it.
 struct BackupReviewSheet: View {
@@ -26,9 +27,7 @@ struct BackupReviewSheet: View {
                     }
                     if !review.missing.isEmpty {
                         addresses("NOT ON THIS IPHONE", review.missing, icon: .alert)
-                        GroupFootnote(review.missing.count == 1
-                            ? Text("\(AppModel.listed(review.missing)) is not on this iPhone: add it, then import again to bring back its signatures.")
-                            : Text("\(AppModel.listed(review.missing)) are not on this iPhone: add them, then import again to bring back their signatures."))
+                        GroupFootnote(Text(verbatim: AppModel.missingSentence(review.missing)))
                     }
                 }
                 .padding(.horizontal, 20)
@@ -51,9 +50,14 @@ struct BackupReviewSheet: View {
 
     /// What it replaces, as the Mac's dialog says it.
     private var summary: Text {
-        review.accounts.isEmpty
-            ? Text("Your preferences become the ones in “\(pending.name)”.")
-            : Text("Your preferences become the ones in “\(pending.name)”, and so do the signatures, addresses and label colors of \(AppModel.listed(review.accounts)).")
+        guard let name = pending.name else {
+            return review.accounts.isEmpty
+                ? Text("Your preferences become the ones on your computer.")
+                : Text("Your preferences become the ones on your computer, and so do the signatures, addresses and label colors of \(AppModel.listed(review.accounts)).")
+        }
+        return review.accounts.isEmpty
+            ? Text("Your preferences become the ones in “\(name)”.")
+            : Text("Your preferences become the ones in “\(name)”, and so do the signatures, addresses and label colors of \(AppModel.listed(review.accounts)).")
     }
 
     @ViewBuilder

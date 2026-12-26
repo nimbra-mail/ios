@@ -1,6 +1,162 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "NSCameraUsageDescription" : {
+      "comment" : "Privacy - Camera Usage Description: why Nimbra uses the camera, shown when it asks for it.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra používá fotoaparát ke skenování kódu z počítače, aby přenesla tvé účty a nastavení do tohoto iPhonu. Žádný obrázek se neukládá ani neodesílá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra bruger kameraet til at scanne koden på din computer og hente dine konti og indstillinger til denne iPhone. Intet billede gemmes eller sendes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra verwendet die Kamera, um den Code auf deinem Computer zu scannen und deine Konten und Einstellungen auf dieses iPhone zu bringen. Es wird kein Bild behalten oder gesendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Nimbra χρησιμοποιεί την κάμερα για να σαρώσει τον κωδικό που δείχνει ο υπολογιστής σας και να φέρει τους λογαριασμούς και τις ρυθμίσεις σας σε αυτό το iPhone. Καμία εικόνα δεν αποθηκεύεται ούτε στέλνεται."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nimbra uses the camera to scan the code your computer shows, to bring your accounts and settings to this iPhone. No picture is kept or sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra usa la cámara para escanear el código que muestra tu ordenador y traer tus cuentas y ajustes a este iPhone. No se guarda ni se envía ninguna imagen."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra skannaa kameralla tietokoneesi näyttämän koodin ja tuo tilisi ja asetuksesi tähän iPhoneen. Kuvia ei tallenneta eikä lähetetä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra utilise l’appareil photo pour scanner le code affiché par votre ordinateur et reprendre vos comptes et vos réglages sur cet iPhone. Aucune image n’est conservée ni envoyée."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Nimbra a kamerával olvassa be a számítógépén látható kódot, hogy áthozza a fiókjait és a beállításait erre az iPhone-ra. Egyetlen képet sem tárol vagy küld el."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra usa la fotocamera per scansionare il codice mostrato dal computer e portare i tuoi account e le tue impostazioni su questo iPhone. Nessuna immagine viene conservata o inviata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbraは、コンピュータに表示されたコードをスキャンして、アカウントと設定をこのiPhoneに移すためにカメラを使用します。画像が保存または送信されることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra는 컴퓨터에 표시된 코드를 스캔하여 계정과 설정을 이 iPhone으로 가져오기 위해 카메라를 사용합니다. 이미지는 저장되거나 전송되지 않습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra bruker kameraet til å skanne koden på datamaskinen og hente kontoene og innstillingene dine til denne iPhonen. Ingen bilder lagres eller sendes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra gebruikt de camera om de code op je computer te scannen en je accounts en instellingen naar deze iPhone te halen. Er wordt geen beeld bewaard of verstuurd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra używa aparatu, aby zeskanować kod wyświetlany na komputerze i przenieść konta oraz ustawienia na ten iPhone. Żaden obraz nie jest zachowywany ani wysyłany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra usa a câmera para escanear o código mostrado no computador e trazer suas contas e ajustes para este iPhone. Nenhuma imagem é guardada ou enviada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra usa a câmara para ler o código mostrado no computador e trazer as suas contas e definições para este iPhone. Nenhuma imagem é guardada ou enviada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra folosește camera pentru a scana codul afișat pe computer și a aduce conturile și setările pe acest iPhone. Nicio imagine nu este păstrată sau trimisă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra использует камеру, чтобы отсканировать код на компьютере и перенести ваши аккаунты и настройки на этот iPhone. Изображения не сохраняются и не отправляются."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra përdor kamerën për të skanuar kodin që shfaq kompjuteri juaj dhe për të sjellë llogaritë dhe cilësimet tuaja në këtë iPhone. Asnjë pamje nuk ruhet e as nuk dërgohet."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra använder kameran för att skanna koden på datorn och hämta dina konton och inställningar till den här iPhonen. Ingen bild sparas eller skickas."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra, bilgisayarınızda gösterilen kodu tarayıp hesaplarınızı ve ayarlarınızı bu iPhone’a getirmek için kamerayı kullanır. Hiçbir görüntü saklanmaz veya gönderilmez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra використовує камеру, щоб відсканувати код на комп’ютері й перенести ваші облікові записи та параметри на цей iPhone. Зображення не зберігаються і не надсилаються."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 使用相机扫描电脑上显示的二维码，将你的账户和设置带到这台 iPhone。不会保留或发送任何图像。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 使用相機掃描電腦上顯示的條碼，將你的帳號和設定帶到這部 iPhone。不會保留或傳送任何影像。"
+          }
+        }
+      }
+    },
     "NSContactsUsageDescription" : {
       "comment" : "Privacy - Contacts Usage Description: why Nimbra reads Apple Contacts, shown when it asks for them.",
       "extractionState" : "extracted_with_value",
@@ -153,6 +309,162 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nimbra 會讀取這部 iPhone 上的聯絡人，以便建議地址、在搜尋中找到聯絡人並顯示其照片。你的聯絡人會留在這部 iPhone 上，絕不會傳送到任何地方。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local Network Usage Description: why Nimbra connects to a device nearby, shown when it first does.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra se připojí k počítači přes tvou Wi-Fi, aby přenesla tvé účty a nastavení do tohoto iPhonu. Nic nejde přes server."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra opretter forbindelse til din computer over dit wi-fi for at hente dine konti og indstillinger til denne iPhone. Intet går gennem en server."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra verbindet sich über dein WLAN mit deinem Computer, um deine Konten und Einstellungen auf dieses iPhone zu bringen. Nichts läuft über einen Server."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Nimbra συνδέεται με τον υπολογιστή σας μέσω του Wi-Fi σας για να φέρει τους λογαριασμούς και τις ρυθμίσεις σας σε αυτό το iPhone. Τίποτα δεν περνά από διακομιστή."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nimbra connects to your computer over your Wi-Fi to bring your accounts and settings to this iPhone. Nothing goes through a server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra se conecta a tu ordenador por tu Wi-Fi para traer tus cuentas y ajustes a este iPhone. Nada pasa por un servidor."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra yhdistää tietokoneeseesi Wi-Fi-verkossasi ja tuo tilisi ja asetuksesi tähän iPhoneen. Mikään ei kulje palvelimen kautta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra se connecte à votre ordinateur par votre Wi-Fi pour reprendre vos comptes et vos réglages sur cet iPhone. Rien ne passe par un serveur."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Nimbra a Wi-Fi-hálózatán keresztül csatlakozik a számítógépéhez, hogy áthozza a fiókjait és a beállításait erre az iPhone-ra. Semmi sem megy át kiszolgálón."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra si collega al computer tramite il tuo Wi-Fi per portare i tuoi account e le tue impostazioni su questo iPhone. Nulla passa da un server."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbraは、アカウントと設定をこのiPhoneに移すために、Wi-Fi経由でコンピュータに接続します。サーバを経由することはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra는 계정과 설정을 이 iPhone으로 가져오기 위해 Wi-Fi를 통해 컴퓨터에 연결합니다. 서버를 거치지 않습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra kobler til datamaskinen over Wi-Fi-nettet ditt for å hente kontoene og innstillingene dine til denne iPhonen. Ingenting går via en server."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra maakt via je wifi verbinding met je computer om je accounts en instellingen naar deze iPhone te halen. Niets gaat via een server."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra łączy się z komputerem przez Wi-Fi, aby przenieść konta i ustawienia na ten iPhone. Nic nie przechodzi przez serwer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra se conecta ao computador pelo seu Wi-Fi para trazer suas contas e ajustes para este iPhone. Nada passa por um servidor."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Nimbra liga-se ao computador através do seu Wi-Fi para trazer as suas contas e definições para este iPhone. Nada passa por um servidor."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra se conectează la computer prin rețeaua Wi-Fi pentru a aduce conturile și setările pe acest iPhone. Nimic nu trece printr-un server."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra подключается к компьютеру по вашему Wi-Fi, чтобы перенести ваши аккаунты и настройки на этот iPhone. Ничего не проходит через сервер."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra lidhet me kompjuterin tuaj përmes Wi-Fi-t tuaj për të sjellë llogaritë dhe cilësimet tuaja në këtë iPhone. Asgjë nuk kalon përmes një serveri."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra ansluter till datorn över ditt Wi-Fi för att hämta dina konton och inställningar till den här iPhonen. Inget går via en server."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra, hesaplarınızı ve ayarlarınızı bu iPhone’a getirmek için Wi-Fi ağınız üzerinden bilgisayarınıza bağlanır. Hiçbir şey sunucudan geçmez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra під’єднується до комп’ютера через ваш Wi-Fi, щоб перенести ваші облікові записи та параметри на цей iPhone. Нічого не проходить через сервер."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 通过你的 Wi-Fi 连接电脑，将你的账户和设置带到这台 iPhone。任何内容都不会经过服务器。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra 透過你的 Wi-Fi 連接電腦，將你的帳號和設定帶到這部 iPhone。任何內容都不會經過伺服器。"
           }
         }
       }

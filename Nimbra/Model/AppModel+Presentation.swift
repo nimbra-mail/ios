@@ -19,8 +19,26 @@ extension AppModel {
 
     /// The alert, shown by the root view when no sheet covers it (the sheet shows its own).
     var showsRootAlert: Bool {
-        get { alert != nil && addingAccount == nil && !showsSettings }
+        get { alert != nil && addingAccount == nil && !showsSettings && !setsUpFromComputer }
         set { if !newValue { alert = nil } }
+    }
+
+    /// The alert, shown by Settings when setting up from a computer does not cover it.
+    var showsSettingsAlert: Bool {
+        get { alert != nil && !setsUpFromComputer }
+        set { if !newValue { alert = nil } }
+    }
+
+    /// Set up from my computer, over Welcome (or the app behind it, once accounts came).
+    var setsUpOverRoot: Bool {
+        get { setsUpFromComputer && !showsSettings }
+        set { if !newValue { setsUpFromComputer = false } }
+    }
+
+    /// Set up from my computer, over Settings.
+    var setsUpOverSettings: Bool {
+        get { setsUpFromComputer && showsSettings }
+        set { if !newValue { setsUpFromComputer = false } }
     }
 }
 

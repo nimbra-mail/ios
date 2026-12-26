@@ -120,6 +120,8 @@ the developer's server, hashed or not.
   Information (never a real one), or note that any IMAP address works.
 - **Notes:** say the app is an email client, mail stays on the device, and push goes through a
   relay that never sees mail.
+- **Camera and local network:** asked for only by Set up from my computer (first screen, and Settings › Backup › Scan a
+  code), which reads the code Nimbra shows on a computer and fetches the settings from it.
 - **Encryption:** not exempt. The engine brings its own standard encryption instead of the
   system's (rustls on aws-lc-rs with ML-KEM for TLS, SQLCipher for the store, ChaCha20-Poly1305),
   so `ITSAppUsesNonExemptEncryption` is `YES` and each build gets App Store Connect's export

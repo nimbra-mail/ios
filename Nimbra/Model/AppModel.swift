@@ -116,6 +116,10 @@ final class AppModel {
     /// The add-account sheet, while it is up.
     var addingAccount: AddAccountStart?
 
+    /// The screens of Set up from my computer are up: over Welcome, or over Settings while it
+    /// is open (`PhoneSetupView`).
+    var setsUpFromComputer = false
+
     // MARK: Compose
 
     /// The message being written, while the composer is up (`AppModel+Compose`).

@@ -73,6 +73,8 @@ its own file:
 | `AppModel+Refresh.swift`      | `refreshAll`, `stayCurrent` (watch or interval), `flush`                     |
 | `AppModel+Push.swift`         | Push: the device, each account's registration and renewal, the extension's snapshot, nothing shown twice |
 | `AppModel+Presentation.swift` | The add-account sheet and alerts                                             |
+| `AppModel+Backup.swift`       | Settings › Backup: export, review and import, from a file or a computer      |
+| `PhoneSetupFlow.swift`        | Set up from my computer's steps (its own `@Observable`, owned by the screen) |
 | `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
 | `AppModel+AccountPictures.swift` | Account pictures: chosen, removed, as kept; Microsoft's Sign in again     |
 | `AppModel+People.swift`       | People in Search (`searchPeople`) and the `with:` search a person runs       |
@@ -161,6 +163,16 @@ is silent and runs the background refresh's work. Notify about: All folders (`Pr
 `foldersSubscriptionID`). Microsoft's every-folder push is a silent wake (`"p":"f"`): the app checks that account and
 shows only what was filed outside the inbox (`MailNotification.split`), holding the inbox's for its alert as any check
 does.
+
+**Setting up from a computer** (`PhoneSetupFlow`, `Features/PhoneSetup/`). `PhoneSetupView` covers the root, or Settings
+when it was opened from Backup (`setsUpFromComputer`); the root and Settings hold their alerts back meanwhile. The camera
+(`CodeCamera`, VisionKit) hands every QR code to `scanned`, which passes over what `isPhoneSetupCode` refuses. A code is
+only ever taken from there: never from a link, a message, the clipboard or a file. `MailEngine.phoneSetup()` makes one
+scan; `receive` blocks for up to half a minute on an engine thread, while iOS may ask about the local network, and
+leaving the screen calls `cancel`: what comes after that is dropped. What it brings is a settings backup: imported at once
+on an iPhone with no account, reviewed first (`BackupReviewSheet`) on any other. `ReconnectView` then lists the accounts it
+added, signed out (`signedOut`), each with the sign-in Settings › an account uses. Nothing of this screen is kept: closed
+halfway, the accounts are signed out as any other, with Sign in again in Settings.
 
 **Sample data.** `SampleEngine` serves `SampleData` as the engine would. It backs previews
 (`AppModel.sample()`), the unit tests' host app, and the debug-only `-SignedIn YES` demo launch for screenshots

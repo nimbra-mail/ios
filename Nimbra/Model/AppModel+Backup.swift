@@ -9,11 +9,12 @@ nonisolated struct SettingsBackup: Sendable {
     let name: String
 }
 
-/// A backup file picked to import, read and reviewed: waiting for the person to confirm.
+/// A backup to import, read and reviewed, waiting for the person to confirm: a file picked,
+/// or what a computer sent (`PhoneSetupFlow`).
 nonisolated struct PendingBackupImport: Identifiable, Sendable {
     let id = UUID()
-    /// The file's name, as the sentences say it ("Nimbra Settings.json").
-    let name: String
+    /// The file's name, as the sentences say it ("Nimbra Settings.json"); nil from a computer.
+    let name: String?
     let bytes: Data
     /// What importing it does: accounts here, added signed out, missing.
     let review: BackupReview
@@ -58,6 +59,15 @@ extension AppModel {
         return PendingBackupImport(name: name, bytes: bytes, review: review)
     }
 
+    /// As `reviewSettingsBackup(at:)`, for what a computer sent.
+    func reviewReceivedSettings(_ bytes: Data) async -> PendingBackupImport? {
+        guard !isBackingUp else { return nil }
+        isBackingUp = true
+        defer { isBackingUp = false }
+        guard let review = await engine(report: true, work: { try $0.reviewSettingsBackup(bytes: bytes) }) else { return nil }
+        return PendingBackupImport(name: nil, bytes: bytes, review: review)
+    }
+
     /// Imports a reviewed backup, then reads the accounts, preferences and signatures
     /// again, and applies what the file keeps for this iPhone (`app.ios`). An account it
     /// added is signed out until it is signed in to, as any other signed-out account. What
@@ -87,6 +97,8 @@ extension AppModel {
         }
         // The file's per-account switches and Spaces: the badge, the returns and the pushes.
         await notificationPreferencesChanged()
+        // The first accounts of this iPhone: the app is there from now on, signed in to or not.
+        if phase == .welcome, !accounts.isEmpty { phase = .signedIn }
         if accountID != nil { await showInbox() }
         return done
     }
@@ -110,20 +122,34 @@ extension AppModel {
     }
 
     /// What Settings › Backup says after importing, as on the Mac.
-    nonisolated static func importedSentence(_ name: String, _ review: BackupReview) -> String {
+    nonisolated static func importedSentence(_ name: String?, _ review: BackupReview) -> String {
         var sentence: String
+        let list = listed(review.missing)
+        guard let name else {
+            sentence = String(localized: "Imported from your computer.")
+            if !review.missing.isEmpty { sentence += " " + missingSentence(review.missing) }
+            return sentence + signInSentence(review.added)
+        }
         if review.missing.isEmpty {
             sentence = String(localized: "Imported from “\(name)”.")
         } else {
-            let list = listed(review.missing)
             sentence = review.missing.count == 1
                 ? String(localized: "Imported from “\(name)”. Add \(list), then import again to bring back its signatures.")
                 : String(localized: "Imported from “\(name)”. Add \(list), then import again to bring back their signatures.")
         }
-        if !review.added.isEmpty {
-            sentence += " " + String(localized: "Sign in to \(listed(review.added)) in Settings › Accounts.")
-        }
-        return sentence
+        return sentence + signInSentence(review.added)
+    }
+
+    /// Where to sign in to the accounts an import added, after its sentence; empty for none.
+    private nonisolated static func signInSentence(_ added: [String]) -> String {
+        added.isEmpty ? "" : " " + String(localized: "Sign in to \(listed(added)) in Settings › Accounts.")
+    }
+
+    /// The accounts an import could not add, and what to do about it.
+    nonisolated static func missingSentence(_ missing: [String]) -> String {
+        missing.count == 1
+            ? String(localized: "\(listed(missing)) is not on this iPhone: add it, then import again to bring back its signatures.")
+            : String(localized: "\(listed(missing)) are not on this iPhone: add them, then import again to bring back their signatures.")
     }
 
     /// Addresses as a sentence lists them: "a, b and c".

@@ -42,6 +42,7 @@
 Nimbra for iOS is early, and every feature below runs on the same mail engine as the Mac app.
 
 - **Your accounts.** Gmail and Google Workspace, Outlook.com and Microsoft 365 through their own sign-in pages, and any other address with its IMAP and SMTP servers, found for you or typed in. Several at once, and one you don't need for now can be turned off. A Microsoft account can also open the shared mailboxes it has access to.
+- **Set up from your computer.** Scan the code Nimbra shows on your computer to bring your accounts and settings over your own Wi-Fi, then sign in to each account.
 - **Split inbox.** A Gmail account's Primary, Updates and Promotions as chips, each with its unread count, and threads under Today and Earlier. Other accounts have one inbox.
 - **Threads that read well.** The subject in Geist, its lines balanced as on the Mac, earlier messages folded into one line each, the latest in full with its attachments. Long web links have a compact confirmation with the complete address available before opening.
 - **One tap for the usual.** Done, Snooze, Reply and Forward float at the bottom of every thread.
@@ -71,6 +72,7 @@ Run the `Nimbra` scheme on an iOS 26 simulator. Any address with an IMAP passwor
 
 - **Your mail stays on your iPhone.** Nimbra talks straight to your mail provider, with no server of its own in between. For new mail the moment it arrives, Nimbra's push server is told this iPhone's push token and, per account, an opaque random id and a hash of the address (Gmail) or Microsoft's subscription id; it never sees your mail or keeps a token. The notification's words are read on the iPhone.
 - **Secrets in the Keychain.** Sign-ins and passwords live only in the Keychain (after first unlock, this device only, never synced), and mail in the engine's encrypted store, excluded from backups: never in `UserDefaults`, logs or the repo.
+- **From your computer, directly.** Set up from my computer reads a code with the camera, which iOS asks you about at that moment and which keeps no picture, and fetches your settings from that computer over the local network, encrypted with a key only the code has. They hold no password, token or mail.
 - **Your own resolver.** Finding an address's servers asks the system's DNS, never a DNS-over-HTTPS service.
 - **Senders' pictures, on your terms.** Brand logos show only on mail proven to come from its sender (DMARC), the other pictures on any mail that did not fail it, and all are kept encrypted on the iPhone. Each source says what it reveals, in Settings › Appearance › Profile Pictures:
   - **Apple Contacts** (on, once Apple Contacts is): the photo on a person's card, read on the iPhone and never sent anywhere.

@@ -81,6 +81,21 @@ struct NimbraApp: App {
             return .sample(signedIn: false)
         }
         #if DEBUG
+        // MARK: Setting up from a computer: `-PhoneSetup reconnect` and the others in
+        // `PhoneSetupFlow.demo`, over Welcome or the sample accounts it says are here.
+        if let screen = UserDefaults.standard.string(forKey: "PhoneSetup") {
+            let ids = SampleData.spaced.map(\.id)
+            let signedOut: Set<Account.ID>? = switch screen {
+            case "reconnect": Set(ids)
+            case "one-signed-in": Set(ids.dropFirst())
+            case "all-signed-in": []
+            default: nil
+            }
+            let app = AppModel.sample(signedIn: signedOut != nil, signedOut: signedOut ?? [], spaces: true)
+            app.signedOut = signedOut ?? []
+            app.setsUpFromComputer = true
+            return app
+        }
         if UserDefaults.standard.bool(forKey: "SignedIn") {
             let signedOut: Set<Account.ID> = UserDefaults.standard.string(forKey: "SettingsScreen") == "signed-out" ? [SampleData.personal.id] : []
             let app = AppModel.sample(

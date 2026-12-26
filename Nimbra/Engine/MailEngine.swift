@@ -290,6 +290,9 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Imports a backup: accounts here take what it has, the ones it has a connection for
     /// are added signed out. Disk.
     func importSettingsBackup(bytes: Data) throws -> BackupReview
+    /// One scan of the code a computer shows, to fetch its settings over the local network
+    /// (`PhoneSetupFlow`). Its `receive` blocks for up to half a minute.
+    func phoneSetup() -> any PhoneSetupProtocol
 
     // MARK: Spaces
 
@@ -529,6 +532,11 @@ nonisolated extension Engine: MailEngine {
     func changeWatch(accountId: String) throws -> any ChangeWatchProtocol {
         try watch(accountId: accountId)
     }
+
+    // MARK: Setting up from a computer
+
+    /// The engine's own object, as a method fakes can answer.
+    func phoneSetup() -> any PhoneSetupProtocol { PhoneSetup() }
 
     // MARK: Reading
 
