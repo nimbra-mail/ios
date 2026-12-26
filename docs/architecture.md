@@ -53,6 +53,7 @@ its own file:
 | `AppModel+Reading.swift`      | `open` (Preferences, messages cached first, mark read when due), files, remote images, Trash, Move to Inbox |
 | `AppModel+Compose.swift`      | The composer (`Composer`): opening it, drafts saved once typing pauses, signatures, suggestions |
 | `AppModel+ComposeHooks.swift` | What other areas call: `compose`, `startAnswer`, `openDraft`, `openMailto`, `startUnsubscribe`, `catchUpOutbox`, `outboxDeadline` |
+| `AppModel+Templates.swift`    | Mail templates: the list, save (replaces the same name), rename, delete and Undo, what a composer gives and takes |
 | `AppModel+Sending.swift`      | Send (held for the undo time, Undo in the toast), waiting for the connection, Send later, the toast (`show(_:undo:)`) |
 | `AppModel+Protection.swift`   | What a message asks to be signed and encrypted with, read before anything is saved or sent; Find key; Send unencrypted |
 | `AppModel+HeldDrafts.swift`   | Closed messages that could not be saved: kept on this iPhone (`HeldDraftStore`), said once, saved when they can be |
