@@ -1,0 +1,187 @@
+import Foundation
+
+/// A piece of the bar from side to side, measured from the side reading starts on: from the
+/// left, or from the right in a right-to-left language (`mirrored`).
+nonisolated struct BarSpan: Equatable, Sendable {
+    var x: CGFloat
+    var width: CGFloat
+
+    var mid: CGFloat { x + width / 2 }
+    var end: CGFloat { x + width }
+
+    /// Where it is from the left of `container` when reading starts on the right.
+    func mirrored(in container: CGFloat) -> BarSpan {
+        BarSpan(x: container - x - width, width: width)
+    }
+
+    /// Between this and `other`: a spring takes `progress` a little past 0 and 1.
+    func moved(to other: BarSpan, _ progress: CGFloat) -> BarSpan {
+        BarSpan(x: x + (other.x - x) * progress, width: max(0, width + (other.width - width) * progress))
+    }
+}
+
+/// Where the phone's bar puts its two shapes and the tabs, for how far it is open: 0, the
+/// tabs beside the round Space button; 1, the tabs folded into the open one's icon beside
+/// the row of Spaces.
+nonisolated struct TabBarGeometry: Equatable, Sendable {
+    /// Both shapes' height, and the round ones' width: the system bar's.
+    static let height: CGFloat = 62
+    /// Between the two shapes.
+    static let gap: CGFloat = 8
+    /// From the screen's sides.
+    static let margin: CGFloat = 20
+    /// From the screen's bottom edge, where iOS floats its own bar.
+    static let bottomGap: CGFloat = 21
+    /// Around what is inside a shape: the open tab's highlight, the Space button's wash.
+    static let inset: CGFloat = 4
+    /// The tabs without Spaces, as wide as the system's pill was.
+    static let soloWidth: CGFloat = 280
+
+    /// The bar's width, inside its margins.
+    let width: CGFloat
+    let hasSpaces: Bool
+
+    /// The pages' room under them: the bar and its gap, less the safe area they have
+    /// already.
+    static func room(safeArea: CGFloat) -> CGFloat {
+        max(0, bottomGap + height - safeArea)
+    }
+
+    /// The tabs' shape.
+    func tabs(_ progress: CGFloat) -> BarSpan {
+        guard hasSpaces else {
+            let solo = min(width, Self.soloWidth)
+            return BarSpan(x: (width - solo) / 2, width: max(0, solo))
+        }
+        let whole = BarSpan(x: 0, width: max(Self.height, width - Self.height - Self.gap))
+        return whole.moved(to: BarSpan(x: 0, width: Self.height), progress)
+    }
+
+    /// The Spaces' shape: what the tabs leave.
+    func spaces(_ progress: CGFloat) -> BarSpan {
+        let start = tabs(progress).end + Self.gap
+        return BarSpan(x: start, width: max(0, width - start))
+    }
+
+    /// The tab at `index` of `count`, in the tabs' shape: side by side, then all folded
+    /// into the circle, the open one's icon in its middle.
+    func tab(_ index: Int, of count: Int, _ progress: CGFloat) -> BarSpan {
+        slot(CGFloat(index), of: count).moved(to: BarSpan(x: 0, width: Self.height), progress)
+    }
+
+    /// The open tab's highlight; `index` is between two tabs while it slides.
+    func highlight(_ index: CGFloat, of count: Int, _ progress: CGFloat) -> BarSpan {
+        slot(index, of: count).moved(to: Self.circle, progress)
+    }
+
+    /// The highlight or the wash filling a round shape.
+    static let circle = BarSpan(x: inset, width: height - 2 * inset)
+
+    private func slot(_ index: CGFloat, of count: Int) -> BarSpan {
+        let each = (tabs(0).width - 2 * Self.inset) / CGFloat(max(count, 1))
+        return BarSpan(x: Self.inset + each * index, width: each)
+    }
+
+    // MARK: Fading
+
+    /// Labels and the other tabs: gone in the first half of opening.
+    static func early(_ progress: CGFloat) -> CGFloat { unit(1 - progress * 1.9) }
+    /// The Spaces: in over the second half.
+    static func late(_ progress: CGFloat) -> CGFloat { unit(1 - (1 - progress) * 1.9) }
+    static func unit(_ value: CGFloat) -> CGFloat { min(1, max(0, value)) }
+}
+
+/// The open row of Spaces: a glyph for each, the named one wider, and + fixed at its end.
+nonisolated struct SpaceRow: Equatable, Sendable {
+    enum Target: Hashable, Sendable {
+        case space(Int)
+        case add
+    }
+
+    /// A Space's glyph alone, and +.
+    static let itemWidth: CGFloat = 44
+    static let itemGap: CGFloat = 4
+    /// Before the first Space.
+    static let inset: CGFloat = 4
+    /// + and the room after it, at the row's end.
+    static let addWidth: CGFloat = itemWidth + inset
+    /// The named Space at most; a longer name ends in "…".
+    static let longestItem: CGFloat = 168
+    /// From the item's start to its glyph, once named, and to the middle of it.
+    static let nameLead: CGFloat = 14
+    static let glyphMid: CGFloat = 25
+    /// From the item's start to its name, and after it.
+    static let nameStart: CGFloat = 44
+    static let nameEnd: CGFloat = 18
+    /// How much of an edge fades when there are more Spaces behind it.
+    static let edgeFade: CGFloat = 29
+    /// A finger this near an end of the row scrolls it.
+    static let edgeZone: CGFloat = 34
+    /// A finger this far above the bar picks nothing.
+    static let cancelDistance: CGFloat = 70
+
+    /// Each Space's place, before scrolling.
+    let items: [BarSpan]
+    /// The part of the row the Spaces scroll in: all but +.
+    let view: CGFloat
+    /// How far the row scrolls; 0 when every Space fits.
+    let limit: CGFloat
+
+    /// `names` are the names' widths, uncapped; `named` is the Space showing its own.
+    init(names: [CGFloat], named: Int, view: CGFloat) {
+        var next = Self.inset
+        var items: [BarSpan] = []
+        for (index, name) in names.enumerated() {
+            let width = index == named ? Self.namedWidth(name, view: view) : Self.itemWidth
+            items.append(BarSpan(x: next, width: width))
+            next += width + Self.itemGap
+        }
+        self.items = items
+        self.view = max(0, view)
+        limit = max(0, next - max(0, view))
+    }
+
+    /// A Space with its name: whole, unless it is too long or would hide the Space beside it.
+    static func namedWidth(_ name: CGFloat, view: CGFloat) -> CGFloat {
+        let most = min(longestItem, view - 2 * inset - itemGap - itemWidth)
+        return max(itemWidth, min(nameStart + name + nameEnd, most))
+    }
+
+    /// The room a name has in its item.
+    static func nameWidth(_ name: CGFloat, view: CGFloat) -> CGFloat {
+        max(0, namedWidth(name, view: view) - nameStart - nameEnd)
+    }
+
+    /// A Space's place in the row: from the round button, where they all start.
+    static func item(_ open: BarSpan, scroll: CGFloat, _ progress: CGFloat) -> BarSpan {
+        BarSpan(x: 0, width: TabBarGeometry.height)
+            .moved(to: BarSpan(x: open.x - scroll, width: open.width), progress)
+    }
+
+    /// The wash behind the named Space, from the round button's.
+    static func wash(_ open: BarSpan, scroll: CGFloat, _ progress: CGFloat) -> BarSpan {
+        TabBarGeometry.circle.moved(to: BarSpan(x: open.x - scroll, width: open.width), progress)
+    }
+
+    /// The scroll that puts a Space in the middle, or as near as the row's ends let it.
+    func centring(_ index: Int) -> CGFloat {
+        guard items.indices.contains(index) else { return 0 }
+        return min(limit, max(0, items[index].mid - view / 2))
+    }
+
+    /// What is under a finger at `x` in the row, `y` under the bar's top; nil well above it.
+    func target(x: CGFloat, y: CGFloat, scroll: CGFloat) -> Target? {
+        guard y >= -Self.cancelDistance else { return nil }
+        if x > view { return .add }
+        let nearest = items.indices.min { abs(items[$0].mid - scroll - x) < abs(items[$1].mid - scroll - x) }
+        return nearest.map { .space($0) }
+    }
+
+    /// How fast (points a second) the row scrolls by itself under a finger resting at `x`:
+    /// faster nearer the end, 0 elsewhere and with nothing more that way.
+    func edgeSpeed(x: CGFloat, scroll: CGFloat) -> CGFloat {
+        if x < Self.edgeZone, scroll > 0 { return -min(Self.edgeZone - x, 2 * Self.edgeZone) * 26 }
+        if x > view - Self.edgeZone, x <= view, scroll < limit { return (x - view + Self.edgeZone) * 26 }
+        return 0
+    }
+}

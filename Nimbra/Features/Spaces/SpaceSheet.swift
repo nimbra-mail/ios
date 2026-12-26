@@ -3,7 +3,8 @@ import SwiftUI
 
 /// 18 · Spaces · New Space (and Edit Space): its name, its icon (the Letter or one of the
 /// kit's glyphs), its colour (none, the accent, or the palette's), and the accounts of other
-/// Spaces to move into it, each with the Space it is in now.
+/// Spaces to move into it, each with the Space it is in now. Over them, the Space as it will
+/// look in the bar.
 struct SpaceSheet: View {
     let mode: SpaceSheetMode
     @Environment(AppModel.self) private var app
@@ -20,6 +21,7 @@ struct SpaceSheet: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
+                    preview
                     GroupCard {
                         FieldRow("Name", divider: false) {
                             TextField(text: $name, prompt: Text.fieldPrompt("Name")) { Text("Name") }
@@ -84,6 +86,31 @@ struct SpaceSheet: View {
         isNew
             ? Text("New Space", comment: "Spaces: the switcher's + button, and the title of its sheet.")
             : Text("Edit Space", comment: "Spaces: the title of the sheet that edits a Space.")
+    }
+
+    /// The Space as it shows in the bar, following the name, icon and colour as they change.
+    /// What it says is in the fields under it.
+    private var preview: some View {
+        let tint = SpaceTint(color)
+        return HStack(spacing: 8) {
+            SpaceGlyph(icon: icon, name: trimmed, size: 22)
+                .foregroundStyle(tint.ink)
+            Group {
+                if trimmed.isEmpty { Text("Name") } else { Text(verbatim: trimmed) }
+            }
+            .nimbraText(.subheadMedium)
+            .foregroundStyle(trimmed.isEmpty ? Color.textFaint : Color.textPrimary)
+            .lineLimit(1)
+        }
+        .padding(.leading, SpaceRow.nameLead)
+        .padding(.trailing, SpaceRow.nameEnd)
+        .frame(minHeight: 54)
+        .background(tint.wash, in: .capsule)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+        .padding(.bottom, 20)
+        .animation(.smooth(duration: 0.25), value: color)
+        .accessibilityHidden(true)
     }
 
     /// The Letter (the name's first letter), then every icon, in 36 pt tiles; the one picked

@@ -44,6 +44,7 @@ struct ScheduledView: View {
             await app.loadScheduledPreviews(list, again: true)
             return nil
         }
+        .clearsTabBar()
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .scrolledBarBlur()
         .frame(maxWidth: .infinity, maxHeight: .infinity)

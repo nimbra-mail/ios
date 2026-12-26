@@ -60,16 +60,21 @@ struct MailboxesView: View {
                     .pullToRefresh { await refresh(); return nil }
                     // The page's slide (a fade with Reduce Motion) when another Space shows.
                     .animation(.smooth(duration: 0.3), value: app.activeSpace)
-                    // MARK: Spaces: the switcher above the tab bar; a sideways swipe steps.
-                    .simultaneousGesture(spaceSwipe, including: app.hasSpaces ? .all : .subviews)
+                    // MARK: Spaces: a sideways swipe steps. The phone switches in its bar
+                    // (`PhoneTabBarView`); beside a list (the Duo's open screen, which has the
+                    // system's bar), the switcher sits above the tabs.
+                    .stepsSpaces { swipedForward = $0 > 0 }
                     .safeAreaInset(edge: .bottom) {
-                        SpaceSwitcher()
-                            .padding(.leading, FloatingChrome.margin)
-                            .padding(.trailing, FloatingChrome.margin + Self.composeRoom)
-                            .padding(.bottom, 12)
+                        if opensMailbox != nil {
+                            SpaceSwitcher()
+                                .padding(.leading, FloatingChrome.margin)
+                                .padding(.trailing, FloatingChrome.margin + Self.composeRoom)
+                                .padding(.bottom, 12)
+                        }
                     }
                 }
             }
+            .clearsTabBar()
             .background(Color.bgList)
             .onChange(of: reselections) {
                 if !path.isEmpty {
@@ -187,19 +192,6 @@ struct MailboxesView: View {
     /// Compose's 62 pt and the room between it and the tabs (Figma: the band is as wide as
     /// the tabs).
     private static let composeRoom: CGFloat = 90
-
-    /// A swipe sideways on Mailboxes: the next Space (to the left) or the one before, never
-    /// round. Mostly sideways, and far enough to mean it.
-    private var spaceSwipe: some Gesture {
-        DragGesture(minimumDistance: 30)
-            .onEnded { drag in
-                let (dx, dy) = (drag.translation.width, drag.translation.height)
-                guard app.hasSpaces, abs(dx) > 80, abs(dx) > 2 * abs(dy) else { return }
-                let step = dx < 0 ? 1 : -1
-                swipedForward = step > 0
-                Task { await app.stepSpace(by: step) }
-            }
-    }
 
     /// The page of another Space: slid in from the side it came from (a tap on the
     /// switcher, from the right), or faded with Reduce Motion.

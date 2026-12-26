@@ -38,7 +38,9 @@ struct SidebarView: View {
                 .contentMargins(.bottom, 8, for: .scrollContent)
                 .scrollIndicators(.hidden)
                 .scrollEdgeEffectStyle(.soft, for: .all)
-                // MARK: Spaces: the switcher, as at the bottom of the Mac's sidebar.
+                // MARK: Spaces: a sideways swipe steps, as on the phone's Mailboxes; the switcher,
+                // as at the bottom of the Mac's sidebar.
+                .stepsSpaces()
                 SpaceSwitcher()
                     .padding(.top, 8)
                 footer

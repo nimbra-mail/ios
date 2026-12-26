@@ -93,6 +93,11 @@ same way: Starred, Sent or a label is `show(ListingKey(account: id, mailbox: .st
 (the whole `.inbox`, `split == nil`, shown first and again after switching account), then Primary, Updates
 (with Gmail's Forums and Social) and Promotions (`split.mailbox`), each with its unread count; any other account shows `.inbox` with no chips.
 
+**The phone's bar.** `MainTabView` hides the system's tab bar and draws its own over the pages, as that one cannot fold
+into an icon: `PhoneTabBar` is its state, `PhoneTabBarView` draws it, and `TabBarGeometry`, `SpaceRow`, `SpaceRowScroll`
+and `SpaceSlide` are its layout, scrolling and gestures without any UI (`Nimbra/App/TabBar/`). A page under it ends its
+list with `clearsTabBar()`; a page that takes its place says `slidesTabBarAway()`. `DuoSplitView` keeps the system's.
+
 **Accounts turned off.** `allAccounts` is every account, as Settings lists them; `accounts` leaves out the ones turned
 off, whose every call that opens them the engine refuses. Anything that asks the engine for mail goes over `accounts` (or
 `spaceAccounts`); only settings the engine keeps without opening the account go over `allAccounts`.

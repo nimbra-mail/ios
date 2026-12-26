@@ -1,24 +1,43 @@
 import NimbraCore
 import SwiftUI
 
-/// 18 · Spaces · Mailboxes: the glass band at the bottom of Mailboxes (and of the iPad's
-/// sidebar), one Space Item per Space and + at the right end. It scrolls sideways when
-/// they don't fit, keeping the Space shown in view. A tap shows a Space, touch and hold
-/// opens its menu (`SpaceMenu`). Without Spaces: Home, standing for every account, and +,
-/// which makes the first one.
+/// 18 · Spaces · Mailboxes: the Spaces' row where it is always open, at the bottom of the
+/// sidebar and of Mailboxes on an iPhone Duo's open screen. It looks and works as the open row
+/// in the phone's bar (`PhoneTabBarView`): the Space shown with its name on its colour, the
+/// others by their glyph, + fixed at the end. A tap shows a Space, touch and hold opens its
+/// menu (`SpaceMenu`). A drag along it scrolls when there are more than fit, by finger or
+/// trackpad, and otherwise picks the Space it ends on. Without Spaces: Home, standing for
+/// every account, and +, which makes the first one.
 struct SpaceSwitcher: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var editing: SpaceSheetMode?
     @State private var deleting: NimbraCore.Space?
+    /// Tapped, and highlighted until it is shown.
+    @State private var picked: String?
+    /// What a finger sliding along the row is on.
+    @State private var slid: SwitcherTarget?
+    @GestureState private var isSliding = false
+    @State private var ends = RowEnds()
+    /// Where each Space and + are, while they all fit.
+    @State private var places: [String: CGRect] = [:]
+    @State private var addPlace = CGRect.zero
+    @Namespace private var row
 
-    /// The band's height (Figma: 44).
-    static let height: CGFloat = 44
+    /// The band's height, the phone's bar's.
+    static let height = TabBarGeometry.height
+    private static let space = "SpaceSwitcher"
+
+    /// The Space with its name and wash.
+    private var named: String {
+        if case .space(let id) = slid { id } else { picked ?? app.activeSpace }
+    }
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: SpaceRow.itemGap) {
                         if app.hasSpaces {
                             ForEach(app.spaces, id: \.id) { space in
                                 item(space).id(space.id)
@@ -27,55 +46,130 @@ struct SpaceSwitcher: View {
                             home
                         }
                     }
-                    // Room for an unread dot over an item's corner.
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, SpaceRow.inset)
+                    .frame(height: Self.height)
                 }
                 .scrollIndicators(.hidden)
-                .onChange(of: app.activeSpace, initial: true) { _, shown in
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .onScrollGeometryChange(for: RowEnds.self) { RowEnds($0) } action: { _, now in ends = now }
+                .mask { fade }
+                .onChange(of: app.activeSpace, initial: true) { before, shown in
+                    picked = nil
                     guard !shown.isEmpty else { return }
-                    withAnimation(.smooth) { proxy.scrollTo(shown, anchor: .center) }
+                    withAnimation(before == shown ? nil : animation) { proxy.scrollTo(shown, anchor: .center) }
                 }
             }
-            Button { editing = .new(shows: true) } label: {
-                Icon(.plus, size: 18)
-                    .foregroundStyle(Color.textSecondary)
-                    .frame(width: 28, height: 28)
-                    .contentShape(.rect(cornerRadius: 9))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("New Space", comment: "Spaces: the switcher's + button, and the title of its sheet."))
+            add
         }
-        .padding(.horizontal, 8)
         .frame(height: Self.height)
+        .clipShape(.capsule)
+        .contentShape(.capsule)
+        .coordinateSpace(.named(Self.space))
+        .highPriorityGesture(slide, including: app.hasSpaces && slides ? .all : .subviews)
         .glassEffect(.regular, in: .capsule)
+        .animation(animation, value: named)
+        // The band keeps its height, so what is in it grows only so far.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .sensoryFeedback(.selection, trigger: named)
+        .onChange(of: isSliding) { _, sliding in
+            // The system took the finger: nothing is picked.
+            if !sliding { slid = nil }
+        }
         .accessibilityElement(children: .contain)
         .spaceEditing($editing, deleting: $deleting)
     }
 
+    /// Whether a drag slides along the row rather than scrolling it. A long name under the
+    /// finger can take the row past its room: the slide goes on.
+    private var slides: Bool { slid != nil || !ends.overflows }
+
+    private var animation: Animation? { reduceMotion ? nil : .smooth(duration: 0.25) }
+
     // MARK: Items
 
     private func item(_ space: NimbraCore.Space) -> some View {
-        let shown = space.id == app.activeSpace
         let unread = app.spaceUnread(space)
-        return Button {
-            Task { await app.switchSpace(space.id) }
-        } label: {
-            SpaceItem(space, isShown: shown, dot: unread == 0 ? .none : space.muted ? .muted : .unread)
+        return Button { pick(space.id) } label: {
+            SpaceItem(space, isShown: space.id == named, dot: unread == 0 ? .none : space.muted ? .muted : .unread, row: row)
         }
         .buttonStyle(.plain)
+        .contentShape(.contextMenuPreview, .capsule)
         .contextMenu {
             SpaceMenu(space: space, editing: $editing, deleting: $deleting)
         }
+        .onGeometryChange(for: CGRect?.self) { [slides] proxy in
+            // Not followed while the row scrolls: only a row that fits is slid along.
+            slides ? proxy.frame(in: .named(Self.space)) : nil
+        } action: { places[space.id] = $0 }
         .accessibilityLabel(Self.label(space, unread: unread))
-        .accessibilityAddTraits(shown ? .isSelected : [])
+        .accessibilityAddTraits(space.id == app.activeSpace ? .isSelected : [])
+    }
+
+    private var add: some View {
+        Button { editing = .new(shows: true) } label: {
+            Icon(.plus, size: SpaceItem.glyphSize)
+                .foregroundStyle(slid == .add ? Color.textPrimary : Color.textSecondary)
+                .frame(width: SpaceRow.itemWidth, height: Self.height)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, SpaceRow.inset)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { addPlace = $0 }
+        .accessibilityLabel(Text("New Space", comment: "Spaces: the switcher's + button, and the title of its sheet."))
     }
 
     /// Before there are Spaces: Home, on a violet wash. It has no menu.
     private var home: some View {
-        SpaceChip(icon: SpaceIcon.house.rawValue, name: "", tint: SpaceTint(nil), side: 28, glyph: 16)
+        SpaceItem(icon: SpaceIcon.house.rawValue, name: "", tint: SpaceTint(nil), isShown: true)
             .accessibilityElement()
             .accessibilityLabel(Text("Home, all accounts", comment: "Spaces: what VoiceOver says of the switcher's one item before there are Spaces."))
             .accessibilityAddTraits(.isSelected)
+    }
+
+    /// The row fades at an end with more Spaces behind it.
+    private var fade: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.black.opacity(ends.before ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: SpaceRow.edgeFade)
+            Color.black
+            LinearGradient(colors: [.black, .black.opacity(ends.after ? 0 : 1)], startPoint: .leading, endPoint: .trailing)
+                .frame(width: SpaceRow.edgeFade)
+        }
+        // The scroll counts from the left in every language.
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    // MARK: Picking
+
+    private func pick(_ id: String) {
+        guard id != app.activeSpace else { return }
+        picked = id
+        Task {
+            await app.switchSpace(id)
+            // It could not be shown: back to the one that is.
+            if picked == id { picked = nil }
+        }
+    }
+
+    /// Along a row that fits, the Space under the finger is highlighted, and picked as it lifts.
+    private var slide: some Gesture {
+        DragGesture(minimumDistance: SpaceDrag.threshold, coordinateSpace: .named(Self.space))
+            .updating($isSliding) { _, sliding, _ in sliding = true }
+            .onChanged { slid = target(at: $0.location) }
+            .onEnded { drag in
+                let end = target(at: drag.location)
+                slid = nil
+                switch end {
+                case .space(let id): pick(id)
+                case .add: editing = .new(shows: true)
+                case nil: break
+                }
+            }
+    }
+
+    private func target(at point: CGPoint) -> SwitcherTarget? {
+        let ids = Set(app.spaces.map(\.id))
+        return SwitcherTarget.at(point, spaces: places.filter { ids.contains($0.key) }, add: addPlace)
     }
 
     /// What VoiceOver says of a Space's item: its name, and its unread (muted).
@@ -84,6 +178,38 @@ struct SpaceSwitcher: View {
         return space.muted
             ? Text("\(space.name), \(unread) unread, muted", comment: "Spaces: VoiceOver on a muted Space in the switcher with unread mail (its dot is grey).")
             : Text("\(space.name), \(unread) unread", comment: "Spaces: VoiceOver on a Space in the switcher with unread mail.")
+    }
+}
+
+/// What a finger sliding along the switcher is on.
+nonisolated enum SwitcherTarget: Equatable, Sendable {
+    case space(String)
+    case add
+
+    /// The Space nearest `point`, or + on it and past it, on whichever side it is; nil well
+    /// above the band, whose top is at 0.
+    static func at(_ point: CGPoint, spaces: [String: CGRect], add: CGRect) -> SwitcherTarget? {
+        guard point.y >= -SpaceRow.cancelDistance,
+              let nearest = spaces.min(by: { abs($0.value.midX - point.x) < abs($1.value.midX - point.x) })
+        else { return nil }
+        let isOnAdd = add.midX > nearest.value.midX ? point.x >= add.minX : point.x <= add.maxX
+        return isOnAdd ? .add : .space(nearest.key)
+    }
+}
+
+/// Whether the row has more Spaces than fit, and at which ends they are.
+nonisolated private struct RowEnds: Equatable, Sendable {
+    var overflows = false
+    var before = false
+    var after = false
+
+    init() {}
+
+    init(_ scroll: ScrollGeometry) {
+        let rest = scroll.contentSize.width - scroll.containerSize.width
+        overflows = rest > 0.5
+        before = overflows && scroll.contentOffset.x > 3
+        after = overflows && scroll.contentOffset.x < rest - 3
     }
 }
 

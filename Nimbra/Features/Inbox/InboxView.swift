@@ -149,6 +149,8 @@ struct InboxView: View {
             }
             #endif
         }
+        // Another Space's mail starts at its newest.
+        .onChange(of: app.activeSpace) { scroll.scrollTo(edge: .top) }
         .onChange(of: reselections) {
             if !path.isEmpty {
                 path.removeAll()

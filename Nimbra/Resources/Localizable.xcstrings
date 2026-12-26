@@ -27868,151 +27868,151 @@
         }
       }
     },
-    "At the bottom of Mailboxes, or swipe sideways." : {
+    "At the bottom of the screen, or swipe sideways on Mailboxes." : {
       "comment" : "Settings › Spaces: under Switch in a moment.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dole ve Schránkách, nebo přejetím do strany."
+            "value" : "Dole na obrazovce, nebo přejetím do strany ve Schránkách."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nederst i Postkasser, eller ved at stryge til siden."
+            "value" : "Nederst på skærmen, eller ved at stryge til siden i Postkasser."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unten in Postfächer oder per Wischen zur Seite."
+            "value" : "Unten auf dem Bildschirm oder per Wischen zur Seite in Postfächer."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Στο κάτω μέρος των Γραμματοκιβωτίων ή με σάρωση στο πλάι."
+            "value" : "Στο κάτω μέρος της οθόνης ή με σάρωση στο πλάι στα Γραμματοκιβώτια."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En la parte inferior de Buzones, o deslizando hacia un lado."
+            "value" : "En la parte inferior de la pantalla, o deslizando hacia un lado en Buzones."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Postilaatikoiden alareunasta tai pyyhkäisemällä sivulle."
+            "value" : "Näytön alareunasta tai pyyhkäisemällä sivulle Postilaatikoissa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En bas de Boîtes aux lettres, ou en balayant de côté."
+            "value" : "En bas de l’écran, ou en balayant de côté dans Boîtes aux lettres."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Postafiókok alján, vagy oldalra húzással."
+            "value" : "A képernyő alján, vagy oldalra húzással a Postafiókokban."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In fondo a Caselle, o scorrendo di lato."
+            "value" : "In fondo allo schermo, o scorrendo di lato in Caselle."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メールボックスの下部、または横にスワイプして切り替えます。"
+            "value" : "画面の下部、またはメールボックスを横にスワイプして切り替えます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "메일상자 하단에서, 또는 옆으로 쓸어넘겨 전환하세요."
+            "value" : "화면 하단에서, 또는 메일상자를 옆으로 쓸어넘겨 전환하세요."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nederst i Postbokser, eller ved å sveipe til siden."
+            "value" : "Nederst på skjermen, eller ved å sveipe til siden i Postbokser."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onderaan Mailboxen, of door opzij te vegen."
+            "value" : "Onder aan het scherm, of door opzij te vegen in Mailboxen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na dole Skrzynek albo przesunięciem w bok."
+            "value" : "Na dole ekranu albo przesunięciem w bok w Skrzynkach."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na parte de baixo de Caixas de correio, ou deslizando para o lado."
+            "value" : "Na parte de baixo da tela, ou deslizando para o lado em Caixas de correio."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na parte inferior de Caixas de correio, ou deslizando para o lado."
+            "value" : "Na parte inferior do ecrã, ou deslizando para o lado em Caixas de correio."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "În partea de jos a Căsuțelor poștale sau glisând lateral."
+            "value" : "În partea de jos a ecranului sau glisând lateral în Căsuțe poștale."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Внизу «Почтовых ящиков» или смахиванием в сторону."
+            "value" : "Внизу экрана или смахиванием в сторону в «Почтовых ящиках»."
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Në fund të Kutive postare, ose duke rrëshqitur anash."
+            "value" : "Në fund të ekranit, ose duke rrëshqitur anash te Kutitë postare."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Längst ned i Brevlådor, eller genom att svepa åt sidan."
+            "value" : "Längst ned på skärmen, eller genom att svepa åt sidan i Brevlådor."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posta Kutuları’nın altından ya da yana kaydırarak."
+            "value" : "Ekranın altından ya da Posta Kutuları’nda yana kaydırarak."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Унизу «Поштових скриньок» або жестом убік."
+            "value" : "Унизу екрана або жестом убік у «Поштових скриньках»."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在邮箱底部，或左右轻扫。"
+            "value" : "在屏幕底部，或在邮箱中左右轻扫。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在信箱底部，或左右滑動。"
+            "value" : "在螢幕底部，或在信箱中左右滑動。"
           }
         }
       }
@@ -36232,6 +36232,155 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "勾選的帳號會從所在空間移到這裡。"
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "comment" : "The bar's Space button, closed: VoiceOver's state for a button that opens into a row of Spaces.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sbaleno"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjult"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduziert"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Συμπτυγμένο"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraído"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supistettu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduit"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Összecsukva"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compresso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折りたたまれています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "접힘"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjult"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samengevouwen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwinięte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recolhido"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recolhido"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restrâns"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свернуто"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E palosur"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hopfälld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daraltılmış"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Згорнуто"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已折叠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收合"
           }
         }
       }
@@ -49258,151 +49407,151 @@
         }
       }
     },
-    "Each Space has its own inbox, search and From menu. Switch at the bottom of Mailboxes; touch and hold a Space for its menu." : {
+    "Each Space has its own inbox, search and From menu. Switch at the bottom of the screen; touch and hold a Space for its menu." : {
       "comment" : "Settings › Spaces with Spaces: under the page's title.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Každý prostor má vlastní doručenou poštu, hledání a nabídku Od. Přepínej dole ve Schránkách; podržením prostoru otevřeš jeho nabídku."
+            "value" : "Každý prostor má vlastní doručenou poštu, hledání a nabídku Od. Přepínej dole na obrazovce; podržením prostoru otevřeš jeho nabídku."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hvert område har sin egen indbakke, søgning og Fra-menu. Skift nederst i Postkasser; hold fingeren på et område for at se dets menu."
+            "value" : "Hvert område har sin egen indbakke, søgning og Fra-menu. Skift nederst på skærmen; hold fingeren på et område for at se dets menu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jeder Bereich hat seinen eigenen Posteingang, seine eigene Suche und sein eigenes Von-Menü. Wechsle unten in Postfächer; halte einen Bereich gedrückt für sein Menü."
+            "value" : "Jeder Bereich hat seinen eigenen Posteingang, seine eigene Suche und sein eigenes Von-Menü. Wechsle unten auf dem Bildschirm; halte einen Bereich gedrückt für sein Menü."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Κάθε χώρος έχει τα δικά του εισερχόμενα, αναζήτηση και μενού «Από». Αλλάξτε από το κάτω μέρος των Γραμματοκιβωτίων· αγγίξτε παρατεταμένα έναν χώρο για το μενού του."
+            "value" : "Κάθε χώρος έχει τα δικά του εισερχόμενα, αναζήτηση και μενού «Από». Αλλάξτε από το κάτω μέρος της οθόνης· αγγίξτε παρατεταμένα έναν χώρο για το μενού του."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada espacio tiene su propia bandeja de entrada, búsqueda y menú De. Cambia desde la parte inferior de Buzones; mantén pulsado un espacio para ver su menú."
+            "value" : "Cada espacio tiene su propia bandeja de entrada, búsqueda y menú De. Cambia desde la parte inferior de la pantalla; mantén pulsado un espacio para ver su menú."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jokaisella tilalla on oma saapuneet-kansio, haku ja Lähettäjä-valikko. Vaihda Postilaatikoiden alareunasta; paina tilaa pitkään avataksesi sen valikon."
+            "value" : "Jokaisella tilalla on oma saapuneet-kansio, haku ja Lähettäjä-valikko. Vaihda näytön alareunasta; paina tilaa pitkään avataksesi sen valikon."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque espace a sa propre boîte de réception, sa recherche et son menu De. Changez depuis le bas de Boîtes aux lettres ; maintenez le doigt sur un espace pour afficher son menu."
+            "value" : "Chaque espace a sa propre boîte de réception, sa recherche et son menu De. Changez depuis le bas de l’écran ; maintenez le doigt sur un espace pour afficher son menu."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minden térnek saját beérkezett mappája, keresése és Feladó menüje van. Váltson a Postafiókok alján; a menüjéhez tartsa az ujját egy téren."
+            "value" : "Minden térnek saját beérkezett mappája, keresése és Feladó menüje van. Váltson a képernyő alján; a menüjéhez tartsa az ujját egy téren."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ogni spazio ha la sua posta in arrivo, la sua ricerca e il suo menu Da. Cambia dal fondo di Caselle; tieni premuto uno spazio per il suo menu."
+            "value" : "Ogni spazio ha la sua posta in arrivo, la sua ricerca e il suo menu Da. Cambia dal fondo dello schermo; tieni premuto uno spazio per il suo menu."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スペースごとに専用の受信トレイ、検索、差出人メニューがあります。メールボックスの下部で切り替え、スペースを長押しするとメニューが開きます。"
+            "value" : "スペースごとに専用の受信トレイ、検索、差出人メニューがあります。画面の下部で切り替え、スペースを長押しするとメニューが開きます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "각 스페이스에는 자체 받은편지함, 검색, 보낸 사람 메뉴가 있습니다. 메일상자 하단에서 전환하고, 스페이스를 길게 누르면 메뉴가 열립니다."
+            "value" : "각 스페이스에는 자체 받은편지함, 검색, 보낸 사람 메뉴가 있습니다. 화면 하단에서 전환하고, 스페이스를 길게 누르면 메뉴가 열립니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hvert område har sin egen innboks, søk og Fra-meny. Bytt nederst i Postbokser; hold inne et område for å se menyen."
+            "value" : "Hvert område har sin egen innboks, søk og Fra-meny. Bytt nederst på skjermen; hold inne et område for å se menyen."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elke ruimte heeft een eigen inbox, zoekfunctie en Van-menu. Wissel onderaan Mailboxen; houd een ruimte ingedrukt voor het menu."
+            "value" : "Elke ruimte heeft een eigen inbox, zoekfunctie en Van-menu. Wissel onder aan het scherm; houd een ruimte ingedrukt voor het menu."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Każda przestrzeń ma własną skrzynkę odbiorczą, wyszukiwanie i menu Od. Przełączaj na dole Skrzynek; przytrzymaj przestrzeń, aby otworzyć jej menu."
+            "value" : "Każda przestrzeń ma własną skrzynkę odbiorczą, wyszukiwanie i menu Od. Przełączaj na dole ekranu; przytrzymaj przestrzeń, aby otworzyć jej menu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada espaço tem sua própria caixa de entrada, busca e menu De. Troque pela parte de baixo de Caixas de correio; toque e segure um espaço para ver o menu dele."
+            "value" : "Cada espaço tem sua própria caixa de entrada, busca e menu De. Troque pela parte de baixo da tela; toque e segure um espaço para ver o menu dele."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada espaço tem a sua própria caixa de entrada, pesquisa e menu De. Mude a partir da parte inferior de Caixas de correio; mantenha premido um espaço para ver o seu menu."
+            "value" : "Cada espaço tem a sua própria caixa de entrada, pesquisa e menu De. Mude a partir da parte inferior do ecrã; mantenha premido um espaço para ver o seu menu."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fiecare spațiu are propria căsuță de intrare, căutare și meniu De la. Comutați din partea de jos a Căsuțelor poștale; atingeți lung un spațiu pentru meniul său."
+            "value" : "Fiecare spațiu are propria căsuță de intrare, căutare și meniu De la. Comutați din partea de jos a ecranului; atingeți lung un spațiu pentru meniul său."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У каждого пространства свои входящие, поиск и меню «От». Переключайтесь внизу «Почтовых ящиков»; коснитесь пространства и удерживайте, чтобы открыть его меню."
+            "value" : "У каждого пространства свои входящие, поиск и меню «От». Переключайтесь внизу экрана; коснитесь пространства и удерживайте, чтобы открыть его меню."
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çdo hapësirë ka kutinë e vet hyrëse, kërkimin dhe menynë Nga. Kaloni nga fundi i Kutive postare; prekni dhe mbani një hapësirë për menynë e saj."
+            "value" : "Çdo hapësirë ka kutinë e vet hyrëse, kërkimin dhe menynë Nga. Kaloni nga fundi i ekranit; prekni dhe mbani një hapësirë për menynë e saj."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Varje område har en egen inkorg, sökning och Från-meny. Byt längst ned i Brevlådor; håll ned ett område för dess meny."
+            "value" : "Varje område har en egen inkorg, sökning och Från-meny. Byt längst ned på skärmen; håll ned ett område för dess meny."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Her alanın kendi gelen kutusu, araması ve Kimden menüsü vardır. Posta Kutuları’nın altından geçiş yapın; menüsü için bir alana dokunup basılı tutun."
+            "value" : "Her alanın kendi gelen kutusu, araması ve Kimden menüsü vardır. Ekranın altından geçiş yapın; menüsü için bir alana dokunup basılı tutun."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кожен простір має власні вхідні, пошук і меню «Від». Перемикайтеся внизу «Поштових скриньок»; торкніться простору й утримуйте, щоб відкрити його меню."
+            "value" : "Кожен простір має власні вхідні, пошук і меню «Від». Перемикайтеся внизу екрана; торкніться простору й утримуйте, щоб відкрити його меню."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每个空间都有自己的收件箱、搜索和发件人菜单。在邮箱底部切换；按住空间可打开其菜单。"
+            "value" : "每个空间都有自己的收件箱、搜索和发件人菜单。在屏幕底部切换；按住空间可打开其菜单。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每個空間都有自己的收件匣、搜尋和寄件者選單。在信箱底部切換；按住空間即可開啟其選單。"
+            "value" : "每個空間都有自己的收件匣、搜尋和寄件者選單。在螢幕底部切換；按住空間即可開啟其選單。"
           }
         }
       }
@@ -86513,6 +86662,640 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空間"
+          }
+        }
+      }
+    },
+    "Spaces, %@" : {
+      "comment" : "Spaces: VoiceOver on the bar's Space button; the Space shown.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prostory, %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Områder, %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereiche, %@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χώροι, %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espacios, %@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilat, %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaces, %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terek, %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spazi, %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペース、%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스페이스, %@"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Områder, %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruimtes, %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przestrzenie, %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaços, %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaços, %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spații, %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пространства, %@"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapësirat, %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Områden, %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alanlar, %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Простори, %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空间，%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空間，%@"
+          }
+        }
+      }
+    },
+    "Spaces, %@, %lld unread in other Spaces" : {
+      "comment" : "Spaces: VoiceOver on the bar's Space button; the Space shown, and the unread mail of the others.",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prostory, %1$@, nepřečtené v jiných prostorech: %2$lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prostory, %1$@, nepřečtené v jiných prostorech: %2$lld"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prostory, %1$@, nepřečtené v jiných prostorech: %2$lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prostory, %1$@, nepřečtené v jiných prostorech: %2$lld"
+                }
+              }
+            }
+          }
+        },
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Områder, %1$@, %2$lld ulæst i andre områder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Områder, %1$@, %2$lld ulæste i andre områder"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bereiche, %1$@, %2$lld ungelesen in anderen Bereichen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bereiche, %1$@, %2$lld ungelesen in anderen Bereichen"
+                }
+              }
+            }
+          }
+        },
+        "el" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Χώροι, %1$@, %2$lld μη αναγνωσμένο σε άλλους χώρους"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Χώροι, %1$@, %2$lld μη αναγνωσμένα σε άλλους χώρους"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spaces, %1$@, %2$lld unread in other Spaces"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spaces, %1$@, %2$lld unread in other Spaces"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Espacios, %1$@, %2$lld sin leer en otros espacios"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Espacios, %1$@, %2$lld sin leer en otros espacios"
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tilat, %1$@, %2$lld lukematon muissa tiloissa"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tilat, %1$@, %2$lld lukematonta muissa tiloissa"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Espaces, %1$@, %2$lld non lu dans d’autres espaces"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Espaces, %1$@, %2$lld non lus dans d’autres espaces"
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Terek, %1$@, %2$lld olvasatlan más terekben"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Terek, %1$@, %2$lld olvasatlan más terekben"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spazi, %1$@, %2$lld da leggere in altri spazi"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spazi, %1$@, %2$lld da leggere in altri spazi"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "スペース、%1$@、ほかのスペースに未読%2$lld件"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "스페이스, %1$@, 다른 스페이스에 읽지 않음 %2$lld개"
+                }
+              }
+            }
+          }
+        },
+        "nb" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Områder, %1$@, %2$lld ulest i andre områder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Områder, %1$@, %2$lld uleste i andre områder"
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ruimtes, %1$@, %2$lld ongelezen in andere ruimtes"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ruimtes, %1$@, %2$lld ongelezen in andere ruimtes"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przestrzenie, %1$@, nieprzeczytane w innych przestrzeniach: %2$lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przestrzenie, %1$@, nieprzeczytane w innych przestrzeniach: %2$lld"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przestrzenie, %1$@, nieprzeczytane w innych przestrzeniach: %2$lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przestrzenie, %1$@, nieprzeczytane w innych przestrzeniach: %2$lld"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Espaços, %1$@, %2$lld não lida em outros espaços"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Espaços, %1$@, %2$lld não lidas em outros espaços"
+                }
+              }
+            }
+          }
+        },
+        "pt-PT" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Espaços, %1$@, %2$lld não lida noutros espaços"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Espaços, %1$@, %2$lld não lidas noutros espaços"
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spații, %1$@, necitite în alte spații: %2$lld"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spații, %1$@, necitite în alte spații: %2$lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spații, %1$@, necitite în alte spații: %2$lld"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Пространства, %1$@, непрочитанных в других пространствах: %2$lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Пространства, %1$@, непрочитанных в других пространствах: %2$lld"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Пространства, %1$@, непрочитанных в других пространствах: %2$lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Пространства, %1$@, непрочитанных в других пространствах: %2$lld"
+                }
+              }
+            }
+          }
+        },
+        "sq" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hapësirat, %1$@, %2$lld e palexuar në hapësira të tjera"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hapësirat, %1$@, %2$lld të palexuara në hapësira të tjera"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Områden, %1$@, %2$lld oläst i andra områden"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Områden, %1$@, %2$lld olästa i andra områden"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Alanlar, %1$@, diğer alanlarda %2$lld okunmamış"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Alanlar, %1$@, diğer alanlarda %2$lld okunmamış"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Простори, %1$@, непрочитаних в інших просторах: %2$lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Простори, %1$@, непрочитаних в інших просторах: %2$lld"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Простори, %1$@, непрочитаних в інших просторах: %2$lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Простори, %1$@, непрочитаних в інших просторах: %2$lld"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "空间，%1$@，其他空间有 %2$lld 封未读"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "空間，%1$@，其他空間有 %2$lld 封未讀"
+                }
+              }
+            }
           }
         }
       }
@@ -169488,6 +170271,155 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示密碼"
+          }
+        }
+      }
+    },
+    "Show tabs" : {
+      "comment" : "The bar with the Spaces open: VoiceOver on the folded tabs' one icon, which brings the tabs back.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit panely"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis faner"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs einblenden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εμφάνιση καρτελών"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar pestañas"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytä välilehdet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les onglets"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lapok megjelenítése"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra pannelli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タブを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭 보기"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis faner"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon tabbladen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar abas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar separadores"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afișează filele"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать вкладки"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shfaq skedat"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visa flikar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekmeleri göster"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати вкладки"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示標籤頁"
           }
         }
       }
