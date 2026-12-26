@@ -98,16 +98,16 @@ struct SpaceSheet: View {
             Group {
                 if trimmed.isEmpty { Text("Name") } else { Text(verbatim: trimmed) }
             }
-            .nimbraText(.bodyMedium)
+            .nimbraText(.subheadMedium)
             .foregroundStyle(trimmed.isEmpty ? Color.textFaint : Color.textPrimary)
             .lineLimit(1)
         }
-        .padding(.leading, 18)
-        .padding(.trailing, 22)
+        .padding(.leading, SpaceRow.nameLead)
+        .padding(.trailing, SpaceRow.nameEnd)
         .frame(minHeight: 54)
         .background(tint.wash, in: .capsule)
         .frame(maxWidth: .infinity)
-        .padding(.top, 12)
+        .padding(.top, 8)
         .padding(.bottom, 20)
         .animation(.smooth(duration: 0.25), value: color)
         .accessibilityHidden(true)

@@ -29,7 +29,7 @@ nonisolated struct TabBarGeometry: Equatable, Sendable {
     /// Between the two shapes.
     static let gap: CGFloat = 8
     /// From the screen's sides.
-    static let margin: CGFloat = 16
+    static let margin: CGFloat = 20
     /// From the screen's bottom edge, where iOS floats its own bar.
     static let bottomGap: CGFloat = 21
     /// Around what is inside a shape: the open tab's highlight, the Space button's wash.
@@ -102,18 +102,19 @@ nonisolated struct SpaceRow: Equatable, Sendable {
     static let itemWidth: CGFloat = 44
     static let itemGap: CGFloat = 4
     /// Before the first Space.
-    static let inset: CGFloat = 5
-    /// + and the room around it, at the row's end.
-    static let addWidth: CGFloat = 50
+    static let inset: CGFloat = 4
+    /// + and the room after it, at the row's end.
+    static let addWidth: CGFloat = itemWidth + inset
     /// The named Space at most; a longer name ends in "…".
     static let longestItem: CGFloat = 168
-    /// From the item's start to the middle of its glyph, once named.
-    static let glyphMid: CGFloat = 24
+    /// From the item's start to its glyph, once named, and to the middle of it.
+    static let nameLead: CGFloat = 14
+    static let glyphMid: CGFloat = 25
     /// From the item's start to its name, and after it.
-    static let nameStart: CGFloat = 42
-    static let nameEnd: CGFloat = 14
+    static let nameStart: CGFloat = 44
+    static let nameEnd: CGFloat = 18
     /// How much of an edge fades when there are more Spaces behind it.
-    static let edgeFade: CGFloat = 26
+    static let edgeFade: CGFloat = 29
     /// A finger this near an end of the row scrolls it.
     static let edgeZone: CGFloat = 34
     /// A finger this far above the bar picks nothing.

@@ -7,7 +7,7 @@ import Testing
 struct PhoneTabBarTests {
     private func bar(_ count: Int = 3, current: Int = 0) -> PhoneTabBar {
         let bar = PhoneTabBar()
-        bar.update(.init(width: 370, names: Array(repeating: 60, count: count), current: current))
+        bar.update(.init(width: 362, names: Array(repeating: 60, count: count), current: current))
         return bar
     }
 
@@ -51,7 +51,7 @@ struct PhoneTabBarTests {
 
     @Test func slidingFromTheButtonNamesTheSpaceUnderTheFinger() {
         let bar = bar()
-        bar.dragged(x: 269, y: 31)
+        bar.dragged(x: 261, y: 31)
         #expect(bar.isOpen)
         #expect(bar.named == 0)
         bar.dragged(x: middle(of: 1, in: bar), y: 31)
@@ -63,7 +63,7 @@ struct PhoneTabBarTests {
 
     @Test func aSlideTakenAwayPicksNothing() {
         let bar = bar()
-        bar.dragged(x: 269, y: 31)
+        bar.dragged(x: 261, y: 31)
         bar.dragged(x: middle(of: 1, in: bar), y: 31)
         bar.dragCancelled()
         #expect(!bar.isOpen)
@@ -94,7 +94,7 @@ struct PhoneTabBarTests {
     @Test func theLastSpaceGoneFoldsIt() {
         let bar = bar()
         bar.open()
-        bar.update(.init(width: 370, names: [], current: 0))
+        bar.update(.init(width: 362, names: [], current: 0))
         #expect(!bar.isOpen)
         #expect(!bar.geometry.hasSpaces)
     }

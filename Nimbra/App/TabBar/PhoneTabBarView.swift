@@ -35,10 +35,14 @@ struct PhoneTabBarView: View {
 
     private static let space = "PhoneTabBar"
     private static let glyphSize: CGFloat = 22
-    private static let tabIconSize: CGFloat = 24
+    /// A tab's icon over its name, and alone in the folded circle.
+    private static let tabIconSize: CGFloat = 22
+    private static let foldedIconSize: CGFloat = 24
     /// How far the icon and its name sit from the pill's middle.
-    private static let iconLift: CGFloat = 8
-    private static let labelDrop: CGFloat = 15
+    private static let iconLift: CGFloat = 7.5
+    private static let labelDrop: CGFloat = 12.5
+    /// Around an unread dot, in the page's colour.
+    private static let dotRing: CGFloat = 1.5
 
     var body: some View {
         GeometryReader { proxy in
@@ -116,7 +120,7 @@ struct PhoneTabBarView: View {
             BarMorph(progress: bar.isOpen ? 1 : 0, x: CGFloat(open)) { motion in
                 let highlight = placed(geometry.highlight(motion.x, of: items.count, motion.progress), in: span.width)
                 Capsule()
-                    .fill(Color.surfaceHover)
+                    .fill(Color.surfaceSelected)
                     .frame(width: highlight.width, height: TabBarGeometry.height - 2 * TabBarGeometry.inset)
                     .offset(x: highlight.x, y: TabBarGeometry.inset)
                     .opacity(TabBarGeometry.early(motion.progress))
@@ -152,7 +156,7 @@ struct PhoneTabBarView: View {
             }
         } label: {
             ZStack {
-                Icon(item.icon, size: Self.tabIconSize)
+                Icon(item.icon, size: Self.tabIconSize + (Self.foldedIconSize - Self.tabIconSize) * TabBarGeometry.unit(progress))
                     .offset(y: isIconOnly ? 0 : -Self.iconLift * (1 - TabBarGeometry.unit(progress)))
                 if !isIconOnly {
                     item.title
@@ -187,7 +191,7 @@ struct PhoneTabBarView: View {
         let late = TabBarGeometry.late(progress)
         // What the Spaces scroll in: all of the button, then all but +.
         let list = BarSpan(x: 0, width: max(0, span.width - SpaceRow.addWidth * TabBarGeometry.unit(progress)))
-        let add = placed(BarSpan(x: span.width - SpaceRow.addWidth + 1, width: SpaceRow.itemWidth), in: span.width)
+        let add = placed(BarSpan(x: span.width - SpaceRow.addWidth, width: SpaceRow.itemWidth), in: span.width)
         return ZStack(alignment: .topLeading) {
             spaceList(width: list.width)
                 .mask { edges(width: list.width, late: late) }
@@ -287,10 +291,8 @@ struct PhoneTabBarView: View {
                 .foregroundStyle(isNamed ? SpaceTint(space.color).ink : Color.textSecondary)
                 .overlay(alignment: isRTL ? .topLeading : .topTrailing) {
                     if dot != .none {
-                        Circle()
-                            .fill(dot == .muted ? Color.textTertiary : Color.accent)
-                            .frame(width: 6, height: 6)
-                            .offset(x: isRTL ? -3 : 3, y: -3)
+                        unreadDot(dot == .muted ? Color.textFaint : Color.accent, size: 7)
+                            .offset(x: isRTL ? -5.5 : 5.5, y: -6.5)
                             .opacity(late * (1 - named))
                     }
                 }
@@ -341,14 +343,18 @@ struct PhoneTabBarView: View {
 
     /// Another Space, not muted, has unread mail.
     private var unreadBadge: some View {
-        Circle()
-            .fill(Color.accent)
-            .frame(width: 8, height: 8)
-            .padding(2)
-            .background(Circle().fill(Color.bgList))
-            .padding(1)
+        unreadDot(Color.accent, size: 10)
+            .offset(x: isRTL ? 2.5 : -2.5, y: 0.5)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+
+    private func unreadDot(_ color: Color, size: CGFloat) -> some View {
+        Circle()
+            .fill(color)
+            .frame(width: size, height: size)
+            .padding(Self.dotRing)
+            .background(Circle().fill(Color.bgList))
     }
 
     private var othersUnread: Int {

@@ -6,7 +6,7 @@ import Testing
 /// on it picks.
 struct SpacesBarLayoutTests {
     /// An iPhone 17 Pro's: 402 less the margins.
-    private let bar = TabBarGeometry(width: 370, hasSpaces: true)
+    private let bar = TabBarGeometry(width: 362, hasSpaces: true)
 
     private func row(_ count: Int, named: Int = 0, name: CGFloat = 60) -> SpaceRow {
         SpaceRow(names: Array(repeating: name, count: count), named: named, view: bar.spaces(1).width - SpaceRow.addWidth)
@@ -15,13 +15,13 @@ struct SpacesBarLayoutTests {
     // MARK: The two shapes
 
     @Test func closedTheTabsFillWhatTheButtonLeaves() {
-        #expect(bar.tabs(0) == BarSpan(x: 0, width: 300))
-        #expect(bar.spaces(0) == BarSpan(x: 308, width: 62))
+        #expect(bar.tabs(0) == BarSpan(x: 0, width: 292))
+        #expect(bar.spaces(0) == BarSpan(x: 300, width: 62))
     }
 
     @Test func openTheTabsAreTheCircleAndTheSpacesTheRest() {
         #expect(bar.tabs(1) == BarSpan(x: 0, width: 62))
-        #expect(bar.spaces(1) == BarSpan(x: 70, width: 300))
+        #expect(bar.spaces(1) == BarSpan(x: 70, width: 292))
     }
 
     @Test(arguments: [-0.05, 0, 0.3, 0.7, 1, 1.05])
@@ -32,8 +32,8 @@ struct SpacesBarLayoutTests {
     }
 
     @Test func withoutSpacesTheTabsStayInTheMiddle() {
-        let alone = TabBarGeometry(width: 370, hasSpaces: false)
-        #expect(alone.tabs(0) == BarSpan(x: 45, width: 280))
+        let alone = TabBarGeometry(width: 362, hasSpaces: false)
+        #expect(alone.tabs(0) == BarSpan(x: 41, width: 280))
         #expect(alone.tabs(1) == alone.tabs(0))
         // Narrower than the pill: all there is.
         #expect(TabBarGeometry(width: 250, hasSpaces: false).tabs(0) == BarSpan(x: 0, width: 250))
@@ -41,7 +41,7 @@ struct SpacesBarLayoutTests {
 
     @Test func theOpenTabTravelsToTheCircle() {
         let mailboxes = bar.tab(1, of: 3, 0)
-        #expect(mailboxes.mid == 150)
+        #expect(mailboxes.mid == 146)
         #expect(bar.tab(1, of: 3, 1).mid == 31)
         #expect(bar.highlight(1, of: 3, 1) == TabBarGeometry.circle)
     }
@@ -54,7 +54,7 @@ struct SpacesBarLayoutTests {
 
     @Test func rightToLeftMirrorsTheBar() {
         #expect(bar.spaces(0).mirrored(in: bar.width) == BarSpan(x: 0, width: 62))
-        #expect(bar.tabs(1).mirrored(in: bar.width) == BarSpan(x: 308, width: 62))
+        #expect(bar.tabs(1).mirrored(in: bar.width) == BarSpan(x: 300, width: 62))
         let span = BarSpan(x: 12, width: 44)
         #expect(span.mirrored(in: 250).mirrored(in: 250) == span)
     }
@@ -71,8 +71,8 @@ struct SpacesBarLayoutTests {
     @Test func aRowThatFitsDoesNotScroll() {
         let row = row(3)
         #expect(row.limit == 0)
-        #expect(row.items.map(\.x) == [5, 125, 173])
-        #expect(row.items[0].width == 116)
+        #expect(row.items.map(\.x) == [4, 130, 178])
+        #expect(row.items[0].width == 122)
         #expect(row.centring(2) == 0)
     }
 
@@ -89,7 +89,7 @@ struct SpacesBarLayoutTests {
     @Test func aLongNameIsCapped() {
         #expect(SpaceRow.namedWidth(400, view: 250) == SpaceRow.longestItem)
         // On a narrow screen, room is left for the Space beside it.
-        #expect(SpaceRow.namedWidth(400, view: 150) == 92)
+        #expect(SpaceRow.namedWidth(400, view: 150) == 94)
         #expect(SpaceRow.namedWidth(0, view: 0) == SpaceRow.itemWidth)
         #expect(SpaceRow.nameWidth(400, view: 250) == SpaceRow.longestItem - SpaceRow.nameStart - SpaceRow.nameEnd)
     }
