@@ -94,6 +94,7 @@ extension AppModel {
         for account in accounts where account.kind == .microsoft && categories[account.id] == nil {
             await loadCategories(account.id)
         }
+        if accounts.contains(where: { $0.kind == .microsoft }) { await loadGatekeeper() }
         var reenabling = reenabling
         for round in 0..<2 {
             var deviceReady = false
@@ -168,9 +169,10 @@ extension AppModel {
 
     /// Whether the account's push would tell of mail it was asked not to: Microsoft's is filled
     /// in by the extension, which cannot tell what is important (`setImportantOnly`). Such an
-    /// account is not pushed: the app's own check tells, as for an account without push.
+    /// account is not pushed: the app's own check tells, as for an account without push. Nor
+    /// does the extension know who waits in Gatekeeper, whose mail must not notify.
     func pushTellsTooMuch(_ id: Account.ID) -> Bool {
-        account(id)?.kind == .microsoft && notifiesImportantOnly(id)
+        account(id)?.kind == .microsoft && (notifiesImportantOnly(id) || gatekeeperOn.contains(id))
     }
 
     // MARK: Steps

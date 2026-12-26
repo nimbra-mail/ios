@@ -91,6 +91,7 @@ extension AppModel {
     func showInbox() async {
         guard let key = inboxKey else { return }
         lastShown = key
+        async let waiting: Void = loadWaitingMail()
         if key.isEveryAccount {
             await showEvery(key.mailbox)
             for account in spaceAccounts { await loadSnoozed(account.id) }
@@ -98,6 +99,9 @@ extension AppModel {
             await show(key)
             await loadSnoozed(key.account)
         }
+        await waiting
+        // The refresh may have found someone new.
+        await loadWaitingMail()
     }
 
     /// Refreshes the inbox shown and says how many threads came into it (pull to refresh).

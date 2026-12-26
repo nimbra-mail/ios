@@ -223,6 +223,17 @@ nonisolated final class FakeEngine: MailEngine {
         var searched: [String] = []
         /// The accounts an every-account list could not reach.
         var unreached: Set<String> = []
+        // MARK: Gatekeeper (`FakeEngine+Gatekeeper`)
+        /// The accounts that hold mail back, and what waits in each.
+        var screening: Set<String> = []
+        var held: [String: [NimbraCore.ThreadRow]] = [:]
+        /// What `checkScreener` finds: then what waits.
+        var heldFresh: [String: [NimbraCore.ThreadRow]]?
+        /// What an answer took off `held`, for Undo, by "account address".
+        var answeredHeld: [String: [NimbraCore.ThreadRow]] = [:]
+        /// Holds each `screenerWaiting` after it was read, once it said it started.
+        var heldGate: DispatchSemaphore?
+        var heldStarted: AsyncStream<Void>.Continuation?
         /// Who the engine reads a due draft's sender as, once: what `draft` answers by id.
         var drafts: [String: DraftMessage] = [:]
     }

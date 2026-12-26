@@ -89,7 +89,9 @@ struct NimbraApp: App {
                 // MARK: First sync: `-FirstSync YES`, nothing kept and the first listing held.
                 firstSync: UserDefaults.standard.bool(forKey: "FirstSync"),
                 // MARK: Spaces: `-SampleSpaces YES`, Work, Personal and Side project.
-                spaces: UserDefaults.standard.bool(forKey: "SampleSpaces")
+                spaces: UserDefaults.standard.bool(forKey: "SampleSpaces"),
+                // MARK: Gatekeeper: `-Gatekeeper YES`, four people waiting.
+                gatekeeper: UserDefaults.standard.bool(forKey: "Gatekeeper")
             )
             app.addingAccount = presentedAtLaunch
             // MARK: Compose

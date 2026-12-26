@@ -434,5 +434,7 @@ extension AppModel {
             listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))
         }
         if await act(removal.id, removal.inverse) == nil { remove(removal.id) }
+        // It may have waited in Gatekeeper, not been listed.
+        if removal.places.isEmpty { await checkWaitingMail() }
     }
 }

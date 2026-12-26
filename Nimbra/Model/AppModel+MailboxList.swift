@@ -73,11 +73,13 @@ extension AppModel {
             if key.mailbox == .snoozed || key.mailbox == .reminders { await loadSnoozes(key.account) }
             await show(key)
         }
+        if key.mailbox == .inbox { await loadWaitingMail() }
         await fileSentCopies(shownIn: key)
     }
 
     func refreshListing(_ key: ListingKey) async {
         if key.isEveryAccount { await refreshEvery(key.mailbox) } else { await refresh(key) }
+        if key.mailbox.isInboxLike { await loadWaitingMail() }
         await fileSentCopies(shownIn: key)
     }
 

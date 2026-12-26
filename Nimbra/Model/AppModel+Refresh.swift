@@ -31,10 +31,13 @@ extension AppModel {
             await refreshEvery(.inbox)
         }
         if let accountID { await loadSnoozed(accountID) }
+        await loadWaitingMail()
         // What came in, kept before it is opened.
         readInboxAhead()
         // MARK: Notifications
         await afterRefresh()
+        // Looking for what is new also finds who waits.
+        await loadWaitingMail()
     }
 
     /// Refreshes now, then each time the account shown says it changed or the interval

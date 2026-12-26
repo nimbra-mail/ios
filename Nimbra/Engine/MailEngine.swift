@@ -201,6 +201,24 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Network; queued when offline.
     func moveToInbox(accountId: String, threadId: String, from: Mailbox) throws -> ActionOutcome
 
+    // MARK: Gatekeeper
+
+    /// Whether the account holds back mail from people the user does not know. Disk.
+    func screenerOn(accountId: String) throws -> Bool
+    /// Turns that on, for mail from now on, or off: what waited is in the inbox again. Disk.
+    func setScreener(accountId: String, on: Bool) throws
+    /// The threads that wait for an answer, newest first, as last looked up: an account's, or
+    /// with nil every account's of the Space shown. Disk.
+    func screenerWaiting(accountId: String?) throws -> [NimbraCore.ThreadRow]
+    /// `screenerWaiting`, once the inboxes were looked through again. Network.
+    func checkScreener(accountId: String?) throws -> [NimbraCore.ThreadRow]
+    /// Accept: the sender's mail reaches the inbox, what waited and from now on. Disk.
+    func letSenderIn(accountId: String, address: String) throws
+    /// Block, for a sender who waits; refused, they wait again. Network.
+    func blockWaitingSender(accountId: String, address: String) throws
+    /// Takes back an answer given in this run: the sender waits again. Network after Block.
+    func undoSenderAnswer(accountId: String, address: String) throws
+
     // MARK: Sender pictures
 
     /// Where senders' pictures come from, in order, each on or off. Memory.

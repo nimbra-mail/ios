@@ -116,6 +116,19 @@ final class AppModel {
     /// The add-account sheet, while it is up.
     var addingAccount: AddAccountStart?
 
+    // MARK: Gatekeeper
+
+    /// The mail that waits for an answer to its sender, newest first, in the accounts of the
+    /// Space shown (`AppModel+Gatekeeper`).
+    var waitingMail: [MailThread] = []
+    /// Bumped by each read of it and each answer: an older read keeps nothing it brings.
+    @ObservationIgnored var waitingRevision = 0
+    /// Senders whose answer is on its way to the engine: they no longer show as waiting.
+    @ObservationIgnored var answeringSenders: Set<WaitingSender> = []
+    /// The accounts whose Gatekeeper is on, as last read or set, and those being changed.
+    var gatekeeperOn: Set<Account.ID> = []
+    var changingGatekeeper: Set<Account.ID> = []
+
     // MARK: Compose
 
     /// The message being written, while the composer is up (`AppModel+Compose`).
@@ -440,14 +453,16 @@ final class AppModel {
     /// by default as for everyone. `firstSync`: nothing kept yet, and the first listing
     /// held a while (`-FirstSync YES`, the first-sync card).
     /// `spaces`: the desktop sample's three Spaces over a third account (`-SampleSpaces YES`).
+    /// `gatekeeper`: on for the work account, with four people waiting (`-Gatekeeper YES`).
     static func sample(
         signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], appleContacts: SampleContactSource.Demo = .off,
-        firstSync: Bool = false, spaces: Bool = false
+        firstSync: Bool = false, spaces: Bool = false, gatekeeper: Bool = false
     ) -> AppModel {
         let spaced = signedIn && spaces
         let accounts = spaced ? SampleData.spaced : signedIn ? SampleData.accounts : []
         let engine = SampleEngine(accounts: accounts, offline: offline, signedOut: signedOut, firstSync: firstSync)
         if spaced { engine.makeSampleSpaces() }
+        if signedIn, gatekeeper { try? engine.setScreener(accountId: SampleData.work.id, on: true) }
         let contacts = SystemContacts(source: SampleContactSource(demo: appleContacts), isOn: appleContacts.isOn)
         let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled), contacts: contacts)
         app.placeStore = .nowhere

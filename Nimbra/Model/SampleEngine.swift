@@ -7,7 +7,7 @@ import Synchronization
 /// the app takes the same path as with real mail, without a network, a Keychain or a file.
 /// Signing in is not possible on it.
 nonisolated final class SampleEngine: MailEngine {
-    private struct State {
+    struct State {
         var accounts: [Account]
         var items: [SampleData.Item]
         var snoozed: [SnoozedThread] = []
@@ -21,6 +21,8 @@ nonisolated final class SampleEngine: MailEngine {
         /// Each account's labels by name, in order.
         var labels: [String: [String]] = [:]
         var blocked: [String: [String]] = [:]
+        // MARK: Gatekeeper
+        var gatekeeper = SampleGatekeeper()
         // MARK: First sync
         /// The demo's first sync (`-FirstSync YES`): no inbox kept yet, until the first
         /// listing of one is done.
@@ -29,7 +31,7 @@ nonisolated final class SampleEngine: MailEngine {
         var listedAt: Date?
     }
 
-    private let state: Mutex<State>
+    let state: Mutex<State>
     /// The demo's offline state (`-Offline YES`): sends wait for the connection.
     let offline: Bool
     /// Accounts whose sign-in the demo has the server refuse (`-SettingsScreen signed-out`).
@@ -610,6 +612,8 @@ nonisolated final class SampleEngine: MailEngine {
                 change(&state.items[index].thread)
             } else if let index = state.filed.firstIndex(where: { $0.thread.id == id }) {
                 change(&state.filed[index].thread)
+            } else if let index = state.gatekeeper.held.firstIndex(where: { $0.thread.id == id }) {
+                change(&state.gatekeeper.held[index].thread)
             } else {
                 throw NimbraError.NotFound
             }
@@ -685,6 +689,10 @@ nonisolated final class SampleEngine: MailEngine {
             let id = MailThread.ID(account: accountId, thread: threadId)
             if let item = state.items.first(where: { $0.thread.id == id }) {
                 return NimbraCore.MailThread(id: threadId, messages: item.thread.messages.map(Self.message))
+            }
+            // MARK: Gatekeeper
+            if let held = state.gatekeeper.held.first(where: { $0.thread.id == id }) {
+                return NimbraCore.MailThread(id: threadId, messages: held.thread.messages.map(Self.message))
             }
             // A filed thread (Drafts, Sent, Done) has its summary only: one message from it.
             guard let filed = state.filed.first(where: { $0.thread.id == id }) else { throw NimbraError.NotFound }
@@ -782,6 +790,8 @@ nonisolated final class SampleEngine: MailEngine {
                 }
                 return .done
             }
+            // MARK: Gatekeeper
+            if state.gatekeeper.apply(action, to: id, filing: { state.filed.append($0) }) { return .done }
             guard let index = state.filed.firstIndex(where: { $0.thread.id == id }) else { throw NimbraError.NotFound }
             switch action {
             case .markRead: state.filed[index].thread.isUnread = false
@@ -872,7 +882,7 @@ nonisolated final class SampleEngine: MailEngine {
         let index = isMessageRow(threadId) ? threadId.split(separator: ":").last.flatMap { Int($0) } : nil
         let threadId = conversation(of: threadId)
         let thread = try state.withLock { state in
-            guard let item = state.items.first(where: { $0.thread.id == .init(account: accountId, thread: threadId) }) else {
+            guard let item = (state.items + state.gatekeeper.held).first(where: { $0.thread.id == .init(account: accountId, thread: threadId) }) else {
                 throw NimbraError.NotFound
             }
             return item.thread
@@ -1160,7 +1170,7 @@ nonisolated final class SampleEngine: MailEngine {
 
     /// A thread's row; `filedIn` is the mailbox a filed thread is in (out of the inbox),
     /// whose label it has instead of INBOX, as the engine's rows do.
-    private static func row(_ item: SampleData.Item, filedIn: Mailbox? = nil) -> NimbraCore.ThreadRow {
+    static func row(_ item: SampleData.Item, filedIn: Mailbox? = nil) -> NimbraCore.ThreadRow {
         let thread = item.thread
         let place = filedIn.map { Self.systemLabel($0) } ?? "INBOX"
         let mine = filedIn == .sent || filedIn == .drafts
