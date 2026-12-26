@@ -106,6 +106,8 @@ extension AppModel {
         composer.scheduledFor = scheduledFor
         composer.alias = account(thread.account)?.alias(draft.from?.address)
         composer.recallAlwaysBcc(account(thread.account)?.alwaysBcc ?? [])
+        composer.scheduledTo = composer.addressees
+        composer.seenChips = [composer.to, composer.cc, composer.bcc]
         composer.isKeptDraft = true
         composer.listedAs = thread
         if let signature = composer.signature {

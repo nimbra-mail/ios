@@ -74,6 +74,8 @@ nonisolated final class FakeEngine: MailEngine {
         /// The draft `scheduleSend` saves, when not the one it is given: an IMAP account's
         /// server makes another at every save.
         var savedAgainAs: String?
+        /// `saveDraft` makes another draft too, and the schedule goes along to it.
+        var savesMoveSchedule = false
         /// What became of the copy in Sent of each message `queueSend` makes, once sent.
         var sentCopy: SentCopy?
         /// What the next `sendDueWithReport` answers (then off `scheduled`), as the engine
@@ -96,7 +98,7 @@ nonisolated final class FakeEngine: MailEngine {
         /// Holds each `applyMany` and `relabelMany` until signalled, once it said it started.
         var manyGate: DispatchSemaphore?
         var manyStarted: AsyncStream<[String]>.Continuation?
-        /// Holds each `saveDraft` until signalled, once it said it started.
+        /// Holds each `saveDraft` and `scheduleSend` until signalled, once it said it started.
         var saveGate: DispatchSemaphore?
         var saveStarted: AsyncStream<String>.Continuation?
         var files: [String: Data] = [:]
@@ -759,7 +761,13 @@ nonisolated final class FakeEngine: MailEngine {
         if state.withLock({ $0.accounts.first { $0.id == accountId }?.off ?? false }) { throw Self.turnedOff }
         return state.withLock { state in
             state.savedDrafts.append(message)
-            let id = draftId ?? "d\(state.savedDrafts.count)"
+            let another = state.savesMoveSchedule ? state.savedAgainAs : nil
+            let id = another ?? draftId ?? "d\(state.savedDrafts.count)"
+            if let another {
+                state.scheduled = state.scheduled.map {
+                    $0.draftId == draftId ? ScheduledSend(draftId: another, atMs: $0.atMs, subject: $0.subject) : $0
+                }
+            }
             return SavedDraft(id: id, messageId: "m\(state.savedDrafts.count)", threadId: state.savedThread ?? "t\(state.savedDrafts.count)")
         }
     }
@@ -985,6 +993,9 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {
+        let (gate, started) = state.withLock { ($0.saveGate, $0.saveStarted) }
+        started?.yield(message.subject)
+        gate?.wait()
         try record("schedule \(atMs)", "scheduleSend")
         return state.withLock { state in
             let item = ScheduledSend(draftId: state.savedAgainAs ?? draftId ?? "d-later", atMs: atMs, subject: message.subject)

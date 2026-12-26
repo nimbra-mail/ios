@@ -5,7 +5,7 @@ import Testing
 
 /// A Send later message opened in Compose: it keeps its time through every save, never goes
 /// while it is written, and is off the list once it is sent, deleted or written from another
-/// account. No network.
+/// account, or as soon as it cannot go as it is. No network.
 @MainActor
 struct ScheduledWritingTests {
     private static let soon: Int64 = 1_800_000_900_000
@@ -57,22 +57,200 @@ struct ScheduledWritingTests {
         #expect(app.scheduledPreviews[ScheduledItem.ID(account: "g1", draft: "d2")]?.snippet == "At one?")
     }
 
-    @Test func closedWithNoOneToSendItToItIsADraftAgainAndSaysSo() async throws {
+    @Test func closedWithNoOneToSendItToItIsADraftAndSaysSo() async throws {
         let (app, engine) = await started()
         let composer = try await opened(app)
         composer.to = []
+        composer.changed()
+        engine.fail("scheduleSend", with: Self.noOne)
+        app.close(composer)
+        #expect(await eventually { app.toast?.text == "“Lunch” was not scheduled. It is in Drafts." })
+        #expect(listed(engine).isEmpty)
+        #expect(composer.scheduledFor == nil)
+        #expect(engine.state.withLock { $0.savedDrafts.count } == 1)
+    }
+
+    /// The engine's save takes a schedule along to the draft it makes: off first, then saved.
+    @Test func whatIsRefusedLeavesTheListBeforeItIsSaved() async throws {
+        let (app, engine) = await started { state in
+            state.savedAgainAs = "d2"
+            state.savesMoveSchedule = true
+        }
+        let composer = try await opened(app)
         edit(composer)
-        engine.fail("scheduleSend", with: .Invalid(message: "Add someone to send it to."))
-        // While it is written its time stands: someone may still be added.
+        engine.fail("scheduleSend", with: .Invalid(message: "It is too large."))
         await app.saveDraft(composer)
+        #expect(listed(engine).isEmpty)
+        #expect(composer.draftID == "d2")
+        #expect(composer.schedule == .off)
+        #expect(composer.scheduledFor == Date(milliseconds: Self.soon))
+        #expect(before("cancelScheduled d1", "saveDraft g1 d1", in: engine))
+    }
+
+    // MARK: Someone taken out
+
+    /// Every step after it left the list fails, as if Nimbra was closed there.
+    @Test func someoneTakenOutGetsNothingWhateverComesNext() async throws {
+        let (app, engine) = await started()
+        let composer = try await opened(app)
+        engine.fail("scheduleSend", with: .Offline, times: 9)
+        engine.fail("saveDraft", with: .Offline, times: 9)
+        composer.to = []
+        app.composerChanged(composer)
+        // At once: the clock stands still.
+        #expect(await eventually { listed(engine).isEmpty && !composer.isSaving })
+        #expect(composer.schedule == .off)
+        #expect(composer.isDirty)
+    }
+
+    @Test func oneOfTwoTakenOutLeavesTheListFirstAndGoesBackWithoutThem() async throws {
+        let (app, engine) = await started { state in
+            state.draft?.to = "ben@example.com, Ana <Ana@example.com>"
+        }
+        let composer = try await opened(app)
+        composer.to.removeAll { $0.lowercased() == "ana@example.com" }
+        app.composerChanged(composer)
+        #expect(await eventually { !composer.isDirty && !composer.isSaving })
+        #expect(before("cancelScheduled d1", "schedule \(Self.soon)", in: engine))
+        #expect(listed(engine) == [Self.send("d1", at: Self.soon)])
+        #expect(engine.state.withLock { $0.queued.last?.message.to } == "ben@example.com")
+        #expect(composer.schedule == .listed)
+    }
+
+    /// The save that is out has them still: the old version comes off without waiting for it,
+    /// and what it schedules comes off as it is done.
+    @Test func oneTakenOutDuringASaveIsOffWhateverThatSaveSchedules() async throws {
+        let gate = DispatchSemaphore(value: 0)
+        let (starts, starting) = AsyncStream.makeStream(of: String.self)
+        let (app, engine) = await started { $0.draft?.cc = "ana@example.com" }
+        let composer = try await opened(app)
+        engine.state.withLock { state in
+            state.saveGate = gate
+            state.saveStarted = starting
+        }
+        edit(composer)
+        let saving = Task { await app.saveDraft(composer) }
+        for await _ in starts { break }
+
+        composer.cc = []
+        app.composerChanged(composer)
+        #expect(await eventually { listed(engine).isEmpty })
+        engine.state.withLock { $0.saveGate = nil }
+        gate.signal()
+        await saving.value
+        #expect(await eventually { !composer.isDirty && !composer.isSaving })
+        #expect(listed(engine) == [Self.send("d1", at: Self.soon)])
+        #expect(engine.state.withLock { $0.queued.map(\.message.cc) } == ["ana@example.com", ""])
+        // The old version, then what the save that was out listed.
+        #expect(engine.calls.filter { $0 == "cancelScheduled d1" }.count == 2)
+    }
+
+    @Test func movedToBccCountsAsTakenOutAndAddedDoesNot() async throws {
+        let (app, _) = await started()
+        let composer = try await opened(app)
+        composer.cc = ["ana@example.com"]
+        #expect(!composer.dropsSomeone)
+        composer.to = []
+        composer.bcc = ["ben@example.com"]
+        #expect(composer.dropsSomeone)
+    }
+
+    @Test func sendLaterAgainWithoutSomeoneTakesTheOldOneOffFirst() async throws {
+        let (app, engine) = await started { $0.draft?.cc = "ana@example.com" }
+        let composer = try await opened(app)
+        composer.cc = []
+        composer.changed()
+        let later = Self.soon + 60_000
+        #expect(await app.scheduleSend(composer, at: Date(milliseconds: later)))
+        #expect(before("cancelScheduled d1", "schedule \(later)", in: engine))
+        #expect(listed(engine) == [Self.send("d1", at: later)])
+    }
+
+    @Test func emptiedAndClosedItIsOffToo() async throws {
+        let (app, engine) = await started()
+        let composer = try await opened(app)
+        composer.to = []
+        composer.subject = ""
+        composer.written = ""
+        composer.text = ""
+        composer.changed()
+        app.close(composer)
+        #expect(await eventually { app.closingComposers.isEmpty })
+        #expect(listed(engine).isEmpty)
+    }
+
+    @Test func anEmptiedMessageDoesNotGoAsItWas() async throws {
+        let (app, engine) = await started()
+        let composer = try await opened(app)
+        composer.to = []
+        composer.subject = ""
+        composer.written = ""
+        composer.text = ""
+        composer.changed()
+        engine.fail("scheduleSend", with: Self.noOne)
+        await app.saveDraft(composer)
+        #expect(listed(engine).isEmpty)
+    }
+
+    @Test func putRightBeforeItsTimeItIsScheduledAgain() async throws {
+        let (app, engine) = await started()
+        let composer = try await opened(app)
+        try await takeEveryoneOut(of: composer, app, engine)
+        #expect(composer.schedule == .off)
+        #expect(composer.scheduledFor == Date(milliseconds: Self.soon))
+
+        composer.to = ["mira@example.com"]
+        composer.changed()
+        await app.saveDraft(composer)
+        #expect(listed(engine) == [Self.send("d1", at: Self.soon)])
+        #expect(composer.schedule == .listed)
+        #expect(composer.notice == nil)
+    }
+
+    @Test func putRightAfterItsTimeItStaysADraftAndSaysSo() async throws {
+        let clock = TestClock()
+        let (app, engine) = await started(clock: clock)
+        let composer = try await opened(app)
+        try await takeEveryoneOut(of: composer, app, engine)
+        clock.advance(by: .seconds(1000))
+
+        composer.to = ["mira@example.com"]
+        composer.changed()
+        await app.saveDraft(composer)
+        #expect(listed(engine).isEmpty)
+        #expect(composer.scheduledFor == nil)
+        #expect(!composer.isDirty)
+        #expect(composer.notice == "It is no longer scheduled.")
+    }
+
+    @Test func whatCannotBeTakenOffIsSaidAndTriedAgain() async throws {
+        let (app, engine) = await started()
+        let composer = try await opened(app)
+        engine.fail("cancelScheduled", with: .Failed(message: "Not saved."))
+        composer.to = []
+        composer.changed()
+        await app.saveDraft(composer)
+        #expect(composer.schedule == .stuck)
         #expect(composer.isDirty)
         #expect(listed(engine).count == 1)
 
-        engine.fail("scheduleSend", with: .Invalid(message: "Add someone to send it to."))
-        app.close(composer)
-        #expect(await eventually { listed(engine).isEmpty })
-        #expect(await eventually { app.toast?.text == "“Lunch” was not scheduled. It is in Drafts." })
-        #expect(engine.state.withLock { $0.savedDrafts.count } == 1)
+        engine.fail("scheduleSend", with: Self.noOne)
+        await app.saveDraft(composer)
+        #expect(composer.schedule == .off)
+        #expect(listed(engine).isEmpty)
+    }
+
+    /// Cancelled from the list while it was open: nothing puts it back.
+    @Test func oneCancelledElsewhereIsNotPutBack() async throws {
+        let (app, engine) = await started()
+        let composer = try await opened(app)
+        engine.state.withLock { $0.scheduled = [] }
+        composer.to = ["mira@example.com"]
+        composer.changed()
+        await app.saveDraft(composer)
+        #expect(listed(engine).isEmpty)
+        #expect(composer.scheduledFor == nil)
+        #expect(composer.notice == "It is no longer scheduled.")
     }
 
     // MARK: Due while it is written
@@ -115,6 +293,21 @@ struct ScheduledWritingTests {
         #expect(!composer.isSending)
     }
 
+    @Test func whatTheEngineRefusesToSendGoesBackAtItsTime() async throws {
+        let (app, engine) = await started { $0.undoSendSeconds = 0 }
+        let composer = try await opened(app)
+        engine.fail("queueSend", with: .Failed(message: "Not now."))
+        await app.send(composer)
+        #expect(app.composer === composer)
+        #expect(app.outbox.isEmpty)
+        #expect(composer.notice == "Not now.")
+        #expect(composer.schedule == .listed)
+        #expect(composer.scheduledFor == Date(milliseconds: Self.soon))
+        #expect(listed(engine) == [Self.send("d1", at: Self.soon)])
+        // Off the list before it was handed over: cut short there, it would not go twice.
+        #expect(before("cancelScheduled d1", "queueSend g1 d1", in: engine))
+    }
+
     @Test func sendLaterAgainMovesIt() async throws {
         let (app, engine) = await started { $0.savedAgainAs = "d2" }
         let composer = try await opened(app)
@@ -146,6 +339,11 @@ struct ScheduledWritingTests {
         let again = HeldDraft(composer, id: UUID()).composer(alias: nil)
         #expect(again.draftID == "d1")
         #expect(again.scheduledFor == Date(milliseconds: Self.soon))
+        #expect(again.schedule == .listed)
+        #expect(again.scheduledTo == ["to:ben@example.com"])
+
+        composer.schedule = .off
+        #expect(HeldDraft(composer, id: UUID()).composer(alias: nil).schedule == .off)
     }
 
     // MARK: What a row says
@@ -197,6 +395,24 @@ struct ScheduledWritingTests {
         return try #require(app.composer)
     }
 
+    private static let noOne = NimbraError.Invalid(message: "Add someone to send it to.")
+
+    private func takeEveryoneOut(of composer: Composer, _ app: AppModel, _ engine: FakeEngine) async throws {
+        composer.to = []
+        composer.changed()
+        engine.fail("scheduleSend", with: Self.noOne)
+        await app.saveDraft(composer)
+        try #require(listed(engine).isEmpty)
+        try #require(!composer.isDirty)
+    }
+
+    /// Whether the engine was asked for `first`, and only then for `second`.
+    private func before(_ first: String, _ second: String, in engine: FakeEngine) -> Bool {
+        let calls = engine.calls
+        guard let one = calls.firstIndex(of: first), let other = calls.firstIndex(of: second) else { return false }
+        return one < other
+    }
+
     private func edit(_ composer: Composer) {
         composer.written = "<div>At one?</div>"
         composer.text = "At one?"
@@ -204,7 +420,7 @@ struct ScheduledWritingTests {
     }
 
     /// One message on the list, a quarter of an hour after the clock's now.
-    private func started(_ setUp: (inout FakeEngine.State) -> Void = { _ in }) async -> (AppModel, FakeEngine) {
+    private func started(clock: TestClock = TestClock(), _ setUp: (inout FakeEngine.State) -> Void = { _ in }) async -> (AppModel, FakeEngine) {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
         engine.state.withLock { state in
             state.scheduled = [Self.send("d1", at: Self.soon)]
@@ -215,7 +431,7 @@ struct ScheduledWritingTests {
             setUp(&state)
         }
         let app = Fixture.app(engine)
-        app.clock = TestClock().clock
+        app.clock = clock.clock
         await app.start()
         await app.loadScheduled("g1")
         return (app, engine)

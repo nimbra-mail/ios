@@ -72,6 +72,13 @@ nonisolated enum Recipients {
         }
     }
 
+    /// Everyone in the three fields, each address with its field.
+    static func addressees(to: String, cc: String, bcc: String) -> Set<String> {
+        Set([("to", to), ("cc", cc), ("bcc", bcc)].flatMap { name, field in
+            people(field).map { "\(name):\($0.email.lowercased())" }
+        })
+    }
+
     /// A saved field ("a@x.com, Ben <b@y.com>") as chips.
     static func chips(_ field: String) -> [String] {
         let found = chipify(field, into: [], all: true)

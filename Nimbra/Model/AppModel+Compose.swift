@@ -63,12 +63,13 @@ extension AppModel {
         let closing = UUID()
         closingComposers[closing] = composer
         Task {
-            if composer.isDirty, composer.hasContent { await saveDraft(composer) }
+            if composer.needsSave { await saveDraft(composer) }
             // A save still out finishes first, so Drafts lists what it saved.
             while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
             // Not saved: it is kept until it can be, or comes back to be fixed
             // (`AppModel+HeldDrafts`).
             await keepUnsaved(composer)
+            tellNotScheduled(composer)
             closingComposers[closing] = nil
             showUnsaved()
             guard composer.draftID != nil else { return }
@@ -112,7 +113,8 @@ extension AppModel {
     // MARK: Drafts that save themselves
 
     /// Something in the composer changed: its draft is saved once typing pauses (longer
-    /// with attachments, which make every save an upload), as on the Mac.
+    /// with attachments, which make every save an upload), as on the Mac. At once when who a
+    /// scheduled message goes to changed: it is not to go to someone taken out.
     func composerChanged(_ composer: Composer) {
         composer.changed()
         composer.notice = nil
@@ -120,6 +122,14 @@ extension AppModel {
         composer.dropStaleBlock()
         // Its page's last words came after it closed: saved now, not after a pause.
         guard !composer.isClosed else { return close(composer) }
+        let chips = [composer.to, composer.cc, composer.bcc]
+        let isAddressedAnew = composer.scheduledFor != nil && (chips != composer.seenChips || composer.dropsSomeone)
+        composer.seenChips = chips
+        if isAddressedAnew {
+            draftSaves.removeValue(forKey: composer.id)?.cancel()
+            Task { await saveDraft(composer) }
+            return
+        }
         let pause: Duration = composer.files.isEmpty && composer.kept.isEmpty ? .milliseconds(2500) : .seconds(10)
         draftSaves[composer.id]?.cancel()
         draftSaves[composer.id] = Task { [clock] in
@@ -134,19 +144,35 @@ extension AppModel {
     /// asks for is known.
     func saveDraft(_ composer: Composer, explicit: Bool = false) async {
         guard !composer.isSending else { return }
+        // Before all else, also a save still out: what is on the list goes to someone taken out.
+        if composer.dropsSomeone, let error = await takeOffList(composer), !composer.isSaving {
+            handle(error, account: composer.from, report: false)
+            composer.saveRefused = error
+            return
+        }
+        guard !composer.isSending else { return }
         if composer.isSaving {
             composer.resave = true
             return
         }
-        guard explicit || (composer.isDirty && composer.hasContent) else { return }
+        guard explicit || composer.needsSave else { return }
         composer.isSaving = true
         composer.resave = false
         composer.saveRefused = nil
         if let error = await ensureProtection(composer) {
+            if error.isAboutProtection { await takeOffList(composer) }
             composer.isSaving = false
             handle(error, account: composer.from, report: false)
             composer.saveRefused = error
             composer.notice = Self.draftNotSaved(error)
+            return
+        }
+        // Taken out since, or still on its way off: over before what is saved is looked at.
+        while composer.leaving != nil || composer.dropsSomeone {
+            guard let error = await takeOffList(composer) else { continue }
+            composer.isSaving = false
+            handle(error, account: composer.from, report: false)
+            composer.saveRefused = error
             return
         }
         let account = composer.from
@@ -181,6 +207,7 @@ extension AppModel {
                 Task { await deleteDraft(saved.id, of: account, scheduled: isScheduled) }
                 composer.draftID = nil
                 composer.scheduledFor = nil
+                composer.schedule = .listed
                 composer.resave = true
             } else {
                 composer.draftID = saved.id
@@ -232,6 +259,7 @@ extension AppModel {
                 await scheduledChanged(account)
             }
             composer.scheduledFor = nil
+            composer.schedule = .listed
         }
         composer.draftID = nil
         composer.listedAs = nil
