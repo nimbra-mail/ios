@@ -4,11 +4,15 @@ nonisolated struct MailboxNavigation {
         case mailbox(ListingKey)
         case scheduled(ScheduledList)
         case thread(MailThread.ID)
+        /// Who waits for an answer in the inbox under it (`GatekeeperView`).
+        case gatekeeper
     }
 
     var tab: AppTab = .inbox
     var inboxPath: [MailThread.ID] = []
     var mailboxPath: [MailboxPage] = []
+    /// Gatekeeper is open over the Inbox, under the thread if there is one.
+    var showsInboxGatekeeper = false
 
     init(tab: AppTab = .inbox, mailbox: ListingKey? = nil, inboxThread: MailThread.ID? = nil) {
         self.tab = tab
@@ -43,7 +47,38 @@ nonisolated struct MailboxNavigation {
         }
         set {
             guard let mailbox else { return }
-            mailboxPath = [.mailbox(mailbox)] + newValue.map(MailboxPage.thread)
+            mailboxPath = [.mailbox(mailbox)] + (mailboxPath.contains(.gatekeeper) ? [.gatekeeper] : []) + newValue.map(MailboxPage.thread)
+        }
+    }
+
+    /// The Inbox's stack: Gatekeeper when it is open, then the threads.
+    var inboxPages: [MailboxPage] {
+        get { (showsInboxGatekeeper ? [.gatekeeper] : []) + inboxPath.map(MailboxPage.thread) }
+        set {
+            showsInboxGatekeeper = newValue.contains(.gatekeeper)
+            inboxPath = newValue.compactMap { page in
+                guard case .thread(let id) = page else { return nil }
+                return id
+            }
+        }
+    }
+
+    /// Gatekeeper is open over the list shown, where the thread is beside it.
+    var showsGatekeeper: Bool {
+        get {
+            switch list {
+            case .inbox: showsInboxGatekeeper
+            case .listing: mailboxPath.contains(.gatekeeper)
+            case .scheduled: false
+            }
+        }
+        set {
+            guard newValue != showsGatekeeper else { return }
+            switch list {
+            case .inbox: showsInboxGatekeeper = newValue
+            case .listing(let key): mailboxPath = [.mailbox(key)] + (newValue ? [.gatekeeper] : []) + mailboxThreadPath.map(MailboxPage.thread)
+            case .scheduled: break
+            }
         }
     }
 
@@ -99,7 +134,10 @@ nonisolated struct MailboxNavigation {
                 tab = .mailboxes
                 if self.scheduled != scheduled { mailboxPath = [.scheduled(scheduled)] }
             }
-            if changed { readerThread = nil }
+            if changed {
+                readerThread = nil
+                showsInboxGatekeeper = false
+            }
         }
     }
 }

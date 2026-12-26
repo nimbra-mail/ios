@@ -86,6 +86,8 @@ struct MailboxListView: View {
         let listing = app.listings[key]
         let threads = listing?.threads ?? []
         ScrollView {
+            GatekeeperLine(key: key, overZero: threads.isEmpty && listing?.isListed == true)
+                .padding(.top, 8)
             if !threads.isEmpty {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if AppModel.bin(of: key.mailbox) != nil {

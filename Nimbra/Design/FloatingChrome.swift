@@ -126,6 +126,8 @@ nonisolated enum InboxHeaderContent: Equatable {
     case list
     /// A thread's Back, Star and More.
     case thread(MailThread.ID)
+    /// Gatekeeper's Back and title.
+    case gatekeeper
 }
 
 /// The Inbox's header row's state: what it shows, and each thread's trailing views as that
@@ -256,6 +258,8 @@ private struct InboxHeaderPage: ViewModifier {
 
     func body(content page: Content) -> some View {
         page
+            // The row has Back; the edge swipe stays (`SwipeBack`).
+            .navigationBarBackButtonHidden(content != .list)
             .emptyInboxBar(header: header)
             .background {
                 InboxHeaderDriver(header: header, content: content, buttons: nil, title: nil)
@@ -385,7 +389,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     }
 
     private var hidesListActions: Bool {
-        (titleOnly && !showsDuoInboxListActions) || (listActionsOnSide && header.shown == .list)
+        header.shown == .gatekeeper || (titleOnly && !showsDuoInboxListActions) || (listActionsOnSide && header.shown == .list)
     }
 
     @ViewBuilder
@@ -475,7 +479,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         switch header.shown {
         case .list:
             listLeading.transition(transition)
-        case .thread:
+        case .thread, .gatekeeper:
             HeaderBackButton(action: back).transition(transition)
         }
     }
@@ -502,6 +506,8 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isNarrow && titleLeads ? .leading : .center)
             .animation(Self.titleAnimation(reduceMotion: reduceMotion), value: subject)
             .transition(transition)
+        case .gatekeeper:
+            NavTitle(title: Text("Gatekeeper")).minimumScaleFactor(0.6).transition(transition)
         }
     }
 
@@ -523,6 +529,8 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             if let bar = header.bar(for: id) {
                 bar.first.id(id).transition(transition)
             }
+        case .gatekeeper:
+            EmptyView()
         }
     }
 
@@ -534,6 +542,8 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             if let bar = header.bar(for: id) {
                 bar.second.id(id).transition(transition)
             }
+        case .gatekeeper:
+            EmptyView()
         }
     }
 }
@@ -613,8 +623,7 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
         var content: InboxHeaderContent = .list
 
         private var hasRow: Bool {
-            if case .thread = content { return true }
-            return false
+            content != .list
         }
 
         override func loadView() {

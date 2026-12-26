@@ -5,8 +5,8 @@ import SwiftUI
 struct InboxView: View {
     @Environment(AppModel.self) private var app
     // MARK: Reading
-    /// The window's open conversation, kept when the adaptive layout changes.
-    @Binding var path: [MailThread.ID]
+    /// Gatekeeper and the window's open conversation, kept when the adaptive layout changes.
+    @Binding var path: [MailboxNavigation.MailboxPage]
     /// The header row over the stack, morphing between the Inbox's items and a thread's.
     @State private var header: InboxHeader
     /// No chips over a bare Inbox zero (the iPhone Duo's cover, `inboxZeroIsBare`).
@@ -18,7 +18,7 @@ struct InboxView: View {
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
 
-    init(path: Binding<[MailThread.ID]>, reservesHeaderSpace: Bool = false) {
+    init(path: Binding<[MailboxNavigation.MailboxPage]>, reservesHeaderSpace: Bool = false) {
         _path = path
         _header = State(initialValue: InboxHeader(reservesSpace: reservesHeaderSpace))
     }
@@ -35,6 +35,8 @@ struct InboxView: View {
                             .padding(.top, 12)
                             .padding(.bottom, 16)
                     }
+                    GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
+                        .padding(.top, app.inboxHasSplit ? 0 : 8)
                     if !threads.isEmpty {
                         // All or Unread is chosen under More (`InboxToolbar`).
                         Color.clear.frame(height: app.inboxHasSplit ? 0 : 12)
@@ -99,10 +101,18 @@ struct InboxView: View {
             }
             // The header row draws the account and title, and the controls on ordinary iPhones.
             .inboxHeader(.list)
-            .navigationDestination(for: MailThread.ID.self) { id in
-                ThreadView(id: id)
+            .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
+                switch page {
+                case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
+                case .gatekeeper: GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
+                case .mailbox, .scheduled: EmptyView()
+                }
             }
         }
+        .environment(\.pushesMailboxPages, true)
+        .environment(\.gatekeeper, GatekeeperPlace(
+            key: app.inboxKey, open: { path = [.gatekeeper] }, leaveThread: { path = [.gatekeeper] }, close: { path = [] }
+        ))
         .environment(header)
         // The bar's items, drawn over the stack so they stay in place and morph into a
         // thread's on a push (see `InboxHeader`).
@@ -136,7 +146,7 @@ struct InboxView: View {
         // A tapped notification opens its thread here, as a tap on its row does.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
-            path = [notified.id]
+            path = [.thread(notified.id)]
             app.notifiedThread = nil
             #if DEBUG
             // `-CloseThread YES` (with `-OpenThread first`): back to the Inbox a moment

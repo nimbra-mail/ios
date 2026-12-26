@@ -113,7 +113,7 @@ struct DuoSplitView: View {
 
     /// 07 · Inbox zero: the Inbox is empty, and listed.
     private var isInboxZero: Bool {
-        navigation.tab == .inbox && app.inboxThreads.isEmpty && app.inboxListing?.isListed == true
+        navigation.tab == .inbox && app.inboxThreads.isEmpty && app.inboxListing?.isListed == true && app.waitingMail(in: app.inboxKey).isEmpty
     }
 
     /// The line between the list and the thread (Figma: Divider, border/subtle); none
@@ -171,7 +171,7 @@ struct DuoSplitView: View {
         case .inbox:
             // The bare Inbox zero has no account or chips; an empty category keeps its
             // chips, to go back to the others.
-            DuoInboxColumn(selection: $navigation.inboxThread, showsChips: true, sky: sky.at(.zero), pulled: $pulled, headerWidth: headerWidth)
+            DuoInboxColumn(selection: $navigation.inboxThread, showsChips: true, sky: sky.at(.zero), pulled: $pulled, headerWidth: headerWidth, showsGatekeeper: $navigation.showsInboxGatekeeper)
                 .environment(\.inboxZeroIsBare, true)
         case .mailboxes:
             // A mailbox opens beside them, not over them.
@@ -226,6 +226,11 @@ struct DuoSplitView: View {
             if let selection = navigation.inboxThread {
                 NavigationStack {
                     ThreadView(id: selection)
+                        .environment(\.asksAboutSender, navigation.showsInboxGatekeeper)
+                        .environment(\.gatekeeper, GatekeeperPlace(
+                            key: app.inboxKey, open: {}, leaveThread: { navigation.inboxThread = nil },
+                            close: { navigation.showsInboxGatekeeper = false }
+                        ))
                         .toolbar {
                             ToolbarItem(placement: .topBarLeading) { sidebarButton }
                         }
@@ -301,6 +306,8 @@ private struct DuoInboxColumn<Sky: View>: View {
     @Binding var pulled: CGFloat
     /// The Inbox header and chips stay over the list's usual portrait column.
     var headerWidth: CGFloat?
+    /// Gatekeeper is open over the list; nil where its threads have no reader beside them.
+    var showsGatekeeper: Binding<Bool>?
     /// The header row over the stack, as on the iPhone.
     @State private var header = InboxHeader(reservesSpace: true)
     @Environment(AppModel.self) private var app
@@ -314,7 +321,13 @@ private struct DuoInboxColumn<Sky: View>: View {
                 .navigationTitle("Inbox")
                 .toolbarTitleDisplayMode(.inline)
                 .inboxHeader(.list)
+                .navigationDestination(isPresented: showsGatekeeper ?? .constant(false)) {
+                    GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
+                }
         }
+        .environment(\.gatekeeper, showsGatekeeper.map { shows in
+            GatekeeperPlace(key: app.inboxKey, open: { shows.wrappedValue = true }, leaveThread: { selection = nil }, close: { shows.wrappedValue = false })
+        })
         .environment(\.selectedThread, .some(selection))
         .environment(\.selectThread) { selection = $0 }
         .environment(header)
@@ -334,7 +347,7 @@ private struct DuoInboxColumn<Sky: View>: View {
                 .accessibilitySortPriority(1)
                 .transition(.opacity)
         } else {
-            InboxHeaderRow(header: header) {} listLeading: {
+            InboxHeaderRow(header: header) { showsGatekeeper?.wrappedValue = false } listLeading: {
                 InboxToolbar.Account()
             } listTitle: {
                 InboxToolbar.Title(wrapsAtAccessibilitySizes: true)

@@ -28,6 +28,19 @@ struct MailboxesView: View {
     @State private var showsBlocked = UserDefaults.standard.string(forKey: "Present") == "blocked-senders"
     #endif
 
+    /// The inbox opened from here, which Gatekeeper is over.
+    private var gatekeeperKey: ListingKey? {
+        guard case .mailbox(let key) = path.first else { return nil }
+        return key
+    }
+
+    private var gatekeeper: GatekeeperPlace {
+        let under = path.prefix { $0 != .gatekeeper }.filter { if case .thread = $0 { false } else { true } }
+        return GatekeeperPlace(
+            key: gatekeeperKey, open: { path = under + [.gatekeeper] }, leaveThread: { path = under + [.gatekeeper] }, close: { path = under }
+        )
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             Group {
@@ -96,11 +109,15 @@ struct MailboxesView: View {
                 .sharedBackgroundVisibility(.hidden)
             }
             .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
-                switch page {
-                case .mailbox(let key): MailboxListView(key: key, usesMailboxPath: true)
-                case .scheduled(let list): ScheduledView(list: list)
-                case .thread(let id): ThreadView(id: id)
+                Group {
+                    switch page {
+                    case .mailbox(let key): MailboxListView(key: key, usesMailboxPath: true)
+                    case .scheduled(let list): ScheduledView(list: list)
+                    case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
+                    case .gatekeeper: GatekeeperView(key: gatekeeperKey).environment(\.pushesMailboxPages, true)
+                    }
                 }
+                .environment(\.gatekeeper, gatekeeper)
             }
             .task(id: app.accountID) {
                 guard let id = app.accountID else { return }

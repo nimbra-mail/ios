@@ -13,6 +13,8 @@ struct ListColumn: View {
     let isSidebarHidden: Bool
     /// What the sidebar button says and does: shows the sidebar.
     let sidebarButton: SidebarButton
+    /// Gatekeeper is open over the list.
+    @Binding var showsGatekeeper: Bool
     @Environment(AppModel.self) private var app
     @Environment(\.showsDuoInboxListActions) private var showsDuoInboxListActions
 
@@ -24,7 +26,7 @@ struct ListColumn: View {
                     // With no account in the Space, the sidebar offers to add one.
                     Color.clear
                 case .inbox:
-                    InboxList(showsChips: isSidebarHidden && !app.isInboxZero(list), showsInboxZero: false, pulled: $pulled)
+                    InboxList(showsChips: isSidebarHidden && !app.isInboxZero(list), showsInboxZero: !app.isInboxZero(list), pulled: $pulled)
                 case .listing(let key):
                     MailboxListView(key: key, showsInboxZero: !app.isInboxZero(list), inboxZeroPull: $pulled)
                         .environment(\.listInset, 8)
@@ -34,6 +36,13 @@ struct ListColumn: View {
                 }
             }
             .containerBackground(.clear, for: .navigation)
+            .navigationDestination(isPresented: $showsGatekeeper) {
+                GatekeeperView(key: key)
+                    .environment(\.selectedThread, .some(selection))
+                    .environment(\.selectThread) { selection = $0 }
+                    .environment(\.gatekeeper, gatekeeper)
+            }
+            .environment(\.gatekeeper, gatekeeper)
             .environment(\.selectedThread, .some(selection))
             // Rows pick the thread beside the list; nothing is pushed over it.
             .environment(\.selectThread) { selection = $0 }
@@ -47,6 +56,11 @@ struct ListColumn: View {
         let label: LocalizedStringKey
         let leadingInset: CGFloat
         let action: () -> Void
+    }
+
+    /// Its threads show beside the list: nothing to pop when one is answered.
+    private var gatekeeper: GatekeeperPlace {
+        GatekeeperPlace(key: key, open: { showsGatekeeper = true }, leaveThread: { selection = nil }, close: { showsGatekeeper = false })
     }
 
     // MARK: Bar

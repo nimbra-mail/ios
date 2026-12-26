@@ -173,6 +173,10 @@ struct RegularSplitView: View {
                 ) {
                     setFullScreen(false)
                 }
+                .environment(\.asksAboutSender, navigation.showsGatekeeper)
+                .environment(\.gatekeeper, GatekeeperPlace(
+                    key: gatekeeperKey, open: {}, leaveThread: { selection.wrappedValue = nil }, close: { navigation.showsGatekeeper = false }
+                ))
             }
         }
         .background {
@@ -209,10 +213,15 @@ struct RegularSplitView: View {
         }
     }
 
+    /// The inbox Gatekeeper is open over.
+    private var gatekeeperKey: ListingKey? {
+        if case .listing(let key) = list { key } else { app.inboxKey }
+    }
+
     private var listColumn: some View {
         ListColumn(
             list: list, selection: selection, pulled: $pulled, isSidebarHidden: !isSidebarDocked,
-            sidebarButton: sidebarButton
+            sidebarButton: sidebarButton, showsGatekeeper: $navigation.showsGatekeeper
         )
     }
 

@@ -9,6 +9,8 @@ extension EnvironmentValues {
     /// In a list beside the thread: picks a row's thread for the column beside it. Rows are
     /// then buttons, not links, so nothing is pushed over the list. Nil where rows push.
     @Entry var selectThread: ((MailThread.ID) -> Void)? = nil
+    /// The stack's pages are `MailboxNavigation.MailboxPage`s, which its rows' links push.
+    @Entry var pushesMailboxPages = false
 }
 
 extension View {
@@ -42,10 +44,13 @@ struct ThreadLink<Label: View>: View {
     let id: MailThread.ID
     @ViewBuilder let label: Label
     @Environment(\.selectThread) private var select
+    @Environment(\.pushesMailboxPages) private var pushesMailboxPages
 
     var body: some View {
         if let select {
             Button { select(id) } label: { label }
+        } else if pushesMailboxPages {
+            NavigationLink(value: MailboxNavigation.MailboxPage.thread(id)) { label }
         } else {
             NavigationLink(value: id) { label }
         }
@@ -83,6 +88,8 @@ struct InboxList: View {
                         .padding(.top, 12)
                         .padding(.bottom, 16)
                 }
+                GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
+                    .padding(.top, chips ? 0 : 8)
                 if !threads.isEmpty {
                     Color.clear.frame(height: chips ? 0 : 16)
                     if shown.isEmpty {

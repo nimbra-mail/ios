@@ -29,6 +29,8 @@ struct PrivacySettingsView: View {
             }
             GroupFootnote(clearFootnote)
 
+            GatekeeperSettings()
+
             SectionHeader("CONTACTS")
             GroupCard {
                 AppleContactsRow()
