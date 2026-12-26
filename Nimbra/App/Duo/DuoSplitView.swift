@@ -200,6 +200,8 @@ struct DuoSplitView: View {
             if let scheduled = navigation.scheduled {
                 NavigationStack { ScheduledView(list: scheduled) }
                     .id(scheduled)
+            } else if navigation.showsTemplates {
+                NavigationStack { TemplatesView() }
             } else if let mailbox = navigation.mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
                 NavigationStack(path: Binding(get: { navigation.mailboxThreadPath }, set: { path in
                     if navigation.mailbox == nil, !path.isEmpty { navigation.mailbox = mailbox }

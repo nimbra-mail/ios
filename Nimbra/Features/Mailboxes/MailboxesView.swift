@@ -52,8 +52,10 @@ struct MailboxesView: View {
                             // MARK: Spaces: a Space with no account offers to add or move one.
                             if app.isInEmptySpace, let space = app.shownSpace {
                                 EmptySpaceView(space: space)
+                                templates
                             } else {
                                 accounts
+                                templates
                                 if app.showsEveryAccount {
                                     everyAccount
                                 } else if let account = app.account {
@@ -115,10 +117,12 @@ struct MailboxesView: View {
                     case .scheduled(let list): ScheduledView(list: list)
                     case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
                     case .gatekeeper: GatekeeperView(key: gatekeeperKey).environment(\.pushesMailboxPages, true)
+                    case .templates: TemplatesView()
                     }
                 }
                 .environment(\.gatekeeper, gatekeeper)
             }
+            .task { await app.loadTemplates() }
             .task(id: app.accountID) {
                 guard let id = app.accountID else { return }
                 await app.showMailboxes(id)
@@ -312,6 +316,19 @@ struct MailboxesView: View {
         .padding(.horizontal, FloatingChrome.margin)
         .tint(Color.textPrimary)
         .accessibilityElement(children: .contain)
+    }
+
+    // MARK: Templates
+
+    /// The mail templates, in a card of their own: every account and Space uses the same.
+    private var templates: some View {
+        GroupCard {
+            Button { openPage(.templates) } label: {
+                MailboxRow(icon: .fileText, title: Text("Templates"), count: app.templates.count, divider: false)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.top, 4)
     }
 
     // MARK: Every account

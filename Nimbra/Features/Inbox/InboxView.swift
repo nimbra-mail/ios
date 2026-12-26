@@ -105,7 +105,7 @@ struct InboxView: View {
                 switch page {
                 case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
                 case .gatekeeper: GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
-                case .mailbox, .scheduled: EmptyView()
+                case .mailbox, .scheduled, .templates: EmptyView()
                 }
             }
         }

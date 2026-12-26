@@ -1,0 +1,144 @@
+import NimbraCore
+import SwiftUI
+
+/// A template's name: Save as template in Compose, or Rename. A name another template has is
+/// replaced when saving, which it says first, and refused when renaming. A refusal stays
+/// here, said under the name.
+struct TemplateNameSheet: View {
+    enum Job {
+        case save(Composer)
+        case rename(SavedTemplate)
+    }
+
+    let job: Job
+    /// Saved, under the name it was kept with.
+    var saved: (String) -> Void = { _ in }
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    /// The whole name was picked, once, as the sheet opened.
+    @State private var wasPicked = false
+    /// Saving under this name takes another template's place.
+    @State private var replaces = false
+    @State private var refusal: String?
+    @State private var isWorking = false
+    @State private var height: CGFloat = 320
+    @FocusState private var isFocused: Bool
+
+    init(job: Job, saved: @escaping (String) -> Void = { _ in }) {
+        self.job = job
+        self.saved = saved
+        let start = switch job {
+        case .save(let composer): composer.templateName
+        case .rename(let template): template.name
+        }
+        _name = State(initialValue: start)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetNavBar(isSaving ? "Save as template" : "Rename", leading: .close) { dismiss() }
+                .padding(.top, 10)
+            VStack(alignment: .leading, spacing: 0) {
+                if isSaving {
+                    Text("Saves your subject and message. Recipients, attachments, your signature and quoted text aren’t included.")
+                        .nimbraText(.subhead)
+                        .foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 14)
+                }
+                field
+                note
+                    .nimbraText(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 27, alignment: .bottomLeading)
+                    .padding(.horizontal, 4)
+                PrimaryButton(replaces ? "Replace" : "Save", action: save)
+                    .disabled(isWorking)
+                    .padding(.top, 14)
+                    .padding(.bottom, 16)
+            }
+            .padding(.horizontal, 20)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Color.surfaceRaised)
+        .onAppear { isFocused = true }
+        // All of it picked, so typing takes its place. Asked of the field itself: SwiftUI's
+        // own selection is lost as the cursor comes.
+        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { began in
+            guard !wasPicked, let field = began.object as? UITextField else { return }
+            wasPicked = true
+            Task { field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.endOfDocument) }
+        }
+        .onChange(of: name) { refusal = nil }
+        .task(id: name) {
+            guard isSaving else { return }
+            replaces = await app.replacesTemplate(named: name)
+        }
+    }
+
+    private var field: some View {
+        TextField(text: $name, prompt: .fieldPrompt("Template name")) { Text("Template name") }
+            .nimbraText(.body)
+            .foregroundStyle(Color.textPrimary)
+            .tint(Color.accent)
+            .focused($isFocused)
+            .submitLabel(.done)
+            .onSubmit(save)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 50)
+            .background(Color.surfaceHover, in: .rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.borderStrong))
+    }
+
+    private var note: some View {
+        Group {
+            if let refusal {
+                Text(verbatim: refusal).foregroundStyle(Color.accentRose)
+            } else if replaces {
+                Text("A template with this name already exists. Replace it?").foregroundStyle(Color.accentAmber)
+            } else if isSaving {
+                Text("To replace an existing template, enter its name.").foregroundStyle(Color.textTertiary)
+            } else {
+                Color.clear.frame(height: 1).accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var isSaving: Bool {
+        if case .save = job { true } else { false }
+    }
+
+    private func save() {
+        guard !isWorking else { return }
+        isWorking = true
+        Task {
+            defer { isWorking = false }
+            switch job {
+            case .save(let composer):
+                switch await app.saveTemplate(named: name, of: composer) {
+                case .success(let kept):
+                    saved(kept)
+                    dismiss()
+                case .failure(let error):
+                    refuse(error)
+                }
+            case .rename(let template):
+                switch await app.renameTemplate(template.id, to: name) {
+                case .success: dismiss()
+                case .failure(let error): refuse(error)
+                }
+            }
+        }
+    }
+
+    private func refuse(_ error: TemplateError) {
+        refusal = error.words
+        isFocused = true
+        AccessibilityNotification.Announcement(error.words).post()
+    }
+}

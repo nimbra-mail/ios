@@ -32,6 +32,8 @@ nonisolated enum NimbraIcon: String {
     case eye
     case eyeOff = "eye-off"
     case file
+    case filePlus = "file-plus"
+    case fileText = "file-text"
     case folder
     case forward
     case heart

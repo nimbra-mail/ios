@@ -154,6 +154,8 @@ struct MainTabView: View {
                     } else if let scheduled = navigation.scheduled {
                         NavigationStack { ScheduledView(list: scheduled) }
                             .id(scheduled)
+                    } else if navigation.showsTemplates {
+                        NavigationStack { TemplatesView() }
                     } else {
                         Color.bgList.ignoresSafeArea()
                     }

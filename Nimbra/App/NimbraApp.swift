@@ -91,7 +91,9 @@ struct NimbraApp: App {
                 // MARK: Spaces: `-SampleSpaces YES`, Work, Personal and Side project.
                 spaces: UserDefaults.standard.bool(forKey: "SampleSpaces"),
                 // MARK: Gatekeeper: `-Gatekeeper YES`, four people waiting.
-                gatekeeper: UserDefaults.standard.bool(forKey: "Gatekeeper")
+                gatekeeper: UserDefaults.standard.bool(forKey: "Gatekeeper"),
+                // MARK: Templates: `-Templates none`, as before the first one is saved.
+                templates: UserDefaults.standard.string(forKey: "Templates") == "none" ? [] : SampleData.templates
             )
             app.addingAccount = presentedAtLaunch
             // MARK: Compose

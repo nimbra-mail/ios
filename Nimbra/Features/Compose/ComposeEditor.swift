@@ -115,7 +115,23 @@ final class ComposeEditorModel: NSObject {
         run("nimbra.link(\(Self.js(value)))")
     }
 
-    func focus() { run("nimbra.focus()") }
+    /// Puts a template's message in at the cursor, or as the whole message when nothing is
+    /// written, and takes the focus.
+    func insertTemplate(_ html: String) {
+        takeKeyboard()
+        run("nimbra.insertTemplate(\(Self.js(html)))")
+    }
+
+    func focus() {
+        takeKeyboard()
+        run("nimbra.focus()")
+    }
+
+    /// Before a field is focused in the page: iOS brings the keyboard for a script's focus only
+    /// when the web view already has it.
+    private func takeKeyboard() {
+        if let webView, webView.window != nil { webView.becomeFirstResponder() }
+    }
 
     /// Takes the caret out of the page and puts the keyboard away.
     func blur() {

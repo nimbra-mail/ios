@@ -6,6 +6,8 @@ nonisolated struct MailboxNavigation {
         case thread(MailThread.ID)
         /// Who waits for an answer in the inbox under it (`GatekeeperView`).
         case gatekeeper
+        /// The mail templates (`TemplatesView`), every account's.
+        case templates
     }
 
     var tab: AppTab = .inbox
@@ -27,7 +29,7 @@ nonisolated struct MailboxNavigation {
             return key
         }
         set {
-            if newValue != mailbox || (newValue == nil && scheduled != nil) { mailboxPath = newValue.map { [.mailbox($0)] } ?? [] }
+            if newValue != mailbox || (newValue == nil && (scheduled != nil || showsTemplates)) { mailboxPath = newValue.map { [.mailbox($0)] } ?? [] }
         }
     }
 
@@ -36,6 +38,9 @@ nonisolated struct MailboxNavigation {
         guard case .scheduled(let list) = mailboxPath.first else { return nil }
         return list
     }
+
+    /// The Templates page is open, from Mailboxes as a mailbox is.
+    var showsTemplates: Bool { mailboxPath.first == .templates }
 
     /// The conversation stack in the mailbox shown beside Mailboxes on the Duo.
     var mailboxThreadPath: [MailThread.ID] {
@@ -69,7 +74,7 @@ nonisolated struct MailboxNavigation {
             switch list {
             case .inbox: showsInboxGatekeeper
             case .listing: mailboxPath.contains(.gatekeeper)
-            case .scheduled: false
+            case .scheduled, .templates: false
             }
         }
         set {
@@ -77,7 +82,7 @@ nonisolated struct MailboxNavigation {
             switch list {
             case .inbox: showsInboxGatekeeper = newValue
             case .listing(let key): mailboxPath = [.mailbox(key)] + (newValue ? [.gatekeeper] : []) + mailboxThreadPath.map(MailboxPage.thread)
-            case .scheduled: break
+            case .scheduled, .templates: break
             }
         }
     }
@@ -104,8 +109,8 @@ nonisolated struct MailboxNavigation {
                 }
             case .listing:
                 mailboxThreadPath = newValue.map { [$0] } ?? []
-            case .scheduled:
-                // Its messages open in Compose: a thread shown (a notification's) is the Inbox's.
+            case .scheduled, .templates:
+                // Their messages open in Compose: a thread shown (a notification's) is the Inbox's.
                 if newValue != nil {
                     tab = .inbox
                     inboxThread = newValue
@@ -119,6 +124,7 @@ nonisolated struct MailboxNavigation {
         get {
             if tab == .mailboxes, let mailbox { return .listing(mailbox) }
             if tab == .mailboxes, let scheduled { return .scheduled(scheduled) }
+            if tab == .mailboxes, showsTemplates { return .templates }
             return .inbox
         }
         set {
@@ -133,6 +139,9 @@ nonisolated struct MailboxNavigation {
             case .scheduled(let scheduled):
                 tab = .mailboxes
                 if self.scheduled != scheduled { mailboxPath = [.scheduled(scheduled)] }
+            case .templates:
+                tab = .mailboxes
+                if !showsTemplates { mailboxPath = [.templates] }
             }
             if changed {
                 readerThread = nil

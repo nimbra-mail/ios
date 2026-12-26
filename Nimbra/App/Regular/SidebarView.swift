@@ -23,8 +23,10 @@ struct SidebarView: View {
                         if app.isInEmptySpace, let space = app.shownSpace {
                             EmptySpaceView(space: space)
                                 .padding(.top, 8)
+                            templates
                         } else {
                             accounts
+                            templates
                             if app.showsEveryAccount {
                                 everyAccount
                             } else if let account = app.account {
@@ -49,6 +51,7 @@ struct SidebarView: View {
         .padding(12)
         .frame(maxHeight: .infinity, alignment: .top)
         .toolbar(.hidden, for: .navigationBar)
+        .task { await app.loadTemplates() }
         .task(id: app.accountID) {
             guard let id = app.accountID else { return }
             await app.showMailboxes(id)
@@ -121,6 +124,16 @@ struct SidebarView: View {
             }
             .environment(\.accountTint, account.tint)
         }
+    }
+
+    // MARK: Templates
+
+    /// The mail templates, apart from the accounts: all of them use the same.
+    private var templates: some View {
+        SidebarRow(icon: .fileText, title: Text("Templates"), count: app.templates.count, isSelected: list == .templates) {
+            list = .templates
+        }
+        .padding(.top, 8)
     }
 
     // MARK: Every account

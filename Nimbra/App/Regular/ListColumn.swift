@@ -33,6 +33,8 @@ struct ListColumn: View {
                 case .scheduled(let scheduled):
                     ScheduledView(list: scheduled)
                         .environment(\.listInset, 8)
+                case .templates:
+                    TemplatesView()
                 }
             }
             .containerBackground(.clear, for: .navigation)
@@ -70,13 +72,16 @@ struct ListColumn: View {
         switch list {
         case .inbox: app.inboxKey
         case .listing(let key): key
-        case .scheduled: nil
+        case .scheduled, .templates: nil
         }
     }
 
-    /// The Scheduled list has nothing to select or mark as read.
+    /// The Scheduled list and the templates have nothing to select or mark as read.
     private var hasMore: Bool {
-        if case .scheduled = list { false } else { true }
+        switch list {
+        case .inbox, .listing: true
+        case .scheduled, .templates: false
+        }
     }
 
     @ViewBuilder
@@ -185,6 +190,8 @@ struct ListColumn: View {
             return ""
         case .scheduled:
             return String(localized: "Scheduled")
+        case .templates:
+            return String(localized: "Templates")
         }
     }
 
@@ -204,6 +211,8 @@ struct ListColumn: View {
         case .scheduled(let scheduled):
             guard let account = scheduled.account else { return Text("All accounts") }
             return Text(verbatim: app.account(account)?.name ?? "")
+        case .templates:
+            return Text("All accounts")
         }
     }
 
