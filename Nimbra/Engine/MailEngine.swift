@@ -201,6 +201,25 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Network; queued when offline.
     func moveToInbox(accountId: String, threadId: String, from: Mailbox) throws -> ActionOutcome
 
+    // MARK: Filters (`AppModel+Filters`)
+
+    /// The account's filters, in the order they run. Disk.
+    func filters(accountId: String) throws -> [MailFilter]
+    /// Why the account cannot keep `filter`, or nil when it can. Disk.
+    func filterProblem(accountId: String, filter: MailFilter) throws -> FilterProblem?
+    /// Keeps a filter: a new one without an id goes last. As it is kept, with its id. Disk.
+    func saveFilter(accountId: String, filter: MailFilter) throws -> MailFilter
+    /// Disk.
+    func deleteFilter(accountId: String, filterId: String) throws
+    /// Disk.
+    func moveFilter(accountId: String, filterId: String, to: UInt32) throws
+    /// How many messages the account has now that a search catches, 500 at most. Network.
+    func countFilterMatches(accountId: String, query: String) throws -> UInt32
+    /// Does what a filter does to the mail it catches now: how many messages. Network.
+    func applyFilter(accountId: String, filter: MailFilter) throws -> UInt32
+    /// Filters what arrived while Nimbra was closed: how many messages. Network.
+    func sweepFilters(accountId: String) throws -> UInt32
+
     // MARK: Sender pictures
 
     /// Where senders' pictures come from, in order, each on or off. Memory.

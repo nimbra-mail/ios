@@ -94,6 +94,10 @@ extension AppModel {
         for account in accounts where account.kind == .microsoft && categories[account.id] == nil {
             await loadCategories(account.id)
         }
+        // MARK: Filters: and so does an account that has some.
+        for account in accounts where account.kind == .microsoft && filters[account.id] == nil {
+            await loadFilters(account.id)
+        }
         var reenabling = reenabling
         for round in 0..<2 {
             var deviceReady = false
@@ -167,10 +171,11 @@ extension AppModel {
     }
 
     /// Whether the account's push would tell of mail it was asked not to: Microsoft's is filled
-    /// in by the extension, which cannot tell what is important (`setImportantOnly`). Such an
+    /// in by the extension, which cannot tell what is important (`setImportantOnly`) nor what a
+    /// filter reads, archives or bins (only the app's own check runs them). Such an
     /// account is not pushed: the app's own check tells, as for an account without push.
     func pushTellsTooMuch(_ id: Account.ID) -> Bool {
-        account(id)?.kind == .microsoft && notifiesImportantOnly(id)
+        account(id)?.kind == .microsoft && (notifiesImportantOnly(id) || filters[id]?.isEmpty == false)
     }
 
     // MARK: Steps

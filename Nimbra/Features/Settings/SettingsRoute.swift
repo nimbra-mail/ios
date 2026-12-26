@@ -1,4 +1,5 @@
 import Foundation
+import NimbraCore
 
 /// The screens Settings pushes.
 nonisolated enum SettingsRoute: Hashable {
@@ -29,6 +30,10 @@ nonisolated enum SettingsRoute: Hashable {
     case notifications
     /// Settings › Spaces.
     case spaces
+    /// The accounts' filters, one of them or a new one (nil), and the mail a search catches.
+    case filters
+    case filter(Account.ID, MailFilter.ID?)
+    case caughtMail(Account.ID, query: String, count: Int)
     case blockedSenders
     case appearance
     case profilePictures
@@ -39,7 +44,7 @@ nonisolated enum SettingsRoute: Hashable {
 
     #if DEBUG
     /// Debug builds open a screen of Settings at launch, for screenshots:
-    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|notifications|appearance|profile-pictures|images-from|privacy|about`,
+    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|notifications|filters|new-filter|appearance|profile-pictures|images-from|privacy|about`,
     /// and `security|security-none|security-key|back-up-key|import-key|import-certificate|keys|key|key-changed`
     /// (`signed-out`: the account with its own servers, its password refused).
     static var atLaunch: [SettingsRoute] {
@@ -65,6 +70,8 @@ nonisolated enum SettingsRoute: Hashable {
         case "key": [.keys, .key(SampleSecurity.jonahKey)]
         case "key-changed": [.keys, .key(SampleSecurity.anaNewKey)]
         case "notifications": [.notifications]
+        case "filters": [.filters]
+        case "new-filter": [.filters, .filter(account, nil)]
         case "spaces": [.spaces]
         case "appearance": [.appearance]
         case "profile-pictures": [.appearance, .profilePictures]

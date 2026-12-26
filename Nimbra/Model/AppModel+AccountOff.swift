@@ -72,6 +72,8 @@ extension AppModel {
         snoozedThreads[id] = nil
         snoozes[id] = nil
         blockedSenders[id] = nil
+        filters[id] = nil
+        sweptFilters.remove(id)
         waitingMessages[id] = nil
         queuedChanges[id] = nil
         scheduledSends[id] = nil

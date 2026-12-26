@@ -69,6 +69,7 @@ its own file:
 | `AppModel+Selection.swift`    | Selecting threads in a list: pick, Shift to extend, Select all (pages load), what the bar offers (`BulkOptions`) |
 | `AppModel+BulkActions.swift`  | Actions on a selection as one job: batches through `applyMany`/`relabelMany`, progress and Cancel in the toast, failures put back, Undo as one inverse job |
 | `AppModel+Blocking.swift`     | Block and unblock senders, the blocked list                                  |
+| `AppModel+Filters.swift`      | Mail filters: their pages (`FilterForm`), the count, saving, Undo, mail already there, what arrived while closed |
 | `AppModel+MailboxList.swift`  | Mailboxes' sections and counts, snooze times, the mailbox lists              |
 | `AppModel+Refresh.swift`      | `refreshAll`, `stayCurrent` (watch or interval), `flush`                     |
 | `AppModel+Push.swift`         | Push: the device, each account's registration and renewal, the extension's snapshot, nothing shown twice |
@@ -146,6 +147,14 @@ Privacy's clear forgets them.
 **Staying current.** `RootView` runs `stayCurrent()` in a `.task` keyed on the scene being active and the account
 shown: it refreshes everything, then waits on the account's `ChangeWatch` (or the interval when it cannot watch) and
 refreshes again, until the task is cancelled. Going to the background flushes the engine inside a background task.
+
+**Filters.** The engine keeps each account's filters and runs them in `checkForChanges`, which every check goes through
+(in front, in the background, on a push), so mail a filter reads, archives or bins is never notified. A check comes after
+the inbox was listed, so an account with filters is then listed again (`relistFiltered`), and `sweepFilters` runs once per
+account after launch over what arrived while the app was closed. A filter's search is lines on its page: `FilterMatch`
+writes and reads them (values are OR, lines are AND), and what fits no line is kept as typed. A Microsoft account with
+filters is not pushed, like one that tells of important mail only (`pushTellsTooMuch`): the extension words its push and
+knows no filters.
 
 **Push.** `AppModel+Push` keeps the push server in line with the notification settings: the device is registered when
 iOS gives its APNs token (`AppDelegate`) and it, the environment or the Gmail mode changed, or a day passed; each

@@ -16,11 +16,21 @@ struct SettingsSheet: View {
         }
         .presentationBackground(Color.surfaceRaised)
         .presentationDragIndicator(.visible)
+        // The tabs' toast is behind this sheet: Filter deleted, with its Undo, shows here.
+        .overlay(alignment: .bottom) {
+            if let toast = app.toast {
+                ToastView(toast: toast) { action in Task { await app.run(action) } }
+                    .id(toast.id)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: app.toast)
         .task {
             app.systemContacts.refreshAccess()
             await app.loadPreferences()
             await app.loadAvatarSources()
             await app.loadAllBlocked()
+            await app.loadAllFilters()
             await app.loadKeyBook()
         }
         .alert(app.alert?.title ?? "", isPresented: $app.showsAlert, presenting: app.alert) { _ in
@@ -63,6 +73,9 @@ struct SettingsPage: View {
         case .importPublicKey: ImportKeyView(kind: .publicKeys)
         case .notifications: NotificationSettingsView()
         case .spaces: SpacesSettingsView()
+        case .filters: FiltersView()
+        case .filter(let account, let filter): FilterPage(accountID: account, filterID: filter)
+        case .caughtMail(let account, let query, let count): CaughtMailView(accountID: account, query: query, count: count)
         case .blockedSenders: BlockedSendersView()
         case .appearance: AppearanceSettingsView()
         case .profilePictures: ProfilePicturesView()

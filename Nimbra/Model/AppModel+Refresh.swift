@@ -35,6 +35,8 @@ extension AppModel {
         readInboxAhead()
         // MARK: Notifications
         await afterRefresh()
+        // MARK: Filters: what arrived while Nimbra was closed, once the lists are up to date.
+        startFilterSweep()
     }
 
     /// Refreshes now, then each time the account shown says it changed or the interval
