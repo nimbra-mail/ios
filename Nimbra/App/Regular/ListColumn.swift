@@ -28,6 +28,9 @@ struct ListColumn: View {
                 case .listing(let key):
                     MailboxListView(key: key, showsInboxZero: !app.isInboxZero(list), inboxZeroPull: $pulled)
                         .environment(\.listInset, 8)
+                case .scheduled(let scheduled):
+                    ScheduledView(list: scheduled)
+                        .environment(\.listInset, 8)
                 }
             }
             .containerBackground(.clear, for: .navigation)
@@ -53,7 +56,13 @@ struct ListColumn: View {
         switch list {
         case .inbox: app.inboxKey
         case .listing(let key): key
+        case .scheduled: nil
         }
+    }
+
+    /// The Scheduled list has nothing to select or mark as read.
+    private var hasMore: Bool {
+        if case .scheduled = list { false } else { true }
     }
 
     @ViewBuilder
@@ -97,17 +106,19 @@ struct ListColumn: View {
             if showsDuoInboxListActions && (list == .inbox || list == .listing(.allInboxes)) {
                 GlassIconButton(icon: .search, label: "Search") { app.isSearching = true }
             }
-            Menu {
-                more
-            } label: {
-                Icon(.more)
-                    .foregroundStyle(Color.textPrimary)
-                    .frame(width: GlassIconButton.size, height: GlassIconButton.size)
-                    .contentShape(.circle)
+            if hasMore {
+                Menu {
+                    more
+                } label: {
+                    Icon(.more)
+                        .foregroundStyle(Color.textPrimary)
+                        .frame(width: GlassIconButton.size, height: GlassIconButton.size)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel(Text("More"))
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .accessibilityLabel(Text("More"))
             ComposeButton { Task { await app.compose() } }
         }
         .padding(.leading, isSidebarHidden ? sidebarButton.leadingInset : 20)
@@ -155,9 +166,11 @@ struct ListColumn: View {
             return String(localized: "Inbox")
         case .listing(let key):
             if key == .allInboxes { return String(localized: "All inboxes") }
-            if let title = app.title(of: key) { return String(localized: title) }
+            if let title = key.mailbox.title { return String(localized: title) }
             if case .label(let id) = key.mailbox { return app.labels(key.account).first { $0.id == id }?.name ?? app.sharedFolder(id, in: key.account)?.title ?? "" }
             return ""
+        case .scheduled:
+            return String(localized: "Scheduled")
         }
     }
 
@@ -174,6 +187,9 @@ struct ListColumn: View {
             if key.mailbox == .reminders { return Text("If nobody replies") }
             if case .label(let id) = key.mailbox, let shared = app.sharedFolder(id, in: key.account) { return Text(verbatim: shared.mailbox) }
             return Text(verbatim: app.account(key.account)?.name ?? "")
+        case .scheduled(let scheduled):
+            guard let account = scheduled.account else { return Text("All accounts") }
+            return Text(verbatim: app.account(account)?.name ?? "")
         }
     }
 

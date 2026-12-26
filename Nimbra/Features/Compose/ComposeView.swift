@@ -228,6 +228,10 @@ struct ComposeView: View {
                     .id(Focus.recipients(.bcc))
             }
             protection
+            if let date = composer.scheduledFor {
+                scheduled(for: date.formatted(date: .abbreviated, time: .shortened))
+                    .padding(.horizontal, 4)
+            }
             ComposeField(label: "Subject", tap: { focus = .subject }) {
                 TextField(text: $composer.subject, prompt: Text(verbatim: "")) { Text("Subject") }
                     .nimbraText(.subheadMedium)
@@ -246,6 +250,21 @@ struct ComposeView: View {
                     removeKept: { app.removeKept($0, from: composer) }
                 )
             }
+        }
+    }
+
+    /// When it goes by itself, or why it does not as it is.
+    private func scheduled(for when: String) -> NoticeRow {
+        switch composer.schedule {
+        case .listed:
+            NoticeRow(
+                icon: .clockArrowUp, iconColor: .accent,
+                text: Text("This message is scheduled for \(when). Your edits keep that time; Send sends it now.")
+            )
+        case .off:
+            NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text("It is not scheduled as it is now."))
+        case .stuck:
+            NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text("The schedule could not be cancelled."))
         }
     }
 

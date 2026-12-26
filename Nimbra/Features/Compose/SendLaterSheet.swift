@@ -6,6 +6,8 @@ import SwiftUI
 struct SendLaterSheet: View {
     let subject: String
     let times: [SendLaterTime]
+    /// Another time for a message that waits already (Change time in Scheduled).
+    var isRescheduling = false
     let schedule: (Date) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var picksDate = false
@@ -15,7 +17,7 @@ struct SendLaterSheet: View {
         ScrollView {
             VStack(spacing: 14) {
                 VStack(spacing: 0) {
-                    Text("Send later")
+                    Text(isRescheduling ? "Change time" : "Send later")
                         .nimbraText(.headline)
                         .foregroundStyle(Color.textPrimary)
                         .accessibilityAddTraits(.isHeader)
@@ -57,7 +59,7 @@ struct SendLaterSheet: View {
                             .datePickerStyle(.graphical)
                             .tint(Color.accent)
                             .padding(.horizontal, 12)
-                        Button("Send later") {
+                        Button(isRescheduling ? "Reschedule" : "Send later") {
                             schedule(date)
                             dismiss()
                         }

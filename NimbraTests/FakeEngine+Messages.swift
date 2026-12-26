@@ -7,7 +7,6 @@ import Synchronization
 nonisolated extension FakeEngine {
     // MARK: Inbox categories
 
-    /// Gmail's own names until a style is chosen; the other accounts' inboxes whole.
     static func categories(
         _ style: CategoryStyle, sortOnGmail: Bool = false, importantOnly: Bool = false, choices: [InboxCategory] = []
     ) -> InboxCategories {
@@ -16,10 +15,7 @@ nonisolated extension FakeEngine {
 
     func inboxCategories(accountId: String) throws -> InboxCategories {
         try failing("inboxCategories")
-        return state.withLock { state in
-            let isGmail = state.accounts.first { $0.id == accountId }?.kind == .gmail
-            return state.categories[accountId] ?? Self.categories(isGmail ? .categories : .off)
-        }
+        return state.withLock { $0.categories[accountId] ?? Self.categories(.off) }
     }
 
     private func change(_ accountId: String, _ change: (inout InboxCategories) -> Void) throws {

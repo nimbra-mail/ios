@@ -27,6 +27,7 @@ extension AppModel {
     /// the labels and counts from the server. Disk, then network.
     func showMailboxes(_ account: Account.ID) async {
         await loadSnoozes(account)
+        await loadScheduled(account)
         await refreshLabels(account)
         await refreshCounts(account)
     }

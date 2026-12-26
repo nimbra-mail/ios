@@ -93,6 +93,7 @@ struct MailboxesView: View {
             .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
                 switch page {
                 case .mailbox(let key): MailboxListView(key: key, usesMailboxPath: true)
+                case .scheduled(let list): ScheduledView(list: list)
                 case .thread(let id): ThreadView(id: id)
                 }
             }
@@ -147,10 +148,22 @@ struct MailboxesView: View {
         .sheet(isPresented: $showsBlocked) {
             NavigationStack { BlockedSendersView() }
         }
-        // The demo launch's `-Mailbox drafts|trash|spam` (with `-Tab mailboxes`): the work
-        // account's Drafts, Trash or Spam, for screenshots; `-DraftEdit draft-launch` then
+        // The demo launch's `-Mailbox drafts|trash|spam|scheduled` (with `-Tab mailboxes`): the
+        // work account's Drafts, Trash, Spam or Scheduled, for screenshots; `-DraftEdit draft-launch` then
         // edits that draft and closes it, as a person would.
         .task {
+            if DemoLaunch.string("Mailbox") == "scheduled", path.isEmpty {
+                let (account, now) = (SampleData.work.id, Date.now.milliseconds)
+                for (draft, hours) in [("draft-launch", Int64(1)), ("draft-audit", 26)] {
+                    guard let message = SampleData.draft(draft).map({ app.asSaved($0, account: account) }) else { continue }
+                    _ = await app.engine(for: account) {
+                        try $0.scheduleSend(accountId: account, message: message, draftId: draft, atMs: now + hours * 3_600_000)
+                    }
+                }
+                await app.loadScheduled(account)
+                openPage(.scheduled(ScheduledList(account: account)))
+                return
+            }
             let demo: [String: Mailbox] = ["drafts": .drafts, "trash": .trash, "spam": .spam]
             guard let mailbox = UserDefaults.standard.string(forKey: "Mailbox").flatMap({ demo[$0] }), path.isEmpty else { return }
             openMailbox(ListingKey(account: SampleData.work.id, mailbox: mailbox))
@@ -195,10 +208,14 @@ struct MailboxesView: View {
     }
 
     private func openMailbox(_ key: ListingKey) {
+        openPage(.mailbox(key))
+    }
+
+    private func openPage(_ page: MailboxNavigation.MailboxPage) {
         if let opensMailbox {
-            opensMailbox(key)
+            opensMailbox(page)
         } else {
-            path.append(.mailbox(key))
+            path.append(page)
         }
     }
 
@@ -308,7 +325,20 @@ struct MailboxesView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                if mailbox == .snoozed { scheduled(.every) }
             }
+        }
+    }
+
+    /// The Send later messages, after Snoozed, only while something waits.
+    @ViewBuilder
+    private func scheduled(_ list: ScheduledList) -> some View {
+        let count = app.scheduled(in: list).count
+        if count > 0 {
+            Button { openPage(.scheduled(list)) } label: {
+                MailboxRow(icon: .clockArrowUp, title: Text("Scheduled"), count: count)
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -327,8 +357,7 @@ struct MailboxesView: View {
         let name = account.name.uppercased()
         let split = app.mailboxes(account.id, in: .split)
         if !split.isEmpty {
-            // The Mac's words once the person chose how it is divided; Gmail's own until then.
-            if app.namesAsGmail(account.id) { SectionHeader("SPLIT INBOX · \(name)") } else { SectionHeader("INBOX CATEGORIES · \(name)") }
+            SectionHeader("INBOX CATEGORIES · \(name)")
             GroupCard {
                 ForEach(Array(split.enumerated()), id: \.element.mailbox) { index, entry in
                     link(entry.mailbox, in: account, divider: index > 0)
@@ -340,6 +369,7 @@ struct MailboxesView: View {
         GroupCard {
             ForEach(Array(app.mailboxes(account.id, in: .mailboxes).enumerated()), id: \.element.mailbox) { index, entry in
                 link(entry.mailbox, in: account, divider: index > 0)
+                if entry.mailbox == .snoozed { scheduled(ScheduledList(account: account.id)) }
             }
         }
 
@@ -444,7 +474,7 @@ struct MailboxesView: View {
         let key = ListingKey(account: account.id, mailbox: mailbox)
         return Button { openMailbox(key) } label: {
             MailboxRow(
-                icon: mailbox.icon, title: app.title(of: key).map { Text($0) } ?? Text(verbatim: ""),
+                icon: mailbox.icon, title: key.mailbox.title.map { Text($0) } ?? Text(verbatim: ""),
                 count: app.count(mailbox, in: account.id), divider: divider
             )
         }
@@ -458,7 +488,7 @@ struct MailboxesView: View {
 }
 
 extension EnvironmentValues {
-    /// Opens a mailbox's list beside Mailboxes (an iPhone Duo's open screen) instead of
-    /// pushing it.
-    @Entry var opensMailbox: ((ListingKey) -> Void)? = nil
+    /// Opens a mailbox's list, or the Scheduled one, beside Mailboxes (an iPhone Duo's open
+    /// screen) instead of pushing it.
+    @Entry var opensMailbox: ((MailboxNavigation.MailboxPage) -> Void)? = nil
 }

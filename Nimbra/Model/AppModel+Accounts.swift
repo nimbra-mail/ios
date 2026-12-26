@@ -77,7 +77,7 @@ extension AppModel {
         forgetMail(of: id)
         forgetFirstSync(id)
         setAttachesOwnKey(false, for: id)
-        forgetCategories(id)
+        categories[id] = nil
         forgetHeldDrafts(of: id)
         await reloadAccounts()
         // MARK: Notifications: a check could have kept a cursor while this account was still listed.

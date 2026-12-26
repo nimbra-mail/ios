@@ -1,9 +1,10 @@
 import Foundation
 import NimbraCore
 
-/// Search, as the Mac's finder: the account shown, what the device has listed at once, then
-/// the server's results (Gmail's search words, or text for an account with its own
-/// servers) merged in, a page more as the list is scrolled.
+/// Search, as the Mac's finder: the account shown, or every account of the Space from All
+/// inboxes, what the device has listed at once, then the servers' results (Gmail's search
+/// words, or text for an account with its own servers) merged in, a page more as the list is
+/// scrolled.
 extension AppModel {
     /// The threads listed on the device whose sender, subject or snippet has every word
     /// typed, newest first. Words with a colon (`from:`, `is:unread`) are the server's.
@@ -26,6 +27,11 @@ extension AppModel {
             .sorted { $0.date > $1.date }
             .prefix(limit)
             .map(\.self)
+    }
+
+    /// The same in several accounts, newest first: up to `limit` from each.
+    func localMatches(_ query: String, in accounts: [Account.ID], limit: Int = 8) -> [MailThread] {
+        accounts.flatMap { localMatches(query, in: $0, limit: limit) }.sorted { $0.date > $1.date }
     }
 
     /// Search finds messages, one a row, as the lists show them.
@@ -67,12 +73,36 @@ extension AppModel {
     /// (none in an empty Space).
     var searchedAccount: Account.ID? { searchAccount ?? (isInEmptySpace ? nil : accountID) }
 
+    /// The accounts Search looks in: the one picked, else every account of the Space where
+    /// All inboxes is shown, else the account shown.
+    var searchedAccounts: [Account.ID] {
+        if searchAccount == nil, searchesEveryAccount { return spaceAccounts.map(\.id) }
+        return [searchedAccount].compactMap(\.self)
+    }
+
+    /// Whether Search looks in every account of the Space unless one is picked.
+    var searchesEveryAccount: Bool {
+        (searchesAllAccounts || isInboxMerged || showsEveryAccount) && spaceAccounts.count > 1
+    }
+
+    /// Search's account chips: one account, or every one of the Space (nil).
+    func pickSearchAccount(_ account: Account.ID?) {
+        searchAccount = account
+        searchesAllAccounts = account == nil
+    }
+
+    /// Search closed: the next one starts in the accounts shown.
+    func forgetSearchAccount() {
+        searchAccount = nil
+        searchesAllAccounts = false
+    }
+
     /// Opens Search on `related` mail of a thread (Find related, as on the Mac), in the
     /// thread's account. Nothing for a thread without what it needs.
     func findRelated(_ related: RelatedMail, of id: MailThread.ID, person: String? = nil) {
         guard let thread = thread(id),
               let query = related.query(person: person ?? relatedPerson(of: thread), subject: thread.subject) else { return }
-        searchAccount = id.account == accountID ? nil : id.account
+        searchAccount = id.account == accountID && !searchesEveryAccount ? nil : id.account
         searchRequest = SearchRequest(query: query)
         isSearching = true
     }
@@ -85,52 +115,70 @@ extension AppModel {
         )
     }
 
-    /// Searches the account shown (or a Find related search's): the device's matches at
-    /// once, then the server's first page, in Trash and Spam too when `anywhere`. Network.
+    /// Searches the accounts Search looks in: the device's matches at once, then each
+    /// server's first page as it comes, in Trash and Spam too when `anywhere`. An account
+    /// that fails leaves the others' results. Network.
     func find(_ typed: String, anywhere: Bool = false) async {
         let typed = typed.trimmingCharacters(in: .whitespaces)
-        let query = SearchAnywhere.query(typed, anywhere: anywhere)
-        guard let account = searchedAccount, !typed.isEmpty else {
+        let accounts = searchedAccounts
+        searchRun += 1
+        searchNextPages = [:]
+        isFinding = false
+        guard !accounts.isEmpty, !typed.isEmpty else {
             searchResults = []
-            searchNextPage = nil
-            isFinding = false
             return
         }
-        let local = localMatches(typed, in: account)
-        searchResults = local
-        searchNextPage = nil
+        searchResults = localMatches(typed, in: accounts)
         // One letter is too little to ask the server about.
         guard typed.count >= 2 else { return }
-        isFinding = true
-        defer { isFinding = false }
-        let names = labelNames(account)
-        let generation = rowsGeneration
-        guard let page = await searched(query, in: account, page: nil),
-              !Task.isCancelled, generation == rowsGeneration else { return }
-        reached(account)
-        let found = page.threads.map { MailThread(row: $0, account: account, labelNames: names) }
-        let known = Set(found.map(\.id))
-        searchResults = (found + local.filter { !known.contains($0.id) }).sorted { $0.date > $1.date }
-        searchNextPage = page.nextPage
-        isFinding = false
-        await askFoundFiles(query, in: account, of: page.threads)
+        await find(SearchAnywhere.query(typed, anywhere: anywhere), from: accounts.map { (account: $0, page: nil) })
     }
 
-    /// The server's next page of results. Network.
+    /// The next page of results of each account that has one. Network.
     func findMore(_ typed: String, anywhere: Bool = false) async {
+        guard !searchNextPages.isEmpty, !isFinding else { return }
         let query = SearchAnywhere.query(typed.trimmingCharacters(in: .whitespaces), anywhere: anywhere)
-        guard let account = searchedAccount, let next = searchNextPage, !isFinding else { return }
+        await find(query, from: searchNextPages.map { (account: $0.key, page: $0.value) })
+    }
+
+    /// Asks each account for its page (nil: the first), side by side. Network.
+    private func find(_ query: String, from pages: [(account: Account.ID, page: String?)]) async {
+        let run = searchRun
         isFinding = true
-        defer { isFinding = false }
-        let names = labelNames(account)
-        let generation = rowsGeneration
-        // Another search meanwhile: this page is no longer the one after what is listed.
-        guard let page = await searched(query, in: account, page: next), generation == rowsGeneration, searchNextPage == next else { return }
-        let known = Set(searchResults.map(\.id))
-        searchResults += page.threads.map { MailThread(row: $0, account: account, labelNames: names) }.filter { !known.contains($0.id) }
-        searchNextPage = page.nextPage
+        defer { if run == searchRun { isFinding = false } }
+        let found = await withTaskGroup(
+            of: (Account.ID, [NimbraCore.ThreadRow]).self, returning: [Account.ID: [NimbraCore.ThreadRow]].self
+        ) { group in
+            for (account, page) in pages {
+                group.addTask { (account, await self.listFound(query, in: account, page: page, run: run)) }
+            }
+            var found: [Account.ID: [NimbraCore.ThreadRow]] = [:]
+            for await (account, rows) in group { found[account] = rows }
+            return found
+        }
+        guard run == searchRun else { return }
         isFinding = false
-        await askFoundFiles(query, in: account, of: page.threads)
+        for (account, rows) in found { await askFoundFiles(query, in: account, of: rows) }
+    }
+
+    /// Asks one account for a page and lists what it has among the results, newest first.
+    /// The rows listed: none when it failed (its results end there), or when another search
+    /// or list took this one's place. Network.
+    private func listFound(_ query: String, in account: Account.ID, page: String?, run: Int) async -> [NimbraCore.ThreadRow] {
+        let (space, generation) = (spaceGeneration, rowsGeneration)
+        let got = await searched(query, in: account, page: page)
+        // Search closed, or asks for something else: a first page is dropped. The row that
+        // asks for a next page leaves the list as it does, so that one lands all the same.
+        guard run == searchRun, space == spaceGeneration, generation == rowsGeneration,
+              page != nil || !Task.isCancelled else { return [] }
+        searchNextPages[account] = got?.nextPage
+        guard let got else { return [] }
+        reached(account)
+        let names = labelNames(account)
+        let rows = got.threads.map { MailThread(row: $0, account: account, labelNames: names) }
+        let known = Set(rows.map(\.id))
+        searchResults = (rows + searchResults.filter { !known.contains($0.id) }).sorted { $0.date > $1.date }
+        return got.threads
     }
 }
 

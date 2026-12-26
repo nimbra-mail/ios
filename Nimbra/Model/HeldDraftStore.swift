@@ -62,6 +62,11 @@ nonisolated struct HeldDraft: Codable, Sendable {
     var kept: [Kept]
     var reply: Reply?
     var draftID: String?
+    /// When its draft goes by itself, while it is scheduled (`Composer.scheduledFor`).
+    var scheduledFor: Date?
+    /// It has that time but is off the list (`Composer.Schedule.off`).
+    var isOffSchedule: Bool?
+    var scheduledTo: [String]?
     var protection: Protection?
     /// Its account's defaults were read, so `protection` is all it asks for. False: they are
     /// still to be added before anything is saved (`AppModel.ensureProtection`).
@@ -152,6 +157,9 @@ extension HeldDraft {
             Reply(threadId: $0.threadId, messageId: $0.messageId, references: $0.references, homeAccount: home?.account, homeThread: home?.thread)
         }
         draftID = composer.draftID
+        scheduledFor = composer.scheduledFor
+        isOffSchedule = composer.schedule == .off
+        scheduledTo = composer.scheduledTo.sorted()
         protection = composer.protection.map { Protection(sign: $0.sign, encrypt: $0.encrypt, isSmime: $0.scheme == .smime) }
         hasDefaults = composer.defaultsOf == composer.from
         wantsKey = composer.wantsKey
@@ -184,6 +192,9 @@ extension HeldDraft {
         composer.reply = reply.map { ReplyRef(threadId: $0.threadId, messageId: $0.messageId, references: $0.references) }
         if let account = reply?.homeAccount, let thread = reply?.homeThread { composer.replyHome = (account: account, thread: thread) }
         composer.draftID = draftID
+        composer.scheduledFor = scheduledFor
+        composer.schedule = isOffSchedule == true ? .off : .listed
+        composer.scheduledTo = Set(scheduledTo ?? [])
         composer.isKeptDraft = draftID != nil
         composer.protection = protection.map {
             MessageProtection(sign: $0.sign, encrypt: $0.encrypt, scheme: $0.isSmime ? .smime : .openPgp)

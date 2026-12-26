@@ -63,12 +63,17 @@ extension AppModel {
     /// rather than leaving a row that opens nothing.
     func openDraft(thread: MailThread.ID) async {
         guard let host else { return }
-        let draft: DraftMessage
+        let read: (draft: DraftMessage, send: ScheduledSend?)
         let byID = savedDrafts[thread]
         do throws(MailError) {
-            draft = try await host.call {
-                if let byID { try $0.draft(accountId: thread.account, draftId: byID) }
-                else { try $0.draftForThread(accountId: thread.account, threadId: thread.thread) }
+            read = try await host.call { engine -> (draft: DraftMessage, send: ScheduledSend?) in
+                let draft = if let byID {
+                    try engine.draft(accountId: thread.account, draftId: byID)
+                } else {
+                    try engine.draftForThread(accountId: thread.account, threadId: thread.thread)
+                }
+                let send = try engine.scheduledSends(accountId: thread.account).first { $0.draftId == draft.id }
+                return (draft: draft, send: send)
             }
         } catch {
             guard Self.isDraftGone(error) else {
@@ -85,15 +90,24 @@ extension AppModel {
             return
         }
         reached(thread.account)
-        await openDraft(draft, listedAs: thread)
+        if let send = read.send {
+            // It goes by itself: opened so that it keeps its time and is never sent twice.
+            await openScheduled(ScheduledItem(account: thread.account, send: send), listedAs: thread)
+        } else {
+            await openDraft(read.draft, listedAs: thread)
+        }
     }
 
-    /// Opens a draft just read to go on writing it; `thread`: its row in Drafts.
+    /// Opens a draft just read to go on writing it; `thread`: its row in Drafts, `scheduledFor`:
+    /// when it goes by itself (`openScheduled`).
     @discardableResult
-    func openDraft(_ draft: DraftMessage, listedAs thread: MailThread.ID) async -> Composer {
+    func openDraft(_ draft: DraftMessage, listedAs thread: MailThread.ID, scheduledFor: Date? = nil) async -> Composer {
         let composer = Composer(draft: draft, from: thread.account)
+        composer.scheduledFor = scheduledFor
         composer.alias = account(thread.account)?.alias(draft.from?.address)
         composer.recallAlwaysBcc(account(thread.account)?.alwaysBcc ?? [])
+        composer.scheduledTo = composer.addressees
+        composer.seenChips = [composer.to, composer.cc, composer.bcc]
         composer.isKeptDraft = true
         composer.listedAs = thread
         if let signature = composer.signature {
@@ -199,24 +213,10 @@ extension AppModel {
             if Task.isCancelled { break }
             await saveHeldDrafts(of: account, inBackground: inBackground)
             await pickUpUnsent(account)
-            // Never while one of them is being taken off to be opened (`openHeldSend`).
-            let reports = await SendLaterLock.shared.whileHeld {
-                await self.engineWakingNetwork(for: account) { try $0.sendDueWithReport(accountId: account) }
-            } ?? []
-            // Sent, or gone (sent already, or deleted): off the list, as before.
-            let sent = reports.filter { $0.outcome != .unknown }
-            if !sent.isEmpty, phase == .signedIn {
-                show(Toast(icon: .send, text: sent.count == 1
-                    ? String(localized: "A scheduled message was sent.")
-                    : String(localized: "\(sent.count) scheduled messages were sent.")))
-            }
-            // The server never answered: they may have gone, so the engine never sends them
-            // again by itself and their drafts stay in Drafts. Said once, as they leave
-            // the list.
-            let unsure = reports.filter { $0.outcome == .unknown }
-            if !unsure.isEmpty, phase == .signedIn {
-                show(Toast(icon: .alert, text: Self.maybeSentScheduled(unsure), duration: Toast.telling))
-            }
+            // Never while one of them is being taken off to be opened (`openHeldSend`), or is
+            // being written (`sendDue`).
+            let reports = await SendLaterLock.shared.whileHeld { await self.sendDue(account) }
+            tellScheduled(reports)
             await loadPendingWork(account)
             await loadScheduled(account)
             await checkHeldSends(account, inBackground: inBackground)

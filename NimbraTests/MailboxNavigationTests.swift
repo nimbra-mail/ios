@@ -92,6 +92,30 @@ struct MailboxNavigationTests {
         #expect(navigation.mailbox == nil)
     }
 
+    @Test func theScheduledListFollowsBetweenTheTabsAndTheSidebar() {
+        let scheduled = ScheduledList(account: "g1")
+        let key = ListingKey(account: "g1", mailbox: .sent)
+        var navigation = MailboxNavigation(tab: .mailboxes)
+        navigation.mailboxPath = [.scheduled(scheduled)]
+        #expect(navigation.list == .scheduled(scheduled))
+        #expect(navigation.mailbox == nil)
+        #expect(navigation.readerThread == nil)
+
+        navigation.list = .listing(key)
+        #expect(navigation.mailbox == key)
+        #expect(navigation.scheduled == nil)
+        navigation.list = .scheduled(.every)
+        #expect(navigation.tab == .mailboxes)
+        #expect(navigation.mailboxPath == [.scheduled(.every)])
+        // Nothing opens beside it: a notification's thread is the Inbox's.
+        navigation.readerThread = nil
+        #expect(navigation.list == .scheduled(.every))
+        navigation.readerThread = MailThread.ID(account: "g1", thread: "first")
+        #expect(navigation.tab == .inbox)
+        navigation.list = .inbox
+        #expect(navigation.scheduled == nil)
+    }
+
     @Test func unopenedMailboxesTabDoesNotBorrowTheHiddenInboxReader() {
         let thread = MailThread.ID(account: "g1", thread: "first")
         var navigation = MailboxNavigation(tab: .mailboxes, inboxThread: thread)

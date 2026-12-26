@@ -421,6 +421,7 @@ struct AccountSettingsTests {
     @Test func updatesCountsForumsAndSocialToo() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock { state in
+            state.categories["g1"] = FakeEngine.categories(.categories)
             state.counts["g1"] = [
                 LabelCount(labelId: "CATEGORY_UPDATES", unread: 1, total: 1),
                 LabelCount(labelId: "CATEGORY_FORUMS", unread: 2, total: 2),

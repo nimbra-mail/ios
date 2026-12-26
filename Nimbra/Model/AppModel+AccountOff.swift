@@ -75,6 +75,7 @@ extension AppModel {
         waitingMessages[id] = nil
         queuedChanges[id] = nil
         scheduledSends[id] = nil
+        scheduledPreviews = scheduledPreviews.filter { $0.key.account != id }
         accountKeys[id] = nil
         keysRefused[id] = nil
         inboxCurrentSince[id] = nil
@@ -119,7 +120,7 @@ extension AppModel {
         while true {
             let shown = composer?.from == id ? composer : nil
             guard shown?.isSending != true, !outbox.contains(where: { $0.account == id }) else {
-                unsavedComposers += closed.values.filter { $0.isDirty && $0.hasContent && !$0.isSaving }
+                unsavedComposers += closed.values.filter { $0.needsSave && !$0.isSaving }
                 alert = .invalid(Self.stillSending)
                 return false
             }
@@ -129,19 +130,20 @@ extension AppModel {
                 try? await clock.sleep(.milliseconds(200))
                 continue
             }
-            let unsaved = closed.values.filter { $0.from == id && $0.isDirty && $0.hasContent }
+            let unsaved = closed.values.filter { $0.from == id && $0.needsSave }
             guard unsaved.isEmpty else {
                 unsavedComposers += unsaved
                 alert = unsaved.first?.saveRefused ?? notSaved
                 return false
             }
             guard let open = shown else { return true }
-            guard open.isDirty, open.hasContent else {
+            guard open.needsSave else {
                 // Nothing waits between this look and its closing, so nothing typed falls
                 // between.
                 draftSaves.removeValue(forKey: open.id)?.cancel()
                 open.isClosed = true
                 composer = nil
+                tellNotScheduled(open)
                 return true
             }
             let saved = open.savedEdits

@@ -71,6 +71,11 @@ nonisolated final class FakeEngine: MailEngine {
         var waiting: [String: Int] = [:]
         var catchUp = CatchUpResult(changes: 0, sent: 0, movedToDrafts: [], done: true)
         var scheduled: [ScheduledSend] = []
+        /// The draft `scheduleSend` saves, when not the one it is given: an IMAP account's
+        /// server makes another at every save.
+        var savedAgainAs: String?
+        /// `saveDraft` makes another draft too, and the schedule goes along to it.
+        var savesMoveSchedule = false
         /// What became of the copy in Sent of each message `queueSend` makes, once sent.
         var sentCopy: SentCopy?
         /// What the next `sendDueWithReport` answers (then off `scheduled`), as the engine
@@ -93,7 +98,7 @@ nonisolated final class FakeEngine: MailEngine {
         /// Holds each `applyMany` and `relabelMany` until signalled, once it said it started.
         var manyGate: DispatchSemaphore?
         var manyStarted: AsyncStream<[String]>.Continuation?
-        /// Holds each `saveDraft` until signalled, once it said it started.
+        /// Holds each `saveDraft` and `scheduleSend` until signalled, once it said it started.
         var saveGate: DispatchSemaphore?
         var saveStarted: AsyncStream<String>.Continuation?
         var files: [String: Data] = [:]
@@ -203,7 +208,7 @@ nonisolated final class FakeEngine: MailEngine {
         /// Every message `queueSend` and `scheduleSend` took, and whose it is.
         var queued: [(account: String, message: OutgoingMessage)] = []
         // MARK: Inbox categories and messages (`FakeEngine+Messages`)
-        /// How each inbox is divided (else a Gmail one in its categories, the others whole),
+        /// How each inbox is divided (else whole, as the engine has it until one is chosen),
         /// and what was chosen for a sender, by lowercased address.
         var categories: [String: InboxCategories] = [:]
         var senderCategories: [String: InboxCategory] = [:]
@@ -211,6 +216,11 @@ nonisolated final class FakeEngine: MailEngine {
         var messagePages: [ListingKey: ThreadPage] = [:]
         var nextMessages: [String: ThreadPage] = [:]
         var foundMessages = ThreadPage(threads: [], nextPage: nil)
+        /// What `search` finds, by account, then page ("": the first); the accounts it cannot
+        /// reach; and each account and page it was asked.
+        var found: [String: [String: ThreadPage]] = [:]
+        var unsearchable: Set<String> = []
+        var searched: [String] = []
         /// The accounts an every-account list could not reach.
         var unreached: Set<String> = []
         /// Who the engine reads a due draft's sender as, once: what `draft` answers by id.
@@ -497,7 +507,7 @@ nonisolated final class FakeEngine: MailEngine {
         let style = try inboxCategories(accountId: accountId).style
         let categories: [Nimbra.SplitCategory] = switch style {
         case .off: []
-        case .categories: Nimbra.SplitCategory.gmail
+        case .categories: Nimbra.SplitCategory.categories
         case .importantOther: [.important, .other]
         }
         let split = categories.isEmpty ? [] : [MailboxEntry(mailbox: .inbox, section: .split, name: nil)]
@@ -563,7 +573,11 @@ nonisolated final class FakeEngine: MailEngine {
 
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
         try record("search \(query)", "search")
-        return ThreadPage(threads: [], nextPage: nil)
+        return try state.withLock { state in
+            state.searched.append(accountId + (page.map { " \($0)" } ?? ""))
+            if state.unsearchable.contains(accountId) { throw NimbraError.Offline }
+            return state.found[accountId]?[page ?? ""] ?? ThreadPage(threads: [], nextPage: nil)
+        }
     }
 
     // MARK: Reading
@@ -747,7 +761,13 @@ nonisolated final class FakeEngine: MailEngine {
         if state.withLock({ $0.accounts.first { $0.id == accountId }?.off ?? false }) { throw Self.turnedOff }
         return state.withLock { state in
             state.savedDrafts.append(message)
-            let id = draftId ?? "d\(state.savedDrafts.count)"
+            let another = state.savesMoveSchedule ? state.savedAgainAs : nil
+            let id = another ?? draftId ?? "d\(state.savedDrafts.count)"
+            if let another {
+                state.scheduled = state.scheduled.map {
+                    $0.draftId == draftId ? ScheduledSend(draftId: another, atMs: $0.atMs, subject: $0.subject) : $0
+                }
+            }
             return SavedDraft(id: id, messageId: "m\(state.savedDrafts.count)", threadId: state.savedThread ?? "t\(state.savedDrafts.count)")
         }
     }
@@ -973,13 +993,17 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {
+        let (gate, started) = state.withLock { ($0.saveGate, $0.saveStarted) }
+        started?.yield(message.subject)
+        gate?.wait()
         try record("schedule \(atMs)", "scheduleSend")
-        let item = ScheduledSend(draftId: draftId ?? "d-later", atMs: atMs, subject: message.subject)
-        state.withLock { state in
+        return state.withLock { state in
+            let item = ScheduledSend(draftId: state.savedAgainAs ?? draftId ?? "d-later", atMs: atMs, subject: message.subject)
+            state.scheduled.removeAll { $0.draftId == item.draftId }
             state.scheduled.append(item)
             state.queued.append((accountId, message))
+            return item
         }
-        return item
     }
 
     func scheduledSends(accountId: String) throws -> [ScheduledSend] {
@@ -1035,7 +1059,6 @@ nonisolated final class FakeEngine: MailEngine {
             state.cleared = true
             state.cached = [:]
             state.kept = [:]
-            state.snoozed = [:]
             state.blocked = [:]
             state.keptPhotos = [:]
             state.allInboxes = []
@@ -1272,7 +1295,6 @@ nonisolated enum Fixture {
         app.deviceDefaults = device
         app.notificationStore = NotificationStore(defaults: device)
         app.placeStore = PlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
-        app.categoryStore = CategoryStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.spacePlaces = SpacePlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.firstSyncStore = FirstSyncStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         // MARK: Push

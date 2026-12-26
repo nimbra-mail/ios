@@ -22,7 +22,7 @@ struct SplitChips: View {
     private func chip(_ category: SplitCategory?) -> some View {
         let isSelected = category == app.shownSplit
         let unread = app.unreadCount(category)
-        let title = category.map { app.title(of: $0) } ?? "Inbox"
+        let title = category?.title ?? "Inbox"
         return Button {
             Task { await app.selectSplit(category) }
         } label: {

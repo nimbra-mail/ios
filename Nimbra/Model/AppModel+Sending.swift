@@ -22,6 +22,8 @@ extension AppModel {
         composer.isSending = true
         let wasOpen = self.composer?.id == composer.id
         draftSaves.removeValue(forKey: composer.id)?.cancel()
+        // Whatever becomes of this, it must not go to someone taken out.
+        if composer.dropsSomeone { await takeOffList(composer) }
         // A draft save that is out finishes first: sending uses that draft up.
         while composer.isSaving { try? await clock.sleep(.milliseconds(100)) }
         composer.block = nil
@@ -29,9 +31,18 @@ extension AppModel {
         guard let (account, message) = await sealable(composer, sendAt: nil, without: without) else {
             composer.isSending = false
             if wasOpen { bringBack(composer) }
+            await saveStillScheduled(composer)
             return
         }
         let draftID = composer.draftID
+        // It goes now, and not again at its time: off the list before it is handed over.
+        let time = composer.scheduledFor
+        guard await unschedule(composer) else {
+            composer.isSending = false
+            if wasOpen { bringBack(composer) }
+            await saveStillScheduled(composer)
+            return
+        }
         let send: OutgoingSend
         do throws(MailError) {
             guard let host else { throw .notFound }
@@ -40,6 +51,7 @@ extension AppModel {
             composer.isSending = false
             refused(error, composer: composer, account: account, sendAt: nil, without: without)
             if wasOpen { bringBack(composer) }
+            await putBack(composer, at: time)
             return
         }
         if self.composer?.id == composer.id { self.composer = nil }
@@ -244,45 +256,50 @@ extension AppModel {
         composer.isSending = true
         let wasOpen = self.composer?.id == composer.id
         draftSaves.removeValue(forKey: composer.id)?.cancel()
+        if composer.dropsSomeone { await takeOffList(composer) }
         while composer.isSaving { try? await clock.sleep(.milliseconds(100)) }
         composer.block = nil
         guard let (account, message) = await sealable(composer, sendAt: date, without: without) else {
             composer.isSending = false
             if wasOpen { bringBack(composer) }
+            await saveStillScheduled(composer)
+            return false
+        }
+        if composer.dropsSomeone, let error = await takeOffList(composer) {
+            composer.isSending = false
+            composer.notice = refusal(error, account: account)
+            if wasOpen { bringBack(composer) }
             return false
         }
         let draftID = composer.draftID
+        let isScheduled = composer.isScheduled
         let scheduled: ScheduledSend
         do throws(MailError) {
             guard let host else { throw .notFound }
-            scheduled = try await host.call {
-                try $0.scheduleSend(accountId: account, message: message, draftId: draftID, atMs: date.milliseconds)
+            scheduled = try await host.call { engine -> ScheduledSend in
+                if isScheduled, let draftID {
+                    // Another time for the same message, not one more.
+                    return try engine.scheduleAgain(accountId: account, message: message, draftId: draftID, atMs: date.milliseconds)
+                }
+                return try engine.scheduleSend(accountId: account, message: message, draftId: draftID, atMs: date.milliseconds)
             }
         } catch {
             composer.isSending = false
             refused(error, composer: composer, account: account, sendAt: date, without: without)
             if wasOpen { bringBack(composer) }
+            await saveStillScheduled(composer)
             return false
         }
         reached(account)
         if self.composer?.id == composer.id { self.composer = nil }
         forgetHeld(composer)
+        composer.scheduledFor = nil
+        composer.schedule = .listed
+        showWritten(message, as: scheduled.draftId, was: draftID ?? scheduled.draftId, account: account)
         await loadScheduled(account)
         let when = Date(milliseconds: scheduled.atMs).formatted(date: .abbreviated, time: .shortened)
         show(Toast(icon: .clock, text: String(localized: "Scheduled for \(when).")))
         return true
-    }
-
-    /// Takes a message off the Send later list; its draft stays in Drafts.
-    func cancelScheduled(_ scheduled: ScheduledSend, account: Account.ID) async {
-        let draft = scheduled.draftId
-        await engine(for: account, report: true) { try $0.cancelScheduled(accountId: account, draftId: draft) }
-        await loadScheduled(account)
-    }
-
-    func loadScheduled(_ account: Account.ID) async {
-        guard let list = await engine(for: account, work: { try $0.scheduledSends(accountId: account) }) else { return }
-        scheduledSends[account] = list
     }
 
     // MARK: The toast

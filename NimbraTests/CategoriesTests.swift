@@ -11,9 +11,11 @@ struct CategoriesTests {
 
     @Test func nothingChangesUntilAStyleIsChosen() async {
         let (app, engine) = await started()
-        #expect(app.splits("g1") == [.primary, .updates, .promotions])
+        // Gmail too, whatever its own tabs are.
+        #expect(app.splits("g1").isEmpty)
         #expect(app.splits("i1").isEmpty)
-        #expect(names(app, "g1") == ["Primary", "Updates", "Promotions"])
+        #expect(app.categories["g1"]?.style == .off)
+        #expect(app.inboxMailbox == .inbox)
         #expect(!app.sortsSender(id("g1", "t1")))
         #expect(!engine.calls.contains { call in
             ["setCategoryStyle", "setSortOnGmail", "setImportantOnly", "choose"].contains { call.hasPrefix($0) }
@@ -26,24 +28,28 @@ struct CategoriesTests {
         let (app, _) = await started()
         await app.setCategoryStyle(.importantOther, for: "i1")
         #expect(app.splits("i1") == [.important, .other])
-        #expect(app.splits("g1") == [.primary, .updates, .promotions])
+        #expect(app.splits("g1").isEmpty)
         #expect(names(app, "i1") == ["Important", "Other"])
-        // Gmail's keep Gmail's names: nothing was chosen for it.
-        #expect(names(app, "g1") == ["Primary", "Updates", "Promotions"])
     }
 
-    @Test func aStyleChosenOnGmailTakesNimbrasNamesAndIsRemembered() async {
+    @Test(arguments: ["g1", "i1"])
+    func categoriesHaveTheSameNamesOnEveryAccount(_ account: String) async {
         let (app, _) = await started()
-        await app.setCategoryStyle(.importantOther, for: "g1")
-        await app.setCategoryStyle(.categories, for: "g1")
-        #expect(names(app, "g1") == ["People", "Notifications", "Newsletters"])
-        #expect(app.categoryStore.chosen == ["g1"])
-        app.forgetCategories("g1")
-        #expect(app.categoryStore.chosen.isEmpty)
+        await app.setCategoryStyle(.categories, for: account)
+        #expect(app.splits(account) == [.primary, .updates, .promotions])
+        #expect(names(app, account) == ["People", "Notifications", "Newsletters"])
+    }
+
+    @Test func theDemoHasCategoriesChosenOnItsGmailAccounts() throws {
+        let engine = SampleEngine()
+        for account in engine.accounts() {
+            let style = try engine.inboxCategories(accountId: account.id).style
+            #expect(style == (account.kind == .gmail ? .categories : .off))
+        }
     }
 
     @Test func offIsOneListAndTheCategoryShownGivesWay() async {
-        let (app, _) = await started()
+        let (app, _) = await started(Self.divided)
         app.split = .updates
         #expect(app.shownSplit == .updates)
         await app.setCategoryStyle(.off, for: "g1")
@@ -53,15 +59,14 @@ struct CategoriesTests {
     }
 
     @Test func aStyleThatCouldNotBeSetIsNotShown() async {
-        let (app, engine) = await started()
+        let (app, engine) = await started(Self.divided)
         engine.fail("setCategoryStyle", with: .Failed(message: "no"), times: 5)
         await app.setCategoryStyle(.off, for: "g1")
         #expect(app.splits("g1").count == 3)
-        #expect(app.categoryStore.chosen.isEmpty)
     }
 
     @Test func aCategorysCountIsItsLabelsTogether() async {
-        let (app, engine) = await started()
+        let (app, engine) = await started(Self.divided)
         engine.state.withLock { state in
             state.counts["g1"] = [
                 LabelCount(labelId: "CATEGORY_UPDATES", unread: 2, total: 2), LabelCount(labelId: "CATEGORY_FORUMS", unread: 1, total: 1),
@@ -76,7 +81,7 @@ struct CategoriesTests {
 
     @Test func aStyleNeverTurnsOnSortingInGmail() async {
         let (app, engine) = await started()
-        for style in [CategoryStyle.off, .importantOther, .categories] { await app.setCategoryStyle(style, for: "g1") }
+        for style in [CategoryStyle.importantOther, .categories, .off] { await app.setCategoryStyle(style, for: "g1") }
         #expect(!engine.calls.contains { $0.hasPrefix("setSortOnGmail") })
         #expect(app.categories["g1"]?.sortOnGmail == false)
         await app.setSortsOnGmail(true, for: "g1")
@@ -140,6 +145,7 @@ struct CategoriesTests {
         #expect(!app.notifiesImportantOnly("o1"))
         #expect(!app.pushTellsTooMuch("o1"))
         // Gmail's push only wakes the app, and the engine leaves the rest out.
+        await app.setCategoryStyle(.categories, for: "g1")
         await app.setImportantOnly(true, for: "g1")
         #expect(app.notifiesImportantOnly("g1"))
         #expect(!app.pushTellsTooMuch("g1"))
@@ -148,6 +154,11 @@ struct CategoriesTests {
     // MARK: Fixtures
 
     private static let sorted = FakeEngine.categories(.categories, choices: [.people, .forums, .newsletters])
+
+    /// The Gmail account's inbox divided in categories.
+    private static func divided(_ state: inout FakeEngine.State) {
+        state.categories["g1"] = FakeEngine.categories(.categories)
+    }
 
     private func started(_ setUp: (inout FakeEngine.State) -> Void = { _ in }) async -> (AppModel, FakeEngine) {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap, Fixture.microsoft])
@@ -167,6 +178,6 @@ struct CategoriesTests {
     }
 
     private func names(_ app: AppModel, _ account: String) -> [String] {
-        app.splits(account).map { String(localized: app.title(of: $0, in: account)) }
+        app.splits(account).map { String(localized: $0.title) }
     }
 }

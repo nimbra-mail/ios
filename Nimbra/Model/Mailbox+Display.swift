@@ -4,14 +4,13 @@ import NimbraCore
 /// How a mailbox reads in Mailboxes and at the top of its list: its name and kit icon, as
 /// the Mac's sidebar names and draws them (`app.rs`, `sidebar.rs`).
 nonisolated extension Mailbox {
-    /// The name of a mailbox every account has; nil for a label (its name is its own). An
-    /// inbox category's is the account's to say (`AppModel.title(of:in:)`): here, Gmail's.
+    /// The name of a mailbox every account has; nil for a label (its name is its own).
     var title: LocalizedStringResource? {
         switch self {
         case .inbox: "Inbox"
-        case .split(let category): SplitCategory(category).title(asGmail: true)
-        case .priority: SplitCategory.important.title(asGmail: true)
-        case .other: SplitCategory.other.title(asGmail: true)
+        case .split(let category): SplitCategory(category).title
+        case .priority: SplitCategory.important.title
+        case .other: SplitCategory.other.title
         case .starred: "Starred"
         case .important: "Important"
         case .snoozed: "Snoozed"

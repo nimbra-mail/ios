@@ -121,6 +121,17 @@ final class Composer: Identifiable {
     var replyHome: (account: Account.ID, thread: String)?
     /// Its draft in the account's Drafts, once saved.
     var draftID: String?
+    /// When its draft goes by itself, while it is on the Send later list: its saves keep that
+    /// time, and it never goes while it is written (`AppModel+ScheduledWriting`). Also while it
+    /// is `off` the list: the time it is to have again.
+    var scheduledFor: Date?
+    var schedule = Schedule.listed
+    /// Who the version on the list goes to, as `addressees`.
+    @ObservationIgnored var scheduledTo: Set<String> = []
+    /// It is being taken off the list (`AppModel.takeOffList`).
+    @ObservationIgnored var leaving: Task<MailError?, Never>?
+    /// To, Cc and Bcc as they were at the last change (`AppModel.composerChanged`).
+    @ObservationIgnored var seenChips: [[String]] = []
     /// The Drafts thread it was opened from, and then the one its last save put it in.
     var listedAs: MailThread.ID?
     /// The user chose to keep it as a draft: opened from Drafts, or saved with Save draft.
@@ -149,6 +160,16 @@ final class Composer: Identifiable {
 
     nonisolated enum Field: Hashable, Sendable { case to, cc, bcc }
 
+    /// Where a message with a time (`scheduledFor`) is.
+    nonisolated enum Schedule: Hashable, Sendable {
+        /// On the Send later list.
+        case listed
+        /// Nimbra took it off: as it is now it cannot go, or not yet.
+        case off
+        /// It should be off the list, and could not be taken off: it still goes as it was.
+        case stuck
+    }
+
     init(kind: Kind, from: Account.ID) {
         self.kind = kind
         self.from = from
@@ -160,6 +181,23 @@ final class Composer: Identifiable {
     }
 
     var isDirty: Bool { edits != savedEdits }
+
+    /// Changed since its last save, with something to save. An emptied message still is while
+    /// it is scheduled: what was in it is not to go.
+    var needsSave: Bool { isDirty && (hasContent || isScheduled) }
+
+    /// It goes by itself, as it was last saved.
+    var isScheduled: Bool { scheduledFor != nil && schedule != .off }
+
+    /// Someone the version on the list goes to is not in that field any more.
+    var dropsSomeone: Bool { isScheduled && draftID != nil && !scheduledTo.isSubset(of: addressees) }
+
+    /// Everyone it goes to as it is, each with their field: one moved to Bcc is out of To.
+    var addressees: Set<String> {
+        Recipients.addressees(
+            to: Recipients.field(to, typing: typingTo), cc: Recipients.field(cc, typing: typingCc), bcc: Recipients.field(bcc, typing: typingBcc)
+        )
+    }
 
     /// Anything typed or attached. The addresses its account always puts in Bcc and its own
     /// public key are neither.

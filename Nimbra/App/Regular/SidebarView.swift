@@ -132,6 +132,7 @@ struct SidebarView: View {
         }
         ForEach(app.everyAccountMailboxes, id: \.self) { mailbox in
             row(mailbox, key: .every(mailbox), count: app.everyCount(mailbox))
+            if mailbox == .snoozed { scheduled(.every) }
         }
     }
 
@@ -141,11 +142,10 @@ struct SidebarView: View {
     private func sections(of account: Account) -> some View {
         let name = account.name.uppercased()
         if app.hasSplitInbox(account.id) {
-            // The Mac's words once the person chose how it is divided; Gmail's own until then.
-            if app.namesAsGmail(account.id) { header("SPLIT INBOX · \(name)") } else { header("INBOX CATEGORIES · \(name)") }
+            header("INBOX CATEGORIES · \(name)")
             inbox(nil, icon: .inbox, title: Text("Inbox"))
             ForEach(app.splits(account.id)) { category in
-                inbox(category, icon: category.icon, title: Text(app.title(of: category, in: account.id)))
+                inbox(category, icon: category.icon, title: Text(category.title))
             }
             header("MAILBOX · \(name)")
         } else {
@@ -154,6 +154,7 @@ struct SidebarView: View {
         }
         ForEach(app.mailboxes(account.id, in: .mailboxes), id: \.mailbox) { entry in
             row(entry.mailbox, key: ListingKey(account: account.id, mailbox: entry.mailbox), count: app.count(entry.mailbox, in: account.id))
+            if entry.mailbox == .snoozed { scheduled(ScheduledList(account: account.id)) }
         }
         let labels = app.labels(account.id)
         if !labels.isEmpty {
@@ -225,6 +226,17 @@ struct SidebarView: View {
             isSelected: list == .listing(key)
         ) {
             list = .listing(key)
+        }
+    }
+
+    /// The Send later messages, after Snoozed, only while something waits.
+    @ViewBuilder
+    private func scheduled(_ scheduled: ScheduledList) -> some View {
+        let count = app.scheduled(in: scheduled).count
+        if count > 0 {
+            SidebarRow(icon: .clockArrowUp, title: Text("Scheduled"), count: count, isSelected: list == .scheduled(scheduled)) {
+                list = .scheduled(scheduled)
+            }
         }
     }
 

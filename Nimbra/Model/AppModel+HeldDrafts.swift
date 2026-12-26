@@ -50,7 +50,7 @@ extension AppModel {
         })
     }
 
-    private func isUnsaved(_ composer: Composer) -> Bool { composer.isDirty && composer.hasContent }
+    private func isUnsaved(_ composer: Composer) -> Bool { composer.needsSave }
 
     /// Saves what is held of an account, as each asks to be. Offline, they stay for the next
     /// time. Refused for another reason, one comes back once, unless `inBackground`. Network.
@@ -59,6 +59,7 @@ extension AppModel {
             guard isHeld(composer), !composer.isSaving, !switchingAccounts.contains(account) else { continue }
             await saveDraft(composer)
             guard isUnsaved(composer) else {
+                tellNotScheduled(composer)
                 await refreshDrafts(account)
                 continue
             }

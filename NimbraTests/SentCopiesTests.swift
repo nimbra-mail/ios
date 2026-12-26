@@ -45,6 +45,40 @@ struct SentCopiesTests {
         #expect(app.toast?.icon == .send)
     }
 
+    @Test func aScheduledMessageWhoseDraftIsGoneIsNotSaidToBeSent() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { state in
+            state.scheduled = [ScheduledSend(draftId: "d1", atMs: 0, subject: "Contract")]
+            state.dueReports = [ScheduledReport(draftId: "d1", subject: "Contract", outcome: .gone)]
+        }
+        let app = await started(engine)
+        await app.catchUpOutbox()
+        #expect(app.toast?.text == "“Contract” is no longer in Drafts: check Sent to see if it went out.")
+        #expect(app.toast?.icon == .alert)
+        #expect(app.scheduledSends["g1", default: []].isEmpty)
+    }
+
+    /// One toast: a second would take the first one's place.
+    @Test func aMixOfOutcomesIsSaidTogetherAndCountsOnlyWhatWasSent() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { state in
+            state.dueReports = [
+                ScheduledReport(draftId: "a", subject: "Lunch", outcome: .sent(sentCopy: .providerManaged)),
+                ScheduledReport(draftId: "b", subject: "Contract", outcome: .gone),
+                ScheduledReport(draftId: "c", subject: "Invoice", outcome: .unknown),
+                ScheduledReport(draftId: "d", subject: "Dinner", outcome: .sent(sentCopy: .providerManaged)),
+            ]
+        }
+        let app = await started(engine)
+        await app.catchUpOutbox()
+        #expect(app.toast?.icon == .alert)
+        #expect(app.toast?.text == [
+            "“Contract” is no longer in Drafts: check Sent to see if it went out.",
+            "“Invoice” may already be sent: check Sent before sending it again. It is in Drafts.",
+            "2 scheduled messages were sent.",
+        ].joined(separator: " "))
+    }
+
     @Test func severalScheduledMessagesThatMayHaveGoneAreToldTogether() {
         let reports = ["a", "b"].map { ScheduledReport(draftId: $0, subject: $0, outcome: .unknown) }
         #expect(AppModel.maybeSentScheduled(reports)

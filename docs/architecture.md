@@ -57,11 +57,13 @@ its own file:
 | `AppModel+Protection.swift`   | What a message asks to be signed and encrypted with, read before anything is saved or sent; Find key; Send unencrypted |
 | `AppModel+HeldDrafts.swift`   | Closed messages that could not be saved: kept on this iPhone (`HeldDraftStore`), said once, saved when they can be |
 | `AppModel+HeldSends.swift`    | Send later messages due that cannot be protected: told once, opened off the list, `SendLaterLock` |
+| `AppModel+Scheduled.swift`    | The Scheduled list: an account's or the Space's Send later messages, Send now, Change time, Cancel schedule |
+| `AppModel+ScheduledWriting.swift` | A Send later message opened in Compose: it keeps its time, and never goes while it is written |
 | `AppModel+Keys.swift`         | The accounts' keys and certificates, other people's keys (Settings › Keys), Add key |
-| `AppModel+Search.swift`       | Search: the device's matches at once, then the server's, a page at a time    |
+| `AppModel+Search.swift`       | Search: one account, or every one of the Space from All inboxes; the device's matches at once, then each server's, a page at a time |
 | `AppModel+AllInboxes.swift`   | All inboxes: every account's inbox merged, a page more as it scrolls         |
 | `AppModel+Messages.swift`     | One row per message: its lists, what a message's row opens, and what follows a change to one |
-| `AppModel+Categories.swift`   | Inbox categories: each account's style, the names, "Always show in…", important mail only |
+| `AppModel+Categories.swift`   | Inbox categories: each account's style, "Always show in…", important mail only |
 | `AppModel+AttachmentFlags.swift` | Paperclips on Gmail rows: asked in the background after a page lands, a run of 50 at a time, one call per account |
 | `AppModel+Labels.swift`       | Labels: list, create, rename, delete, put on or take off, Move to            |
 | `AppModel+Selection.swift`    | Selecting threads in a list: pick, Shift to extend, Select all (pages load), what the bar offers (`BulkOptions`) |
@@ -123,7 +125,7 @@ none of these lists: offline there is what this run listed, else `Listing.isUnav
 off forgets every list (`rowsGeneration`), so no page of the other kind lands.
 
 **Inbox categories** (`AppModel+Categories`, `SplitCategory`). The engine's `mailboxes` say which categories an account
-has (`splits`). Gmail's keep Gmail's names until a style is chosen on this iPhone (`CategoryStore`). Sort on Gmail too is
+has (`splits`): none until a style is chosen, on Gmail too. Sort on Gmail too is
 never turned on but by its own switch, after asking; the engine doesn't say when Gmail refused a move, so no words claim one.
 A Microsoft account that tells of important mail only is not pushed: the extension can't tell which mail that is.
 

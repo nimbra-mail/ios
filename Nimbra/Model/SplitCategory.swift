@@ -1,10 +1,9 @@
 import NimbraCore
 import SwiftUI
 
-/// A category an inbox is divided in, in the order the Mac shows them: Gmail's own three
-/// (People, Notifications and Newsletters once the person chose Categories), or Important
-/// and Other, as the account's style has it (`CategoryStyle`). An account without a style
-/// has none but Gmail's: its inbox is one list.
+/// A category an inbox is divided in, in the order the Mac shows them: People, Notifications
+/// and Newsletters, or Important and Other, as the account's style has it (`CategoryStyle`).
+/// Off, as it is until the person chooses, the inbox is one list.
 nonisolated enum SplitCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// The engine's `Priority`: people and one-off system mail. Never Gmail's `Important`.
     case important
@@ -16,16 +15,15 @@ nonisolated enum SplitCategory: String, CaseIterable, Identifiable, Hashable, Se
 
     var id: Self { self }
 
-    /// Gmail's own categories: what a Gmail account shows until another style is chosen.
-    static let gmail: [SplitCategory] = [.primary, .updates, .promotions]
+    /// What the Categories style divides an inbox in.
+    static let categories: [SplitCategory] = [.primary, .updates, .promotions]
 
-    /// Its name; `asGmail`, as Gmail names its own (`AppModel.namesAsGmail`).
-    func title(asGmail: Bool) -> LocalizedStringResource {
+    var title: LocalizedStringResource {
         switch self {
         case .important: "Important"
-        case .primary: asGmail ? "Primary" : "People"
-        case .updates: asGmail ? "Updates" : "Notifications"
-        case .promotions: asGmail ? "Promotions" : "Newsletters"
+        case .primary: "People"
+        case .updates: "Notifications"
+        case .promotions: "Newsletters"
         case .other: "Other"
         }
     }
@@ -40,7 +38,7 @@ nonisolated enum SplitCategory: String, CaseIterable, Identifiable, Hashable, Se
         }
     }
 
-    /// What names it where the place is kept (`PlaceStore`): Gmail's label for its own.
+    /// What names it where the place is kept (`PlaceStore`): Gmail's label for the ones it has.
     var saved: String {
         switch self {
         case .important: "priority"

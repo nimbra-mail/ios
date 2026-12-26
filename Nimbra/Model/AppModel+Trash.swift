@@ -13,8 +13,10 @@ extension AppModel {
         case failed
     }
 
-    /// Deletes a thread for good, from the server too: it leaves every list at once and
-    /// comes back when the server refuses. Already gone counts as deleted. Network.
+    /// Deletes what a thread has in Trash (else in Spam) for good, from the server too: it
+    /// leaves every list at once and comes back when the server refuses. Messages it has
+    /// elsewhere stay, and are listed again at the next refresh. Already gone counts as
+    /// deleted. Network.
     @discardableResult
     func deleteForever(_ id: MailThread.ID) async -> DeleteOutcome {
         guard let host else { return .failed }
@@ -33,6 +35,7 @@ extension AppModel {
             return .failed
         }
         reached(id.account)
+        forgetLeftOutsideBins(id)
         snoozedThreads[id.account]?.removeAll { $0.id == id }
         await loadCachedCounts(id.account)
         show(Toast(icon: .trash, text: String(localized: "Deleted forever")))

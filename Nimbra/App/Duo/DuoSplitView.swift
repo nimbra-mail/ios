@@ -139,7 +139,7 @@ struct DuoSplitView: View {
             switch chosen {
             case .tab(let tab):
                 navigation.tab = tab
-                if tab == .mailboxes, navigation.mailbox == nil, app.showsEveryAccount {
+                if tab == .mailboxes, navigation.mailboxPath.isEmpty, app.showsEveryAccount {
                     navigation.mailbox = .allInboxes
                 }
             case .compose:
@@ -177,7 +177,9 @@ struct DuoSplitView: View {
         case .mailboxes:
             // A mailbox opens beside them, not over them.
             MailboxesView(path: .constant([]))
-                .environment(\.opensMailbox) { key in navigation.mailbox = key }
+                .environment(\.opensMailbox) { page in
+                    if navigation.mailboxPath.first != page { navigation.mailboxPath = [page] }
+                }
         }
     }
 
@@ -194,9 +196,12 @@ struct DuoSplitView: View {
     private func detailContent(window: CGSize, sky: DuoSky, origin: CGPoint) -> some View {
         switch navigation.tab {
         case .mailboxes:
-            // Its threads open in this column, over its list.
+            // A mailbox's threads open in this column, over its list; Scheduled's in Compose.
             // All inboxes, picked in Mailboxes (this run or the last), until another is chosen.
-            if let mailbox = navigation.mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
+            if let scheduled = navigation.scheduled {
+                NavigationStack { ScheduledView(list: scheduled) }
+                    .id(scheduled)
+            } else if let mailbox = navigation.mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
                 NavigationStack(path: Binding(get: { navigation.mailboxThreadPath }, set: { path in
                     if navigation.mailbox == nil, !path.isEmpty { navigation.mailbox = mailbox }
                     navigation.mailboxThreadPath = path
