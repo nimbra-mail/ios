@@ -149,6 +149,7 @@ extension AppModel {
             reached(sender.account)
         }
         await afterAnswer(answered)
+        if accept { filterAgain(sender.account) }
     }
 
     /// Undo on the toast: that sender waits again, and their mail is off the inbox, or out of

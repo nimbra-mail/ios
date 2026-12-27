@@ -123,6 +123,18 @@ struct GatekeeperTests {
         #expect(app.toast?.action != nil)
     }
 
+    @Test func mailLetInIsFiltered() async {
+        let (app, engine) = await started()
+        await app.filterSweep?.value
+        let sweeps = { engine.calls.count { $0 == "sweep g1" } }
+        let before = sweeps()
+        await app.answerSender(of: id("g1", "hotel"), accept: false)
+        #expect(sweeps() == before)
+        await app.answerSender(of: id("g1", "nora1"), accept: true)
+        for _ in 0..<1000 where sweeps() == before { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(sweeps() == before + 1)
+    }
+
     @Test func blockSendsThemToBlockedAndNotTheInbox() async {
         let (app, engine) = await started()
         await app.answerSender(of: id("g1", "hotel"), accept: false)

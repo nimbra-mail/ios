@@ -231,6 +231,16 @@ extension AppModel {
         }
     }
 
+    /// Filters an account's inbox again, once a sweep under way is done: Gatekeeper let mail in
+    /// that its filters left alone while it waited.
+    func filterAgain(_ account: Account.ID) {
+        Task {
+            await filterSweep?.value
+            sweptFilters.remove(account)
+            startFilterSweep()
+        }
+    }
+
     /// Network.
     private func sweepFilters() async {
         for account in accounts.map(\.id) where !sweptFilters.contains(account) {
