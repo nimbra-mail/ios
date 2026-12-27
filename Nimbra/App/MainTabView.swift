@@ -147,7 +147,7 @@ struct MainTabView: View {
                 if usesFloatingSidebar {
                     if let key = navigation.mailbox {
                         MailboxListView(
-                            key: key, portraitPath: $navigation.mailboxThreadPath,
+                            key: key, portraitPath: $navigation.mailboxPages,
                             onPortraitAccountSelected: { navigation.list = .inbox }
                         )
                         .id(key)
@@ -172,11 +172,11 @@ struct MainTabView: View {
                 // MARK: First sync
                 // Where the toast sits, while none is up; an open thread has mail, so not
                 // over its bar.
-                if app.toast == nil, !toastHost.isShown {
+                if app.windowToast == nil, !toastHost.isShown {
                     FirstSyncNotice(key: app.inboxKey)
                 }
                 // A thread shows it over its action bar instead (`ThreadToastHost`).
-                if let toast = app.toast, !toastHost.isShown {
+                if let toast = app.windowToast, !toastHost.isShown {
                     ToastView(toast: toast) { action in
                         Task { await app.run(action) }
                     }
@@ -190,9 +190,9 @@ struct MainTabView: View {
             }
             .offset(y: -tabBarRoom)
         }
-        .animation(.smooth(duration: 0.25), value: app.toast)
+        .animation(.smooth(duration: 0.25), value: app.windowToast)
         .environment(\.threadToastHost, toastHost)
-        .environment(\.inboxZeroToastTop, app.toast == nil || toastHost.isShown ? nil : toastTop)
+        .environment(\.inboxZeroToastTop, app.windowToast == nil || toastHost.isShown ? nil : toastTop)
         .environment(\.phoneTabBar, bar)
         .environment(\.tabBarRoom, tabBarRoom)
         .foldsSpacesOnTap(bar)

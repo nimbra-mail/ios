@@ -143,9 +143,11 @@ extension AppModel {
     /// with the account's counts and labels. Network.
     func refresh(_ key: ListingKey) async {
         if listsMessages(key.mailbox) {
+            let answers = gatekeeperGeneration
             async let behind: Void = refreshBehindMessages(key)
             await refreshMessages(key)
             await behind
+            await inboxRefreshed(key, answers: answers)
             return
         }
         // What the device keeps first, whichever asks first (the launch's inbox, or the
@@ -153,6 +155,8 @@ extension AppModel {
         if listings[key] == nil { await loadCached(key) }
         guard listings[key]?.isRefreshing != true else { return }
         let generation = rowsGeneration
+        // MARK: Gatekeeper
+        let answers = gatekeeperGeneration
         listings[key, default: Listing()].isRefreshing = true
         defer { if generation == rowsGeneration { listings[key]?.isRefreshing = false } }
         let started = clock.now()
@@ -190,6 +194,7 @@ extension AppModel {
         listings[key] = listing
         if isInbox { publishInbox(key.account, threads: threads, hasMore: page.nextPage != nil, revision: revision, generation: space) }
         askAttachmentFlags(key)
+        await inboxRefreshed(key, answers: answers)
     }
 
     /// The next page of a mailbox, kept after what is listed. Network.

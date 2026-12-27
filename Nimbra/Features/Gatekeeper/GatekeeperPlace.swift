@@ -21,6 +21,16 @@ struct GatekeeperPlace {
     }
 }
 
+extension GatekeeperPlace {
+    /// Pushed over the inbox `key` lists, in its stack's `pages`.
+    init(key: ListingKey?, pages: Binding<[MailboxNavigation.MailboxPage]>) {
+        self.init(
+            key: key, open: { pages.wrappedValue = [.gatekeeper] }, leaveThread: { pages.wrappedValue = [.gatekeeper] },
+            close: { pages.wrappedValue = [] }
+        )
+    }
+}
+
 extension EnvironmentValues {
     /// Nil where an inbox does not open Gatekeeper.
     @Entry var gatekeeper: GatekeeperPlace? = nil

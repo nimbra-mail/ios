@@ -129,6 +129,15 @@ nonisolated final class FakeEngine: MailEngine {
         /// Each account's labels (the Mailboxes' labels section), by id and name.
         var labels: [String: [NimbraCore.Label]] = [:]
         var blocked: [String: [String]] = [:]
+        // MARK: Filters (`FakeEngine+Filters`)
+        var filters: [String: [MailFilter]] = [:]
+        /// What `filterProblem` answers.
+        var filterProblem: FilterProblem?
+        /// How much mail each search catches (others: none), what `applyFilter` changes, and
+        /// what each account's sweep does.
+        var matching: [String: UInt32] = [:]
+        var applied: UInt32 = 0
+        var swept: [String: UInt32] = [:]
         var allInboxes: [NimbraCore.ThreadRow] = []
         var allInboxesPageRows: [NimbraCore.ThreadRow]?
         /// Every account's other mailboxes (Starred, Sent…), by mailbox.
@@ -1205,6 +1214,8 @@ nonisolated final class FakeEngine: MailEngine {
 
     func moveToLabel(accountId: String, threadId: String, labelId: String, from: Mailbox) throws {
         try record("moveToLabel \(threadId) \(labelId) \(from)", "moveToLabel")
+        // As the engine: out of the inbox, it waits no more.
+        if from.isInboxLike { state.withLock { $0.held[accountId]?.removeAll { $0.id == threadId } } }
     }
 
     func blockSender(accountId: String, address: String, threadId: String?, from: Mailbox) throws {

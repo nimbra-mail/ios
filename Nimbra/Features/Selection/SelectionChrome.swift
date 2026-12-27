@@ -100,7 +100,7 @@ private struct SelectionBar: ViewModifier {
             .safeAreaBar(edge: .bottom) {
                 if selecting {
                     VStack(spacing: 8) {
-                        if sitsOnTabBar, toastHost != nil, let toast = app.toast {
+                        if sitsOnTabBar, toastHost != nil, let toast = app.windowToast {
                             ToastView(toast: toast, bottomGap: 0) { action in
                                 Task { await app.run(action) }
                             }
@@ -109,7 +109,7 @@ private struct SelectionBar: ViewModifier {
                         }
                         SelectionActionBar(sitsOnTabBar: sitsOnTabBar, labelling: $labelling, snoozing: snoozeBinding(), deleting: $deleting)
                     }
-                    .animation(.smooth(duration: 0.25), value: app.toast)
+                    .animation(.smooth(duration: 0.25), value: app.windowToast)
                     .onAppear { if sitsOnTabBar { toastHost?.show(by: Owner()) } }
                     .onDisappear { if sitsOnTabBar { toastHost?.leave(by: Owner()) } }
                     .transition(.move(edge: .bottom).combined(with: .opacity))

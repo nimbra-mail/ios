@@ -42,6 +42,12 @@ struct RegularSplitView: View {
         }
     }
 
+    /// The list's first thread. None over Gatekeeper: a mail nobody tapped would open, and be
+    /// marked read, as each sender is answered.
+    private var firstPreview: MailThread.ID? {
+        navigation.showsGatekeeper ? nil : app.threads(in: list).first?.id
+    }
+
     /// Fullscreen only while there is a thread to show. The list is available even
     /// on the update that clears the selection, before the change handler runs.
     private var isThreadFullScreen: Bool { wantsThreadFullScreen && selection.wrappedValue != nil }
@@ -75,14 +81,18 @@ struct RegularSplitView: View {
                previous.contains(thread) || app.thread(thread) == nil {
                 navigation.readerThread = nil
             }
-            if previewThread.map({ !ids.contains($0) }) ?? true { previewThread = ids.first }
+            if previewThread.map({ !ids.contains($0) }) ?? true { previewThread = firstPreview }
+        }
+        // Back to the inbox from Gatekeeper, with no thread left open.
+        .onChange(of: navigation.showsGatekeeper) { _, shows in
+            if !shows, selection.wrappedValue == nil { previewThread = firstPreview }
         }
         .onChange(of: selection.wrappedValue) { _, selected in
             if selected == nil, wantsThreadFullScreen { setFullScreen(false) }
         }
         .onChange(of: list) { _, _ in
             app.inboxMergesAccounts = false
-            previewThread = app.threads(in: list).first?.id
+            previewThread = firstPreview
             withAnimation(.smooth) { floatsSidebar = false }
         }
         .onChange(of: app.accountID) {
@@ -101,7 +111,7 @@ struct RegularSplitView: View {
         .overlay(alignment: .bottom) {
             VStack(spacing: 0) {
                 // MARK: First sync: where the toast sits, while none is up.
-                if let toast = app.toast {
+                if let toast = app.windowToast {
                     ToastView(toast: toast, maxWidth: 480) { action in
                         Task { await app.run(action) }
                     }
@@ -120,8 +130,8 @@ struct RegularSplitView: View {
             // A Duo reader also has its actions at the bottom of this window.
             .padding(.bottom, 12 + (hasReaderFooter ? ThreadColumn.footerHeight : 0))
         }
-        .environment(\.inboxZeroToastTop, app.toast == nil ? nil : toastTop)
-        .animation(.smooth(duration: 0.25), value: app.toast)
+        .environment(\.inboxZeroToastTop, app.windowToast == nil ? nil : toastTop)
+        .animation(.smooth(duration: 0.25), value: app.windowToast)
         // MARK: Keyboard
         // ↓ ↑, ⌦ ⌘⌫ and Esc beside the menu's keys, outside the columns' stacks.
         .background { MailKeyAlternates() }

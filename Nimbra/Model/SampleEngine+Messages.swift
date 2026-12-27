@@ -87,7 +87,12 @@ nonisolated extension SampleEngine {
     func searchMessages(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
         if offline { throw NimbraError.Offline }
         let found = try search(accountId: accountId, query: query, page: page, limit: limit)
-        return ThreadPage(threads: try messages(of: found.threads, in: accountId).map(\.row), nextPage: nil)
+        // In a conversation found by who wrote, the messages of theirs.
+        let senders = FilterMatch(query: query).lines.filter { $0.kind == .from }.map(\.values)
+        let rows = try messages(of: found.threads, in: accountId).map(\.row).filter { row in
+            senders.allSatisfy { $0.contains { "\(row.sender) \(row.senderAddress ?? "")".localizedStandardContains($0) } }
+        }
+        return ThreadPage(threads: rows, nextPage: nil)
     }
 
     /// The sample rows already say.

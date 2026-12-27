@@ -22,6 +22,7 @@ extension AppModel {
     func snooze(_ id: MailThread.ID, until date: Date, onlyIfNoReply: Bool = false) async -> SnoozeUndo? {
         let shown = thread(id)
         let before = listings
+        let waiting = waitingMail.first { $0.id == id }
         var places: [ListingKey: Int] = [:]
         for (key, listing) in listings where key.account == id.account || key.isEveryAccount {
             if let index = listing.threads.firstIndex(where: { $0.id == id }) { places[key] = index }
@@ -33,6 +34,7 @@ extension AppModel {
         guard done != nil else {
             listings = before
             forgetLeft(id)
+            await waitsAgain(waiting)
             return nil
         }
         await loadSnoozed(id.account)

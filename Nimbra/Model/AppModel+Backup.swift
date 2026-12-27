@@ -86,6 +86,8 @@ extension AppModel {
             if added.contains(account.email.lowercased()), !account.isOff { signedOut.insert(account.id) }
             await loadSignatures(account.id)
         }
+        // MARK: Filters: the file's were added to those here.
+        await loadAllFilters()
         // The file's per-account switches and Spaces: the badge, the returns and the pushes.
         await notificationPreferencesChanged()
         if accountID != nil { await showInbox() }
@@ -123,6 +125,9 @@ extension AppModel {
         }
         if !review.added.isEmpty {
             sentence += " " + String(localized: "Sign in to \(listed(review.added)) in Settings › Accounts.")
+        }
+        if review.filtersLeftOut > 0 {
+            sentence += " " + String(localized: "\(Int(review.filtersLeftOut)) filters could not be added.", comment: "Settings › Backup, after importing.")
         }
         return sentence + leftOutTemplates(review)
     }

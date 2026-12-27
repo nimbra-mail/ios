@@ -49,7 +49,9 @@ struct FlowLayout: Layout {
                 line = Line()
             }
             line.width += (line.indices.isEmpty ? 0 : spacing) + itemWidth
-            line.height = max(line.height, ideal.height)
+            // Wider than a whole line, its text wraps: as tall as it is at that width.
+            let height = ideal.width > width ? subviews[index].sizeThatFits(.init(width: width, height: nil)).height : ideal.height
+            line.height = max(line.height, height)
             line.indices.append(index)
             line.widths.append(itemWidth)
         }

@@ -22,6 +22,13 @@ extension AppModel {
         get { alert != nil && addingAccount == nil && !showsSettings }
         set { if !newValue { alert = nil } }
     }
+
+    /// The toast Settings shows over its pages: only what its filters say. Any other (Undo
+    /// send) stays in the window, where its action can open what it needs to.
+    var settingsToast: Toast? { showsSettings && toast?.isAboutFilters == true ? toast : nil }
+
+    /// The toast the window shows: the one up, unless Settings has it.
+    var windowToast: Toast? { settingsToast == nil ? toast : nil }
 }
 
 extension MailError {

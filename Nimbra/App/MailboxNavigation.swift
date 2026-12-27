@@ -56,6 +56,16 @@ nonisolated struct MailboxNavigation {
         }
     }
 
+    /// What is open over the mailbox shown beside Mailboxes on the Duo: Gatekeeper when it is
+    /// open, then the threads.
+    var mailboxPages: [MailboxPage] {
+        get { mailbox == nil ? [] : Array(mailboxPath.dropFirst()) }
+        set {
+            guard let mailbox else { return }
+            mailboxPath = [.mailbox(mailbox)] + newValue
+        }
+    }
+
     /// The Inbox's stack: Gatekeeper when it is open, then the threads.
     var inboxPages: [MailboxPage] {
         get { (showsInboxGatekeeper ? [.gatekeeper] : []) + inboxPath.map(MailboxPage.thread) }

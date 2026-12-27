@@ -22,6 +22,10 @@ struct BackupReviewSheet: View {
                     if review.spaces > 0 {
                         GroupFootnote(Text("Its \(Int(review.spaces)) Spaces replace yours.", comment: "Settings › Backup › Import: the file brings its own Spaces (two or more)."))
                     }
+                    // MARK: Filters: the file's join those here.
+                    if review.filters > 0 {
+                        GroupFootnote(filters)
+                    }
                     addresses("ACCOUNTS ON THIS IPHONE", review.accounts, icon: .user)
                     if !review.added.isEmpty {
                         addresses("ADDED, SIGNED OUT", review.added, icon: .plus)
@@ -57,6 +61,15 @@ struct BackupReviewSheet: View {
         review.accounts.isEmpty
             ? Text("Your preferences become the ones in “\(pending.name)”.")
             : Text("Your preferences become the ones in “\(pending.name)”, and so do the signatures, addresses and label colors of \(AppModel.listed(review.accounts)).")
+    }
+
+    /// The filters it adds, and how many of them move mail to Trash, as the Mac's dialog says it.
+    private var filters: Text {
+        var said = String(localized: "It adds \(Int(review.filters)) filters to yours.", comment: "Settings › Backup › Import.")
+        if review.trashFilters > 0 {
+            said += " " + String(localized: "\(Int(review.trashFilters)) of them move mail to Trash.", comment: "Settings › Backup › Import: of the filters it adds.")
+        }
+        return Text(verbatim: said)
     }
 
     @ViewBuilder

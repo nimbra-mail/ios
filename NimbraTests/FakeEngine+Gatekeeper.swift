@@ -6,7 +6,8 @@ import Synchronization
 /// The Gatekeeper calls, kept as the engine keeps them, each change recorded.
 nonisolated extension FakeEngine {
     func screenerOn(accountId: String) throws -> Bool {
-        state.withLock { $0.screening.contains(accountId) }
+        try failing("screenerOn")
+        return state.withLock { $0.screening.contains(accountId) }
     }
 
     func setScreener(accountId: String, on: Bool) throws {
@@ -52,6 +53,11 @@ nonisolated extension FakeEngine {
             let taken = Self.take(accountId, address, in: &state)
             state.cached[key, default: []] += taken
             state.fresh[key]?.threads += taken
+            state.allInboxes += taken.map { row in
+                var row = row
+                row.accountId = accountId
+                return row
+            }
         }
     }
 
@@ -70,6 +76,7 @@ nonisolated extension FakeEngine {
             let (ids, key) = (Set(rows.map(\.id)), ListingKey(account: accountId, mailbox: .inbox))
             state.cached[key]?.removeAll { ids.contains($0.id) }
             state.fresh[key]?.threads.removeAll { ids.contains($0.id) }
+            state.allInboxes.removeAll { $0.accountId == accountId && ids.contains($0.id) }
             state.blocked[accountId]?.removeAll { $0.lowercased() == address.lowercased() }
             state.held[accountId, default: []] += rows
         }

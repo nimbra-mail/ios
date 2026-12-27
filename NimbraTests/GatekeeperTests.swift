@@ -35,6 +35,20 @@ struct GatekeeperTests {
         #expect(app.waitingMail.map(\.id.thread) == ["late"])
     }
 
+    @Test func someoneFoundToBeKnownIsInTheInboxAtOnce() async {
+        let (app, engine) = await started()
+        engine.state.withLock { state in
+            let known = state.held["g1"]?.filter { $0.id == "hotel" } ?? []
+            state.cached[ListingKey(account: "g1", mailbox: .inbox), default: []] += known
+            var held = state.held
+            held["g1"]?.removeAll { $0.id == "hotel" }
+            state.heldFresh = held
+        }
+        await app.checkWaitingMail()
+        #expect(!app.isWaiting(id("g1", "hotel")))
+        #expect(lists("hotel", in: app))
+    }
+
     @Test func offlineTheListKeepsWhoTheDeviceKnows() async {
         let (app, engine) = await started()
         engine.fail("checkScreener", with: .Offline)
@@ -109,6 +123,18 @@ struct GatekeeperTests {
         #expect(app.toast?.action != nil)
     }
 
+    @Test func mailLetInIsFiltered() async {
+        let (app, engine) = await started()
+        await app.filterSweep?.value
+        let sweeps = { engine.calls.count { $0 == "sweep g1" } }
+        let before = sweeps()
+        await app.answerSender(of: id("g1", "hotel"), accept: false)
+        #expect(sweeps() == before)
+        await app.answerSender(of: id("g1", "nora1"), accept: true)
+        for _ in 0..<1000 where sweeps() == before { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(sweeps() == before + 1)
+    }
+
     @Test func blockSendsThemToBlockedAndNotTheInbox() async {
         let (app, engine) = await started()
         await app.answerSender(of: id("g1", "hotel"), accept: false)
@@ -174,6 +200,97 @@ struct GatekeeperTests {
         while !engine.calls.contains("letSenderIn g1 nora@example.com") { await Task.yield() }
     }
 
+    @Test func undoOfABlockOfflineSaysSoAndIsOfferedAgain() async throws {
+        let (app, engine) = await started()
+        await app.answerSender(of: id("g1", "hotel"), accept: false)
+        let undo = try #require(app.toastUndos.values.first)
+        engine.fail("undoSenderAnswer", with: .Offline)
+        await undo()
+        #expect(app.toast?.text == "You’re offline. Undoing a block needs a connection.")
+        #expect(app.toast?.action != nil)
+        #expect(!app.isWaiting(id("g1", "hotel")))
+        let again = try #require(app.toastUndos.values.first)
+        await again()
+        #expect(app.isWaiting(id("g1", "hotel")))
+    }
+
+    // MARK: A refresh under way
+
+    @Test func aRefreshUnderWayKeepsTheAnswerAndItsUndo() async throws {
+        let (app, engine) = await started()
+        // Its rows are read before the answer, and listed after it.
+        try await refreshing(app, engine) { await app.answerSender(of: id("g1", "nora1"), accept: true) }
+        #expect(lists("nora1", in: app))
+        #expect(lists("nora2", in: app))
+        #expect(!app.isWaiting(id("g1", "nora1")))
+
+        let undo = try #require(app.toastUndos.values.first)
+        try await refreshing(app, engine) { await undo() }
+        #expect(!lists("nora1", in: app))
+        #expect(lists("known", in: app))
+        #expect(app.isWaiting(id("g1", "nora1")))
+    }
+
+    @Test func aRefreshOfAllInboxesUnderWayKeepsTheAnswer() async {
+        let (app, engine) = await started()
+        var known = Fixture.row("known")
+        known.accountId = "g1"
+        let rows = [known]
+        engine.state.withLock { state in
+            state.allInboxes = rows
+            state.allInboxesPageRows = rows
+        }
+        await app.showAllInboxes()
+        let gate = DispatchSemaphore(value: 0)
+        let (asks, asking) = AsyncStream.makeStream(of: Mailbox.self)
+        engine.state.withLock { state in
+            state.everyGate = gate
+            state.everyStarted = asking
+        }
+        let merging = Task { await app.refreshAllInboxes() }
+        for await _ in asks { break }
+        // The account's own refresh does not get through.
+        engine.fail("refreshMailbox", with: .Offline, times: 50)
+        await app.answerSender(of: id("g1", "hotel"), accept: true)
+        engine.state.withLock { state in
+            state.everyGate = nil
+            state.everyStarted = nil
+        }
+        gate.signal()
+        await merging.value
+        #expect(Set(app.allInboxesListing?.threads.map(\.id.thread) ?? []) == ["hotel", "known"])
+    }
+
+    // MARK: Moved and snoozed
+
+    @Test func moveToTakesAWaitingMailOutOfTheInbox() async throws {
+        let (app, engine) = await started()
+        await app.loadMailboxes("g1")
+        let label = try #require(app.labels("g1").first)
+        #expect(app.source(of: id("g1", "hotel")) == .inbox)
+        await app.move(id("g1", "hotel"), to: label)
+        #expect(engine.calls.contains("moveToLabel hotel \(label.id) inbox"))
+        #expect(app.waitingMail(in: gmailInbox).map(\.id.thread) == ["nora2", "nora1"])
+    }
+
+    @Test func aRefusedMoveLeavesItWaiting() async throws {
+        let (app, engine) = await started()
+        await app.loadMailboxes("g1")
+        let label = try #require(app.labels("g1").first)
+        engine.fail("moveToLabel", with: .Failed(message: "The server said no."), times: 5)
+        await app.move(id("g1", "hotel"), to: label)
+        #expect(app.waitingMail(in: gmailInbox).map(\.id.thread) == ["nora2", "hotel", "nora1"])
+        #expect(app.thread(id("g1", "hotel"))?.labels.contains(label.name) == false)
+    }
+
+    @Test func aRefusedSnoozeLeavesItWaiting() async {
+        let (app, engine) = await started()
+        engine.fail("snooze", with: .Failed(message: "The server said no."), times: 5)
+        let undo = await app.snooze(id("g1", "hotel"), until: Date(timeIntervalSince1970: 1_900_000_000))
+        #expect(undo == nil)
+        #expect(app.waitingMail(in: gmailInbox).map(\.id.thread) == ["nora2", "hotel", "nora1"])
+    }
+
     // MARK: Settings
 
     @Test func theSwitchTurnsItOnAndOff() async {
@@ -211,7 +328,40 @@ struct GatekeeperTests {
         #expect(!app.pushTellsTooMuch("g1"))
     }
 
+    @Test func aGatekeeperThatCannotBeReadStaysAsItWasAndIsNotPushed() async {
+        let (app, engine) = await started()
+        await app.loadGatekeeper()
+        #expect(!app.pushTellsTooMuch("o1"))
+        engine.fail("screenerOn", with: .Failed(message: "disk"), times: 100)
+        await app.loadGatekeeper()
+        #expect(app.gatekeeperOn == ["g1", "i1"])
+        #expect(app.pushTellsTooMuch("o1"))
+        engine.state.withLock { $0.failures["screenerOn"] = nil }
+        await app.loadGatekeeper()
+        #expect(app.gatekeeperOn == ["g1", "i1"])
+        #expect(!app.pushTellsTooMuch("o1"))
+    }
+
     // MARK: Fixtures
+
+    private func lists(_ thread: String, in app: AppModel) -> Bool {
+        app.listings[gmailInbox]?.threads.contains { $0.id.thread == thread } == true
+    }
+
+    /// Runs `change` while a refresh of the Gmail inbox has read its rows and not listed them yet.
+    private func refreshing(_ app: AppModel, _ engine: FakeEngine, _ change: () async -> Void) async throws {
+        let gate = DispatchSemaphore(value: 0)
+        func asked() -> Int { engine.calls.count { $0 == "counts g1" } }
+        let before = asked()
+        engine.state.withLock { $0.countsGate = gate }
+        let refresh = Task { await app.refresh(gmailInbox) }
+        let started = await eventually { asked() > before }
+        await change()
+        engine.state.withLock { $0.countsGate = nil }
+        gate.signal()
+        await refresh.value
+        try #require(started)
+    }
 
     private func id(_ account: String, _ thread: String) -> Nimbra.MailThread.ID {
         Nimbra.MailThread.ID(account: account, thread: thread)

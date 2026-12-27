@@ -146,13 +146,20 @@ extension AppModel {
     /// rows it had; all of them failing is the error.
     /// Network.
     func refreshEvery(_ mailbox: Mailbox) async {
-        if listsMessages(mailbox) { return await refreshEveryMessages(mailbox) }
         let key = ListingKey.every(mailbox)
+        if listsMessages(mailbox) {
+            let answers = gatekeeperGeneration
+            await refreshEveryMessages(mailbox)
+            await inboxRefreshed(key, answers: answers)
+            return
+        }
         await loadCachedEvery(mailbox)
         guard listings[key]?.isRefreshing != true else { return }
         // MARK: Spaces: started for the Space shown; another shown by the time it lands, it
         // keeps nothing (rows, unread, first syncs), nor touches that Space's list.
         let generation = spaceGeneration
+        // MARK: Gatekeeper
+        let answers = gatekeeperGeneration
         listings[key, default: Listing()].isRefreshing = true
         defer { if generation == spaceGeneration { listings[key]?.isRefreshing = false } }
         let perAccount = everyPerAccount[mailbox] ?? Self.allInboxesPage
@@ -214,6 +221,7 @@ extension AppModel {
         listing.isFresh = true
         listings[key] = listing
         askAttachmentFlags(key)
+        await inboxRefreshed(key, answers: answers)
     }
 
     /// Every account's `mailbox` as kept on the device, when nothing lists it yet. All
@@ -289,7 +297,7 @@ extension AppModel {
     }
 
     /// Each account's label names, by account.
-    private var labelNamesByAccount: [Account.ID: [String: String]] {
+    var labelNamesByAccount: [Account.ID: [String: String]] {
         Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, labelNames($0.id)) })
     }
 

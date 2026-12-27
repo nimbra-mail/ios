@@ -125,9 +125,14 @@ final class AppModel {
     @ObservationIgnored var waitingRevision = 0
     /// Senders whose answer is on its way to the engine: they no longer show as waiting.
     @ObservationIgnored var answeringSenders: Set<WaitingSender> = []
+    /// Bumped once an answer, its Undo or a switch is done: an inbox refresh that started before
+    /// it lists the inbox again (`inboxRefreshed`).
+    @ObservationIgnored var gatekeeperGeneration = 0
     /// The accounts whose Gatekeeper is on, as last read or set, and those being changed.
     var gatekeeperOn: Set<Account.ID> = []
     var changingGatekeeper: Set<Account.ID> = []
+    /// The accounts whose Gatekeeper could not be read: on, as far as push goes.
+    var gatekeeperUnknown: Set<Account.ID> = []
 
     // MARK: Templates
 
@@ -275,6 +280,14 @@ final class AppModel {
     var snoozes: [Account.ID: [SnoozedThread]] = [:]
     /// Each account's blocked addresses.
     var blockedSenders: [Account.ID: [String]] = [:]
+    /// Each account's filters, in the order they run (`AppModel+Filters`); nil until read.
+    var filters: [Account.ID: [MailFilter]] = [:]
+    /// The accounts whose filters could not be read the last time: they may have some.
+    @ObservationIgnored var unreadableFilters: Set<Account.ID> = []
+    /// The accounts whose mail that arrived while Nimbra was closed was filtered, this run.
+    @ObservationIgnored var sweptFilters: Set<Account.ID> = []
+    /// The sweep under way.
+    @ObservationIgnored var filterSweep: Task<Void, Never>?
     /// Where the last search's next page starts in each account that has one.
     var searchNextPages: [Account.ID: String] = [:]
     /// The last search, counted: what an earlier one finds is dropped.

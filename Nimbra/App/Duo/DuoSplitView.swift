@@ -71,7 +71,7 @@ struct DuoSplitView: View {
                     detail(window: window, sky: sky, origin: CGPoint(x: listWidth + 1, y: 0))
                 }
                 .overlay(alignment: .bottom) {
-                    if let toast = app.toast {
+                    if let toast = app.windowToast {
                         // At the height it has above the list's 62 pt floating tab bar, so
                         // it also clears the reader's actions, which sit level with that bar,
                         // and Inbox zero's tab bar when the sky spans both columns.
@@ -84,8 +84,8 @@ struct DuoSplitView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                .environment(\.inboxZeroToastTop, app.toast == nil ? nil : toastTop)
-                .animation(.smooth(duration: 0.25), value: app.toast)
+                .environment(\.inboxZeroToastTop, app.windowToast == nil ? nil : toastTop)
+                .animation(.smooth(duration: 0.25), value: app.windowToast)
             case .portrait:
                 tabs { tab in
                     // At Inbox zero the sky fills both columns. Let the list be pulled
@@ -203,15 +203,18 @@ struct DuoSplitView: View {
             } else if navigation.showsTemplates {
                 NavigationStack { TemplatesView() }
             } else if let mailbox = navigation.mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
-                NavigationStack(path: Binding(get: { navigation.mailboxThreadPath }, set: { path in
-                    if navigation.mailbox == nil, !path.isEmpty { navigation.mailbox = mailbox }
-                    navigation.mailboxThreadPath = path
-                })) {
+                NavigationStack(path: pages(over: mailbox)) {
                     MailboxListView(key: mailbox)
-                        .navigationDestination(for: MailThread.ID.self) { id in
-                            ThreadView(id: id)
+                        .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
+                            switch page {
+                            case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, navigation.mailboxPages.contains(.gatekeeper))
+                            case .gatekeeper: GatekeeperView(key: mailbox)
+                            case .mailbox, .scheduled: EmptyView()
+                            }
                         }
                 }
+                .environment(\.pushesMailboxPages, true)
+                .environment(\.gatekeeper, GatekeeperPlace(key: mailbox, pages: pages(over: mailbox)))
                 .id(mailbox)
             } else {
                 DuoInboxColumn(selection: Binding(get: { nil }, set: { id in
@@ -243,6 +246,17 @@ struct DuoSplitView: View {
             } else {
                 sky.at(origin)
             }
+        }
+    }
+
+    /// The stack over a mailbox's list. All inboxes shown because it was last time becomes the
+    /// mailbox picked once something opens over it.
+    private func pages(over mailbox: ListingKey) -> Binding<[MailboxNavigation.MailboxPage]> {
+        Binding {
+            navigation.mailboxPages
+        } set: { pages in
+            if navigation.mailbox == nil, !pages.isEmpty { navigation.mailbox = mailbox }
+            navigation.mailboxPages = pages
         }
     }
 
@@ -401,8 +415,8 @@ private struct ToastInset: ViewModifier {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     // MARK: First sync: where the toast sits, while none is up.
-                    if app.toast == nil { FirstSyncNotice(key: app.inboxKey) }
-                    if showsToast, let toast = app.toast {
+                    if app.windowToast == nil { FirstSyncNotice(key: app.inboxKey) }
+                    if showsToast, let toast = app.windowToast {
                         ToastView(toast: toast) { action in
                             Task { await app.run(action) }
                         }
@@ -412,7 +426,7 @@ private struct ToastInset: ViewModifier {
                     }
                 }
             }
-            .environment(\.inboxZeroToastTop, showsToast ? (app.toast == nil ? nil : toastTop) : inheritedToastTop)
-            .animation(.smooth(duration: 0.25), value: app.toast)
+            .environment(\.inboxZeroToastTop, showsToast ? (app.windowToast == nil ? nil : toastTop) : inheritedToastTop)
+            .animation(.smooth(duration: 0.25), value: app.windowToast)
     }
 }
