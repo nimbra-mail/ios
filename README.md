@@ -47,6 +47,7 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **One tap for the usual.** Done, Snooze, Reply and Forward float at the bottom of every thread.
 - **Snooze and reminders.** Later today, tomorrow, this weekend or next week, each with the time it comes back, or any date and time; **Only if nobody replies** makes it a reminder.
 - **Writing.** From any account, recipients as chips, the signature under what you write, and a formatting bar.
+- **Templates.** Keep the messages you write often: add one while you write, or start a new message with it from Mailboxes › Templates.
 - **Search, labels and blocking.** Search any account, file threads under labels, and send a sender's mail straight to Blocked.
 - **Every account in one place.** Accounts, the split inbox and the mailboxes in Mailboxes, with their counts. The inbox opens where you left it, including All inboxes. On an open iPhone Duo in portrait, each mailbox and conversation fills the screen, and Mailboxes opens over the list.
 - **Inbox zero.** The aurora and a line for the day when a category is empty. Pull down to check for new mail, even at Inbox zero.

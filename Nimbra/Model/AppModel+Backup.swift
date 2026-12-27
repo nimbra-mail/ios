@@ -124,7 +124,7 @@ extension AppModel {
         if !review.added.isEmpty {
             sentence += " " + String(localized: "Sign in to \(listed(review.added)) in Settings › Accounts.")
         }
-        return sentence
+        return sentence + leftOutTemplates(review)
     }
 
     /// Addresses as a sentence lists them: "a, b and c".

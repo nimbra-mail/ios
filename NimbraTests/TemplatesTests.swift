@@ -63,6 +63,20 @@ struct TemplatesTests {
         #expect(app.templates.count == 4)
     }
 
+    @Test func aSettingsBackupSaysWhatItDoesWithTemplates() {
+        let none = BackupReview(accounts: [], added: [], missing: [])
+        #expect(AppModel.addedTemplates(none) == nil)
+        #expect(AppModel.importedSentence("Settings.json", none) == "Imported from “Settings.json”.")
+
+        let one = BackupReview(accounts: [], added: [], missing: [], templates: 1, templatesLeftOut: 1)
+        #expect(AppModel.addedTemplates(one) == "It adds 1 template to yours.")
+        #expect(AppModel.importedSentence("Settings.json", one) == "Imported from “Settings.json”. 1 template could not be added.")
+
+        let more = BackupReview(accounts: [], added: [], missing: [], templates: 3, templatesLeftOut: 2)
+        #expect(AppModel.addedTemplates(more) == "It adds 3 templates to yours.")
+        #expect(AppModel.importedSentence("Settings.json", more) == "Imported from “Settings.json”. 2 templates could not be added.")
+    }
+
     // MARK: Search
 
     @Test func searchLooksAtTheNameAndTheSubjectOnly() async {
@@ -101,17 +115,15 @@ struct TemplatesTests {
         #expect(composer.from == app.defaultFrom)
         #expect(composer.to.isEmpty)
         #expect(composer.subject == "Notes from the studio")
-        #expect(composer.written == notes.html)
-        // Its text part goes out with it, even sent untouched.
-        #expect(composer.outgoing.body.contains("Launch on December 9"))
-        // Closing it asks, and swiping it away keeps it.
-        #expect(composer.hasContent)
-        #expect(composer.needsSave)
+        // Its message goes in through the editor's page, which says what is written: never the
+        // template's own HTML, which can hold more than the page shows.
+        #expect(composer.template == notes.html)
+        #expect(composer.written.isEmpty)
     }
 
     @Test func aPictureGoesOutWithTheMessage() {
         let composer = Composer(kind: .new, from: "g1")
-        composer.start(from: MailTemplate(id: "p", name: "Map", subject: "", html: "<div><img src=\"data:image/png;base64,AAAA\"></div>"))
+        composer.written = "<div><img src=\"data:image/png;base64,AAAA\"></div>"
         #expect(composer.outgoing.html?.contains("src=\"data:image/png;base64,AAAA\"") == true)
         #expect(composer.hasContent)
         #expect(composer.isWritten)
@@ -137,9 +149,26 @@ struct TemplatesTests {
         let (app, _) = await started()
         #expect(await app.replacesTemplate(named: "  quote   FOLLOW-UP "))
         #expect(await app.replacesTemplate(named: "Quote") == false)
-        _ = try await app.saveTemplate(named: "Quote follow-up", of: written()).get()
+        _ = try await app.saveTemplate(named: "Quote follow-up", of: written(), replacing: true).get()
         #expect(app.templates.map(\.id) == ["t1", "t2", "t3"])
         #expect(app.templates[1].kept.subject == "Workshop on January 14")
+    }
+
+    @Test func aTakenNameNobodyAgreedToReplaceSavesNothing() async throws {
+        let (app, engine) = await started()
+        #expect(await app.saveTemplate(named: "  quote   FOLLOW-UP ", of: written()).failure == .NameTaken)
+        #expect(app.templates[1].kept == quote)
+        // Left empty, it is Untitled, asked about the same way.
+        _ = try await app.saveTemplate(named: "", of: written()).get()
+        #expect(await app.saveTemplate(named: " ", of: written()).failure == .NameTaken)
+        #expect(app.templates.count == 4)
+        #expect(app.alert == nil)
+        // Taken since the sheet looked: the check is made with the save, not before it.
+        #expect(await app.replacesTemplate(named: "Workshop") == false)
+        let workshop = MailTemplate(id: "t8", name: "Workshop", subject: "", html: "<div>Kept.</div>")
+        engine.state.withLock { $0.templateBook.templates.append(workshop) }
+        #expect(await app.saveTemplate(named: "Workshop", of: written()).failure == .NameTaken)
+        #expect(app.templates.last?.kept == workshop)
     }
 
     @Test func withoutANameItIsUntitledWhichIsReplacedNext() async throws {
@@ -147,7 +176,7 @@ struct TemplatesTests {
         #expect(await app.replacesTemplate(named: " ") == false)
         #expect(try await app.saveTemplate(named: " ", of: written()).get() == "Untitled")
         #expect(await app.replacesTemplate(named: ""))
-        _ = try await app.saveTemplate(named: "", of: written()).get()
+        _ = try await app.saveTemplate(named: "", of: written(), replacing: true).get()
         #expect(app.templates.count == 4)
     }
 
@@ -203,7 +232,7 @@ struct TemplatesTests {
         #expect(full?.words == "You can have 100 templates. Delete one in Mailboxes › Templates.")
         #expect(app.templates.count == 100)
         // Replacing one still works.
-        #expect(await app.saveTemplate(named: "n5", of: composer).failure == nil)
+        #expect(await app.saveTemplate(named: "n5", of: composer, replacing: true).failure == nil)
 
         engine.fail("saveTemplate", with: .Failed(message: "The disk is full."))
         #expect(await app.saveTemplate(named: "Disk", of: composer).failure?.words == "The disk is full.")

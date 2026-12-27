@@ -18,8 +18,9 @@ struct TemplateNameSheet: View {
     @State private var name: String
     /// The whole name was picked, once, as the sheet opened.
     @State private var wasPicked = false
-    /// Saving under this name takes another template's place.
-    @State private var replaces = false
+    /// The last name found to be another template's. Only that very name may be replaced: once
+    /// it changes, nobody was asked.
+    @State private var taken: String?
     @State private var refusal: String?
     @State private var isWorking = false
     @State private var height: CGFloat = 320
@@ -77,7 +78,10 @@ struct TemplateNameSheet: View {
         .onChange(of: name) { refusal = nil }
         .task(id: name) {
             guard isSaving else { return }
-            replaces = await app.replacesTemplate(named: name)
+            let isTaken = await app.replacesTemplate(named: name)
+            // It went on changing: the newer name's check answers.
+            guard !Task.isCancelled else { return }
+            taken = isTaken ? name : nil
         }
     }
 
@@ -113,17 +117,24 @@ struct TemplateNameSheet: View {
         if case .save = job { true } else { false }
     }
 
+    /// Saving under this name takes another template's place, and the sheet says so.
+    private var replaces: Bool { taken == name }
+
     private func save() {
         guard !isWorking else { return }
         isWorking = true
+        // As they are now: the name can still change before the task starts.
+        let (name, replaces) = (name, replaces)
         Task {
             defer { isWorking = false }
             switch job {
             case .save(let composer):
-                switch await app.saveTemplate(named: name, of: composer) {
+                switch await app.saveTemplate(named: name, of: composer, replacing: replaces) {
                 case .success(let kept):
                     saved(kept)
                     dismiss()
+                case .failure(.NameTaken):
+                    askToReplace(name)
                 case .failure(let error):
                     refuse(error)
                 }
@@ -134,6 +145,13 @@ struct TemplateNameSheet: View {
                 }
             }
         }
+    }
+
+    /// Nothing was saved: another template has the name, and saving again replaces it.
+    private func askToReplace(_ name: String) {
+        taken = name
+        isFocused = true
+        AccessibilityNotification.Announcement(String(localized: "A template with this name already exists. Replace it?")).post()
     }
 
     private func refuse(_ error: TemplateError) {

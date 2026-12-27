@@ -27,7 +27,7 @@ struct TemplateSearchField: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Close"))
+                .accessibilityLabel(Text("Clear"))
                 .padding(.trailing, -12)
             }
         }

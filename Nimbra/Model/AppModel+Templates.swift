@@ -20,16 +20,26 @@ extension AppModel {
     /// Whether saving under `name` would replace a template: left empty, it is Untitled, which
     /// may be there already. Memory.
     func replacesTemplate(named name: String) async -> Bool {
-        let name = TemplateText.oneLine(name).isEmpty ? String(localized: "Untitled") : name
+        let name = Self.nameToKeep(name)
         return await engine { $0.templateNamed(name: name) != nil } ?? false
     }
 
     /// Saves what is written in a message, and its subject, as a template: its name as kept.
-    /// One of that name is replaced, in its place. Disk.
-    func saveTemplate(named name: String, of composer: Composer) async -> Result<String, TemplateError> {
+    /// One of that name is replaced, in its place, when the person was told (`replacing`); else
+    /// nothing is saved, and it is refused as `NameTaken`. Disk.
+    func saveTemplate(named name: String, of composer: Composer, replacing: Bool = false) async -> Result<String, TemplateError> {
         let untitled = String(localized: "Untitled")
+        let wanted = Self.nameToKeep(name)
         let (subject, html) = (composer.subject, composer.written)
-        return await changeTemplates { try $0.saveTemplate(name: name, untitled: untitled, subject: subject, html: html).name }
+        return await changeTemplates { engine in
+            if !replacing, engine.templateNamed(name: wanted) != nil { throw TemplateError.NameTaken }
+            return try engine.saveTemplate(name: name, untitled: untitled, subject: subject, html: html).name
+        }
+    }
+
+    /// The name a template is saved under: Untitled when left empty.
+    private static func nameToKeep(_ name: String) -> String {
+        TemplateText.oneLine(name).isEmpty ? String(localized: "Untitled") : name
     }
 
     /// Renames a template; an empty name changes nothing. Disk.
@@ -60,6 +70,20 @@ extension AppModel {
         await loadTemplates()
         return done ?? .failure(.Failed(message: ""))
     }
+
+    // MARK: In a settings backup
+
+    /// The templates importing a backup adds, as the Mac's dialog says it; nil for none.
+    nonisolated static func addedTemplates(_ review: BackupReview) -> String? {
+        guard review.templates > 0 else { return nil }
+        return String(localized: "It adds \(Int(review.templates)) templates to yours.", comment: "Settings › Backup › Import.")
+    }
+
+    /// The templates an import left out, to follow its sentence; empty for none.
+    nonisolated static func leftOutTemplates(_ review: BackupReview) -> String {
+        guard review.templatesLeftOut > 0 else { return "" }
+        return " " + String(localized: "\(Int(review.templatesLeftOut)) templates could not be added.", comment: "Settings › Backup, after importing.")
+    }
 }
 
 extension Composer {
@@ -84,10 +108,10 @@ extension Composer {
         if subject.trimmingCharacters(in: .whitespaces).isEmpty, !template.subject.isEmpty { subject = template.subject }
     }
 
-    /// Starts a new message from a template.
+    /// Starts a new message from a template: its message goes in through the editor's page, so
+    /// what is sent is what is shown.
     func start(from template: MailTemplate) {
         takeSubject(of: template)
-        written = template.html
-        text = TemplateText.text(of: template.html)
+        self.template = template.html
     }
 }

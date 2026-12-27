@@ -13,6 +13,8 @@ struct ComposeView: View {
     @State private var editor = ComposeEditorModel()
     @State private var templates = ComposeTemplates()
     @FocusState private var focus: Focus?
+    /// The field that had the cursor as the templates' panel opened; nil for the message.
+    @State private var fieldBeforeTemplates: Focus?
     @State private var suggestions: [Person] = []
     @State private var isPickingFrom = false
     /// Edit addresses…, from the From menu: Settings' Addresses, in a sheet of its own.
@@ -547,8 +549,13 @@ struct ComposeView: View {
         editor.ready = {
             editor.load(html: composer.written, quoted: composer.quoted, focus: false)
             showSignature()
+            // Opened from Mailboxes › Templates: its message goes in, ready to go on after it.
+            if let template = composer.template {
+                composer.template = nil
+                editor.insertTemplate(template)
+            }
         }
-        if composer.to.isEmpty && composer.kind != .draft {
+        if composer.template == nil && composer.to.isEmpty && composer.kind != .draft {
             focus = .recipients(.to)
         }
         #if DEBUG
@@ -622,13 +629,14 @@ struct ComposeView: View {
         }
     }
 
-    /// The bar's Templates: the panel in the keyboard's place, then the keyboard again. The
-    /// message keeps its cursor, out of sight.
+    /// The bar's Templates: the panel in the keyboard's place, then the keyboard again, for the
+    /// field that had it. The message keeps its cursor, out of sight.
     private func toggleTemplates() {
         if templates.isShown {
             templates.leave()
-            editor.focus()
+            if let fieldBeforeTemplates { focus = fieldBeforeTemplates } else { editor.focus() }
         } else {
+            fieldBeforeTemplates = focus
             focus = nil
             editor.blur()
             isPickingFrom = false

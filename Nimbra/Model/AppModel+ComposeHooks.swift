@@ -19,8 +19,6 @@ extension AppModel {
         await startProtected(composer)
         if let template { composer.start(from: template) }
         present(composer)
-        // Something to keep already, as if it had been typed.
-        if template != nil { composerChanged(composer) }
     }
 
     /// Answers a thread's latest message, or the one message a row is of (`isMessage`): who it

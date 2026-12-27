@@ -206,12 +206,14 @@ final class ComposeEditorModel: NSObject {
             setWords()
             let queued = waiting
             waiting = []
+            // What is written goes in first: a template that waited goes into it, and is not
+            // loaded over.
+            ready()
             queued.forEach(run)
             if !theme.isEmpty {
                 let object = theme.map { "\(Self.js($0.key)): \(Self.js($0.value))" }.joined(separator: ", ")
                 run("nimbra.theme({\(object)})")
             }
-            ready()
         case "change":
             changed(message["html"] as? String ?? "", message["text"] as? String ?? "")
         case "state":

@@ -37,6 +37,23 @@ struct TemplateInsertionTests {
         #expect(try await page.insert(template) == ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
     }
 
+    @Test func oneChosenBeforeThePageIsReadyIsNotLoadedOver() async throws {
+        let page = try await Page(written: "<div>Hi Ana,</div>", waiting: template)
+        #expect(try await page.lines == ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
+    }
+
+    @Test func whatTheAppIsToldIsWhatIsShown() async throws {
+        let page = try await Page(written: "")
+        var told: [String] = []
+        page.editor.changed = { html, _ in told.append(html) }
+        _ = try await page.insert("<div style=\"color:red\">Hi <span class=\"x\">there</span></div><script>x()</script>")
+        try await page.wait { !told.isEmpty }
+        #expect(try await page.html == told.last)
+        #expect(told.last?.contains("Hi there") == true)
+        #expect(told.last?.contains("class=\"x\"") == false)
+        #expect(told.last?.contains("script") == false)
+    }
+
     @Test func aPictureStaysAndNothingThatRunsOrLoadsDoes() async throws {
         let page = try await Page(written: "")
         _ = try await page.insert(
@@ -80,7 +97,8 @@ struct TemplateInsertionTests {
         let web: WKWebView
         private let window: UIWindow
 
-        init(written: String, signature: String? = nil, quoted: String? = nil) async throws {
+        /// `waiting`: a template chosen before the page is ready.
+        init(written: String, signature: String? = nil, quoted: String? = nil, waiting: String? = nil) async throws {
             web = editor.makeWebView()
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
             window = UIWindow(windowScene: scene)
@@ -91,10 +109,14 @@ struct TemplateInsertionTests {
             controller.view.addSubview(web)
             window.isHidden = false
             var isReady = false
-            editor.ready = { isReady = true }
+            // As Compose does.
+            editor.ready = { [weak editor = editor] in
+                editor?.load(html: written, quoted: quoted, focus: false)
+                editor?.showSignature(signature, edited: false)
+                isReady = true
+            }
+            if let waiting { editor.insertTemplate(waiting) }
             try await wait { isReady }
-            editor.load(html: written, quoted: quoted, focus: false)
-            editor.showSignature(signature, edited: false)
         }
 
         func wait(_ done: () -> Bool) async throws {

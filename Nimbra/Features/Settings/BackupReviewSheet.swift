@@ -15,6 +15,9 @@ struct BackupReviewSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     GroupFootnote(summary)
+                    if let templates = AppModel.addedTemplates(review) {
+                        GroupFootnote(Text(verbatim: templates))
+                    }
                     // MARK: Spaces: a file with two or more replaces this iPhone's.
                     if review.spaces > 0 {
                         GroupFootnote(Text("Its \(Int(review.spaces)) Spaces replace yours.", comment: "Settings › Backup › Import: the file brings its own Spaces (two or more)."))

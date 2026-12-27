@@ -99,6 +99,9 @@ final class Composer: Identifiable {
     var written = ""
     /// What was written, as text.
     var text = ""
+    /// The HTML of the template it starts with, until the editor's page takes it
+    /// (`ComposeEditorModel.insertTemplate`), which then says what is written.
+    @ObservationIgnored var template: String?
     var signature: Signature?
     /// The signature as text, as the editor shows it (for the text part).
     var signatureText = ""
