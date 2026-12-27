@@ -201,15 +201,18 @@ struct DuoSplitView: View {
                 NavigationStack { ScheduledView(list: scheduled) }
                     .id(scheduled)
             } else if let mailbox = navigation.mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
-                NavigationStack(path: Binding(get: { navigation.mailboxThreadPath }, set: { path in
-                    if navigation.mailbox == nil, !path.isEmpty { navigation.mailbox = mailbox }
-                    navigation.mailboxThreadPath = path
-                })) {
+                NavigationStack(path: pages(over: mailbox)) {
                     MailboxListView(key: mailbox)
-                        .navigationDestination(for: MailThread.ID.self) { id in
-                            ThreadView(id: id)
+                        .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
+                            switch page {
+                            case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, navigation.mailboxPages.contains(.gatekeeper))
+                            case .gatekeeper: GatekeeperView(key: mailbox)
+                            case .mailbox, .scheduled: EmptyView()
+                            }
                         }
                 }
+                .environment(\.pushesMailboxPages, true)
+                .environment(\.gatekeeper, GatekeeperPlace(key: mailbox, pages: pages(over: mailbox)))
                 .id(mailbox)
             } else {
                 DuoInboxColumn(selection: Binding(get: { nil }, set: { id in
@@ -241,6 +244,17 @@ struct DuoSplitView: View {
             } else {
                 sky.at(origin)
             }
+        }
+    }
+
+    /// The stack over a mailbox's list. All inboxes shown because it was last time becomes the
+    /// mailbox picked once something opens over it.
+    private func pages(over mailbox: ListingKey) -> Binding<[MailboxNavigation.MailboxPage]> {
+        Binding {
+            navigation.mailboxPages
+        } set: { pages in
+            if navigation.mailbox == nil, !pages.isEmpty { navigation.mailbox = mailbox }
+            navigation.mailboxPages = pages
         }
     }
 

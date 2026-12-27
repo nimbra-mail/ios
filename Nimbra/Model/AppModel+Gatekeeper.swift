@@ -43,7 +43,61 @@ extension AppModel {
     /// The Gatekeeper list opened: the inboxes looked through again for who waits. Network.
     func checkWaitingMail() async {
         await loadWaitingMail()
+        let before = Set(waitingMail.map(\.id))
         _ = await engine { try $0.checkScreener(accountId: nil) }
+        await loadWaitingMail()
+        // Someone found to be known is in the inbox at once.
+        if !before.isSubset(of: waitingMail.map(\.id)) { await relistInboxes(nil) }
+    }
+
+    /// An inbox came up to date: listed again when an answer was given while it was coming
+    /// (`answers`: `gatekeeperGeneration` as it started), as what it brought is from before. Disk.
+    func inboxRefreshed(_ key: ListingKey, answers: Int) async {
+        guard key.mailbox.isInboxLike else { return }
+        var seen = answers
+        while seen != gatekeeperGeneration {
+            seen = gatekeeperGeneration
+            await relistInboxes(key.isEveryAccount ? nil : key.account)
+            if !key.isEveryAccount { await loadCachedCounts(key.account) }
+        }
+    }
+
+    /// Lists the inboxes shown again, an account's (nil: every one's) and those of every account
+    /// merged: someone was let in, or waits again. From the device, so also offline; a list of
+    /// messages, which is not kept, from the server.
+    private func relistInboxes(_ account: Account.ID?) async {
+        let keys = listings.keys.filter { $0.mailbox.isInboxLike && (account == nil || $0.isEveryAccount || $0.account == account) }
+        for key in keys {
+            if listsMessages(key.mailbox) {
+                if key.isEveryAccount {
+                    await refreshEveryMessages(key.mailbox, again: true)
+                } else {
+                    await refreshMessages(key, again: true)
+                }
+                continue
+            }
+            let (rowsNow, space) = (rowsGeneration, spaceGeneration)
+            let rows = await engine(for: key.isEveryAccount ? nil : key.account) { engine -> [NimbraCore.ThreadRow] in
+                guard key.isEveryAccount else { return try engine.cachedThreads(accountId: key.account, mailbox: key.mailbox) }
+                return try key.mailbox == .inbox ? engine.cachedAllInboxes() : engine.cachedEveryMailbox(mailbox: key.mailbox)
+            }
+            guard rowsNow == rowsGeneration, space == spaceGeneration else { return }
+            guard let rows, listings[key] != nil else { continue }
+            let names = labelNamesByAccount
+            let threads = rows.map { row in
+                let account = key.isEveryAccount ? row.accountId ?? "" : key.account
+                return MailThread(row: row, account: account, labelNames: names[account] ?? [:])
+            }
+            listings[key]?.threads = keepingOutLeft(threads, in: key, fresh: false)
+            askAttachmentFlags(key)
+        }
+    }
+
+    /// A thread taken off the list by a change that was refused waits again: at once, then as
+    /// the engine has it. Nothing for one that did not wait. Disk.
+    func waitsAgain(_ thread: MailThread?) async {
+        guard let thread else { return }
+        putBackWaiting([thread])
         await loadWaitingMail()
     }
 
@@ -75,14 +129,14 @@ extension AppModel {
                 }
             }
         } catch {
-            answeringSenders.remove(sender)
-            putBackWaiting(answered)
+            settled(sender)
+            putBackWaiting(answered.threads)
             handle(error, account: sender.account, report: false)
             show(Toast(icon: .alert, text: refusal(error, accept: accept), duration: Toast.telling))
             await loadWaitingMail()
             return
         }
-        answeringSenders.remove(sender)
+        settled(sender)
         let name = person.nameOrAddress
         // Six seconds, as the Mac's Undo pill.
         let text = accept ? String(localized: "\(name) can reach your inbox") : String(localized: "Blocked \(name)")
@@ -106,14 +160,33 @@ extension AppModel {
             try await host.call { try $0.undoSenderAnswer(accountId: sender.account, address: sender.address) }
         } catch {
             handle(error, account: sender.account, report: false)
-            show(Toast(icon: .alert, text: String(localized: "This setting could not be changed."), duration: Toast.telling))
+            guard error == .offline, !answer.accepted else {
+                show(Toast(icon: .alert, text: String(localized: "This setting could not be changed."), duration: Toast.telling))
+                return
+            }
+            // They are still blocked: Undo is offered again, for when the connection is back.
+            show(Toast(icon: .alert, text: String(localized: "You’re offline. Undoing a block needs a connection."), duration: Toast.telling)) { [weak self] in
+                await self?.undoAnswer(answer)
+            }
             return
         }
+        settled(sender)
         let ids = Set(answer.threads.map(\.id))
         for key in listings.keys where key.mailbox.isInboxLike { listings[key]?.threads.removeAll { ids.contains($0.id) } }
-        putBackWaiting(answer)
+        putBackWaiting(answer.threads)
         await loadWaitingMail()
         await afterAnswer(answer)
+    }
+
+    /// The engine is done with an answer, or its Undo: what was read before it is out of date.
+    private func settled(_ sender: WaitingSender) {
+        answeringSenders.remove(sender)
+        gatekeeperChanged()
+    }
+
+    private func gatekeeperChanged() {
+        gatekeeperGeneration += 1
+        waitingRevision += 1
     }
 
     /// Why an answer was not kept.
@@ -123,10 +196,11 @@ extension AppModel {
         return error.message
     }
 
-    /// The threads an answer took wait again, until the device's own list is read.
-    private func putBackWaiting(_ answer: SenderAnswer) {
+    /// The threads an answer or a refused change took wait again, until the device's own list
+    /// is read.
+    private func putBackWaiting(_ threads: [MailThread]) {
         let listed = Set(waitingMail.map(\.id))
-        let back = answer.threads.filter { !listed.contains($0.id) }
+        let back = threads.filter { !listed.contains($0.id) }
         waitingMail = (waitingMail + back).sorted { $0.date > $1.date }
     }
 
@@ -165,11 +239,25 @@ extension AppModel {
 
     // MARK: Settings
 
-    /// Which accounts hold mail back. Disk.
+    /// Which accounts hold mail back. One that cannot be read stays as it was shown, and is not
+    /// pushed meanwhile (`pushTellsTooMuch`). Disk.
     func loadGatekeeper() async {
         let ids = accounts.map(\.id)
-        guard let on = await engine(work: { engine in ids.filter { (try? engine.screenerOn(accountId: $0)) ?? false } }) else { return }
-        gatekeeperOn = Set(on).subtracting(changingGatekeeper).union(gatekeeperOn.intersection(changingGatekeeper))
+        let read = await engine { engine -> (on: Set<Account.ID>, unknown: Set<Account.ID>) in
+            var (on, unknown): (Set<Account.ID>, Set<Account.ID>) = ([], [])
+            for id in ids {
+                do {
+                    if try engine.screenerOn(accountId: id) { on.insert(id) }
+                } catch {
+                    unknown.insert(id)
+                }
+            }
+            return (on, unknown)
+        }
+        guard let read else { return }
+        let kept = changingGatekeeper.union(read.unknown)
+        gatekeeperOn = read.on.subtracting(kept).union(gatekeeperOn.intersection(kept))
+        gatekeeperUnknown = read.unknown
     }
 
     /// The account's switch in Settings: on for mail that comes from now on; off, what waited
@@ -184,6 +272,8 @@ extension AppModel {
             alert = .failed(String(localized: "This setting could not be changed."))
             return
         }
+        gatekeeperUnknown.remove(account)
+        gatekeeperChanged()
         await loadWaitingMail()
         // MARK: Push: the extension cannot tell who waits (`pushTellsTooMuch`).
         await syncPush()

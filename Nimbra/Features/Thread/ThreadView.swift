@@ -267,6 +267,12 @@ struct ThreadView: View {
         return app.waitingMail.first { $0.id == id }?.sender
     }
 
+    /// The ⋯ menu's Block sender, while the question is above the mail: the same answer.
+    private var blockAsked: (() -> Void)? {
+        guard let person = askedAbout else { return nil }
+        return { answerSender(person, accept: false) }
+    }
+
     /// Accept or Block from the open mail: back to the list, or to the inbox after the last one.
     private func answerSender(_ person: Person, accept: Bool) {
         guard answered == nil else { return }
@@ -499,7 +505,7 @@ struct ThreadView: View {
             Label { Text("Mark as unread") } icon: { Icon(.mail) }
         }
         // MARK: Mailboxes · Label, Move to, Star, Block sender
-        ThreadMailboxMenu(id: id, labelling: $labelling)
+        ThreadMailboxMenu(id: id, labelling: $labelling, blockAsked: blockAsked)
         if app.sortsSender(id) {
             Button { sorting = id } label: {
                 Label { Text("Always show in…") } icon: { Icon(.inbox) }

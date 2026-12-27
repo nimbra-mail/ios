@@ -107,6 +107,8 @@ extension AppModel {
     /// category, All inboxes), out of it. Network.
     func move(_ id: MailThread.ID, to label: MailLabel) async {
         let from = source(of: id)
+        // MARK: Gatekeeper: moved, it waits no more.
+        let waiting = waitingMail.first { $0.id == id }
         let before = (listings, opened, searchResults)
         update(id) { thread in
             if !thread.labels.contains(label.name) { thread.labels.append(label.name) }
@@ -117,25 +119,32 @@ extension AppModel {
         }
         guard done != nil else {
             (listings, opened, searchResults) = before
+            await waitsAgain(waiting)
             return
         }
         reached(id.account)
         show(Toast(icon: .folder, text: String(localized: "Moved to “\(label.name)”.")))
+        // A read while it was on its way still had it.
+        if waiting != nil { await loadWaitingMail() }
     }
 
     /// The mailbox a thread is shown from, as the engine wants it for a move: an inbox when
-    /// one lists it, else the first listing that has it, else All Mail.
+    /// one lists it or it waits in Gatekeeper, else the first listing that has it, else All Mail.
     func source(of id: MailThread.ID) -> Mailbox {
         let holding = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key)
-        if holding.contains(where: { $0.mailbox.isInboxLike }) { return .inbox }
+        if holding.contains(where: { $0.mailbox.isInboxLike }) || isWaiting(id) { return .inbox }
         return holding.first(where: { $0.account == id.account })?.mailbox ?? .allMail
     }
 
-    /// Takes a thread out of the account's inboxes and All inboxes (a move, Done).
+    /// Takes a thread out of the account's inboxes and All inboxes, and out of Gatekeeper (a
+    /// move, Done).
     func removeFromInboxes(_ id: MailThread.ID) {
         for key in listings.keys where (key.account == id.account || key.isEveryAccount) && key.mailbox.isInboxLike {
             listings[key]?.threads.removeAll { $0.id == id }
         }
+        guard isWaiting(id) else { return }
+        waitingRevision += 1
+        waitingMail.removeAll { $0.id == id }
     }
 
     /// A label renamed, the labels inside it with it (or gone, with nil), on every thread

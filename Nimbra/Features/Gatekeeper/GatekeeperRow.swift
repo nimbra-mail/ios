@@ -19,11 +19,14 @@ struct GatekeeperRow: View {
         .padding(.leading, 20)
         .padding(.trailing, 12)
         .background {
-            if selectedThread != nil, selectedThread == thread.id {
+            if isSelected {
                 RoundedRectangle(cornerRadius: 16).fill(Color.surfaceSelected).padding(.horizontal, 8)
             }
         }
     }
+
+    /// Its mail is open beside the list.
+    private var isSelected: Bool { selectedThread != nil && selectedThread == thread.id }
 
     private func mail(_ name: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
@@ -57,6 +60,7 @@ struct GatekeeperRow: View {
         .padding(.vertical, 12)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

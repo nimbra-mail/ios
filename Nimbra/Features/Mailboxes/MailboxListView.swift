@@ -10,7 +10,7 @@ struct MailboxListView: View {
     let key: ListingKey
     var usesMailboxPath = false
     /// On the upright Duo the mailbox is the tab's root, with the reader pushed over it.
-    var portraitPath: Binding<[MailThread.ID]>?
+    var portraitPath: Binding<[MailboxNavigation.MailboxPage]>?
     var onPortraitAccountSelected: () -> Void = {}
     /// The regular split view draws its own shared Inbox zero sky.
     var showsInboxZero = true
@@ -40,10 +40,16 @@ struct MailboxListView: View {
             NavigationStack(path: portraitPath) {
                 list
                     .inboxHeader(.list)
-                    .navigationDestination(for: MailThread.ID.self) { id in
-                        ThreadView(id: id)
+                    .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
+                        switch page {
+                        case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, portraitPath.wrappedValue.contains(.gatekeeper))
+                        case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
+                        case .mailbox, .scheduled: EmptyView()
+                        }
                     }
             }
+            .environment(\.pushesMailboxPages, true)
+            .environment(\.gatekeeper, GatekeeperPlace(key: key, pages: portraitPath))
             .environment(portraitHeader)
             .overlay(alignment: .top) {
                 Group {
@@ -52,7 +58,7 @@ struct MailboxListView: View {
                             .transition(.opacity)
                     } else {
                         InboxHeaderRow(header: portraitHeader) {
-                            portraitPath.wrappedValue.removeAll()
+                            if !portraitPath.wrappedValue.isEmpty { portraitPath.wrappedValue.removeLast() }
                         } listLeading: {
                             InboxToolbar.Account(didSelect: onPortraitAccountSelected)
                         } listTitle: {

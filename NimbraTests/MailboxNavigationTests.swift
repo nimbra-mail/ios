@@ -144,6 +144,14 @@ struct MailboxNavigationTests {
         navigation.showsGatekeeper = true
         navigation.readerThread = thread
         #expect(navigation.mailboxPath == [.mailbox(.allInboxes), .gatekeeper, .thread(thread)])
+        // The same pages where the mailbox's list has a stack of its own (the Duo).
+        #expect(navigation.mailboxPages == [.gatekeeper, .thread(thread)])
+        navigation.mailboxPages = [.gatekeeper]
+        #expect(navigation.showsGatekeeper)
+        #expect(navigation.readerThread == nil)
+        navigation.mailboxPages = []
+        #expect(navigation.mailboxPath == [.mailbox(.allInboxes)])
+        navigation.showsGatekeeper = true
         navigation.list = .inbox
         #expect(!navigation.showsGatekeeper)
     }

@@ -6,6 +6,9 @@ struct ThreadMailboxMenu: View {
     let id: MailThread.ID
     /// The Labels sheet, presented by the screen the menu is on.
     @Binding var labelling: LabelRequest?
+    /// Block sender while Gatekeeper asks about them: its own answer, whose Undo makes them wait
+    /// again. Nil for any other mail.
+    var blockAsked: (() -> Void)?
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -37,6 +40,7 @@ struct ThreadMailboxMenu: View {
             }
         } else {
             Button(role: .destructive) {
+                if let blockAsked { return blockAsked() }
                 Task { await app.blockSender(of: id) }
             } label: {
                 Label { Text("Block sender") } icon: { Image(NimbraIcon.ban.rawValue) }

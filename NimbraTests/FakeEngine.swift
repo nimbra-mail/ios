@@ -1197,6 +1197,8 @@ nonisolated final class FakeEngine: MailEngine {
 
     func moveToLabel(accountId: String, threadId: String, labelId: String, from: Mailbox) throws {
         try record("moveToLabel \(threadId) \(labelId) \(from)", "moveToLabel")
+        // As the engine: out of the inbox, it waits no more.
+        if from.isInboxLike { state.withLock { $0.held[accountId]?.removeAll { $0.id == threadId } } }
     }
 
     func blockSender(accountId: String, address: String, threadId: String?, from: Mailbox) throws {

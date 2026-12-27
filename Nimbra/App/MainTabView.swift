@@ -147,7 +147,7 @@ struct MainTabView: View {
                 if usesFloatingSidebar {
                     if let key = navigation.mailbox {
                         MailboxListView(
-                            key: key, portraitPath: $navigation.mailboxThreadPath,
+                            key: key, portraitPath: $navigation.mailboxPages,
                             onPortraitAccountSelected: { navigation.list = .inbox }
                         )
                         .id(key)

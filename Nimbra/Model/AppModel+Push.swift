@@ -170,9 +170,10 @@ extension AppModel {
     /// Whether the account's push would tell of mail it was asked not to: Microsoft's is filled
     /// in by the extension, which cannot tell what is important (`setImportantOnly`). Such an
     /// account is not pushed: the app's own check tells, as for an account without push. Nor
-    /// does the extension know who waits in Gatekeeper, whose mail must not notify.
+    /// does the extension know who waits in Gatekeeper, whose mail must not notify: where that
+    /// could not be read, it counts as on.
     func pushTellsTooMuch(_ id: Account.ID) -> Bool {
-        account(id)?.kind == .microsoft && (notifiesImportantOnly(id) || gatekeeperOn.contains(id))
+        account(id)?.kind == .microsoft && (notifiesImportantOnly(id) || gatekeeperOn.contains(id) || gatekeeperUnknown.contains(id))
     }
 
     // MARK: Steps
