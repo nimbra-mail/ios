@@ -11,35 +11,35 @@ struct TemplateInsertionTests {
 
     @Test func itFillsAMessageWithNothingWritten() async throws {
         let page = try await Page(written: "")
-        #expect(try await page.insert(template) == ["Thank you for your time.", "Talk soon."])
+        try await expectLines(page.insert(template), ["Thank you for your time.", "Talk soon."])
     }
 
     @Test func aLineWithTextKeepsItWithAnEmptyLineAfter() async throws {
         let page = try await Page(written: "<div>Hi Ana,</div>")
         try await page.select(line: 0, from: 7, to: 7)
-        #expect(try await page.insert(template) == ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
+        try await expectLines(page.insert(template), ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
     }
 
     @Test func anEmptyLineTakesItAsItIs() async throws {
         let page = try await Page(written: "<div>Hi Ana,</div><div><br></div>")
         try await page.select(line: 1, from: 0, to: 0)
-        #expect(try await page.insert(template) == ["Hi Ana,", "Thank you for your time.", "Talk soon."])
+        try await expectLines(page.insert(template), ["Hi Ana,", "Thank you for your time.", "Talk soon."])
     }
 
     @Test func itTakesTheSelectionsPlace() async throws {
         let page = try await Page(written: "<div>Hi Ana,</div><div>xxxx</div><div>Bye</div>")
         try await page.select(line: 1, from: 0, to: 4)
-        #expect(try await page.insert(template) == ["Hi Ana,", "Thank you for your time.", "Talk soon.", "Bye"])
+        try await expectLines(page.insert(template), ["Hi Ana,", "Thank you for your time.", "Talk soon.", "Bye"])
     }
 
     @Test func withNoCursorYetItGoesAtTheEnd() async throws {
         let page = try await Page(written: "<div>Hi Ana,</div>")
-        #expect(try await page.insert(template) == ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
+        try await expectLines(page.insert(template), ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
     }
 
     @Test func oneChosenBeforeThePageIsReadyIsNotLoadedOver() async throws {
         let page = try await Page(written: "<div>Hi Ana,</div>", waiting: template)
-        #expect(try await page.lines == ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
+        try await expectLines(page.lines, ["Hi Ana,", "", "Thank you for your time.", "Talk soon."])
     }
 
     @Test func whatTheAppIsToldIsWhatIsShown() async throws {
@@ -78,7 +78,7 @@ struct TemplateInsertionTests {
         #expect(try await page.text("signature") == "Luan")
         #expect(try await page.text("quote") == "Ana wrote:")
         _ = try await page.web.evaluateJavaScript("document.execCommand('undo')")
-        #expect(try await page.lines == ["Hi Ana,"])
+        try await expectLines(page.lines, ["Hi Ana,"])
     }
 
     @Test func theAppIsToldWhatIsWrittenNow() async throws {
@@ -87,6 +87,11 @@ struct TemplateInsertionTests {
         page.editor.changed = { _, text in told.append(text) }
         _ = try await page.insert(template)
         try await page.wait { told.last?.contains("Talk soon.") == true }
+    }
+
+    /// Says what the page shows when it is something else.
+    private func expectLines(_ shown: [String], _ wanted: [String], at location: SourceLocation = #_sourceLocation) {
+        #expect(shown == wanted, "The page shows \(shown)", sourceLocation: location)
     }
 
     // MARK: The page
@@ -128,10 +133,18 @@ struct TemplateInsertionTests {
             get async throws { try #require(try await web.evaluateJavaScript("document.getElementById('editor').innerHTML") as? String) }
         }
 
-        /// What is written, line by line, as it shows.
+        /// What is written, line by line, as it shows. WebKit can end the text with the last line's
+        /// own break, as something shows under it: that one is no line. An empty line at the end is.
         var lines: [String] {
             get async throws {
-                let text = try await web.evaluateJavaScript("document.getElementById('editor').innerText")
+                let text = try await web.evaluateJavaScript("""
+                (() => {
+                  const editor = document.getElementById('editor');
+                  const text = editor.innerText.replace(/\\n$/, '');
+                  const last = editor.lastElementChild;
+                  return last && last.textContent.trim() === '' && !text.endsWith('\\n') ? text + '\\n' : text;
+                })()
+                """)
                 return try #require(text as? String).components(separatedBy: "\n")
             }
         }
