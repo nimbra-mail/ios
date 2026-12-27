@@ -330,7 +330,7 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
 
     // MARK: Spaces
 
-    /// The Spaces, in the switcher's order; empty while there are fewer than two. Memory only.
+    /// The Spaces, in the switcher's order; one alone holds every account. Memory only.
     func spaces() -> [NimbraCore.Space]
     /// The id of the Space shown; empty without Spaces. Memory only.
     func activeSpace() -> String
@@ -339,14 +339,14 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func spaceAccounts() -> [String]
     /// New mail's account in the Space shown; nil with no account in it. Memory only.
     func spaceDefaultAccount() -> String?
-    /// Makes a Space at the end (with none yet, a first one named `firstName` holding every
-    /// account comes first) and returns its id; it is not shown. An empty name is
-    /// `Invalid`. Disk.
-    func addSpace(firstName: String, name: String, icon: String?, color: String?) throws -> String
+    /// Makes a Space at the end with these accounts in it and returns its id; it is not
+    /// shown. With none yet, the accounts left out go in a first one named `firstName`; when
+    /// none is left out, the new one stands alone. An empty name is `Invalid`. Disk.
+    func makeSpace(firstName: String, name: String, icon: String?, color: String?, accountIds: [String]) throws -> String
     /// A Space's name (empty keeps it), icon and colour. Disk.
     func updateSpace(spaceId: String, name: String, icon: String?, color: String?) throws
-    /// Deletes a Space, never mail: its accounts go to the first Space left; down to one,
-    /// there are no Spaces. Disk.
+    /// Deletes a Space, never mail: its accounts go to the first Space left. With the last
+    /// one, there are no Spaces. Disk.
     func removeSpace(spaceId: String) throws
     /// Moves a Space to place `to` in the switcher (past the end is last). Disk.
     func moveSpace(spaceId: String, to: UInt32) throws

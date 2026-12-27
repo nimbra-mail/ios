@@ -268,17 +268,16 @@ extension AppModel {
 
     // MARK: Changing
 
-    /// New Space: made with its name, icon and colour, the checked accounts moved in, then
-    /// shown (from the switcher's +) or not (from Settings). With no Spaces yet, a first one
-    /// ("Personal") holding every account comes first. Its id; nil when it failed (the alert
-    /// says why).
+    /// New Space: made with its name, icon, colour and the checked accounts, then shown (from
+    /// the switcher's +) or not (from Settings). With no Spaces yet, the accounts left out go
+    /// in a first one ("Personal"); with none left out, the new Space stands alone. Its id;
+    /// nil when it failed (the alert says why).
     @discardableResult
     func addSpace(name: String, icon: String?, color: String?, moving: [Account.ID], shows: Bool) async -> String? {
         let first = Self.firstSpaceName
         if shows { keepSpacePlace() }
         guard let id = await engine(report: true, work: { engine -> String in
-            let id = try engine.addSpace(firstName: first, name: name, icon: icon, color: color)
-            for account in moving { try engine.setAccountSpace(accountId: account, spaceId: id) }
+            let id = try engine.makeSpace(firstName: first, name: name, icon: icon, color: color, accountIds: moving)
             if shows { try engine.switchSpace(spaceId: id) }
             return id
         }) else {
@@ -316,7 +315,7 @@ extension AppModel {
     }
 
     /// Delete Space, confirmed: its accounts go to the first Space left (no mail is
-    /// touched); down to one, there are no Spaces. Shown, the Space it fell to opens.
+    /// touched); with the last one, there are no Spaces. Shown, the Space it fell to opens.
     func removeSpace(_ id: String) async {
         let wasShown = id == activeSpace
         guard await engine(report: true, work: { try $0.removeSpace(spaceId: id) }) != nil else { return }
