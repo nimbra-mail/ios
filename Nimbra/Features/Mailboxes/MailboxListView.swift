@@ -44,7 +44,7 @@ struct MailboxListView: View {
                         switch page {
                         case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, portraitPath.wrappedValue.contains(.gatekeeper))
                         case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
-                        case .mailbox, .scheduled: EmptyView()
+                        case .mailbox, .scheduled, .templates: EmptyView()
                         }
                     }
             }

@@ -209,7 +209,7 @@ struct DuoSplitView: View {
                             switch page {
                             case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, navigation.mailboxPages.contains(.gatekeeper))
                             case .gatekeeper: GatekeeperView(key: mailbox)
-                            case .mailbox, .scheduled: EmptyView()
+                            case .mailbox, .scheduled, .templates: EmptyView()
                             }
                         }
                 }
