@@ -147,14 +147,18 @@ final class FilterForm: Identifiable {
     /// The domain of who sent it.
     var domain: String? { sender?.split(separator: "@").last.map(String.init).flatMap { $0 == sender ? nil : $0 } }
 
+    /// The domain as a value: with its @, as the engine looks for it anywhere in an address
+    /// ("mail.com" is in "gmail.com" too).
+    private var domainValue: String? { domain.map { "@\($0)" } }
+
     /// Whether a line has the whole domain.
     func hasDomain(_ line: FilterMatch.Line) -> Bool {
-        domain.map { domain in line.values.contains { $0.caseInsensitiveCompare(domain) == .orderedSame } } ?? false
+        domainValue.map { domain in line.values.contains { $0.caseInsensitiveCompare(domain) == .orderedSame } } ?? false
     }
 
     /// Everyone of the sender's domain in the address's place, and back.
     func toggleDomain(in id: FilterMatch.Line.ID) {
-        guard let sender, let domain, let index = match.lines.firstIndex(where: { $0.id == id }) else { return }
+        guard let sender, let domain = domainValue, let index = match.lines.firstIndex(where: { $0.id == id }) else { return }
         let (old, new) = hasDomain(match.lines[index]) ? (domain, sender) : (sender, domain)
         var values = match.lines[index].values
         if let at = values.firstIndex(where: { $0.caseInsensitiveCompare(old) == .orderedSame }) { values[at] = new } else { values.append(new) }

@@ -7,13 +7,14 @@ import NaturalLanguage
 nonisolated struct SubjectWords: Equatable, Sendable {
     /// The subject without its reply and forward marks ("Re:", "Fwd:").
     let subject: String
-    /// Where each word is in `subject`, without the punctuation around it.
+    /// Where each word is in `subject`, without the punctuation around it. A quotation mark
+    /// ends one, as a space does: a search cannot have it in a value.
     private let ranges: [Range<String.Index>]
 
     init(_ subject: String) {
         let topic = RelatedMail.topic(subject.split(whereSeparator: \.isWhitespace).joined(separator: " "))
         self.subject = topic
-        let runs = topic.split(separator: " ").map { $0.startIndex..<$0.endIndex }
+        let runs = topic.split { $0 == " " || $0 == "\"" }.map { $0.startIndex..<$0.endIndex }
         ranges = runs
             .flatMap { Self.isUnspaced(topic[$0]) ? Self.words(in: topic, $0) : [$0] }
             .compactMap { Self.bare($0, in: topic) }
@@ -52,10 +53,13 @@ nonisolated struct SubjectWords: Equatable, Sendable {
     }
 
     /// The Subject line's values once `word` is tapped: the words picked are one value, in the
-    /// place of the one they were.
+    /// place of the one they were. With a quotation mark between them they could not be found:
+    /// the word tapped is then the only one.
     func tapping(_ word: Int, values: [String]) -> [String] {
         let before = picked(in: values)
-        let after = Self.tapping(word, in: before).map(text)
+        let after = Self.tapping(word, in: before)
+            .map { text($0).contains("\"") ? word...word : $0 }
+            .map(text)
         guard let before, let at = values.firstIndex(where: { $0.caseInsensitiveCompare(text(before)) == .orderedSame }) else {
             return values + [after].compactMap(\.self)
         }

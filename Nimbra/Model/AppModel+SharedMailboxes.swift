@@ -15,6 +15,14 @@ extension AppModel {
         sharedFolders[account]?.first { $0.id == label }
     }
 
+    /// Whether a thread is in a shared mailbox: listed in one of its folders.
+    func isInSharedMailbox(_ id: MailThread.ID) -> Bool {
+        listings.contains { key, listing in
+            guard key.account == id.account, case .label(let label) = key.mailbox, sharedFolder(label, in: id.account) != nil else { return false }
+            return listing.threads.contains { $0.id == id }
+        }
+    }
+
     /// Unread in a shared mailbox's folder; its Drafts count every one, as the account's do.
     func count(_ folder: SharedFolder, in account: Account.ID) -> Int {
         (folder.role == .drafts ? totals : unread)[account]?[folder.id] ?? 0

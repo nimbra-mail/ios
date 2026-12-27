@@ -153,8 +153,9 @@ refreshes again, until the task is cancelled. Going to the background flushes th
 the inbox was listed, so an account with filters is then listed again (`relistFiltered`), and `sweepFilters` runs once per
 account after launch over what arrived while the app was closed. A filter's search is lines on its page: `FilterMatch`
 writes and reads them (values are OR, lines are AND), and what fits no line is kept as typed. A Microsoft account with
-filters is not pushed, like one that tells of important mail only (`pushTellsTooMuch`): the extension words its push and
-knows no filters.
+filters (or whose filters could not be read) is not pushed, like one that tells of important mail only
+(`pushTellsTooMuch`): the extension words its push and knows no filters. What filters say (saved, deleted with Undo)
+shows over Settings while it is open (`settingsToast`); every other toast stays in the window.
 
 **Push.** `AppModel+Push` keeps the push server in line with the notification settings: the device is registered when
 iOS gives its APNs token (`AppDelegate`) and it, the environment or the Gmail mode changed, or a day passed; each

@@ -72,8 +72,8 @@ nonisolated struct FilterMatch: Equatable, Sendable {
 
     /// What was typed as values: one, or several with a comma or OR between them; trimmed, and
     /// without quotes, which only the search needs. In Has the words, search words
-    /// (`is:unread`) stay as typed, and what would read as one by its looks alone ("-20%")
-    /// keeps quotes.
+    /// (`is:unread`, `-draft`) stay as typed, and one typed in quotes to be found as it is
+    /// ("-20%") keeps them.
     static func values(_ typed: String, for kind: Kind) -> [String] {
         let line = typed.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let isQuoted = line.contains("\"")
@@ -107,7 +107,7 @@ nonisolated struct FilterMatch: Equatable, Sendable {
     /// A value of Has the words, in the search: as typed when it is one of search's own words
     /// (or was read as such), else quoted when it needs it.
     private static func word(_ value: String) -> String {
-        value.hasPrefix("\"") || value.hasPrefix("-") || isSearch(value) ? value : quoted(value)
+        value.hasPrefix("\"") || isSearch(value) ? value : quoted(value)
     }
 
     /// A value in the search: in quotes when it has a space or would read as something else.
@@ -122,9 +122,11 @@ nonisolated struct FilterMatch: Equatable, Sendable {
             || value.contains { "(){}".contains($0) }
     }
 
-    /// Whether it is one of search's own words, `is:unread` or `-from:ana`.
+    /// Whether it is one of search's own words, `is:unread`, or one left out, `-from:ana` or
+    /// `-draft` (a minus right before it, as the engine reads it).
     private static func isSearch(_ value: String) -> Bool {
-        key(of: value.hasPrefix("-") ? String(value.dropFirst()) : value) != nil
+        if value.hasPrefix("-") { return value.dropFirst().first.map { !$0.isWhitespace } ?? false }
+        return key(of: value) != nil
     }
 
     /// The search word a value starts with (`from`), when it is one.

@@ -41,10 +41,23 @@ struct FilterMatchTests {
 
     @Test func whatWouldReadAsSearchIsQuotedAndSearchWordsAreLeftAlone() {
         #expect(Line(kind: .from, values: ["-ana", "OR", "in:x"]).query == "from:\"-ana\" OR from:\"OR\" OR from:\"in:x\"")
-        #expect(Line(kind: .words, typed: "is:unread OR -20% OR note:this").query == "is:unread OR \"-20%\" OR note:this")
+        #expect(Line(kind: .words, typed: "is:unread OR \"-20%\" OR note:this").query == "is:unread OR \"-20%\" OR note:this")
         #expect(Line(kind: .words, typed: "cc:\"Ana Ray\"").query == "cc:\"Ana Ray\"")
         #expect(Line(kind: .words, typed: "cc:\"Ana Ray").query == "cc:\"Ana Ray\"")
         #expect(Line(kind: .without, values: ["from:ana"]).query == "-\"from:ana\"")
+    }
+
+    @Test func aMinusTypedInHasTheWordsLeavesOut() {
+        #expect(Line(kind: .words, typed: "-draft").query == "-draft")
+        #expect(Line(kind: .words, typed: "tea OR -\"last chance\"").query == "tea OR -\"last chance\"")
+        // Alone, it reads back as what mail must not have: the same search.
+        #expect(lines("-draft") == ["without: draft"])
+        #expect(lines("tea OR -draft") == ["words: tea | -draft"])
+        // A minus on its own, or in quotes, is text.
+        #expect(Line(kind: .words, typed: "- 5").query == "\"- 5\"")
+        #expect(Line(kind: .words, typed: "-").query == "\"-\"")
+        #expect(Line(kind: .words, typed: "\"-draft\"").query == "\"-draft\"")
+        #expect(Line(kind: .subject, typed: "-draft").query == "subject:\"-draft\"")
     }
 
     // MARK: Reading
@@ -67,7 +80,7 @@ struct FilterMatchTests {
     }
 
     @Test(arguments: [
-        "from:ana@example.com", "to:team@example.com", "subject:invoice", "from:a OR from:b", "subject:\"your order\" OR subject:receipt",
+        "from:ana@example.com", "from:@example.com", "to:team@example.com", "subject:invoice", "from:a OR from:b", "subject:\"your order\" OR subject:receipt",
         "subject:invoice subject:may", "tea OR \"green tea\"", "-ad", "-\"last chance\" -ad", "newer_than:7d", "in:x", "in:\"My folder\"",
         "from:a OR subject:b", "-from:x", "a OR -b", "subject:café from:José", "\"from:ana\"", "\"-20%\"", "since:15 March 2026 tea",
         "from:a has:attachment", "cc:\"Ana Ray\" OR bcc:ben", "is:unread category:promotions", "見積書 OR 請求書",
@@ -110,6 +123,17 @@ struct FilterMatchTests {
         #expect(values == ["other", "has"])
         values = words.tapping(3, values: values)
         #expect(values == ["other"])
+    }
+
+    @Test func wordsPickedNeverCrossAQuotationMark() {
+        let words = SubjectWords("Your 5\"screen \"big sale\" now")
+        #expect(words.words == ["Your", "5", "screen", "big", "sale", "now"])
+        #expect(words.tapping(1, values: ["Your"]) == ["Your 5"])
+        // The search cannot have the mark: the word tapped is then the only one.
+        #expect(words.tapping(2, values: ["Your 5"]) == ["screen"])
+        #expect(words.tapping(3, values: ["other", "screen"]) == ["other", "big"])
+        #expect(words.tapping(4, values: ["big"]) == ["big sale"])
+        #expect(words.tapping(0, values: ["big sale"]) == ["Your"])
     }
 
     @Test func aSubjectWithoutSpacesIsSplitByItsLanguage() {

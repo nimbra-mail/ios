@@ -172,10 +172,13 @@ extension AppModel {
 
     /// Whether the account's push would tell of mail it was asked not to: Microsoft's is filled
     /// in by the extension, which cannot tell what is important (`setImportantOnly`) nor what a
-    /// filter reads, archives or bins (only the app's own check runs them). Such an
-    /// account is not pushed: the app's own check tells, as for an account without push.
+    /// filter reads, archives or bins (only the app's own check runs them); filters
+    /// that could not be read count as some. Such an account is not pushed: the app's own check
+    /// tells, as for an account without push.
     func pushTellsTooMuch(_ id: Account.ID) -> Bool {
-        account(id)?.kind == .microsoft && (notifiesImportantOnly(id) || filters[id]?.isEmpty == false)
+        guard account(id)?.kind == .microsoft else { return false }
+        let hasFilters = filters[id].map { !$0.isEmpty } ?? unreadableFilters.contains(id)
+        return notifiesImportantOnly(id) || hasFilters
     }
 
     // MARK: Steps

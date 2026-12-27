@@ -61,7 +61,9 @@ struct FiltersTests {
         #expect(form.subject.words == ["Your", "order"])
         form.toggleDomain(in: form.match.lines[0].id)
         form.tapWord(1, in: form.match.lines[1].id)
-        #expect(form.query == "from:example.com subject:order")
+        #expect(form.query == "from:@example.com subject:order")
+        #expect(form.hasDomain(form.match.lines[0]))
+        #expect(form.domain == "example.com")
         form.toggleDomain(in: form.match.lines[0].id)
         #expect(form.match.lines[0].values == ["ben@example.com"])
 
@@ -70,6 +72,19 @@ struct FiltersTests {
         #expect(app.filterForm(like: id)?.match.lines.map(\.kind) == [.from])
         app.opened[id]?.messages.removeFirst()
         #expect(app.filterForm(like: id) == nil)
+    }
+
+    @Test func mailInASharedMailboxOffersNoFilter() async {
+        let app = await started(engine([Fixture.microsoft]))
+        app.sharedFolders["o1"] = SharedFolder.all(in: [
+            NimbraCore.Label(id: "s-inbox", name: "Inbox", shared: SharedPlace(group: "g", name: "support@example.com", role: .inbox)),
+        ])
+        let thread = Nimbra.MailThread(row: Fixture.row("t1", from: "ben@example.com"), account: "o1")
+        app.listings = [ListingKey(account: "o1", mailbox: .inbox): Listing(threads: [thread])]
+        #expect(app.filterForm(like: thread.id) != nil)
+        app.listings = [ListingKey(account: "o1", mailbox: .label(id: "s-inbox")): Listing(threads: [thread])]
+        #expect(app.filterSender(of: thread.id) == nil)
+        #expect(app.filterForm(like: thread.id) == nil)
     }
 
     @Test func whatDoesNotGoTogetherIsLeftOut() async throws {
@@ -237,15 +252,44 @@ struct FiltersTests {
         #expect(engine.calls.count { $0.hasPrefix("applyFilter") } == 1)
     }
 
-    @Test func noMailDoneIsSaidAsAFailure() async throws {
+    @Test func noMailToChangeIsNotAFailure() async throws {
         let engine = engine()
         engine.state.withLock { $0.applied = 0 }
         let app = await started(engine)
-        let form = try form(app)
-        form.appliesToExisting = true
-        let kept = try #require(await app.save(form))
-        await app.finishSaving(kept, from: form)
-        #expect(app.toast?.text.hasPrefix("It could not be applied") == true)
+        let new = try form(app)
+        new.appliesToExisting = true
+        let kept = try #require(await app.save(new))
+        await app.finishSaving(kept, from: new)
+        #expect(engine.calls.contains("applyFilter g1 \(kept.id)"))
+        #expect(app.toast?.text == "Filter created")
+        // No longer under way: it goes by itself.
+        #expect(app.toast?.progress == nil && app.toast?.duration != nil)
+
+        let changed = try #require(app.filterForm("f2", in: "g1"))
+        changed.appliesToExisting = true
+        let again = try #require(await app.save(changed))
+        await app.finishSaving(again, from: changed)
+        #expect(app.toast?.text == "Filter saved")
+    }
+
+    // MARK: Where it is said
+
+    @Test func settingsShowsOnlyWhatItsFiltersSay() async {
+        let app = await started(engine())
+        app.showsSettings = true
+        // Undo send opens the composer, which cannot open over Settings.
+        app.show(Toast(icon: .send, text: "Sending…", action: .undoSend(UUID()), duration: nil))
+        #expect(app.settingsToast == nil)
+        #expect(app.windowToast?.text == "Sending…")
+
+        await app.deleteFilter("f2", in: "g1")
+        #expect(app.settingsToast?.text == "Filter deleted")
+        #expect(app.settingsToast?.action != nil)
+        // Never twice.
+        #expect(app.windowToast == nil)
+        app.showsSettings = false
+        #expect(app.settingsToast == nil)
+        #expect(app.windowToast?.text == "Filter deleted")
     }
 
     // MARK: Deleting
@@ -340,6 +384,27 @@ struct FiltersTests {
         #expect(app.pushedAccounts.isEmpty)
         #expect(!app.pushShows("o1"))
         await app.deleteFilter(kept.id, in: "o1")
+        #expect(app.pushedAccounts == ["o1"])
+    }
+
+    @Test func filtersThatCannotBeReadCountAsSomeForPush() async {
+        let engine = FakeEngine(accounts: [Fixture.microsoft])
+        let app = Fixture.app(engine)
+        (app.notifier as? FakeNotifier)?.status = .allowed
+        await app.start()
+        await app.loadNotificationSettings()
+        await app.pushTokenArrived(Data([1, 2]))
+        #expect(app.pushedAccounts == ["o1"])
+
+        app.filters["o1"] = nil
+        engine.fail("filters", with: .Failed(message: "disk"), times: 100)
+        await app.syncPush()
+        #expect(app.pushTellsTooMuch("o1"))
+        #expect(app.pushedAccounts.isEmpty)
+        // Read again, and there are none: pushed as before.
+        engine.state.withLock { $0.failures["filters"] = nil }
+        await app.syncPush()
+        #expect(!app.pushTellsTooMuch("o1"))
         #expect(app.pushedAccounts == ["o1"])
     }
 

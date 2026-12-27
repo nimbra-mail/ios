@@ -17,6 +17,9 @@ struct FilterTextField: UIViewRepresentable {
         field.autocapitalizationType = .none
         field.autocorrectionType = .no
         field.spellCheckingType = .no
+        // A search reads only straight quotes and a plain minus.
+        field.smartQuotesType = .no
+        field.smartDashesType = .no
         field.returnKeyType = .done
         field.adjustsFontForContentSizeCategory = true
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

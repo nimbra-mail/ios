@@ -16,15 +16,16 @@ struct SettingsSheet: View {
         }
         .presentationBackground(Color.surfaceRaised)
         .presentationDragIndicator(.visible)
-        // The tabs' toast is behind this sheet: Filter deleted, with its Undo, shows here.
+        // The window's toast is behind this sheet: what its filters say (Filter deleted, with
+        // its Undo) shows here instead.
         .overlay(alignment: .bottom) {
-            if let toast = app.toast {
+            if let toast = app.settingsToast {
                 ToastView(toast: toast) { action in Task { await app.run(action) } }
                     .id(toast.id)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.smooth(duration: 0.25), value: app.toast)
+        .animation(.smooth(duration: 0.25), value: app.settingsToast)
         .task {
             app.systemContacts.refreshAccess()
             await app.loadPreferences()

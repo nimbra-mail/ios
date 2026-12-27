@@ -10,8 +10,13 @@ extension AppModel {
 
     /// The account's filters, in the order they run. Disk.
     func loadFilters(_ account: Account.ID) async {
-        guard let list = await engine(for: account, work: { try $0.filters(accountId: account) }),
-              accounts.contains(where: { $0.id == account }) else { return }
+        let list = await engine(for: account, work: { try $0.filters(accountId: account) })
+        guard accounts.contains(where: { $0.id == account }) else { return }
+        guard let list else {
+            unreadableFilters.insert(account)
+            return
+        }
+        unreadableFilters.remove(account)
         filters[account] = list
     }
 
@@ -29,9 +34,10 @@ extension AppModel {
     // MARK: Forms
 
     /// Who a filter for mail like this thread's looks for: the sender of its latest message
-    /// not from the account. Nil when there is none.
+    /// not from the account. Nil when there is none, and in a shared mailbox, whose mail
+    /// filters never see.
     func filterSender(of id: MailThread.ID) -> String? {
-        guard let thread = thread(id) else { return nil }
+        guard let thread = thread(id), !isInSharedMailbox(id) else { return nil }
         let own = Set(account(id.account)?.addresses.map { $0.lowercased() } ?? [])
         let senders = thread.messages.isEmpty ? [thread.sender?.email].compactMap(\.self) : thread.messages.reversed().map(\.from.email)
         return senders.first { !$0.isEmpty && !own.contains($0.lowercased()) }
@@ -143,21 +149,31 @@ extension AppModel {
         let account = form.account
         let said = form.isNew ? String(localized: "Filter created") : String(localized: "Filter saved")
         let applies = form.appliesToExisting && form.offersExisting
-        show(applies ? Toast(icon: .sort, text: said, duration: nil, progress: 0) : Toast(icon: .sort, text: said))
+        tell(applies ? Toast(icon: .sort, text: said, duration: nil, progress: 0) : Toast(icon: .sort, text: said))
         // MARK: Push: an account with filters is told by the app's own check.
         async let pushed: Void = syncPush()
         if applies {
             let changed = await engine(for: account) { try $0.applyFilter(accountId: account, filter: kept) }
-            // None done is a failure too: it was asked for mail that is there.
             if let changed, changed > 0 {
                 reached(account)
-                show(Toast(icon: .check, text: String(localized: "Done to \(Int(changed)) messages.", comment: "After a filter was applied to mail already there."), duration: Toast.telling))
+                tell(Toast(icon: .check, text: String(localized: "Done to \(Int(changed)) messages.", comment: "After a filter was applied to mail already there."), duration: Toast.telling))
                 await relist(account)
+            } else if changed != nil {
+                // Nothing matched any more: the engine throws when it could not be done.
+                reached(account)
+                tell(Toast(icon: .sort, text: said))
             } else {
-                show(Toast(icon: .alert, text: String(localized: "It could not be applied to existing messages. Check your connection, then edit the filter to try again."), duration: Toast.telling))
+                tell(Toast(icon: .alert, text: String(localized: "It could not be applied to existing messages. Check your connection, then edit the filter to try again."), duration: Toast.telling))
             }
         }
         await pushed
+    }
+
+    /// Shows a toast about a filter, over Settings while it is open (`settingsToast`).
+    private func tell(_ toast: Toast, undo: (@MainActor () async -> Void)? = nil) {
+        var toast = toast
+        toast.isAboutFilters = true
+        show(toast, undo: undo)
     }
 
     // MARK: Deleting
@@ -172,7 +188,7 @@ extension AppModel {
             return
         }
         // Six seconds, as the Mac's Undo pill.
-        show(Toast(icon: .trash, text: String(localized: "Filter deleted"), duration: .seconds(6))) { [weak self] in
+        tell(Toast(icon: .trash, text: String(localized: "Filter deleted"), duration: .seconds(6))) { [weak self] in
             await self?.undoDelete(filter, at: index, in: account)
         }
         await syncPush()

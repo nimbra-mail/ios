@@ -256,6 +256,8 @@ final class AppModel {
     var blockedSenders: [Account.ID: [String]] = [:]
     /// Each account's filters, in the order they run (`AppModel+Filters`); nil until read.
     var filters: [Account.ID: [MailFilter]] = [:]
+    /// The accounts whose filters could not be read the last time: they may have some.
+    @ObservationIgnored var unreadableFilters: Set<Account.ID> = []
     /// The accounts whose mail that arrived while Nimbra was closed was filtered, this run.
     @ObservationIgnored var sweptFilters: Set<Account.ID> = []
     /// The sweep under way.
