@@ -112,6 +112,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - **A warning before your password goes to another organization.** When the mail server listed for an address belongs to someone else, Nimbra names it and asks before sending your password there (core 0.1.118).
 
 ### Fixed
+- **Deleting a Space from Settings › Spaces no longer closes the app.** Edit, then Delete on a Space, asks before deleting it, as from the switcher.
 - **A scheduled message never goes to someone you took out.** Removing a recipient from a scheduled message you have open takes it off the schedule at once, and it goes back on, at its time, as soon as it is saved without them. With no one left to send it to, or when its time has passed, it stays in Drafts and Compose says so.
 - **A scheduled message that wasn't sent is no longer said to be.** When its draft was no longer in Drafts at its time, Nimbra said "A scheduled message was sent." It now names the message and asks you to check Sent.
 - **Drafts keep their files.** A draft opened and saved again could lose a file attached before, and be sent without it (core 0.1.130).

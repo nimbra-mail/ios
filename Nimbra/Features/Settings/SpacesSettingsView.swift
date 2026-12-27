@@ -252,6 +252,8 @@ private struct SpacesReorderList: View {
         .contentMargins(.horizontal, 20, for: .scrollContent)
         .environment(\.editMode, .constant(.active))
         .onChange(of: modelRows, initial: true) { _, fresh in rows = fresh }
+        // Answered: kept, the Space's row is back; deleted, the engine's order follows.
+        .onChange(of: deleting == nil) { _, answered in if answered { rows = modelRows } }
     }
 
     private func spaceRow(_ space: NimbraCore.Space) -> some View {
@@ -323,6 +325,8 @@ private struct SpacesReorderList: View {
     private func delete(_ offsets: IndexSet) {
         guard let index = offsets.first, case .space(let id) = rows[index],
               let space = app.spaces.first(where: { $0.id == id }) else { return }
+        // The list takes the row out as it is pressed: rows that still had it would crash it.
+        rows.remove(at: index)
         deleting = space
     }
 }
