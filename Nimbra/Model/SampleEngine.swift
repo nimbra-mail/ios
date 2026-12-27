@@ -53,6 +53,9 @@ nonisolated final class SampleEngine: MailEngine {
     /// messages (`SampleEngine+Messages`).
     let categoryBook: Mutex<SampleCategories>
     let messageRows = Mutex(SampleMessages())
+    // MARK: Filters
+    /// Each account's filters (`SampleEngine+Filters`).
+    let filterBook = Mutex<[String: [MailFilter]]>(SampleData.filters)
     // MARK: Signing and encrypting
     /// The keys and certificates (`SampleEngine+Security`).
     let keys: Mutex<SampleSecurity>
@@ -453,18 +456,14 @@ nonisolated final class SampleEngine: MailEngine {
         try cachedCounts(accountId: accountId).filter { labelIds.contains($0.labelId) }
     }
 
-    /// Every word in the sender, subject or text; a `with:` word, the address among who the
-    /// mail is from, to or copied to; `from:` the sender, `subject:` a word of the subject.
+    /// The conversations a search finds, newest first (`matches`): words in the sender, subject
+    /// or text, `from:`, `to:`, `subject:`, `with:` an address, OR, `-` and `has:attachment`.
     /// Sent and Done are searched too, Trash and Spam only with `in:anywhere`.
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
-        let all = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        let search = FilterMatch(query: query)
         // `in:anywhere` (core 0.1.65): Trash and Spam too.
-        let anywhere = all.contains { $0.lowercased() == "in:anywhere" }
-        let words = all.filter { $0.lowercased() != "in:anywhere" }
-        let people = words.compactMap { Self.addressWord($0, "with") }
-        let senders = words.compactMap { Self.addressWord($0, "from") }
-        let subjects = words.compactMap { Self.addressWord($0, "subject") }
-        let others = words.filter { word in ["with", "from", "subject"].allSatisfy { Self.addressWord(word, $0) == nil } }
+        let anywhere = search.lines.contains { $0.values.contains { $0.lowercased() == "in:anywhere" } }
+        let isEmpty = search.lines.allSatisfy { $0.values.allSatisfy { $0.lowercased() == "in:anywhere" } && $0.kind != .attachment }
         let me = SampleData.accounts.first { $0.id == accountId }?.email.lowercased()
         let rows = state.withLock { state in
             let inboxes = state.items.map { (thread: $0.thread, category: $0.category, filedIn: Mailbox?.none) }
@@ -473,33 +472,25 @@ nonisolated final class SampleEngine: MailEngine {
                 .map { (thread: $0.thread, category: SplitCategory?.none, filedIn: Optional($0.mailbox)) }
             return (inboxes + filed).filter { found in
                 let thread = found.thread
-                guard thread.id.account == accountId, !words.isEmpty else { return false }
+                guard thread.id.account == accountId, !isEmpty else { return false }
                 // A filed thread has its row only: its sender (or in Sent, who it went to) and the user.
-                let on = thread.messages.isEmpty ? [thread.sender].compactMap(\.self) : thread.messages.flatMap { [$0.from] + $0.to + $0.cc }
-                let exchanged = Set(on.map { $0.email.lowercased() } + (me.map { [$0] } ?? []))
-                let from = Set(thread.messages.isEmpty
-                    ? (found.filedIn == .sent ? [] : [thread.sender?.email.lowercased() ?? ""])
-                    : thread.messages.map { $0.from.email.lowercased() })
+                let row = [thread.sender].compactMap(\.self)
+                let on = thread.messages.isEmpty ? row : thread.messages.flatMap { [$0.from] + $0.to + $0.cc }
+                let from = thread.messages.isEmpty ? (found.filedIn == .sent ? [] : row) : thread.messages.map(\.from)
+                let to = thread.messages.isEmpty ? (found.filedIn == .sent ? row : []) : thread.messages.flatMap { $0.to + $0.cc }
                 let text = ([thread.subject, thread.snippet, thread.sender?.name ?? "", thread.sender?.email ?? ""]
                     + thread.messages.flatMap { [$0.from.name, $0.from.email, $0.body] })
                     .joined(separator: " ")
-                return people.allSatisfy(exchanged.contains)
-                    && senders.allSatisfy(from.contains)
-                    && subjects.allSatisfy { thread.subject.localizedStandardContains($0) }
-                    && others.allSatisfy { text.localizedStandardContains($0) }
+                return Self.matches(search, Searched(
+                    from: from.map { "\($0.name) \($0.email)" }, to: to.map { "\($0.name) \($0.email)" },
+                    everyone: Set(on.map { $0.email.lowercased() } + (me.map { [$0] } ?? [])), subject: thread.subject, text: text,
+                    hasFiles: thread.messages.contains { !$0.attachments.isEmpty }, isUnread: thread.isUnread, isStarred: thread.isStarred
+                ))
             }
             .sorted { $0.thread.date > $1.thread.date }
             .map { Self.row(SampleData.Item(thread: $0.thread, category: $0.category), filedIn: $0.filedIn) }
         }
         return ThreadPage(threads: rows, nextPage: nil)
-    }
-
-    /// The value of a `name:` word (`with:`, `from:`, `subject:`), as the engine reads one:
-    /// any case, quoted or not; an address in lower case.
-    private static func addressWord(_ word: String, _ name: String) -> String? {
-        guard let colon = word.firstIndex(of: ":"), word[..<colon].lowercased() == name else { return nil }
-        let value = word[word.index(after: colon)...].trimmingCharacters(in: CharacterSet(charactersIn: "\""))
-        return name == "subject" ? value : value.lowercased()
     }
 
     // MARK: Mailboxes · labels, blocking, All inboxes

@@ -38,6 +38,8 @@ extension AppModel {
         await afterRefresh()
         // Looking for what is new also finds who waits.
         await loadWaitingMail()
+        // MARK: Filters: what arrived while Nimbra was closed, once the lists are up to date.
+        startFilterSweep()
     }
 
     /// Refreshes now, then each time the account shown says it changed or the interval

@@ -43,7 +43,8 @@ struct PlainWrapText: UIViewRepresentable {
     }
 }
 
-private extension Font.TextStyle {
+extension Font.TextStyle {
+    /// The same style, for UIKit.
     var uiTextStyle: UIFont.TextStyle {
         switch self {
         case .largeTitle: .largeTitle

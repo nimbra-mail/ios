@@ -111,7 +111,7 @@ struct RegularSplitView: View {
         .overlay(alignment: .bottom) {
             VStack(spacing: 0) {
                 // MARK: First sync: where the toast sits, while none is up.
-                if let toast = app.toast {
+                if let toast = app.windowToast {
                     ToastView(toast: toast, maxWidth: 480) { action in
                         Task { await app.run(action) }
                     }
@@ -130,8 +130,8 @@ struct RegularSplitView: View {
             // A Duo reader also has its actions at the bottom of this window.
             .padding(.bottom, 12 + (hasReaderFooter ? ThreadColumn.footerHeight : 0))
         }
-        .environment(\.inboxZeroToastTop, app.toast == nil ? nil : toastTop)
-        .animation(.smooth(duration: 0.25), value: app.toast)
+        .environment(\.inboxZeroToastTop, app.windowToast == nil ? nil : toastTop)
+        .animation(.smooth(duration: 0.25), value: app.windowToast)
         // MARK: Keyboard
         // ↓ ↑, ⌦ ⌘⌫ and Esc beside the menu's keys, outside the columns' stacks.
         .background { MailKeyAlternates() }

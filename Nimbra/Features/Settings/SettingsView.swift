@@ -1,7 +1,7 @@
 import NimbraCore
 import SwiftUI
 
-/// 08 · Settings: the accounts, how mail is checked, notifications and blocked senders,
+/// 08 · Settings: the accounts, how mail is checked, notifications, filters and blocked senders,
 /// composing (the account new messages come from, undo send, quoting), the swipe actions,
 /// the settings backup, appearance, privacy and security, and About.
 struct SettingsView: View {
@@ -47,6 +47,13 @@ struct SettingsView: View {
                 NavigationLink(value: SettingsRoute.notifications) {
                     ListRow(Text("Notifications"), icon: .bell) {
                         ListRowValue(app.preferences.notifications ? Text("On") : Text("Off"))
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
+                NavigationLink(value: SettingsRoute.filters) {
+                    ListRow(Text("Filters"), icon: .sort) {
+                        if app.filterCount > 0 { ListRowValue(Text(app.filterCount, format: .number)) }
                         ListRowChevron()
                     }
                 }

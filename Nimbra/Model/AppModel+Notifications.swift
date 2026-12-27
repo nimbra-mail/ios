@@ -201,6 +201,9 @@ extension AppModel {
         // Recovery and badge updates are independent of posting the notifications.
         if result.expired, let key = shownInbox(of: account) {
             await refresh(key)
+        } else if !result.changedThreads.isEmpty {
+            // MARK: Filters: the check ran them, after the inbox was listed.
+            await relistFiltered(account)
         }
         guard !Task.isCancelled, accounts.contains(where: { $0.id == account }) else { return }
         // The badge counts all folders: what is unread outside the inbox, kept for it.
@@ -510,7 +513,7 @@ extension AppModel {
     }
 
     /// The inbox listing of an account, as the Inbox tab lists it.
-    private func shownInbox(of account: Account.ID) -> ListingKey? {
+    func shownInbox(of account: Account.ID) -> ListingKey? {
         guard accounts.contains(where: { $0.id == account }) else { return nil }
         if account == accountID, inboxKey?.isEveryAccount == false { return inboxKey }
         return ListingKey(account: account, mailbox: .inbox)

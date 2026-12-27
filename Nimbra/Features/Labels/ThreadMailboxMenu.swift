@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// The thread ⋯ menu's Label, Move to, Star and Block sender (12 · Block sender), after the
+/// The thread ⋯ menu's Label, Move to, Star, Filter messages like this and Block sender (12 · Block sender), after the
 /// hairline the design draws before Block sender.
 struct ThreadMailboxMenu: View {
     let id: MailThread.ID
     /// The Labels sheet, presented by the screen the menu is on.
     @Binding var labelling: LabelRequest?
+    /// A new filter made from the thread, presented there too.
+    @Binding var filtering: FilterForm?
     /// Block sender while Gatekeeper asks about them: its own answer, whose Undo makes them wait
     /// again. Nil for any other mail.
     var blockAsked: (() -> Void)?
@@ -30,6 +32,13 @@ struct ThreadMailboxMenu: View {
             Task { await app.toggleStar(id) }
         } label: {
             Label { Text(starred ? "Remove star" : "Star") } icon: { Image(NimbraIcon.star.rawValue) }
+        }
+        if app.filterSender(of: id) != nil {
+            Button {
+                filtering = app.filterForm(like: id)
+            } label: {
+                Label { Text("Filter messages like this") } icon: { Image(NimbraIcon.sort.rawValue) }
+            }
         }
         Divider()
         if app.isBlocked(id) {
