@@ -5,7 +5,7 @@ import Testing
 
 /// Selecting many conversations and acting on them as one job: what is picked, what the
 /// bar offers by mailbox, batches through `applyMany`/`relabelMany`, outcomes, Undo as one
-/// inverse job, and Cancel stopping only what has not gone out.
+/// inverse job, and Stop ending only what has not gone out.
 @MainActor
 struct SelectionTests {
     private static let inbox = ListingKey(account: "g1", mailbox: .inbox)
@@ -269,7 +269,7 @@ struct SelectionTests {
         #expect(app.toast?.text == "1 restored")
     }
 
-    // MARK: Cancel
+    // MARK: Stop
 
     @Test(.timeLimit(.minutes(1)))
     func cancelStopsWhatHasNotGoneOutAndSendsNothingBack() async throws {
@@ -278,13 +278,15 @@ struct SelectionTests {
         app.bulkBatchSize = 2
         let running = Task { await app.runBulk(.apply(.trash), on: ["a", "b", "c", "d", "e"].map { id($0) }) }
         for await _ in started { break }
-        // The rows left at once; the toast runs, with Cancel.
+        // The rows left at once; the toast runs, with Stop.
         #expect(listed(app).isEmpty)
         #expect(app.toast?.text == "Moving 5 to trash…")
         #expect(app.toast?.progress == 0)
         let cancel = try #require(app.toast?.cancel)
         await app.run(cancel)
         #expect(app.toast?.cancel == nil)
+        // Undo keeps its words while the job winds down.
+        #expect(app.toast.map { $0.title(of: .undo(UUID())).key } == "toast-undo-all")
         engine.state.withLock { $0.manyGate = nil }
         gate.signal()
 
@@ -318,6 +320,22 @@ struct SelectionTests {
         #expect(manyCalls(engine) == ["applyMany a,b done", "applyMany a,b moveToInbox"])
         #expect(listed(app) == ["a", "b", "c", "d"])
         #expect(app.toast?.text == "Undone")
+    }
+
+    @Test func stopAndUndoReadDifferentlyInEveryLanguage() throws {
+        let running = Toast(icon: .trash, text: "", duration: nil, progress: 0)
+        let stop = running.title(of: .cancel(UUID())).key
+        let undo = running.title(of: .undo(UUID())).key
+        #expect(Toast(icon: .trash, text: "").title(of: .undo(UUID())).key == "Undo")
+        let languages = Bundle.main.localizations.filter { $0 != "Base" }
+        #expect(languages.contains("fr"))
+        for language in languages {
+            let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let bundle = try #require(Bundle(path: path))
+            let words = [stop, undo].map { bundle.localizedString(forKey: $0, value: "missing", table: nil) }
+            #expect(!words.contains("missing"), "\(language)")
+            #expect(words[0] != words[1], "\(language)")
+        }
     }
 
     @Test func jobsRunOneAfterAnother() async {
