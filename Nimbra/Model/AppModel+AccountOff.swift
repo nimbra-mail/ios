@@ -62,6 +62,7 @@ extension AppModel {
     /// removed. What it keeps on disk is the engine's.
     func forgetMail(of id: Account.ID) {
         listings = listings.filter { $0.key.account != id }
+        forgetSenderGroups { $0.isEveryAccount || $0.account == id }
         allInboxesParts[id] = nil
         opened = opened.filter { $0.key.account != id }
         savedDrafts = savedDrafts.filter { $0.key.account != id }

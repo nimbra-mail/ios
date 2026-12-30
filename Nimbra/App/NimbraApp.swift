@@ -82,12 +82,19 @@ struct NimbraApp: App {
         }
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "SignedIn") {
-            let signedOut: Set<Account.ID> = UserDefaults.standard.string(forKey: "SettingsScreen") == "signed-out" ? [SampleData.personal.id] : []
+            // MARK: Signed out: `-SignedOut all` (nothing kept), `first` (one of them just signed
+            // in to) or `one` (the others' mail is there).
+            let demo = UserDefaults.standard.string(forKey: "SignedOut")
+            let signedOut: Set<Account.ID> = if demo == "all" {
+                Set(SampleData.spaced.map(\.id))
+            } else if demo == "one" || demo == "first" || UserDefaults.standard.string(forKey: "SettingsScreen") == "signed-out" {
+                [SampleData.personal.id]
+            } else { [] }
             let app = AppModel.sample(
                 offline: UserDefaults.standard.bool(forKey: "Offline"), signedOut: signedOut,
                 appleContacts: UserDefaults.standard.string(forKey: "AppleContacts").flatMap(SampleContactSource.Demo.init) ?? .off,
                 // MARK: First sync: `-FirstSync YES`, nothing kept and the first listing held.
-                firstSync: UserDefaults.standard.bool(forKey: "FirstSync"),
+                firstSync: UserDefaults.standard.bool(forKey: "FirstSync") || demo == "all",
                 // MARK: Spaces: `-SampleSpaces YES`, Work, Personal and Side project.
                 spaces: UserDefaults.standard.bool(forKey: "SampleSpaces"),
                 // MARK: Gatekeeper: `-Gatekeeper YES`, four people waiting.
@@ -104,6 +111,7 @@ struct NimbraApp: App {
             // `-Present search -SearchQuery mi`: People and the conversations for what is typed.
             app.isSearching = UserDefaults.standard.string(forKey: "Present") == "search"
             app.signedOut = signedOut
+            if demo == "first" { app.reconnecting = SampleData.accounts.map(\.id) }
             app.startParityDemo()
             return app
         }

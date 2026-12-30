@@ -172,6 +172,11 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func allInboxes(perAccount: UInt32) throws -> AllInboxesPage
     /// Every account's `mailbox` as kept, newest first (not for a label). Disk.
     func cachedEveryMailbox(mailbox: Mailbox) throws -> [NimbraCore.ThreadRow]
+    /// The groups of two or more among `rows`, by whom they are with. Memory only.
+    func senderGroups(accountId: String?, mailbox: Mailbox, options: GroupOptions, rows: [NimbraCore.ThreadRow]) -> [NimbraCore.SenderGroup]
+    /// One page of `mailbox`'s conversations with `address`, not kept on the device.
+    /// Network.
+    func senderThreads(accountId: String, mailbox: Mailbox, address: String, unreadOnly: Bool, page: String?) throws -> ThreadPage
     /// Every account's `mailbox`, as `allInboxes` lists the inbox (not for a label). Network.
     func everyMailbox(mailbox: Mailbox, perAccount: UInt32) throws -> AllInboxesPage
     /// A domain's brand logo (BIMI), an SVG from the brand's server. Never drawn in a web

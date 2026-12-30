@@ -80,15 +80,27 @@ struct InboxList: View {
         let threads = app.inboxThreads
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
-        let chips = showsChips && app.inboxHasSplit && !(zeroIsBare && app.isWholeInboxZero)
+        let toSignIn = app.inboxAccountsToSignIn
+        // In a category the chips stay: they are the way back to the whole inbox.
+        let chips = showsChips && app.inboxHasSplit && (toSignIn.isEmpty || app.shownSplit != nil) && !(zeroIsBare && app.isWholeInboxZero)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if chips {
                     CategoryStripRoom()
                 }
-                GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
-                    .padding(.top, chips ? 0 : 8)
-                if !threads.isEmpty {
+                if toSignIn.isEmpty {
+                    SignedOutCard(key: app.inboxKey)
+                        .padding(.top, chips ? 0 : 8)
+                    GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
+                        .padding(.top, chips ? 0 : 8)
+                }
+                if !toSignIn.isEmpty {
+                    SignInList(
+                        accounts: toSignIn, starts: { app.reconnecting = toSignIn.map(\.id) },
+                        open: app.canOpenInbox ? { withAnimation(.smooth(duration: 0.3)) { app.reconnecting = [] } } : nil
+                    )
+                    .transition(.opacity)
+                } else if !threads.isEmpty {
                     Color.clear.frame(height: chips ? 0 : 16)
                     VStack(alignment: .leading, spacing: 0) {
                         if shown.isEmpty { NoUnreadMail() }
@@ -112,6 +124,7 @@ struct InboxList: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollPosition($scroll)
+        .wakesListEnd()
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -120,8 +133,9 @@ struct InboxList: View {
         // MARK: Selection: the actions' bar at the list's foot (no tabs beside a thread).
         .selectsThreads(in: app.inboxKey, sitsOnTabBar: false)
         .followsSelectedThread()
+        .senderGroupAlerts(app.inboxKey)
         .background {
-            if threads.isEmpty, listing?.isListed == true {
+            if threads.isEmpty, listing?.isListed == true, toSignIn.isEmpty {
                 if showsInboxZero { InboxZeroView(pull: pulled) }
             } else {
                 Color.bgList.ignoresSafeArea()

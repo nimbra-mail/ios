@@ -27,14 +27,26 @@ struct InboxView: View {
         let threads = app.inboxThreads
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
-        let hasStrip = app.inboxHasSplit && !(zeroIsBare && app.isWholeInboxZero)
+        let toSignIn = app.inboxAccountsToSignIn
+        // In a category the strip stays: it is the way back to the whole inbox.
+        let hasStrip = app.inboxHasSplit && (toSignIn.isEmpty || app.shownSplit != nil) && !(zeroIsBare && app.isWholeInboxZero)
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if hasStrip { CategoryStripRoom() }
-                    GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
-                        .padding(.top, app.inboxHasSplit ? 0 : 8)
-                    if !threads.isEmpty {
+                    if toSignIn.isEmpty {
+                        SignedOutCard(key: app.inboxKey)
+                            .padding(.top, app.inboxHasSplit ? 0 : 8)
+                        GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
+                            .padding(.top, app.inboxHasSplit ? 0 : 8)
+                    }
+                    if !toSignIn.isEmpty {
+                        SignInList(
+                            accounts: toSignIn, starts: { app.reconnecting = toSignIn.map(\.id) },
+                            open: app.canOpenInbox ? { withAnimation(.smooth(duration: 0.3)) { app.reconnecting = [] } } : nil
+                        )
+                        .transition(.opacity)
+                    } else if !threads.isEmpty {
                         // All or Unread is chosen under More (`InboxToolbar`).
                         Color.clear.frame(height: app.inboxHasSplit ? 0 : 12)
                         VStack(alignment: .leading, spacing: 0) {
@@ -63,6 +75,7 @@ struct InboxView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollPosition($scroll)
+            .wakesListEnd()
             // MARK: Selection: the actions' bar where the tab bar was.
             .selectsThreads(in: app.inboxKey, sitsOnTabBar: true)
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
@@ -74,13 +87,14 @@ struct InboxView: View {
             // so Inbox zero behind it is laid out on the screen.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
-                if threads.isEmpty, listing?.isListed == true {
+                if threads.isEmpty, listing?.isListed == true, toSignIn.isEmpty {
                     InboxZeroView(pull: pulled)
                 } else {
                     Color.bgList
                         .ignoresSafeArea()
                 }
             }
+            .senderGroupAlerts(app.inboxKey)
             .navigationTitle("Inbox")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -94,6 +108,7 @@ struct InboxView: View {
                 switch page {
                 case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
                 case .gatekeeper: GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
+                case .senderGroup(let ref): SenderGroupView(ref: ref)
                 case .mailbox, .scheduled, .templates: EmptyView()
                 }
             }
@@ -107,7 +122,7 @@ struct InboxView: View {
         // thread's on a push (see `InboxHeader`).
         .overlay(alignment: .top) {
             Group {
-                if app.isSelecting(in: app.inboxKey), path.isEmpty {
+                if app.isSelecting(in: app.inboxKey), path.isEmpty || app.selection?.sender != nil {
                     SelectionHeaderRow()
                         .accessibilitySortPriority(1)
                         .transition(.opacity)

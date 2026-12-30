@@ -48,10 +48,14 @@ extension AppModel {
             await loadCategories(account.id)
             await loadCachedCounts(account.id)
         }
+        // Once the categories they have are known.
+        askForOlderMail(ofAdded: Set(spaceAccountIDs).subtracting(before.ids))
     }
 
     /// Shows another account's inbox: from the device at once, then up to date.
     func selectAccount(_ id: Account.ID) async {
+        // Picked while the list of accounts to sign in to is up, the one shown too: its mail.
+        reconnecting = []
         guard id != accountID, accounts.contains(where: { $0.id == id }) else { return }
         accountID = id
         await showInbox()
@@ -231,6 +235,8 @@ extension AppModel {
     /// A new account (or one signed in again): listed, shown, and brought up to date.
     private func accountAdded(_ added: Account) async {
         signedOut.remove(added.id)
+        // Another account than those listed to sign in to: its inbox shows, not their list.
+        if !reconnecting.contains(added.id) { reconnecting = [] }
         // One turned off and then added again: it was asked for, so it is turned on.
         if added.isOff { await engine(for: added.id, report: true) { try $0.turnAccountOn(accountId: added.id) } }
         // Shown before the accounts are read again, so the Space shown stays the one it

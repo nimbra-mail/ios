@@ -69,6 +69,9 @@ struct MainTabView: View {
         .onChange(of: app.activeSpace) { before, _ in
             if !before.isEmpty, !usesFloatingSidebar { navigation.mailboxPath = [] }
         }
+        // The Inbox lists another inbox: a group left open in the one before goes, also while
+        // Mailboxes is shown.
+        .onChange(of: app.inboxKey) { _, key in navigation.leaveInboxGroup(for: key) }
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
         // when the tap started the app and the tabs are only now on screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in

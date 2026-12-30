@@ -24,6 +24,7 @@ extension AppModel {
         if defaults.string(forKey: "ReaderImages") == "off" { preferences.readerImages = false }
         if defaults.bool(forKey: "BadgeAllFolders") { preferences.badgeAllFolders = true }
         if defaults.bool(forKey: "NotifyAllFolders") { preferences.notifyAllFolders = true }
+        if defaults.bool(forKey: "GroupBySender") { preferences.groupBySender = true }
         if let list = defaults.string(forKey: "ImagesFrom") {
             preferences.imagesFrom = list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
         }

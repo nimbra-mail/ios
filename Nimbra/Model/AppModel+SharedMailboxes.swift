@@ -17,9 +17,9 @@ extension AppModel {
 
     /// Whether a thread is in a shared mailbox: listed in one of its folders.
     func isInSharedMailbox(_ id: MailThread.ID) -> Bool {
-        listings.contains { key, listing in
-            guard key.account == id.account, case .label(let label) = key.mailbox, sharedFolder(label, in: id.account) != nil else { return false }
-            return listing.threads.contains { $0.id == id }
+        shownIn(id).contains { key in
+            guard key.account == id.account, case .label(let label) = key.mailbox else { return false }
+            return sharedFolder(label, in: id.account) != nil
         }
     }
 
