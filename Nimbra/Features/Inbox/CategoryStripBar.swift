@@ -37,7 +37,7 @@ private struct CategoryStripBar: ViewModifier {
                     CategoryStrip(isFolded: isFolded, metrics: metrics)
                         .frame(width: width)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, CategoryStripMetrics.above)
+                        .padding(.top, CategoryStripMetrics.above - CategoryStripMetrics.touchMargin)
                         // Always the folded height: open, the strip hangs over the list's room.
                         .frame(height: CategoryStripMetrics.above + metrics.folded + CategoryStripMetrics.below, alignment: .top)
                         .background { CategoryStripFade(isShown: isFolded) }

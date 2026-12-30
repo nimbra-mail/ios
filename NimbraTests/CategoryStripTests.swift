@@ -31,7 +31,7 @@ struct CategoryStripTests {
         for line in [20, 28, 40] as [CGFloat] {
             let metrics = CategoryStripMetrics(line: line, icon: line)
             // Big enough for a finger folded, and the list leaves what the open strip takes more.
-            #expect(metrics.folded >= 40)
+            #expect(metrics.touchHeight(folded: true) >= 44)
             #expect(CategoryStripMetrics.below + metrics.room >= metrics.open - metrics.folded)
         }
     }

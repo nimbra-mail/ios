@@ -38,9 +38,6 @@ nonisolated enum SplitCategory: String, CaseIterable, Identifiable, Hashable, Se
         }
     }
 
-    /// The one that matters most in its style: its unread count stands out.
-    var isForemost: Bool { self == .primary || self == .important }
-
     /// What names it where the place is kept (`PlaceStore`): Gmail's label for the ones it has.
     var saved: String {
         switch self {
