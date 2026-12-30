@@ -76250,6 +76250,12 @@
         "da" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dens %lld område erstatter dine."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76262,6 +76268,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sein %lld Bereich ersetzt deine."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76274,6 +76286,12 @@
         "el" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ο %lld χώρος του αντικαθιστά τους δικούς σας."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76286,6 +76304,12 @@
         "en" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its %lld Space replaces yours."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76298,6 +76322,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Su %lld espacio sustituye a los tuyos."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76310,6 +76340,12 @@
         "fi" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sen %lld tila korvaa omasi."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76322,6 +76358,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Son %lld espace remplace les vôtres."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76346,6 +76388,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il suo %lld spazio sostituisce i tuoi."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76382,6 +76430,12 @@
         "nb" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dens %lld område erstatter dine."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76394,6 +76448,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "De %lld ruimte erin vervangt de jouwe."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76436,6 +76496,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O %lld espaço dele substitui os seus."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76448,6 +76514,12 @@
         "pt-PT" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O %lld espaço do ficheiro substitui os seus."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76464,6 +76536,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Cele %lld spații ale sale le înlocuiesc pe ale dvs."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cel %lld spațiu al său le înlocuiește pe ale dvs."
                 }
               },
               "other" : {
@@ -76508,6 +76586,12 @@
         "sq" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hapësira e tij zëvendëson tuajat."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -76520,6 +76604,12 @@
         "sv" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dess %lld område ersätter dina."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
