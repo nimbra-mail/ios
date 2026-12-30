@@ -99,6 +99,27 @@ struct ComposeTests {
         #expect(message.html?.contains("Luan") == true)
     }
 
+    // MARK: The cursor
+
+    @Test(arguments: [Composer.Kind.reply, .replyAll])
+    func anEmptyReplyStartsInTheMessage(_ kind: Composer.Kind) {
+        let composer = Composer(kind: kind, from: "g1")
+        // With no one to send it to, To comes first.
+        #expect(!composer.startsInMessage)
+        composer.to = ["mira@northwind.studio"]
+        #expect(composer.startsInMessage)
+        // Back from Undo send.
+        composer.written = "<div>Thanks!</div>"
+        #expect(!composer.startsInMessage)
+    }
+
+    @Test(arguments: [Composer.Kind.new, .forward, .draft])
+    func theOthersDoNot(_ kind: Composer.Kind) {
+        let composer = Composer(kind: kind, from: "g1")
+        composer.to = ["mira@northwind.studio"]
+        #expect(!composer.startsInMessage)
+    }
+
     // MARK: Addresses
 
     @Test func aCommaOrSemicolonFinishesAnAddress() {

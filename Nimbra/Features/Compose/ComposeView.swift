@@ -13,6 +13,9 @@ struct ComposeView: View {
     @State private var editor = ComposeEditorModel()
     @State private var templates = ComposeTemplates()
     @FocusState private var focus: Focus?
+    /// The message's page was ready once: when the system reclaims it and it loads again, the
+    /// cursor is not moved.
+    @State private var hasOpened = false
     /// The field that had the cursor as the templates' panel opened; nil for the message.
     @State private var fieldBeforeTemplates: Focus?
     @State private var suggestions: [Person] = []
@@ -553,7 +556,10 @@ struct ComposeView: View {
             if let template = composer.template {
                 composer.template = nil
                 editor.insertTemplate(template)
+            } else if !hasOpened, focus == nil, composer.startsInMessage {
+                editor.focus()
             }
+            hasOpened = true
         }
         if composer.template == nil && composer.to.isEmpty && composer.kind != .draft {
             focus = .recipients(.to)
