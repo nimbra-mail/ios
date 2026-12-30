@@ -373,18 +373,29 @@ struct PhoneTabBarView: View {
         let isShown = index == bar.content.current
         let scroll = bar.scroll.shown
         let unread = app.spaceUnread(space)
+        // Held, the closed button has its accounts.
+        let hasMenu = app.hasSpaces && (isOpen || bar.content.stops < 2)
         return BarMorph(progress: isOpen ? 1 : 0, x: open.x, width: open.width, emphasis: isNamed && open.width > SpaceRow.itemWidth ? 1 : 0) { motion in
             let place = placed(SpaceRow.item(BarSpan(x: motion.x, width: motion.width), scroll: scroll, motion.progress), in: width)
             Button { tapped(space, at: index) } label: {
                 spaceLabel(space, isNamed: isNamed, switches: isShown && bar.content.stops > 1, open: open.width, width: place.width, motion: motion, dot: unread == 0 ? .none : space.muted ? .muted : .unread)
             }
             .buttonStyle(.plain)
-            .contentShape(.contextMenuPreview, .capsule)
-            .contextMenu {
-                // Held, the closed button has its accounts.
-                if app.hasSpaces, isOpen || bar.content.stops < 2 {
-                    SpaceMenu(space: space, editing: $editing, deleting: $deleting)
-                        .environment(\.layoutDirection, direction)
+            .accessibilityHidden(hasMenu)
+            // The menu is held through a clear button: the system lifts what is held away from
+            // the screen's bottom edge, and the glyph and name would leave the bar and their wash.
+            .overlay {
+                if hasMenu {
+                    Button { tapped(space, at: index) } label: {
+                        Color.clear.contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
+                    // A line: the system draws a shadow around what it lifts.
+                    .contentShape(.contextMenuPreview, MenuAnchor())
+                    .contextMenu {
+                        SpaceMenu(space: space, editing: $editing, deleting: $deleting)
+                            .environment(\.layoutDirection, direction)
+                    }
                 }
             }
             .opacity(isShown ? 1 : TabBarGeometry.late(motion.progress))
@@ -814,6 +825,13 @@ struct PhoneTabBarView: View {
                 case nil: break
                 }
             }
+    }
+}
+
+/// Where a Space's menu comes out: along its top edge.
+nonisolated private struct MenuAnchor: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: 1))
     }
 }
 
