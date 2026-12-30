@@ -9,9 +9,15 @@ struct BackupReviewSheet: View {
     let replace: () -> Void
     @Environment(\.dismiss) private var dismiss
 
+    @State private var barHeight: CGFloat = 74
+    @State private var textHeight: CGFloat = 240
+    @State private var buttonHeight: CGFloat = 72
+
     var body: some View {
         VStack(spacing: 0) {
             SheetNavBar("Replace your settings?", leading: .close) { dismiss() }
+                .padding(.top, 10)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     GroupFootnote(summary)
@@ -40,6 +46,7 @@ struct BackupReviewSheet: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 16)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             PrimaryButton("Replace") {
@@ -47,9 +54,11 @@ struct BackupReviewSheet: View {
                 replace()
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.bottom, 12)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonHeight = $0 }
         }
-        .presentationDetents([.medium, .large])
+        // All of what it does in sight, before Replace.
+        .presentationDetents([.height(barHeight + textHeight + buttonHeight)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.surfaceRaised)
     }

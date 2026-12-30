@@ -80,6 +80,8 @@ struct SecuritySheet: View {
     let compare: (String) -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @State private var barHeight: CGFloat = 74
+    @State private var partsHeight: CGFloat = 320
     @State private var known: KnownOpenPgpKey?
 
     private var signer: SecurityCertificate? { security.signature?.signer }
@@ -88,7 +90,8 @@ struct SecuritySheet: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetNavBar("Security", leading: .close) { dismiss() }
-                .padding(.top, 12)
+                .padding(.top, 10)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
             ScrollView {
                 VStack(spacing: 8) {
                     if let seal = security.seals.first { heading(seal) }
@@ -96,14 +99,15 @@ struct SecuritySheet: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
-                .padding(.bottom, 40)
+                .padding(.bottom, 12)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { partsHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(Color.surfaceRaised)
         .presentationBackground(Color.surfaceRaised)
         .presentationDragIndicator(.visible)
-        .presentationDetents([.medium, .large])
+        .sheetFits(barHeight + partsHeight)
         .task {
             guard isOpenPGP, let signer else { return }
             known = await app.bookKey(signer.fingerprint)?.known

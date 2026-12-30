@@ -83,7 +83,7 @@ struct AddAccountView: View {
                 Spacer()
             }
             .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.top, 18)
         }
         .onAppear {
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.6)) { arrived = true }

@@ -10,6 +10,7 @@ struct SendLaterSheet: View {
     var isRescheduling = false
     let schedule: (Date) -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var height: CGFloat = 320
     @State private var picksDate = false
     @State private var date = Date.now.addingTimeInterval(3600)
 
@@ -75,10 +76,12 @@ struct SendLaterSheet: View {
                     .padding(.horizontal, 4)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .presentationDetents([.medium, .large])
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents(picksDate ? [.large] : [.height(height)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.surfaceRaised)
     }

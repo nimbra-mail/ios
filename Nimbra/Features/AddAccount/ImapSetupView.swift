@@ -74,6 +74,7 @@ struct ImapSetupView: View {
             SheetNavBar(gmail ? "Gmail" : "Another address", leading: setup.step == .servers ? .back : leading) {
                 if setup.step == .servers { withAnimation(.smooth) { setup.backToForm() } } else { leave() }
             }
+            .padding(.top, 10)
             if setup.isChecking || setup.isDone {
                 // Signing in, then the first mail: no fields to look at meanwhile, nor
                 // while the sheet closes. A refusal brings the form back with what went

@@ -78,7 +78,7 @@ struct SpaceSheet: View {
                 .opacity(trimmed.isEmpty ? 0.4 : 1)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 20)
+        .padding(.top, 18)
         .padding(.bottom, 12)
     }
 
