@@ -69,21 +69,13 @@ struct AddAccountView: View {
             }
             .frame(maxWidth: Self.width)
             .padding(.horizontal, 20)
-            .padding(.top, 8)
+            .padding(.top, 48)
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, minHeight: visible)
         }
         .scrollBounceBehavior(.basedOnSize)
         .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, height in
             visible = height
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            HStack {
-                GlassIconButton(icon: .x, label: "Close", action: close)
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
         }
         .onAppear {
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.6)) { arrived = true }

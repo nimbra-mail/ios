@@ -24,13 +24,6 @@ extension AppModel {
         await act(id, .done, removes: true)
     }
 
-    /// Marks every unread thread listed in the inbox as read.
-    func markAllRead() async {
-        for thread in inboxThreads where thread.isUnread {
-            await markRead(thread.id)
-        }
-    }
-
     // Snoozing, with its Undo: AppModel+Snooze.
 
     /// A thread wherever it is shown: opened, listed, snoozed or found.

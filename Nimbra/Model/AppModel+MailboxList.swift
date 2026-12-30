@@ -86,4 +86,14 @@ extension AppModel {
     func loadMoreListing(_ key: ListingKey) async {
         if key.isEveryAccount { await loadMoreEvery(key.mailbox) } else { await loadMore(key) }
     }
+
+    /// Waits for what would make `loadMoreListing` give up: a page on its way, and in a list
+    /// of every account, one being fetched again. False once whoever asked is gone.
+    func isReadyForMore(_ key: ListingKey) async -> Bool {
+        while let listing = listings[key], listing.isLoadingMore || (key.isEveryAccount && listing.isRefreshing) {
+            try? await Task.sleep(for: .milliseconds(150))
+            if Task.isCancelled { return false }
+        }
+        return !Task.isCancelled
+    }
 }

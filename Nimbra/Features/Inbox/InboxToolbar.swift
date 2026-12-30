@@ -180,7 +180,7 @@ enum InboxToolbar {
             if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
                 Button("Select") { app.beginSelecting(in: key) }
             }
-            Button("Mark all as read") { Task { await app.markAllRead() } }
+            if let key = app.inboxKey { MarkAllReadButton(key: key) }
         }
     }
 }
