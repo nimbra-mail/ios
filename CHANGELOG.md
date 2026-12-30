@@ -112,6 +112,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - **A warning before your password goes to another organization.** When the mail server listed for an address belongs to someone else, Nimbra names it and asks before sending your password there (core 0.1.118).
 
 ### Fixed
+- **Mark all as read reaches all of it.** It marked only the conversations already loaded, one by one, with no way back. What is listed and the unread counts now change at once, the rest of the list follows as it loads, and Undo is there from the start. In an inbox category it names the category, as only its mail is marked, and it is there only while something is unread. In a very long list, it says how many of the first it marked. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **A scheduled message never goes to someone you took out.** Removing a recipient from a scheduled message you have open takes it off the schedule at once, and it goes back on, at its time, as soon as it is saved without them. With no one left to send it to, or when its time has passed, it stays in Drafts and Compose says so.
 - **Deleting a Space from Settings › Spaces no longer closes the app.** Edit, then Delete on a Space, asks before deleting it, as from the switcher. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **A scheduled message that wasn't sent is no longer said to be.** When its draft was no longer in Drafts at its time, Nimbra said "A scheduled message was sent." It now names the message and asks you to check Sent.

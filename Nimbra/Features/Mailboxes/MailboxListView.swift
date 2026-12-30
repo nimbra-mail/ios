@@ -73,6 +73,7 @@ struct MailboxListView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Text("More"))
+                            .disabled(isMoreEmpty)
                         }
                     }
                 }
@@ -226,8 +227,15 @@ struct MailboxListView: View {
                 } label: {
                     Label { Text("More") } icon: { Icon(.more) }
                 }
+                .disabled(isMoreEmpty)
             }
         }
+    }
+
+    /// Nothing listed, nothing unread and no label to edit: More has nothing to offer.
+    private var isMoreEmpty: Bool {
+        if case .label = key.mailbox { return false }
+        return (app.listings[key]?.threads ?? []).isEmpty && !app.hasUnread(in: key)
     }
 
     @ViewBuilder
@@ -235,7 +243,7 @@ struct MailboxListView: View {
         if !threads.isEmpty {
             Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
         }
-        Button("Mark all as read") { Task { await markAllRead(threads) } }
+        MarkAllReadButton(key: key)
         if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {
             Divider()
             Button("Edit…") { labelEdit = .rename(label, account: key.account) }
@@ -274,12 +282,6 @@ struct MailboxListView: View {
             return ThreadGroup.group(threads, as: .inbox, date: \.date)
         default:
             return ThreadGroup.group(threads, as: .past, date: \.date)
-        }
-    }
-
-    private func markAllRead(_ threads: [MailThread]) async {
-        for thread in threads where thread.isUnread {
-            await app.markRead(thread.id)
         }
     }
 }

@@ -168,6 +168,11 @@ final class AppModel {
     @ObservationIgnored var bulkUndoAsked: Set<UUID> = []
     /// Threads sent to the server in one call, at most (the engine's advice: a few hundred).
     @ObservationIgnored var bulkBatchSize = 100
+    /// Lists being marked as read (`AppModel+MarkAllRead`).
+    @ObservationIgnored var markingAllRead: [ListingKey: MarkAllReadRun] = [:]
+    /// Labels whose unread count here is newer than the one kept on the device, by account,
+    /// until the next check for mail (`AppModel+MarkAllRead`).
+    @ObservationIgnored var newerCounts: [Account.ID: Set<String>] = [:]
     /// Pending draft saves, by composer (debounced; `AppModel+Compose`).
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
     /// Composers closed whose last save is not done, by closing (`close`).

@@ -47,13 +47,15 @@ nonisolated enum BulkWords {
 
     /// How a job went: what was made, what Cancel stopped, and what the server refused
     /// (with the first reason).
-    static func summary(_ result: BulkResult, undoing: Bool, now: Date) -> String {
+    static func summary(_ result: BulkResult, undoing: Bool, isWhole: Bool = true, now: Date) -> String {
         var words: [String] = []
         let made = result.went.count
         if made > 0 {
             if undoing {
                 let whole = result.failed.isEmpty && result.stopped.isEmpty
                 words.append(whole ? String(localized: "Undone") : String(localized: "\(made) undone"))
+            } else if !isWhole, result.action == .apply(.markRead) {
+                words.append(String(localized: "Marked the first \(made) as read"))
             } else {
                 words.append(finished(result.action, count: made, now: now))
             }

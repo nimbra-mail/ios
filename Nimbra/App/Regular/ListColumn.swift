@@ -84,6 +84,12 @@ struct ListColumn: View {
         }
     }
 
+    /// Nothing listed and nothing unread: More has nothing to offer (the inbox's has its filter).
+    private var isMoreEmpty: Bool {
+        guard list != .inbox, let key else { return false }
+        return app.selectableThreads(in: key).isEmpty && !app.hasUnread(in: key)
+    }
+
     @ViewBuilder
     private var bar: some View {
         if app.isSelecting(in: key) {
@@ -137,6 +143,7 @@ struct ListColumn: View {
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .accessibilityLabel(Text("More"))
+                .disabled(isMoreEmpty)
             }
             ComposeButton { Task { await app.compose() } }
         }
@@ -164,16 +171,8 @@ struct ListColumn: View {
                 Text("Show")
             }
             .pickerStyle(.inline)
-            Button("Mark all as read") { Task { await app.markAllRead() } }
-        } else {
-            Button("Mark all as read") {
-                Task {
-                    for thread in app.threads(in: list) where thread.isUnread {
-                        await app.markRead(thread.id)
-                    }
-                }
-            }
         }
+        if let key { MarkAllReadButton(key: key) }
     }
 
     // MARK: Title
