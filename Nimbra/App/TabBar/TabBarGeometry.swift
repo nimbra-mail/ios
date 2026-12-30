@@ -74,6 +74,23 @@ nonisolated struct TabBarGeometry: Equatable, Sendable {
         slot(index, of: count).moved(to: Self.circle, progress)
     }
 
+    // MARK: The folder button
+
+    /// Search and Compose, beside the folder's name.
+    static let actionWidth: CGFloat = 52
+
+    /// The folder button, in the tabs' shape: what Search and Compose leave, then the circle.
+    func folderPill(_ progress: CGFloat) -> BarSpan {
+        let width = max(Self.actionWidth, tabs(0).width - 2 * Self.inset - 2 * Self.actionWidth)
+        return BarSpan(x: Self.inset, width: width).moved(to: BarSpan(x: 0, width: Self.height), progress)
+    }
+
+    /// Search (0) and Compose (1), at the shape's end.
+    func folderAction(_ index: Int, _ progress: CGFloat) -> BarSpan {
+        let x = tabs(0).width - Self.inset - CGFloat(2 - index) * Self.actionWidth
+        return BarSpan(x: x, width: Self.actionWidth).moved(to: BarSpan(x: 0, width: Self.height), progress)
+    }
+
     /// The highlight or the wash filling a round shape.
     static let circle = BarSpan(x: inset, width: height - 2 * inset)
 

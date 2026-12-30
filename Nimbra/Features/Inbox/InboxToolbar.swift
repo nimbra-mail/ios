@@ -134,6 +134,7 @@ enum InboxToolbar {
         var wrapsAtAccessibilitySizes = false
         @Environment(AppModel.self) private var app
         @Environment(\.phoneTabBar) private var tabBar
+        @Environment(\.barNamesFolder) private var barNamesFolder
 
         /// Whose mail it is, when the bar's round button chooses: the account picked, or the
         /// Space for all of its accounts. One of them only: there is little room.
@@ -143,9 +144,28 @@ enum InboxToolbar {
             return app.shownSpace?.name ?? String(localized: "All accounts")
         }
 
+        /// The account picked, or every one.
+        private var accountName: String {
+            if app.isInboxMerged { return String(localized: "All accounts") }
+            return app.account.map(app.distinctName) ?? ""
+        }
+
+        /// The Space, or without Spaces the account.
+        private var owner: String { app.shownSpace?.name ?? accountName }
+
+        private var ownerDetail: Text {
+            if app.shownSpace != nil, !accountName.isEmpty { return Text(verbatim: accountName) }
+            return Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day())
+        }
+
         var body: some View {
-            // MARK: Sending: offline, the overline says so and how much waits.
-            if let subtitle = app.connectionSubtitle {
+            if barNamesFolder {
+                // MARK: The bar names the folder: here, whose it is.
+                NavTitle(
+                    title: Text(verbatim: owner), subtitle: app.connectionSubtitle.map { Text(verbatim: $0) } ?? ownerDetail,
+                    subtitleColor: app.connectionSubtitle == nil ? .textTertiary : .accentAmber, wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes
+                )
+            } else if let subtitle = app.connectionSubtitle {
                 NavTitle(title: Text("Inbox"), subtitle: Text(verbatim: subtitle), subtitleColor: .accentAmber, wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes)
             } else if let whose {
                 NavTitle(title: Text("Inbox"), subtitle: Text(verbatim: whose), wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes)

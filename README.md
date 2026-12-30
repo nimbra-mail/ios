@@ -47,11 +47,11 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **One tap for the usual.** Done, Snooze, Reply and Forward float at the bottom of every thread.
 - **Snooze and reminders.** Later today, tomorrow, this weekend or next week, each with the time it comes back, or any date and time; **Only if nobody replies** makes it a reminder.
 - **Writing.** From any account, recipients as chips, the signature under what you write, and a formatting bar.
-- **Templates.** Keep the messages you write often: add one while you write, or start a new message with it from Mailboxes › Templates.
+- **Templates.** Keep the messages you write often: add one while you write, or start a new message with it from Templates, among the mailboxes.
 - **Search, labels and blocking.** Search any account, file threads under labels, and send a sender's mail straight to Blocked.
 - **Gatekeeper.** Turned on for an account, the first mail from someone you don't know waits for you to accept or block them, out of your inbox and without notifying.
 - **Filters.** Sort new mail as it arrives: skip the inbox, mark as read, star, label, move or bin it. Make one from a message or in Settings, and see how much mail it catches before you save it.
-- **Every account in one place.** Accounts, the split inbox and the mailboxes in Mailboxes, with their counts. Touch and hold the round button beside the tabs to go to another account, or to all of them together. The inbox opens where you left it, including All inboxes. On an open iPhone Duo in portrait, each mailbox and conversation fills the screen, and Mailboxes opens over the list.
+- **Every account in one place.** The button at the bottom names the mailbox open: tap it, or slide up from it, for the other mailboxes and the labels, with their counts. Touch and hold the round button beside it to go to another account, or to all of them together. The inbox opens where you left it, including All inboxes. On an open iPhone Duo in portrait, each mailbox and conversation fills the screen, and Mailboxes, with the accounts, opens over the list.
 - **Inbox zero.** The aurora and a line for the day when a category is empty. Pull down to check for new mail, even at Inbox zero.
 - **Senders' pictures.** Business logos, Gravatar and website icons over the initials, from the sources you turn on, in the order you choose. Your own mail shows your account's picture: one you choose, or your Gmail or Outlook photo.
 - **People in search.** The people you write with as you type; pick one for all the mail exchanged with them.

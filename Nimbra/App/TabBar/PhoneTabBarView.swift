@@ -11,6 +11,9 @@ import SwiftUI
 /// the Space's menu.) Without Spaces, Home stands for every account; with one account, the
 /// tabs alone.
 ///
+/// On the iPhone the pill has the folder button instead of the two tabs (`FolderTabs`), and its
+/// folders rise over the bar (`FolderPanel`).
+///
 /// Both shapes stay where they are and change size, so the glass moves between them by
 /// itself, in one container. Everything in them is placed by `TabBarGeometry` and
 /// `SpaceRow`, measured from the side reading starts on: the views themselves are laid out
@@ -25,6 +28,8 @@ struct PhoneTabBarView: View {
     /// A tab tapped, also the open one.
     let choose: (AppTab) -> Void
     let compose: () -> Void
+    /// The folder button in place of the tabs.
+    var folders: FolderActions?
 
     @Environment(AppModel.self) private var app
     @Environment(\.layoutDirection) private var direction
@@ -74,6 +79,11 @@ struct PhoneTabBarView: View {
         .overlay(alignment: isRTL ? .bottomLeading : .bottomTrailing) { howTo }
         .overlay(alignment: isRTL ? .bottomLeading : .bottomTrailing) {
             if bar.content.stops > 1 { column }
+        }
+        .overlay(alignment: .bottomLeading) {
+            if let folders, bar.content.width > 0 {
+                FolderPanel(bar: bar, geometry: bar.geometry, actions: folders, direction: direction, above: above)
+            }
         }
         // Laid out by hand (see above).
         .environment(\.layoutDirection, .leftToRight)
@@ -148,7 +158,11 @@ struct PhoneTabBarView: View {
         return GlassEffectContainer(spacing: TabBarGeometry.gap / 2) {
             BarMorph(progress: bar.isOpen ? 1 : 0) { motion in
                 ZStack(alignment: .topLeading) {
-                    tabsShape(geometry, motion.progress)
+                    if let folders {
+                        FolderTabs(bar: bar, geometry: geometry, progress: motion.progress, actions: folders, direction: direction, isIconOnly: isIconOnly)
+                    } else {
+                        tabsShape(geometry, motion.progress)
+                    }
                     if geometry.hasSpaces {
                         spacesShape(geometry, motion.progress)
                     }
@@ -257,14 +271,14 @@ struct PhoneTabBarView: View {
         .clipShape(.capsule)
         .contentShape(.capsule)
         // The column is there in its place.
-        .animation(Self.columnFade(isUp: bar.isChoosing)) { $0.opacity(bar.isChoosing ? 0 : 1) }
+        .animation(PhoneTabBar.panelFade(isUp: bar.isChoosing || bar.isBrowsing)) { $0.opacity(bar.isChoosing || bar.isBrowsing ? 0 : 1) }
         .contentShape(.capsule)
         .highPriorityGesture(drag(in: geometry))
         .simultaneousGesture(hold, isEnabled: !bar.isOpen && bar.content.stops > 1)
-        .glassEffect(bar.isChoosing ? .identity : .regular.interactive(), in: .capsule)
+        .glassEffect(bar.isChoosing || bar.isBrowsing ? .identity : .regular.interactive(), in: .capsule)
         .scaleEffect(bar.isLifted ? 1.14 : 1, anchor: .bottom)
         .overlay(alignment: isRTL ? .topLeading : .topTrailing) {
-            if othersUnread > 0, !bar.isChoosing {
+            if othersUnread > 0, !bar.isChoosing, !bar.isBrowsing {
                 unreadBadge.opacity(TabBarGeometry.early(progress))
             }
         }
@@ -436,11 +450,6 @@ struct PhoneTabBarView: View {
         }
     }
 
-    /// Fades the button and its column into each other, the shrinking column last.
-    private static func columnFade(isUp: Bool) -> Animation? {
-        isUp ? .easeOut(duration: 0.1) : .easeIn(duration: 0.14).delay(UIAccessibility.isReduceMotionEnabled ? 0 : 0.12)
-    }
-
     /// The accounts over the round button, growing out of it.
     private var column: some View {
         let column = bar.column
@@ -457,7 +466,7 @@ struct PhoneTabBarView: View {
         .clipShape(.rect(cornerRadius: TabBarGeometry.height / 2))
         .contentShape(.rect(cornerRadius: TabBarGeometry.height / 2))
         .glassEffect(.regular, in: .rect(cornerRadius: TabBarGeometry.height / 2))
-        .animation(Self.columnFade(isUp: isUp)) { $0.opacity(isUp ? 1 : 0) }
+        .animation(PhoneTabBar.panelFade(isUp: isUp)) { $0.opacity(isUp ? 1 : 0) }
         .allowsHitTesting(isUp)
         .accessibilityElement(children: .contain)
         .accessibilityHidden(!isUp)
