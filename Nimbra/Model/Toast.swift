@@ -21,7 +21,7 @@ nonisolated struct Toast: Identifiable, Equatable, Sendable {
     var duration: Duration?
     /// The time its action has (Undo send's window): the toast shows it running out.
     var countdown: ClosedRange<Date>?
-    /// Cancel, before `action`, while an action on many conversations runs.
+    /// Stop, before `action`, while an action on many conversations runs.
     var cancel: Action?
     /// How much of an action on many conversations has gone out (0 to 1): a ring takes the
     /// icon's place while it runs.

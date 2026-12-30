@@ -95,7 +95,7 @@ struct ThreadRow: View {
         .overlay(alignment: .leading) { accountStripe }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(thread.isUnread ? Text("Unread") : Text(verbatim: ""))
+        .accessibilityValue(thread.isUnread ? Text(LocalizedStringResource("thread-unread", defaultValue: "Unread", comment: "VoiceOver, on a list’s row: this one conversation is unread (singular, unlike the filter “Unread”).")) : Text(verbatim: ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

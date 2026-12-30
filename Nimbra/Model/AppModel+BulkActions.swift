@@ -4,7 +4,7 @@ import NimbraCore
 /// Actions on many conversations at once (a selection), as one job, the owner's design
 /// for the Mac's action queue: the rows change or leave at once; the server is told a
 /// batch at a time (`applyMany`, `relabelMany`), one account's batch after another, while
-/// the toast shows how far it is. Cancel stops only what has not gone out: those are put
+/// the toast shows how far it is. Stop ends only what has not gone out: those are put
 /// back here and nothing is sent for them, never an inverse change. Undo reverses
 /// everything that went out (queued offline included) as one inverse job. A thread the
 /// server refused is put back, and the toast says how many and why. Jobs run one after
@@ -29,13 +29,13 @@ extension AppModel {
         return await enqueue(inverse, items: result.went, undoing: result.action)
     }
 
-    /// Cancel: the job sends nothing more; what has not gone out is put back as it stops.
+    /// Stop: the job sends nothing more; what has not gone out is put back as it stops.
     func cancelBulk(_ job: UUID) {
         guard bulkRuns[job] != nil else { return }
         bulkStops.insert(job)
     }
 
-    /// Undo tapped while the job runs: it stops as Cancel would, then all it made is
+    /// Undo tapped while the job runs: it stops as Stop would, then all it made is
     /// undone.
     private func undoWhileRunning(_ job: UUID) async {
         guard let run = bulkRuns[job] else { return }
