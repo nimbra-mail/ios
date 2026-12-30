@@ -104,7 +104,7 @@ struct MailboxListView: View {
                             .padding(.bottom, 4)
                     }
                     ForEach(groups(threads)) { group in
-                        Text(group.title)
+                        Text(verbatim: group.title)
                             .nimbraText(.overline)
                             .foregroundStyle(Color.textFaint)
                             // Level with the bar's title, the rows' inset taken off.
@@ -116,12 +116,7 @@ struct MailboxListView: View {
                             MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
                         }
                     }
-                    if listing?.nextPage != nil {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .task { await app.loadMoreListing(key) }
-                    }
+                    MorePages(key: key)
                 }
                 .padding(.horizontal, listInset)
                 .padding(.bottom, 24)
@@ -278,8 +273,6 @@ struct MailboxListView: View {
         case .snoozed, .reminders:
             let sorted = threads.sorted { (app.wakeTime($0.id) ?? $0.date) < (app.wakeTime($1.id) ?? $1.date) }
             return ThreadGroup.group(sorted, as: .upcoming) { app.wakeTime($0.id) ?? $0.date }
-        case _ where key.mailbox.isInboxLike:
-            return ThreadGroup.group(threads, as: .inbox, date: \.date)
         default:
             return ThreadGroup.group(threads, as: .past, date: \.date)
         }
