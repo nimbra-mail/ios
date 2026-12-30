@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Nimbra
 
 /// Where the phone's bar puts everything, how its row of Spaces scrolls, and what a finger
@@ -216,5 +217,11 @@ struct SpacesBarLayoutTests {
         #expect(changes == [true, false, true, true])
         #expect(outcomes == [.pick(2), .pick(2), .add, .cancel])
         #expect(slide.space == nil)
+    }
+
+    @Test("A glyph on a Space's colour is white, or black where white doesn't read")
+    func glyphOnFill() {
+        #expect(SpaceInk.onFill(UIColor(rgb: 0x6D5CF6)) == .white)
+        #expect(SpaceInk.onFill(UIColor(rgb: 0xF2C744)) == .black)
     }
 }

@@ -59,6 +59,8 @@ struct PhoneTabBarView: View {
 
     private static let space = "PhoneTabBar"
     private static let glyphSize: CGFloat = 22
+    /// Stronger than a chip's wash, which is over a plain background and not glass.
+    private static let washOpacity = 0.36
     /// A tab's icon over its name, and alone in the folded circle.
     private static let tabIconSize: CGFloat = 22
     private static let foldedIconSize: CGFloat = 24
@@ -325,7 +327,7 @@ struct PhoneTabBarView: View {
         return BarMorph(progress: bar.isOpen ? 1 : 0, x: open.x, width: open.width) { motion in
             let place = placed(SpaceRow.wash(BarSpan(x: motion.x, width: motion.width), scroll: scroll, motion.progress), in: width)
             Capsule()
-                .fill(tint.wash)
+                .fill(tint.color.opacity(Self.washOpacity))
                 .frame(width: place.width, height: TabBarGeometry.height - 2 * TabBarGeometry.inset)
                 .offset(x: place.x, y: TabBarGeometry.inset)
                 .opacity(TabBarGeometry.late(motion.progress))
@@ -385,8 +387,20 @@ struct PhoneTabBarView: View {
         let nameWidth = SpaceRow.nameWidth(nameWidths[space.id] ?? 0, view: bar.rowView)
         let name = placed(BarSpan(x: SpaceRow.nameStart, width: nameWidth), in: width)
         return ZStack(alignment: .topLeading) {
+            // The closed button is filled with the Space's colour: mail goes by under the glass,
+            // and a glyph in that colour gets lost in it. Open, the colour is the wash's.
+            let closed = isNamed ? 1 - opened : 0
+            let tint = SpaceTint(space.color)
             SpaceGlyph(space, size: Self.glyphSize)
-                .foregroundStyle(isNamed ? SpaceTint(space.color).ink : Color.textSecondary)
+                .foregroundStyle(Color.textPrimary)
+                .opacity(1 - closed)
+                .overlay { SpaceGlyph(space, size: Self.glyphSize).foregroundStyle(tint.onFill).opacity(closed) }
+                .background {
+                    Circle()
+                        .fill(tint.color)
+                        .frame(width: TabBarGeometry.circle.width, height: TabBarGeometry.circle.width)
+                        .opacity(closed)
+                }
                 .overlay(alignment: isRTL ? .topLeading : .topTrailing) {
                     if dot != .none {
                         SpaceUnreadDot(color: dot == .muted ? .textFaint : .accent, size: 7)
@@ -507,7 +521,9 @@ struct PhoneTabBarView: View {
                         AccountAvatar(account: account, size: column.picture)
                     } else if spaces.indices.contains(bar.content.current) {
                         SpaceGlyph(spaces[bar.content.current], size: Self.glyphSize)
-                            .foregroundStyle(tint.ink)
+                            .foregroundStyle(tint.onFill)
+                            .frame(width: column.picture, height: column.picture)
+                            .background(tint.color, in: .circle)
                     }
                 }
                 .frame(width: column.picture, height: column.picture)
