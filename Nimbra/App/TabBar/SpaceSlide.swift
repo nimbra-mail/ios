@@ -1,15 +1,17 @@
 import Foundation
 
 /// What a finger moving on the Spaces does: opens the row out of the button and picks along
-/// it, scrolls the open row, or picks along an open row with nothing to scroll.
+/// it, scrolls the open row, picks along an open row with nothing to scroll, or picks an
+/// account in the column that rises from the button.
 nonisolated enum SpaceDrag: Equatable, Sendable {
-    case slide, scroll
+    case slide, scroll, choose
 
     /// A finger that moved this far is no longer a tap or a hold.
     static let threshold: CGFloat = 8
 
-    init(wasOpen: Bool, scrolls: Bool) {
-        self = wasOpen && scrolls ? .scroll : .slide
+    /// `chooses`: the finger held the button, or went up from it, with accounts to choose.
+    init(wasOpen: Bool, scrolls: Bool, chooses: Bool = false) {
+        self = wasOpen ? (scrolls ? .scroll : .slide) : chooses ? .choose : .slide
     }
 }
 
@@ -23,6 +25,8 @@ nonisolated struct SpaceSlide: Equatable, Sendable {
         case stay
         /// It lifted well above the bar.
         case cancel
+        /// One of the accounts in the column, by its stop.
+        case stop(Int)
     }
 
     private(set) var target: SpaceRow.Target?

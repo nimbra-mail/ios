@@ -47,6 +47,8 @@ struct MainTabView: View {
         }
         .overlay { tabBar }
         .accessibilityHidden(showsSidebar)
+        // The iPad's and the open Duo's layouts have their own.
+        .onDisappear { app.inboxFollowsMailboxes = false }
         .overlay {
             if showsSidebar {
                 FloatingSidebar(list: sidebarList) {
@@ -107,7 +109,8 @@ struct MainTabView: View {
         .accessibilityHidden(!bar.isShown)
     }
 
-    private var showsSpaces: Bool { app.hasSpaces && !usesFloatingSidebar }
+    /// The round button: with Spaces, and with several accounts to go between.
+    private var showsSpaces: Bool { (app.hasSpaces || app.accounts.count > 1) && !usesFloatingSidebar }
 
     private func choose(_ tab: AppTab) {
         if usesFloatingSidebar, tab == .mailboxes {
@@ -208,6 +211,8 @@ struct MainTabView: View {
         .onAppear {
             if !usesFloatingSidebar { app.inboxMergesAccounts = true }
         }
+        // MARK: One choice of account, for the Inbox and Mailboxes.
+        .onChange(of: usesFloatingSidebar, initial: true) { app.inboxFollowsMailboxes = !usesFloatingSidebar }
     }
 
     /// As wide as an iPhone (or not measured yet).

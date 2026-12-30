@@ -113,6 +113,9 @@ nonisolated struct SpaceRow: Equatable, Sendable {
     /// From the item's start to its name, and after it.
     static let nameStart: CGFloat = 44
     static let nameEnd: CGFloat = 18
+    /// One of the named Space's accounts, in its name's place.
+    static let faceWidth: CGFloat = 36
+    static let faceSize: CGFloat = 28
     /// How much of an edge fades when there are more Spaces behind it.
     static let edgeFade: CGFloat = 29
     /// A finger this near an end of the row scrolls it.
@@ -127,12 +130,18 @@ nonisolated struct SpaceRow: Equatable, Sendable {
     /// How far the row scrolls; 0 when every Space fits.
     let limit: CGFloat
 
-    /// `names` are the names' widths, uncapped; `named` is the Space showing its own.
-    init(names: [CGFloat], named: Int, view: CGFloat) {
+    /// The accounts of a Space are never cut: the row scrolls to them.
+    static func facesWidth(_ count: Int) -> CGFloat {
+        nameStart + CGFloat(count) * faceWidth + 2 * inset
+    }
+
+    /// `names` are the names' widths, uncapped; `named` is the Space showing its own, or
+    /// its `faces` (how many accounts to pick from) in place of it.
+    init(names: [CGFloat], named: Int, faces: Int = 0, view: CGFloat) {
         var next = Self.inset
         var items: [BarSpan] = []
         for (index, name) in names.enumerated() {
-            let width = index == named ? Self.namedWidth(name, view: view) : Self.itemWidth
+            let width = index != named ? Self.itemWidth : faces > 0 ? Self.facesWidth(faces) : Self.namedWidth(name, view: view)
             items.append(BarSpan(x: next, width: width))
             next += width + Self.itemGap
         }
@@ -169,6 +178,13 @@ nonisolated struct SpaceRow: Equatable, Sendable {
         return min(limit, max(0, items[index].mid - view / 2))
     }
 
+    /// The same for the named Space's icon (0) or one of its accounts.
+    func centring(_ index: Int, stop: Int) -> CGFloat {
+        guard items.indices.contains(index) else { return 0 }
+        let mid = stop == 0 ? Self.glyphMid : Self.nameStart + (CGFloat(stop) - 0.5) * Self.faceWidth
+        return min(limit, max(0, items[index].x + mid - view / 2))
+    }
+
     /// What is under a finger at `x` in the row, `y` under the bar's top; nil well above it.
     func target(x: CGFloat, y: CGFloat, scroll: CGFloat) -> Target? {
         guard y >= -Self.cancelDistance else { return nil }
@@ -183,5 +199,44 @@ nonisolated struct SpaceRow: Equatable, Sendable {
         if x < Self.edgeZone, scroll > 0 { return -min(Self.edgeZone - x, 2 * Self.edgeZone) * 26 }
         if x > view - Self.edgeZone, x <= view, scroll < limit { return (x - view + Self.edgeZone) * 26 }
         return 0
+    }
+}
+
+/// The accounts rising from the round button, one row each: every account over the button
+/// itself, then each one going up.
+nonisolated struct AccountColumn: Equatable, Sendable {
+    /// Around the rows.
+    static let inset: CGFloat = 6
+    static let tallestRow: CGFloat = 50
+    static let shortestRow: CGFloat = 30
+    /// From the picture to the name, and before the name.
+    static let gap: CGFloat = 12
+    static let lead: CGFloat = 18
+    /// A finger this far beside or above the column picks nothing.
+    static let slack: CGFloat = 44
+
+    let stops: Int
+    let width: CGFloat
+    let rowHeight: CGFloat
+
+    /// `name` is the longest name's width, `container` the bar's, and `above` the room over
+    /// the bar: with many accounts the rows get lower to fit in it.
+    init(stops: Int, name: CGFloat, container: CGFloat, above: CGFloat) {
+        self.stops = stops
+        width = min(container, max(TabBarGeometry.height, Self.lead + name + Self.gap + TabBarGeometry.height))
+        let fitting = (above + TabBarGeometry.height - 2 * Self.inset) / CGFloat(max(stops, 1))
+        rowHeight = min(Self.tallestRow, max(Self.shortestRow, fitting))
+    }
+
+    var height: CGFloat { CGFloat(stops) * rowHeight + 2 * Self.inset }
+    /// A picture's size, its middle over the button's.
+    var picture: CGFloat { rowHeight - 12 }
+
+    /// What is under a finger `inside` points in from the column's outer side, `y` under the
+    /// bar's top.
+    func stop(inside: CGFloat, y: CGFloat) -> Int? {
+        let up = TabBarGeometry.height - Self.inset - y
+        guard inside <= width + Self.slack, up <= CGFloat(stops) * rowHeight + Self.slack else { return nil }
+        return min(stops - 1, max(0, Int((up / rowHeight).rounded(.down))))
     }
 }

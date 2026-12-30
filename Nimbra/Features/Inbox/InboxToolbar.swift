@@ -10,9 +10,18 @@ enum InboxToolbar {
     struct Account: View {
         @Environment(AppModel.self) private var app
         var didSelect: () -> Void = {}
+        @Environment(\.phoneTabBar) private var tabBar
 
         var body: some View {
-            @Bindable var app = app
+            // MARK: The bar's round button has the accounts.
+            if tabBar?.hasAccounts == true {
+                SettingsButton()
+            } else {
+                menu
+            }
+        }
+
+        private var menu: some View {
             Menu {
                 Picker(selection: shown) {
                     if app.spaceAccounts.count > 1 {
@@ -64,8 +73,17 @@ enum InboxToolbar {
     /// Settings (the accounts themselves are listed under it).
     struct AccountActions: View {
         @Environment(AppModel.self) private var app
+        @Environment(\.phoneTabBar) private var tabBar
 
         var body: some View {
+            if tabBar?.hasAccounts == true {
+                SettingsButton()
+            } else {
+                menu
+            }
+        }
+
+        private var menu: some View {
             Menu {
                 Button("Add account") { app.addingAccount = .providers }
                 // MARK: Settings
@@ -75,6 +93,20 @@ enum InboxToolbar {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Account and settings"))
+        }
+    }
+
+    /// Settings, where the account's picture is when the bar has the accounts: Add account is
+    /// in there.
+    private struct SettingsButton: View {
+        @Environment(AppModel.self) private var app
+
+        var body: some View {
+            Button { app.showsSettings = true } label: {
+                ChromeIcon(icon: .settings)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Settings"))
         }
     }
 
@@ -101,11 +133,22 @@ enum InboxToolbar {
     struct Title: View {
         var wrapsAtAccessibilitySizes = false
         @Environment(AppModel.self) private var app
+        @Environment(\.phoneTabBar) private var tabBar
+
+        /// Whose mail it is, when the bar's round button chooses: the account picked, or the
+        /// Space for all of its accounts. One of them only: there is little room.
+        private var whose: String? {
+            guard tabBar?.hasAccounts == true else { return nil }
+            if app.accountStop != 0, let account = app.account { return app.distinctName(account) }
+            return app.shownSpace?.name ?? String(localized: "All accounts")
+        }
 
         var body: some View {
             // MARK: Sending: offline, the overline says so and how much waits.
             if let subtitle = app.connectionSubtitle {
                 NavTitle(title: Text("Inbox"), subtitle: Text(verbatim: subtitle), subtitleColor: .accentAmber, wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes)
+            } else if let whose {
+                NavTitle(title: Text("Inbox"), subtitle: Text(verbatim: whose), wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes)
             } else {
                 NavTitle(title: Text("Inbox"), subtitle: Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()), wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes)
             }

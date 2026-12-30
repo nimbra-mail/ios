@@ -13,7 +13,8 @@ import Foundation
 /// (`LabelFolds`), where the inbox was left (`PlaceStore`), the first sync and the push
 /// registration (`FirstSyncStore`, `PushStore`, `NotificationLedger`), what notifications
 /// already asked or showed (`NotificationStore`'s asked flag, cursors, scheduled returns
-/// and waiting notes) and the day of the last open (`UsageCounts.lastOpenedKey`). Apple
+/// and waiting notes), whether the bar's round button still shows how to hold it (`Bar.Held`,
+/// `Bar.HoldHints`) and the day of the last open (`UsageCounts.lastOpenedKey`). Apple
 /// Contacts (`SystemContacts.isOnKey`) stays out too: turning it on reads this iPhone's
 /// address book, which only the person may allow here, with iOS's own question. Gatekeeper is
 /// the engine's, and stays out of its part of the file: each device has its own, with its

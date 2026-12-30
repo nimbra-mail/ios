@@ -18,7 +18,7 @@ extension AppModel {
     /// The Inbox tab lists every account's inbox merged: the iPhone's, with more than one
     /// account (in the Space shown).
     var isInboxMerged: Bool {
-        inboxMergesAccounts && spaceAccounts.count > 1
+        (inboxFollowsMailboxes ? showsEveryAccount : inboxMergesAccounts) && spaceAccounts.count > 1
     }
 
     /// The categories the Inbox tab offers: the account's, or merged, any account's (a
