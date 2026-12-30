@@ -31,6 +31,15 @@ extension AppModel {
         }
     }
 
+    /// Whether the list names accounts to sign in to in its mail's place (`SignInList`).
+    func listsAccountsToSignIn(_ choice: ListChoice) -> Bool {
+        switch choice {
+        case .inbox: !inboxAccountsToSignIn.isEmpty
+        case .listing(let key): !accountsToSignIn(for: key).isEmpty
+        case .scheduled, .templates: false
+        }
+    }
+
     /// Whether the list is known to be empty: Inbox zero, for the account's inbox and for
     /// All inboxes alike, and an empty Space's (no account yet: the sidebar says what to do).
     /// Not while someone waits in Gatekeeper: their mail opens beside the list.

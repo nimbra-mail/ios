@@ -205,6 +205,7 @@ private struct SignInSheet: View {
     @State private var rowsHeight: CGFloat = 240
 
     var body: some View {
+        @Bindable var app = app
         VStack(spacing: 0) {
             SheetNavBar(accounts.count == 1 ? "Reconnect your account" : "Reconnect your accounts", leading: .close) { dismiss() }
                 .padding(.top, 10)
@@ -222,6 +223,14 @@ private struct SignInSheet: View {
         .presentationBackground(Color.surfaceRaised)
         .onChange(of: accounts.contains { app.signedOut.contains($0.id) }) { _, waiting in
             if !waiting { dismiss() }
+        }
+        // A sign-in that fails says so here: the window's own alert can't show over a sheet.
+        .onAppear { app.showsSignInSheet = true }
+        .onDisappear { app.showsSignInSheet = false }
+        .alert(app.alert?.title ?? "", isPresented: $app.showsAlert, presenting: app.alert) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { error in
+            Text(verbatim: error.message)
         }
     }
 }

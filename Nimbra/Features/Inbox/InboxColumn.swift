@@ -80,7 +80,8 @@ struct InboxList: View {
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
         let toSignIn = app.inboxAccountsToSignIn
-        let chips = showsChips && app.inboxHasSplit && toSignIn.isEmpty && !(zeroIsBare && app.isWholeInboxZero)
+        // In a category the chips stay: they are the way back to the whole inbox.
+        let chips = showsChips && app.inboxHasSplit && (toSignIn.isEmpty || app.shownSplit != nil) && !(zeroIsBare && app.isWholeInboxZero)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if chips {
@@ -98,7 +99,7 @@ struct InboxList: View {
                 if !toSignIn.isEmpty {
                     SignInList(
                         accounts: toSignIn, starts: { app.reconnecting = toSignIn.map(\.id) },
-                        open: app.canOpenInbox ? { app.reconnecting = [] } : nil
+                        open: app.canOpenInbox ? { withAnimation(.smooth(duration: 0.3)) { app.reconnecting = [] } } : nil
                     )
                     .transition(.opacity)
                 } else if !threads.isEmpty {

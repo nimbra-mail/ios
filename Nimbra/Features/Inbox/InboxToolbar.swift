@@ -177,10 +177,13 @@ enum InboxToolbar {
                 Text("Show")
             }
             .pickerStyle(.inline)
-            if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
-                Button("Select") { app.beginSelecting(in: key) }
+            // Not while accounts to sign in to are listed in the mail's place: it isn't in sight.
+            if app.inboxAccountsToSignIn.isEmpty {
+                if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
+                    Button("Select") { app.beginSelecting(in: key) }
+                }
+                Button("Mark all as read") { Task { await app.markAllRead() } }
             }
-            Button("Mark all as read") { Task { await app.markAllRead() } }
         }
     }
 }

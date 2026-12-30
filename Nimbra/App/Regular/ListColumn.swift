@@ -151,7 +151,8 @@ struct ListColumn: View {
     @ViewBuilder
     private var more: some View {
         @Bindable var app = app
-        if let key, !app.selectableThreads(in: key).isEmpty {
+        // Not while accounts to sign in to are listed in the mail's place: it isn't in sight.
+        if let key, !app.listsAccountsToSignIn(list), !app.selectableThreads(in: key).isEmpty {
             Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
         }
         if list == .inbox {
@@ -164,7 +165,9 @@ struct ListColumn: View {
                 Text("Show")
             }
             .pickerStyle(.inline)
-            Button("Mark all as read") { Task { await app.markAllRead() } }
+            if !app.listsAccountsToSignIn(list) {
+                Button("Mark all as read") { Task { await app.markAllRead() } }
+            }
         } else {
             Button("Mark all as read") {
                 Task {

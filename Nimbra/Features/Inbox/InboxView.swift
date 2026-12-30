@@ -31,7 +31,8 @@ struct InboxView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if app.inboxHasSplit, toSignIn.isEmpty, !(zeroIsBare && app.isWholeInboxZero) {
+                    // In a category the chips stay: they are the way back to the whole inbox.
+                    if app.inboxHasSplit, toSignIn.isEmpty || app.shownSplit != nil, !(zeroIsBare && app.isWholeInboxZero) {
                         SplitChips()
                             .padding(.top, 12)
                             .padding(.bottom, 16)
@@ -45,7 +46,7 @@ struct InboxView: View {
                     if !toSignIn.isEmpty {
                         SignInList(
                             accounts: toSignIn, starts: { app.reconnecting = toSignIn.map(\.id) },
-                            open: app.canOpenInbox ? { app.reconnecting = [] } : nil
+                            open: app.canOpenInbox ? { withAnimation(.smooth(duration: 0.3)) { app.reconnecting = [] } } : nil
                         )
                         .transition(.opacity)
                     } else if !threads.isEmpty {

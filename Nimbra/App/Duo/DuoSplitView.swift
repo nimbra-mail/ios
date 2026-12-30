@@ -114,6 +114,7 @@ struct DuoSplitView: View {
     /// 07 · Inbox zero: the Inbox is empty, and listed.
     private var isInboxZero: Bool {
         navigation.tab == .inbox && app.inboxThreads.isEmpty && app.inboxListing?.isListed == true && app.waitingMail(in: app.inboxKey).isEmpty
+            && app.inboxAccountsToSignIn.isEmpty
     }
 
     /// The line between the list and the thread (Figma: Divider, border/subtle); none

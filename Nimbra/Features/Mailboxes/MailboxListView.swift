@@ -191,6 +191,11 @@ struct MailboxListView: View {
             }
             await app.showListing(key)
         }
+        // An account signed in to from here: its mail comes in (a sign-in refreshes inboxes only).
+        .onChange(of: app.signedOutAccounts(in: key).count) { before, now in
+            guard now < before, key.mailbox != .inbox else { return }
+            Task { await app.refreshListing(key) }
+        }
         .labelEditing($labelEdit)
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)

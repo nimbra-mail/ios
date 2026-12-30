@@ -89995,7 +89995,7 @@
       }
     },
     "Open without waiting" : {
-      "comment" : "After setting up from a computer: opens the mail with some accounts still signed out.",
+      "comment" : "While accounts are signed out: opens the mail with some accounts still signed out.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -92536,7 +92536,7 @@
       }
     },
     "Reconnect your accounts" : {
-      "comment" : "After setting up from a computer: the title over the accounts to sign in to.",
+      "comment" : "While accounts are signed out: the title over the accounts to sign in to.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

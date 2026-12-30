@@ -39,7 +39,7 @@ struct ThreadColumn: View {
                     // While the list beside it first loads, a thread's shape; else nothing.
                     ZStack {
                         Color.bgList.ignoresSafeArea()
-                        if app.isLoading(list) {
+                        if app.isLoading(list), !app.listsAccountsToSignIn(list) {
                             LoadingThread()
                                 .transition(.opacity)
                         }

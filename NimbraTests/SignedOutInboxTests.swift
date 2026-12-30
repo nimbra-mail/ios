@@ -78,6 +78,10 @@ struct SignedOutInboxTests {
         app.reconnecting = ["g1", "i1"]
         await app.selectAccount("o1")
         #expect(app.reconnecting.isEmpty)
+        // The account shown already, picked again, leaves it too.
+        app.reconnecting = ["g1", "i1"]
+        await app.selectAccount("o1")
+        #expect(app.reconnecting.isEmpty)
     }
 
     /// Three accounts, their inboxes merged, nothing listed yet.
