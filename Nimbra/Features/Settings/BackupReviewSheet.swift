@@ -15,8 +15,11 @@ struct BackupReviewSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetNavBar("Replace your settings?", leading: .close) { dismiss() }
-                .padding(.top, 10)
+            NavTitle(title: Text("Replace your settings?"))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                .padding(.bottom, 12)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {

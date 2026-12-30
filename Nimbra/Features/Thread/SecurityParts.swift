@@ -79,7 +79,6 @@ struct SecuritySheet: View {
     /// Compare fingerprint: the signer's key, in Settings' Keys.
     let compare: (String) -> Void
     @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
     @State private var barHeight: CGFloat = 74
     @State private var partsHeight: CGFloat = 320
     @State private var known: KnownOpenPgpKey?
@@ -89,8 +88,11 @@ struct SecuritySheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetNavBar("Security", leading: .close) { dismiss() }
-                .padding(.top, 10)
+            NavTitle(title: Text("Security"))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                .padding(.bottom, 12)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
             ScrollView {
                 VStack(spacing: 8) {

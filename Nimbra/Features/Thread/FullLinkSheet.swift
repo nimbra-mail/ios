@@ -11,8 +11,11 @@ struct FullLinkSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetNavBar("Full Link", leading: .close) { dismiss() }
-                .padding(.top, 10)
+            NavTitle(title: Text("Full Link"))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                .padding(.bottom, 12)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
