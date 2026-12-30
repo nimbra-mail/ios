@@ -36,7 +36,7 @@ extension AppModel {
     /// Not while someone waits in Gatekeeper: their mail opens beside the list.
     func isInboxZero(_ choice: ListChoice) -> Bool {
         switch choice {
-        case .inbox: isInEmptySpace || (inboxThreads.isEmpty && inboxListing?.isListed == true && waitingMail(in: inboxKey).isEmpty)
+        case .inbox: isInEmptySpace || (inboxThreads.isEmpty && inboxListing?.isListed == true && waitingMail(in: inboxKey).isEmpty && inboxAccountsToSignIn.isEmpty)
         case .listing(let key):
             key == .allInboxes && (listings[key]?.threads ?? []).isEmpty && listings[key]?.isListed == true && waitingMail(in: key).isEmpty
         case .scheduled, .templates: false

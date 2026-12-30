@@ -91,7 +91,12 @@ struct MailboxListView: View {
     private var list: some View {
         let listing = app.listings[key]
         let threads = listing?.threads ?? []
+        let toSignIn = app.accountsToSignIn(for: key)
         ScrollView {
+            if key.mailbox == .inbox, toSignIn.isEmpty {
+                SignedOutLine(key: key, overZero: threads.isEmpty && listing?.isListed == true)
+                    .padding(.top, 8)
+            }
             GatekeeperLine(key: key, overZero: threads.isEmpty && listing?.isListed == true)
                 .padding(.top, 8)
             if !threads.isEmpty {
@@ -134,6 +139,9 @@ struct MailboxListView: View {
                     EmptyMailboxView(mailbox: key.mailbox, name: title)
                         .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
                 }
+            } else if !toSignIn.isEmpty {
+                SignInList(accounts: toSignIn)
+                    .transition(.opacity)
             } else if listing?.isUnavailable == true {
                 MessagesUnavailable { await app.refreshListing(key) }
             } else {

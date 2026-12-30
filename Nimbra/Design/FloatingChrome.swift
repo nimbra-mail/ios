@@ -116,7 +116,7 @@ struct BarSubjectRow: View {
 extension AppModel {
     /// The whole Inbox is empty and listed (not just one of its categories).
     var isWholeInboxZero: Bool {
-        split == nil && inboxThreads.isEmpty && inboxListing?.isListed == true
+        split == nil && inboxThreads.isEmpty && inboxListing?.isListed == true && inboxAccountsToSignIn.isEmpty
     }
 }
 

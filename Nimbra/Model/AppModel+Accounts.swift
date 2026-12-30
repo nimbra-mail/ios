@@ -53,6 +53,7 @@ extension AppModel {
     /// Shows another account's inbox: from the device at once, then up to date.
     func selectAccount(_ id: Account.ID) async {
         guard id != accountID, accounts.contains(where: { $0.id == id }) else { return }
+        reconnecting = []
         accountID = id
         await showInbox()
     }

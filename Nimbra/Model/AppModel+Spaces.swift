@@ -192,6 +192,7 @@ extension AppModel {
     /// two accounts.
     func spaceChanged() {
         spaceGeneration += 1
+        reconnecting = []
         let every = listings.keys.filter(\.isEveryAccount)
         for key in every { listings[key] = nil }
         everyPerAccount = [:]

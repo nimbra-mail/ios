@@ -34,7 +34,7 @@ nonisolated final class SampleEngine: MailEngine {
     let state: Mutex<State>
     /// The demo's offline state (`-Offline YES`): sends wait for the connection.
     let offline: Bool
-    /// Accounts whose sign-in the demo has the server refuse (`-SettingsScreen signed-out`).
+    /// Accounts whose sign-in the demo has the server refuse (`-SettingsScreen signed-out`, `-SignedOut`).
     private let signedOut: Set<String>
     // MARK: Settings
     /// Preferences and signatures (`SampleEngine+Settings`).
@@ -168,6 +168,7 @@ nonisolated final class SampleEngine: MailEngine {
 
     /// The sample Gmail account lists its "Send mail as" addresses again, as Gmail would.
     func refreshAliases(accountId: String) throws -> [NimbraCore.Alias] {
+        if signedOut.contains(accountId) { throw NimbraError.SignedOut(accountId: accountId) }
         let account = try state.withLock { state in
             guard let index = state.accounts.firstIndex(where: { $0.id == accountId }) else { throw Self.unknownAccount }
             if state.accounts[index].kind == .gmail {

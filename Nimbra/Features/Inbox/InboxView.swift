@@ -27,17 +27,28 @@ struct InboxView: View {
         let threads = app.inboxThreads
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
+        let toSignIn = app.inboxAccountsToSignIn
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if app.inboxHasSplit, !(zeroIsBare && app.isWholeInboxZero) {
+                    if app.inboxHasSplit, toSignIn.isEmpty, !(zeroIsBare && app.isWholeInboxZero) {
                         SplitChips()
                             .padding(.top, 12)
                             .padding(.bottom, 16)
                     }
-                    GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
-                        .padding(.top, app.inboxHasSplit ? 0 : 8)
-                    if !threads.isEmpty {
+                    if toSignIn.isEmpty {
+                        SignedOutLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
+                            .padding(.top, app.inboxHasSplit ? 0 : 8)
+                        GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
+                            .padding(.top, app.inboxHasSplit ? 0 : 8)
+                    }
+                    if !toSignIn.isEmpty {
+                        SignInList(
+                            accounts: toSignIn, starts: { app.reconnecting = toSignIn.map(\.id) },
+                            open: app.canOpenInbox ? { app.reconnecting = [] } : nil
+                        )
+                        .transition(.opacity)
+                    } else if !threads.isEmpty {
                         // All or Unread is chosen under More (`InboxToolbar`).
                         Color.clear.frame(height: app.inboxHasSplit ? 0 : 12)
                         if shown.isEmpty {
@@ -85,7 +96,7 @@ struct InboxView: View {
             // so Inbox zero behind it is laid out on the screen.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
-                if threads.isEmpty, listing?.isListed == true {
+                if threads.isEmpty, listing?.isListed == true, toSignIn.isEmpty {
                     InboxZeroView(pull: pulled)
                 } else {
                     Color.bgList

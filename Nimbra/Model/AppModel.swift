@@ -41,7 +41,14 @@ final class AppModel {
         }
     }
     /// Accounts whose sign-in is gone (`MailError.signedOut`): they need signing in again.
-    var signedOut: Set<Account.ID> = []
+    var signedOut: Set<Account.ID> = [] {
+        didSet {
+            if !reconnecting.isEmpty, signedOut.isDisjoint(with: reconnecting) { reconnecting = [] }
+        }
+    }
+    /// The accounts the Inbox lists to sign in to, from the first sign-in started there until
+    /// the last one is done or the mail is opened without it (`SignInList`).
+    var reconnecting: [Account.ID] = []
     /// Accounts being turned off or on: their switch waits.
     var switchingAccounts: Set<Account.ID> = []
     /// A sign-in is under way (the provider's page, then the engine finishing it).
