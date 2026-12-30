@@ -207,13 +207,14 @@ private struct SignInSheet: View {
     var body: some View {
         @Bindable var app = app
         VStack(spacing: 0) {
-            SheetNavBar(accounts.count == 1 ? "Reconnect your account" : "Reconnect your accounts", leading: .close) { dismiss() }
-                .padding(.top, 10)
+            NavTitle(title: accounts.count == 1 ? Text("Reconnect your account") : Text("Reconnect your accounts"))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
             ScrollView {
                 SignInRows(accounts: accounts)
-                    // The bar's margin: the avatars are as wide as Close, right under it.
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 20)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
