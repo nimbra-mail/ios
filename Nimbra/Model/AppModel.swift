@@ -49,7 +49,7 @@ final class AppModel {
 
     // MARK: Spaces
 
-    /// The Spaces, in the switcher's order; none with fewer than two (`AppModel+Spaces`).
+    /// The Spaces, in the switcher's order; one alone holds every account (`AppModel+Spaces`).
     var spaces: [NimbraCore.Space] = []
     /// The id of the Space shown; empty without Spaces.
     var activeSpace = ""

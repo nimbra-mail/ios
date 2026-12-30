@@ -375,9 +375,10 @@ struct SpaceEditing: ViewModifier {
         deleting.map { Text("Delete “\($0.name)”?") } ?? Text(verbatim: "")
     }
 
-    /// The Space a deleted one's accounts go to: the first one left.
+    /// Where a deleted Space's accounts go: the first one left, or Home (every account) after
+    /// the last.
     private func firstLeft(after space: NimbraCore.Space) -> String {
-        app.spaces.first { $0.id != space.id }?.name ?? ""
+        app.spaces.first { $0.id != space.id }?.name ?? String(localized: "Home", comment: "Spaces: the switcher's item standing for every account while there are no Spaces.")
     }
 }
 

@@ -20,11 +20,11 @@ nonisolated extension SampleEngine {
         return spaceBook.withLock { $0.defaultAccount(accounts) }
     }
 
-    func addSpace(firstName: String, name: String, icon: String?, color: String?) throws -> String {
-        let ids = accounts().map(\.id)
+    func makeSpace(firstName: String, name: String, icon: String?, color: String?, accountIds: [String]) throws -> String {
+        let accounts = accounts()
         return try spaceBook.withLock { book in
-            book.pin(ids)
-            return try book.add(firstName: firstName, name: name, icon: icon, color: color)
+            book.pin(accounts.map(\.id))
+            return try book.make(firstName: firstName, name: name, icon: icon, color: color, with: accountIds, isOn: accounts.filter { !$0.off }.map(\.id))
         }
     }
 

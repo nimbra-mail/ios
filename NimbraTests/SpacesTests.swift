@@ -31,15 +31,25 @@ struct SpacesTests {
         #expect(!app.isInEmptySpace)
     }
 
-    @Test func newSpaceWithNoneMakesTwoAndMovesTheChecked() async {
+    @Test func theFirstSpaceLeavesTheOthersInPersonal() async {
         let (app, engine) = await spaced()
         #expect(app.spaces.map(\.name) == [AppModel.firstSpaceName, "Work"])
         #expect(app.spaces.last?.icon == "briefcase")
-        #expect(engine.calls.contains("addSpace \(AppModel.firstSpaceName) Work"))
+        #expect(app.spaces.first?.icon == "house")
+        #expect(engine.calls.contains("makeSpace \(AppModel.firstSpaceName) Work"))
         #expect(app.account("o1")?.space == id(app, "Work"))
         #expect(app.account("g1")?.space == id(app, AppModel.firstSpaceName))
         // Made from Settings: not shown.
         #expect(app.activeSpace == id(app, AppModel.firstSpaceName))
+    }
+
+    @Test func theFirstSpaceWithEveryAccountStandsAlone() async {
+        let app = Fixture.app(FakeEngine(accounts: [Fixture.gmail, Fixture.imap]))
+        await app.start()
+        await app.addSpace(name: "Work", icon: "briefcase", color: nil, moving: ["g1", "i1"], shows: true)
+        #expect(app.spaces.map(\.name) == ["Work"])
+        #expect(app.activeSpace == id(app, "Work"))
+        #expect(app.spaceAccounts.map(\.id) == ["g1", "i1"])
     }
 
     @Test func newSpaceFromThePlusIsShown() async {
@@ -233,11 +243,16 @@ struct SpacesTests {
 
     // MARK: Deleting
 
-    @Test func deletingDownToOneShowsEveryAccount() async {
+    @Test func deletingPersonalKeepsTheOtherWithEveryAccount() async {
         let (app, engine) = await spaced()
-        await app.switchSpace(id(app, "Work"))
-        await app.removeSpace(id(app, "Work"))
+        await app.removeSpace(id(app, AppModel.firstSpaceName))
         #expect(engine.calls.contains { $0.hasPrefix("removeSpace") })
+        #expect(app.spaces.map(\.name) == ["Work"])
+        #expect(app.spaces.first?.icon == "briefcase")
+        #expect(app.activeSpace == id(app, "Work"))
+        #expect(app.spaceAccounts.map(\.id) == ["g1", "i1", "o1"])
+        // The last one deleted: no Spaces.
+        await app.removeSpace(id(app, "Work"))
         #expect(!app.hasSpaces)
         #expect(app.spaceAccounts.map(\.id) == ["g1", "i1", "o1"])
         #expect(app.accounts.allSatisfy { $0.space.isEmpty })

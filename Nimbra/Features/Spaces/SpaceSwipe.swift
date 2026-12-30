@@ -14,7 +14,7 @@ private struct StepsSpaces: ViewModifier {
     @Environment(AppModel.self) private var app
 
     func body(content: Content) -> some View {
-        content.gesture(SpaceSwipe(isEnabled: app.hasSpaces) { step in
+        content.gesture(SpaceSwipe(isEnabled: app.spaces.count > 1) { step in
             willStep(step)
             Task { await app.stepSpace(by: step) }
         })
