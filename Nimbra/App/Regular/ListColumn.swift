@@ -15,11 +15,13 @@ struct ListColumn: View {
     let sidebarButton: SidebarButton
     /// Gatekeeper is open over the list.
     @Binding var showsGatekeeper: Bool
+    /// The sender group open over the list.
+    @Binding var senderGroup: SenderGroupRef?
     @Environment(AppModel.self) private var app
     @Environment(\.showsDuoInboxListActions) private var showsDuoInboxListActions
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: path) {
             Group {
                 switch list {
                 case .inbox where app.isInEmptySpace:
@@ -44,12 +46,27 @@ struct ListColumn: View {
                     .environment(\.selectThread) { selection = $0 }
                     .environment(\.gatekeeper, gatekeeper)
             }
-            .environment(\.gatekeeper, gatekeeper)
-            .environment(\.selectedThread, .some(selection))
-            // Rows pick the thread beside the list; nothing is pushed over it.
-            .environment(\.selectThread) { selection = $0 }
+            .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
+                if case .senderGroup(let ref) = page { SenderGroupView(ref: ref) }
+            }
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaBar(edge: .top) { bar }
+        }
+        .environment(\.pushesMailboxPages, true)
+        .environment(\.gatekeeper, gatekeeper)
+        // Rows, an open group's too, pick the thread beside the list; none is pushed over it.
+        .environment(\.selectedThread, .some(selection))
+        .environment(\.selectThread) { selection = $0 }
+    }
+
+    /// The open group as the stack's page.
+    private var path: Binding<[MailboxNavigation.MailboxPage]> {
+        Binding {
+            senderGroup.map { [.senderGroup($0)] } ?? []
+        } set: { pages in
+            senderGroup = pages.lazy.compactMap { page in
+                if case .senderGroup(let ref) = page { ref } else { nil }
+            }.first
         }
     }
 
@@ -68,13 +85,7 @@ struct ListColumn: View {
     // MARK: Bar
 
     /// The list's key, where it is selected in.
-    private var key: ListingKey? {
-        switch list {
-        case .inbox: app.inboxKey
-        case .listing(let key): key
-        case .scheduled, .templates: nil
-        }
-    }
+    private var key: ListingKey? { app.listingKey(list) }
 
     /// The Scheduled list and the templates have nothing to select or mark as read.
     private var hasMore: Bool {
@@ -82,6 +93,12 @@ struct ListColumn: View {
         case .inbox, .listing: true
         case .scheduled, .templates: false
         }
+    }
+
+    /// Nothing listed and nothing unread: More has nothing to offer (the inbox's has its filter).
+    private var isMoreEmpty: Bool {
+        guard list != .inbox, let key else { return false }
+        return app.selectableThreads(in: key).isEmpty && (!app.hasUnread(in: key) || app.listsAccountsToSignIn(list))
     }
 
     @ViewBuilder
@@ -137,6 +154,7 @@ struct ListColumn: View {
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .accessibilityLabel(Text("More"))
+                .disabled(isMoreEmpty)
             }
             ComposeButton { Task { await app.compose() } }
         }
@@ -151,7 +169,8 @@ struct ListColumn: View {
     @ViewBuilder
     private var more: some View {
         @Bindable var app = app
-        if let key, !app.selectableThreads(in: key).isEmpty {
+        // Not while accounts to sign in to are listed in the mail's place: it isn't in sight.
+        if let key, !app.listsAccountsToSignIn(list), !app.selectableThreads(in: key).isEmpty {
             Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
         }
         if list == .inbox {
@@ -164,16 +183,8 @@ struct ListColumn: View {
                 Text("Show")
             }
             .pickerStyle(.inline)
-            Button("Mark all as read") { Task { await app.markAllRead() } }
-        } else {
-            Button("Mark all as read") {
-                Task {
-                    for thread in app.threads(in: list) where thread.isUnread {
-                        await app.markRead(thread.id)
-                    }
-                }
-            }
         }
+        if let key, !app.listsAccountsToSignIn(list) { MarkAllReadButton(key: key) }
     }
 
     // MARK: Title

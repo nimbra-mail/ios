@@ -13,8 +13,11 @@ struct GatekeeperRow: View {
         HStack(spacing: 0) {
             ThreadLink(id: thread.id) { mail(name) }
                 .buttonStyle(.plain)
-            GatekeeperButton(icon: .ban, tint: .accentRose, name: name, answer: String(localized: "Block")) { answer(false) }
-            GatekeeperButton(icon: .check, tint: .accent, name: name, answer: String(localized: "Accept")) { answer(true) }
+            // Apart, so that a finger between them answers nothing.
+            HStack(spacing: 8) {
+                GatekeeperButton(icon: .ban, tint: .accentRose, name: name, answer: String(localized: "Block")) { answer(false) }
+                GatekeeperButton(icon: .check, tint: .accent, name: name, answer: String(localized: "Accept")) { answer(true) }
+            }
         }
         .padding(.leading, 20)
         .padding(.trailing, 12)

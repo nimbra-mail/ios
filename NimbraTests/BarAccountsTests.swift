@@ -99,6 +99,19 @@ struct BarAccountsTests {
         #expect(bar.dragEnded(velocity: 0) == .stop(2))
     }
 
+    @Test func onTheLeftTheColumnRisesFromTheButtonToo() {
+        let bar = PhoneTabBar()
+        bar.update(.init(width: 362, names: [60, 60], current: 0, stops: 3, side: .left))
+        let button: CGFloat = 31
+        bar.dragged(x: button, y: 20, upright: true)
+        #expect(bar.marked == 0)
+        bar.dragged(x: button, y: -70, upright: true)
+        #expect(bar.marked == 2)
+        // Far to the right, away from it.
+        bar.dragged(x: 260, y: -70, upright: true)
+        #expect(bar.dragEnded(velocity: 0) == .cancel)
+    }
+
     @Test func aFingerThatWentAwayPicksNothing() {
         let bar = bar(stops: 3)
         bar.rise()
@@ -187,23 +200,71 @@ struct BarAccountsTests {
 
     // MARK: The accounts in the open row
 
-    @Test func theSpaceShownMakesRoomForItsAccounts() {
-        let bar = bar(stops: 4)
+    @Test func theSpaceShownTappedAgainBringsItsAccountsUp() {
+        let bar = bar(stops: 6, spaces: 3)
         bar.open()
-        #expect(bar.showsFaces)
-        #expect(bar.row.items[0].width == SpaceRow.facesWidth(3))
-        bar.pickStop(2)
-        #expect(bar.content.stop == 2)
-        // Another Space's come with it.
+        // The Spaces alone first.
+        #expect(bar.storey == 0)
+        let places = bar.row.items
+        bar.unfold()
+        #expect(bar.storey == 6 * AccountStorey.rowHeight + AccountStorey.inset + AccountStorey.gap)
+        // Over the row, which stays as it is.
+        #expect(bar.row.items == places)
+        bar.unfold()
+        #expect(bar.storey == 0)
+        bar.unfold()
+        // Another Space: the row alone again.
         bar.pick(1)
-        #expect(!bar.showsFaces)
+        #expect(bar.storey == 0)
     }
 
-    @Test func theRowScrollsToTheAccountShown() {
-        let bar = bar(stops: 10, stop: 9)
+    @Test func thePanelStaysUntilOneIsPicked() async throws {
+        let bar = bar(stops: 4)
         bar.open()
-        #expect(bar.row.limit > 0)
-        let mid = bar.row.items[0].x + SpaceRow.nameStart + 8.5 * SpaceRow.faceWidth - bar.scroll.offset
-        #expect((0...bar.rowView).contains(mid))
+        bar.foldSoon()
+        bar.unfold()
+        try await Task.sleep(for: .seconds(1))
+        #expect(bar.isOpen && bar.showsPanel)
+        bar.pickStop(3)
+        for _ in 0..<50 where bar.isOpen { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(!bar.isOpen)
+        #expect(bar.storey == 0)
+        // Opened again: the row alone.
+        bar.open()
+        #expect(!bar.showsPanel)
+    }
+
+    @Test func oneAccountHasNoPanel() {
+        let bar = bar(stops: 1)
+        bar.open()
+        bar.unfold()
+        #expect(!bar.showsPanel)
+    }
+
+    @Test func manyAccountsScrollInTheRoomThereIs() {
+        #expect(AccountStorey.height(rows: 21, above: 600) == AccountStorey.mostRows * AccountStorey.rowHeight + AccountStorey.inset + AccountStorey.gap)
+        #expect(AccountStorey.scrolls(rows: 21, above: 600))
+        #expect(!AccountStorey.scrolls(rows: 6, above: 600))
+        #expect(AccountStorey.height(rows: 21, above: 200) == 200)
+    }
+
+    @Test func aLongNameLeavesTheOtherSpacesInView() {
+        let bar = PhoneTabBar()
+        bar.update(.init(width: 362, names: [200, 60, 60], current: 0))
+        bar.open()
+        #expect(bar.row.limit == 0)
+        #expect(bar.row.items[0].width > SpaceRow.itemWidth)
+    }
+
+    @Test(arguments: [SpaceButtonSide.left, .right])
+    func fiveSpacesAreAllInView(side: SpaceButtonSide) {
+        for count in 2...5 {
+            let bar = PhoneTabBar()
+            bar.update(.init(width: 362, names: Array(repeating: 60, count: count), current: 1, side: side))
+            bar.open()
+            #expect(bar.row.limit == 0)
+            // The name, while there is room for it.
+            #expect((bar.row.items[1].width > SpaceRow.itemWidth) == (count < 4))
+        }
     }
 }

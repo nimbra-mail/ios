@@ -1,13 +1,17 @@
 import SwiftUI
 
-/// Threads under TODAY and EARLIER (with Starred first, the starred ones under STARRED above
+/// Threads under TODAY, YESTERDAY and so on (with Starred first, the starred ones under STARRED above
 /// them, under EVERYTHING ELSE), each row swiping as chosen in Settings (`ThreadSwipes`), one
 /// open at a time, with the Mac's row menu on a long press (`ThreadRowMenu`).
 struct ThreadSections: View {
     let threads: [MailThread]
+    /// The list whose next page comes in once its last row is reached.
+    var more: ListingKey?
     @Environment(AppModel.self) private var app
     /// How far in the rows sit from the column's edges: the headers keep to the bar's title.
     @Environment(\.listInset) private var listInset
+    @Environment(\.pushesMailboxPages) private var pushesMailboxPages
+    @Environment(\.selectThread) private var selectThread
     /// The row whose swipe buttons show.
     @State private var openRow: String?
     /// The thread a swipe is snoozing, its sheet up.
@@ -24,16 +28,26 @@ struct ThreadSections: View {
     var swipeSettings = SwipeSettings()
 
     var body: some View {
-        let layout = ThreadGroup.inbox(threads, starredFirst: inboxType == .starredFirst)
+        // A group stands at its newest conversation.
+        let entries = app.inboxKey.map { app.entries(in: $0, threads: threads) } ?? threads.map(ListEntry.thread)
+        let groups = Dictionary(entries.compactMap { entry in
+            if case .group = entry { (entry.id, entry) } else { nil }
+        }, uniquingKeysWith: { first, _ in first })
+        let layout = ThreadGroup.inbox(entries.map(\.thread), starredFirst: inboxType == .starredFirst)
         LazyVStack(alignment: .leading, spacing: 0) {
             if let starred = layout.starred {
-                heading("STARRED")
-                rows(starred)
-                if !layout.groups.isEmpty { heading("EVERYTHING ELSE") }
+                heading(Text("STARRED"))
+                rows(starred, groups: groups)
+                if !layout.groups.isEmpty { heading(Text("EVERYTHING ELSE")) }
             }
             ForEach(layout.groups) { group in
-                heading(group.title)
-                rows(group.threads)
+                heading(Text(verbatim: group.title))
+                rows(group.threads, groups: groups)
+            }
+            // In the lazy stack itself: in a plain one it would be on screen from the start.
+            if let more, app.listings[more]?.nextPage != nil {
+                ListEnd(key: more, rows: entries.count) { await app.loadMoreListing(more) }
+                    .padding(.vertical, 16)
             }
         }
         .padding(.bottom, 24)
@@ -54,8 +68,8 @@ struct ThreadSections: View {
         #endif
     }
 
-    private func heading(_ title: LocalizedStringResource) -> some View {
-        Text(title)
+    private func heading(_ title: Text) -> some View {
+        title
             .nimbraText(.overline)
             .foregroundStyle(Color.textFaint)
             .padding(.horizontal, 20 - listInset)
@@ -64,38 +78,48 @@ struct ThreadSections: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func rows(_ threads: [MailThread]) -> some View {
+    private func rows(_ threads: [MailThread], groups: [MailThread.ID: ListEntry]) -> some View {
         let key = app.inboxKey
         let selecting = app.isSelecting(in: key)
         return ForEach(threads) { thread in
-            let id = thread.id
-            let swipes = ThreadSwipes.row(thread, in: .inbox, swipes: swipeSettings.swipes, app: app) { snoozing = id }
-            Group {
-                // MARK: Selection: a tap picks the row; it neither opens nor swipes.
-                if selecting {
-                    SelectingRow(id: id) { ThreadRow(thread: thread) }
-                } else {
-                    ThreadLink(id: id) {
-                        ThreadRow(thread: thread)
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        ThreadRowMenu(thread: thread, mailbox: .inbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, select: key.map { key -> () -> Void in
-                            { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
-                        })
-                    }
+            if let key, case .group(let sender, let grouped) = groups[thread.id] {
+                SenderGroupLink(key: key, sender: sender, threads: grouped, pushesPage: pushesMailboxPages)
+                    .background(Color.bgList)
+                    .id(thread.id)
+            } else {
+                row(thread, key: key, selecting: selecting)
+            }
+        }
+    }
+
+    private func row(_ thread: MailThread, key: ListingKey?, selecting: Bool) -> some View {
+        let id = thread.id
+        let swipes = ThreadSwipes.row(thread, in: .inbox, swipes: swipeSettings.swipes, app: app) { snoozing = id }
+        return Group {
+            // MARK: Selection: a tap picks the row; it neither opens nor swipes.
+            if selecting {
+                SelectingRow(id: id) { ThreadRow(thread: thread) }
+            } else {
+                ThreadLink(id: id) {
+                    ThreadRow(thread: thread)
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    ThreadRowMenu(thread: thread, mailbox: .inbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, select: key.map { key -> () -> Void in
+                        { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
+                    })
                 }
             }
-            // Over the buttons as it slides away from them.
-            .background(Color.bgList)
-            .swipeRow(
-                id: ThreadSwipes.key(id),
-                openRow: $openRow,
-                leading: selecting ? [] : swipes.leading,
-                trailing: selecting ? [] : swipes.trailing,
-                fullSwipeLeading: swipes.fullSwipeLeading && !selecting,
-                fullSwipeTrailing: swipes.fullSwipeTrailing && !selecting
-            )
         }
+        // Over the buttons as it slides away from them.
+        .background(Color.bgList)
+        .swipeRow(
+            id: ThreadSwipes.key(id),
+            openRow: $openRow,
+            leading: selecting ? [] : swipes.leading,
+            trailing: selecting ? [] : swipes.trailing,
+            fullSwipeLeading: swipes.fullSwipeLeading && !selecting,
+            fullSwipeTrailing: swipes.fullSwipeTrailing && !selecting
+        )
     }
 }

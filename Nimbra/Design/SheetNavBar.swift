@@ -22,6 +22,13 @@ struct SheetNavBar: View {
         self.action = action
     }
 
+    /// A title that is not the app's own words (an address).
+    init(verbatim title: String, leading: Leading, action: @escaping () -> Void) {
+        self.title = Text(verbatim: title)
+        self.leading = leading
+        self.action = action
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             GlassIconButton(icon: leading.icon, label: leading.label, action: action)

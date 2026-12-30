@@ -55,8 +55,8 @@ struct LabelEditSheet: View {
                 .disabled(own.isEmpty)
                 .opacity(own.isEmpty ? 0.4 : 1)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 28)
+        .padding(.horizontal, 16)
+        .padding(.top, 18)
         .padding(.bottom, 12)
     }
 

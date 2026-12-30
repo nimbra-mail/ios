@@ -306,7 +306,7 @@ extension AppModel {
 
     /// Shows a toast, replacing the one up; it goes after its time. With `undo`, its
     /// action is Undo, which runs it once (the closure is dropped when the toast goes).
-    /// `cancel` adds Cancel before it, which leaves the toast up (an action on many
+    /// `cancel` adds Stop before it, which leaves the toast up (an action on many
     /// conversations stopping).
     func show(_ toast: Toast, undo: (@MainActor () async -> Void)? = nil, cancel: (@MainActor () async -> Void)? = nil) {
         var toast = toast

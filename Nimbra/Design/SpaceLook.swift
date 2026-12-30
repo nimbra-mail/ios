@@ -92,6 +92,12 @@ nonisolated struct SpaceTint: Sendable {
         })
     }
 
+    /// A glyph on the colour itself: white, or black where white doesn't read at 3:1.
+    var onFill: Color {
+        let base = base
+        return Color(uiColor: UIColor { SpaceInk.onFill(base.resolvedColor(with: $0)) })
+    }
+
     /// The chip's fill: the Figma Space Item's 16%.
     static let washOpacity = 0.16
 }
@@ -115,6 +121,11 @@ nonisolated enum SpaceInk {
             }
         }
         return dark ? .white : .black
+    }
+
+    /// White on `fill`, or black where white is too close to it.
+    static func onFill(_ fill: UIColor) -> UIColor {
+        RGB(.white).contrast(with: RGB(fill)) >= contrast ? .white : .black
     }
 
     /// An sRGB colour, 0…1 a channel.

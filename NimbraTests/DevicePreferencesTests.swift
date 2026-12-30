@@ -30,6 +30,7 @@ struct DevicePreferencesTests {
         chosen.inboxType = .starredFirst
         chosen.accountNames = false
         chosen.inboxZero = .classic
+        chosen.spaceButtonSide = .left
         chosen.swipes = Swipes(right: .star, left: .read, leftFull: .none)
         chosen.usageCounts = false
         chosen.snoozeTime = 17 * 60 + 30
@@ -68,6 +69,7 @@ struct DevicePreferencesTests {
         #expect(ios["inboxType"] as? String == "starred-first")
         #expect(ios["accountNames"] as? Bool == false)
         #expect(ios["inboxZero"] as? String == "classic")
+        #expect(ios["spaceButtonSide"] as? String == "left")
         #expect(ios["swipes"] as? [String: String] == ["right": "star", "left": "read", "leftFull": "none"])
         #expect(ios["usageCounts"] as? Bool == false)
         #expect(ios["snoozeTime"] as? Int == 1050)
@@ -112,7 +114,7 @@ struct DevicePreferencesTests {
         let current = chosen(in: to)
         current.save(to: to.deviceDefaults)
         let bad = ios(#"""
-        {"appearance":"purple","themeColors":7,"inboxType":true,"accountNames":1,"inboxZero":null,
+        {"appearance":"purple","themeColors":7,"inboxType":true,"accountNames":1,"inboxZero":null,"spaceButtonSide":"top",
          "swipes":{"right":"explode","left":5,"leftFull":["trash"]},"usageCounts":"yes",
          "snoozeTime":99999,"snoozeOnlyIfNoReply":0,"notificationButtons":["done","bogus"],
          "notificationSound":"siren.caf","accountNotifications":{"ana@outlook.com":"on"}}
@@ -145,7 +147,7 @@ struct DevicePreferencesTests {
         ] {
             let to = await app()
             await importing(bytes, into: to)
-            for key in [Appearance.key, ThemeColors.key, InboxType.key, ListLook.accountNamesKey, InboxZeroLook.key, Swipes.Key.right, UsageCounts.onKey, SnoozeDefaults.timeKey] {
+            for key in [Appearance.key, ThemeColors.key, InboxType.key, ListLook.accountNamesKey, InboxZeroLook.key, SpaceButtonSide.key, Swipes.Key.right, UsageCounts.onKey, SnoozeDefaults.timeKey] {
                 #expect(to.deviceDefaults.object(forKey: key) == nil, "\(key) was written")
             }
             #expect((to.notifier as! FakeNotifier).buttons == nil)

@@ -106,6 +106,7 @@ extension AppModel {
     /// What an answer took off the list.
     struct SenderAnswer {
         let sender: WaitingSender
+        let name: String
         let accepted: Bool
         let threads: [MailThread]
     }
@@ -117,7 +118,9 @@ extension AppModel {
     func answerSender(of id: MailThread.ID, accept: Bool) async {
         guard let thread = waitingMail.first(where: { $0.id == id }), let person = thread.sender,
               let sender = WaitingSender(thread), let host, answeringSenders.insert(sender).inserted else { return }
-        let answered = SenderAnswer(sender: sender, accepted: accept, threads: waitingMail.filter { WaitingSender($0) == sender })
+        let answered = SenderAnswer(
+            sender: sender, name: person.nameOrAddress, accepted: accept, threads: waitingMail.filter { WaitingSender($0) == sender }
+        )
         waitingRevision += 1
         waitingMail.removeAll { WaitingSender($0) == sender }
         do throws(MailError) {
@@ -137,12 +140,7 @@ extension AppModel {
             return
         }
         settled(sender)
-        let name = person.nameOrAddress
-        // Six seconds, as the Mac's Undo pill.
-        let text = accept ? String(localized: "\(name) can reach your inbox") : String(localized: "Blocked \(name)")
-        show(Toast(icon: accept ? .check : .ban, text: text, duration: .seconds(6))) { [weak self] in
-            await self?.undoAnswer(answered)
-        }
+        say(answered)
         if accept {
             await listLetIn(answered.threads)
         } else {
@@ -152,31 +150,55 @@ extension AppModel {
         if accept { filterAgain(sender.account) }
     }
 
-    /// Undo on the toast: that sender waits again, and their mail is off the inbox, or out of
+    /// The toast for an answer, with Undo. While the one for the answers before it is up, one
+    /// toast speaks for all of them, and its Undo takes them all back.
+    private func say(_ answer: SenderAnswer) {
+        let before = answerNotice.flatMap { $0.toast == toast?.id ? $0.answers : nil } ?? []
+        let answers = before + [answer]
+        let text = if answers.count > 1 {
+            String(localized: "\(answers.count) senders answered")
+        } else if answer.accepted {
+            String(localized: "\(answer.name) can reach your inbox")
+        } else {
+            String(localized: "Blocked \(answer.name)")
+        }
+        // Six seconds, as the Mac's Undo pill.
+        let notice = Toast(icon: answers.contains(where: \.accepted) ? .check : .ban, text: text, duration: .seconds(6))
+        show(notice) { [weak self] in await self?.undoAnswers(answers) }
+        answerNotice = (notice.id, answers)
+    }
+
+    /// Undo on the toast: those senders wait again, and their mail is off the inbox, or out of
     /// Blocked. Network after Block, else disk.
-    func undoAnswer(_ answer: SenderAnswer) async {
-        let sender = answer.sender
+    func undoAnswers(_ answers: [SenderAnswer]) async {
         guard let host else { return }
-        do throws(MailError) {
-            try await host.call { try $0.undoSenderAnswer(accountId: sender.account, address: sender.address) }
-        } catch {
-            handle(error, account: sender.account, report: false)
-            guard error == .offline, !answer.accepted else {
-                show(Toast(icon: .alert, text: String(localized: "This setting could not be changed."), duration: Toast.telling))
-                return
+        var (undone, offline, refused): ([SenderAnswer], [SenderAnswer], Bool) = ([], [], false)
+        for answer in answers {
+            let sender = answer.sender
+            do throws(MailError) {
+                try await host.call { try $0.undoSenderAnswer(accountId: sender.account, address: sender.address) }
+            } catch {
+                handle(error, account: sender.account, report: false)
+                if error == .offline, !answer.accepted { offline.append(answer) } else { refused = true }
+                continue
             }
+            settled(sender)
+            let ids = Set(answer.threads.map(\.id))
+            for key in listings.keys where key.mailbox.isInboxLike { listings[key]?.threads.removeAll { ids.contains($0.id) } }
+            putBackWaiting(answer.threads)
+            undone.append(answer)
+        }
+        if !offline.isEmpty {
             // They are still blocked: Undo is offered again, for when the connection is back.
             show(Toast(icon: .alert, text: String(localized: "You’re offline. Undoing a block needs a connection."), duration: Toast.telling)) { [weak self] in
-                await self?.undoAnswer(answer)
+                await self?.undoAnswers(offline)
             }
-            return
+        } else if refused {
+            show(Toast(icon: .alert, text: String(localized: "This setting could not be changed."), duration: Toast.telling))
         }
-        settled(sender)
-        let ids = Set(answer.threads.map(\.id))
-        for key in listings.keys where key.mailbox.isInboxLike { listings[key]?.threads.removeAll { ids.contains($0.id) } }
-        putBackWaiting(answer.threads)
+        guard !undone.isEmpty else { return }
         await loadWaitingMail()
-        await afterAnswer(answer)
+        for answer in undone { await afterAnswer(answer) }
     }
 
     /// The engine is done with an answer, or its Undo: what was read before it is out of date.

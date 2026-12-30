@@ -4,7 +4,7 @@ import SwiftUI
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app)
 /// and its colours, what Inbox zero shows (the sun and the moon, or Classic),
 /// the layout (the size of mail text, Inbox type, the order of a conversation, the subject's
-/// line in a list, account names, senders' pictures) and how mail is shown: its original
+/// line in a list, account names, the side of the bar's Spaces button, senders' pictures) and how mail is shown: its original
 /// formatting, dark emails, remote images, and when a thread counts as read.
 struct AppearanceSettingsView: View {
     @Environment(AppModel.self) private var app
@@ -13,6 +13,7 @@ struct AppearanceSettingsView: View {
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
     @AppStorage(ListLook.accountNamesKey) private var accountNames = ListLook.accountNamesByDefault
     @AppStorage(InboxZeroLook.key) private var inboxZero = InboxZeroLook.byDefault
+    @AppStorage(SpaceButtonSide.key) private var spaceButtonSide = SpaceButtonSide.byDefault
 
     var body: some View {
         SettingsScreen(title: Text("Appearance")) {
@@ -46,11 +47,18 @@ struct AppearanceSettingsView: View {
                     options: InboxType.allCases, selection: $inboxType
                 ) { Text($0.label) }
                 SettingsToggleRow(title: Text("Group messages into conversations"), icon: .mail, isOn: app.preference(\.conversations))
+                SettingsToggleRow(title: Text("Group mail by sender"), icon: .users, isOn: app.preference(\.groupBySender))
                 SettingsToggleRow(title: Text("Newest message first"), icon: .sort, isOn: app.preference(\.newestFirst))
                 SettingsToggleRow(title: Text("Subject on its own line"), icon: .list, isOn: app.preference(\.subjectOwnLine))
                 // Only a list of several accounts has rows to tell apart.
                 if app.accounts.count > 1 {
                     SettingsToggleRow(title: Text("Account names"), icon: .users, isOn: $accountNames)
+                }
+                if hasSpaceButton {
+                    SettingsMenuRow(
+                        title: Text("Spaces button", comment: "Settings › Appearance: which side of the bar the round button for the Spaces is on, Left or Right."), icon: .layers,
+                        options: SpaceButtonSide.allCases, selection: $spaceButtonSide
+                    ) { Text($0.label) }
                 }
                 NavigationLink(value: SettingsRoute.profilePictures) {
                     ListRow(Text("Profile Pictures"), icon: .user) {
@@ -66,6 +74,7 @@ struct AppearanceSettingsView: View {
             // Dynamic Type.
             GroupFootnote("Text size is for the text of emails.")
             GroupFootnote("Replies sit together in one row. Off, the list shows each email on its own. Lists and search then need a connection.")
+            GroupFootnote("Conversations with one person or service share one row.")
 
             SectionHeader("READING")
             GroupCard {
@@ -93,6 +102,11 @@ struct AppearanceSettingsView: View {
             }
             GroupFootnote("Original formatting shows mail as its sender designed it. Images can tell senders you opened their mail; tracking pixels are never loaded. Senders you trust can always load theirs. Turn off images in reader mode for plain reading: an email with images can still show them.")
         }
+    }
+
+    /// The iPhone's bar has its round button (`MainTabView`).
+    private var hasSpaceButton: Bool {
+        UIDevice.current.userInterfaceIdiom == .phone && (app.hasSpaces || app.accounts.count > 1)
     }
 
     /// The sides each colour tile shows: both while Theme follows the iPhone.
