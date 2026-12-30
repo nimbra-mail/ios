@@ -4,7 +4,7 @@ import NimbraCore
 /// Actions on many conversations at once (a selection), as one job, the owner's design
 /// for the Mac's action queue: the rows change or leave at once; the server is told a
 /// batch at a time (`applyMany`, `relabelMany`), one account's batch after another, while
-/// the toast shows how far it is. Cancel stops only what has not gone out: those are put
+/// the toast shows how far it is. Stop ends only what has not gone out: those are put
 /// back here and nothing is sent for them, never an inverse change. Undo reverses
 /// everything that went out (queued offline included) as one inverse job. A thread the
 /// server refused is put back, and the toast says how many and why. Jobs run one after
@@ -29,13 +29,13 @@ extension AppModel {
         return await enqueue(inverse, items: result.went, undoing: result.action)
     }
 
-    /// Cancel: the job sends nothing more; what has not gone out is put back as it stops.
+    /// Stop: the job sends nothing more; what has not gone out is put back as it stops.
     func cancelBulk(_ job: UUID) {
         guard bulkRuns[job] != nil else { return }
         bulkStops.insert(job)
     }
 
-    /// Undo tapped while the job runs: it stops as Cancel would, then all it made is
+    /// Undo tapped while the job runs: it stops as Stop would, then all it made is
     /// undone.
     private func undoWhileRunning(_ job: UUID) async {
         guard let run = bulkRuns[job] else { return }
@@ -258,6 +258,8 @@ extension AppModel {
         guard let host else { return .failed }
         let items = bulkItems(ids)
         guard !items.isEmpty else { return .failed }
+        deletingForever += 1
+        defer { deletingForever -= 1 }
         removeEverywhere(Set(items.map(\.id)))
         var deleted: [BulkItem] = []
         var back: [BulkItem] = []
@@ -313,7 +315,8 @@ extension AppModel {
         var seen: Set<MailThread.ID> = []
         return ids.compactMap { id in
             guard seen.insert(id).inserted, let thread = shown[id] ?? self.thread(id) else { return nil }
-            return BulkItem(thread: thread, places: places[id] ?? [:])
+            let found = groupSearches.filter { $0.value.found.contains { $0.id == id } }.map(\.key)
+            return BulkItem(thread: thread, places: places[id] ?? [:], found: found)
         }
     }
 
@@ -364,6 +367,11 @@ extension AppModel {
             }
             listings[key]?.threads = threads
         }
+        for item in items {
+            for ref in item.found where groupSearches[ref]?.found.contains(where: { $0.id == item.id }) == false {
+                groupSearches[ref]?.found.append(item.thread)
+            }
+        }
         let before = Dictionary(items.map { ($0.id, $0.thread) }, uniquingKeysWith: { first, _ in first })
         updateMany(ids) { thread in
             guard let was = before[thread.id] else { return }
@@ -382,6 +390,9 @@ extension AppModel {
         }
         for id in ids where opened[id] != nil { change(&opened[id]!) }
         for index in searchResults.indices where ids.contains(searchResults[index].id) { change(&searchResults[index]) }
+        for (ref, search) in groupSearches {
+            for index in search.found.indices where ids.contains(search.found[index].id) { change(&groupSearches[ref]!.found[index]) }
+        }
     }
 
     /// `remove` for many threads: out of every list, the open ones and the search's.
@@ -400,6 +411,7 @@ extension AppModel {
             for thread in threads where ids.contains(thread.id) { from[thread.id, default: []].append(key) }
             listings[key]?.threads = threads.filter { !ids.contains($0.id) }
         }
+        for (id, keys) in leaveFound(ids, from: picks) { from[id, default: []] += keys }
         for (id, keys) in from { noteLeft(id, from: keys) }
     }
 }

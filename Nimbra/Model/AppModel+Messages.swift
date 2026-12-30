@@ -161,7 +161,7 @@ extension AppModel {
 
     /// The accounts of the Space shown that have `mailbox`, as the engine's own every-account
     /// lists take them.
-    private func accounts(with mailbox: Mailbox) -> [Account.ID] {
+    func accounts(with mailbox: Mailbox) -> [Account.ID] {
         let split = SplitCategory(mailbox)
         return spaceAccounts.filter { account in
             if let split { return splits(account.id).contains(split) }
@@ -281,6 +281,7 @@ extension AppModel {
         preparing?.cancel()
         readingAhead?.cancel()
         listings = [:]
+        forgetSenderGroups()
         selection = nil
         searchResults = []
         searchNextPages = [:]

@@ -10,6 +10,8 @@ nonisolated struct SnoozeUndo: Equatable, Sendable {
     let onlyIfNoReply: Bool
     /// The listings it was in, and where.
     let places: [ListingKey: Int]
+    /// The groups whose search had it.
+    let found: [SenderGroupRef: MailThread]
 }
 
 /// Snoozing: a thread put away until a time (or, as a reminder, until then if nobody
@@ -22,6 +24,7 @@ extension AppModel {
     func snooze(_ id: MailThread.ID, until date: Date, onlyIfNoReply: Bool = false) async -> SnoozeUndo? {
         let shown = thread(id)
         let before = listings
+        let found = foundCopies(of: id)
         let waiting = waitingMail.first { $0.id == id }
         var places: [ListingKey: Int] = [:]
         for (key, listing) in listings where key.account == id.account || key.isEveryAccount {
@@ -33,6 +36,7 @@ extension AppModel {
         }
         guard done != nil else {
             listings = before
+            giveBack(found)
             forgetLeft(id)
             await waitsAgain(waiting)
             return nil
@@ -42,7 +46,7 @@ extension AppModel {
         // One message's row puts its whole conversation away: its other rows go too.
         await relistMessages(after: id)
         guard let shown else { return nil }
-        let undo = SnoozeUndo(thread: shown, until: date, onlyIfNoReply: onlyIfNoReply, places: places)
+        let undo = SnoozeUndo(thread: shown, until: date, onlyIfNoReply: onlyIfNoReply, places: places, found: found)
         let when = SnoozeTimeText.hint(date, now: clock.now())
         let text = onlyIfNoReply
             ? String(localized: "Reminder for \(when) if nobody replies")
@@ -78,6 +82,7 @@ extension AppModel {
                 let at = min(index, listings[key]?.threads.count ?? 0)
                 listings[key]?.threads.insert(undo.thread, at: at)
             }
+            giveBack(undo.found)
         }
         await loadSnoozed(id.account)
         await scheduleSnoozeReturns()

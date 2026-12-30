@@ -146,6 +146,7 @@ extension AppModel {
     /// rows it had; all of them failing is the error.
     /// Network.
     func refreshEvery(_ mailbox: Mailbox) async {
+        forgetFoundMail(.every(mailbox))
         let key = ListingKey.every(mailbox)
         if listsMessages(mailbox) {
             let answers = gatekeeperGeneration
