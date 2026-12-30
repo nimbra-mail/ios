@@ -27,27 +27,21 @@ struct InboxView: View {
         let threads = app.inboxThreads
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
+        let hasStrip = app.inboxHasSplit && !(zeroIsBare && app.isWholeInboxZero)
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if app.inboxHasSplit, !(zeroIsBare && app.isWholeInboxZero) {
-                        SplitChips()
-                            .padding(.top, 12)
-                            .padding(.bottom, 16)
-                    }
+                    if hasStrip { CategoryStripRoom() }
                     GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
                         .padding(.top, app.inboxHasSplit ? 0 : 8)
                     if !threads.isEmpty {
                         // All or Unread is chosen under More (`InboxToolbar`).
                         Color.clear.frame(height: app.inboxHasSplit ? 0 : 12)
-                        if shown.isEmpty {
-                            Text("No unread mail")
-                                .nimbraText(.footnote)
-                                .foregroundStyle(Color.textTertiary)
-                                .frame(maxWidth: .infinity)
-                                .padding(.top, 40)
+                        VStack(alignment: .leading, spacing: 0) {
+                            if shown.isEmpty { NoUnreadMail() }
+                            ThreadSections(threads: shown, more: app.inboxKey)
                         }
-                        ThreadSections(threads: shown, more: app.inboxKey)
+                        .overlay(alignment: .topTrailing) { if hasStrip { UnreadLine() } }
                     } else if listing?.isListed == true {
                         // Inbox zero fills the screen behind the bar and chips (below).
                         EmptyView()
@@ -75,6 +69,7 @@ struct InboxView: View {
             .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .scrolledBarBlur()
+            .categoryStrip(isShown: hasStrip)
             // The whole screen, also with nothing in the list (no chips over Inbox zero),
             // so Inbox zero behind it is laid out on the screen.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -153,6 +148,8 @@ struct InboxView: View {
             }
             #endif
         }
+        // Another box, too: the strip chooses it from anywhere in the list.
+        .onChange(of: app.shownSplit) { scroll.scrollTo(edge: .top) }
         // Another Space's mail starts at its newest.
         .onChange(of: app.activeSpace) { scroll.scrollTo(edge: .top) }
         .onChange(of: reselections) {

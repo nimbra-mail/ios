@@ -92,9 +92,10 @@ loads what the device keeps (`cachedThreads`) and then `refresh(key)` brings it 
 rows again from the store, the mailboxes and the counts). `loadMore(key)` adds the next page. Any mailbox works the
 same way: Starred, Sent or a label is `show(ListingKey(account: id, mailbox: .starred))`.
 
-**Split inbox.** An account has it when the engine lists `.split` mailboxes (Gmail). The Inbox then has chips: Inbox
+**Split inbox.** An account has it when the engine lists `.split` mailboxes (Gmail). The Inbox then has a strip of boxes (`CategoryStrip`): All
 (the whole `.inbox`, `split == nil`, shown first and again after switching account), then Primary, Updates
-(with Gmail's Forums and Social) and Promotions (`split.mailbox`), each with its unread count; any other account shows `.inbox` with no chips.
+(with Gmail's Forums and Social) and Promotions (`split.mailbox`), each with its unread count; any other account shows `.inbox` with no strip.
+The strip folds to one line as the list scrolls (`CategoryStripBar`) and scrolls sideways only when its boxes do not fit (`CategoryStripLayout`).
 
 **The phone's bar.** `MainTabView` hides the system's tab bar and draws its own over the pages, as that one cannot fold
 into an icon: `PhoneTabBar` is its state, `PhoneTabBarView` draws it, and `TabBarGeometry`, `SpaceRow`, `SpaceRowScroll`
