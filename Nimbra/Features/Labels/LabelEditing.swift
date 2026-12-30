@@ -10,12 +10,12 @@ struct LabelEditing: ViewModifier {
         content
             .sheet(item: naming) { LabelEditSheet(edit: $0) }
             .confirmationDialog(deleteTitle, isPresented: isDeleting, titleVisibility: .visible) {
-                Button(role: .destructive) { delete() } label: {
-                    kind?.hasLabels == false ? Text("Delete folder") : Text("Delete label")
+                if let deletion {
+                    Button(role: .destructive) { delete() } label: { Text(deletion.button) }
                 }
                 Button("Cancel", role: .cancel) { edit = nil }
             } message: {
-                deleteMessage
+                if let deletion { Text(deletion.question) }
             }
     }
 
@@ -39,22 +39,14 @@ struct LabelEditing: ViewModifier {
         } set: { if !$0, naming.wrappedValue == nil { edit = nil } }
     }
 
-    /// The kind of account whose label is being deleted.
-    private var kind: Account.Kind? {
-        guard case .delete(_, let account) = edit else { return nil }
-        return app.account(account)?.kind
+    /// What deleting it does to its mail.
+    private var deletion: LabelDeletion? {
+        guard case .delete(let label, let account) = edit else { return nil }
+        return app.deletion(of: label, in: account)
     }
 
     private var deleteTitle: Text {
         if case .delete(let label, _) = edit { Text("Delete “\(label.name)”?") } else { Text(verbatim: "") }
-    }
-
-    private var deleteMessage: Text {
-        switch kind {
-        case .gmail: Text("The label is removed from Gmail. The mail it was on stays where it is.")
-        case .jmap: Text("The label is removed from your mail server. The mail it was on stays where it is.")
-        default: Text("The folder is removed from your mail server. The mail it was on stays where it is.")
-        }
     }
 
     private func delete() {

@@ -25,13 +25,28 @@ extension AppModel {
     /// The account's labels fetched again, then its list of mailboxes, and the folders of
     /// the mailboxes shared with it (which that list leaves out). Network.
     func refreshLabels(_ account: Account.ID) async {
-        let read = await engine(for: account) { engine -> ([NimbraCore.Label], [MailboxEntry]) in
-            (try engine.labels(accountId: account), try engine.mailboxes(accountId: account))
+        let passwordEmail = self.account(account).flatMap { $0.kind == .imap ? $0.email : nil }
+        let read = await engine(for: account) { engine -> ([NimbraCore.Label], [MailboxEntry], Bool) in
+            let labels = try engine.labels(accountId: account)
+            let roles = passwordEmail == nil ? nil : try? engine.roleFolders(accountId: account)
+            let onGmail = passwordEmail.flatMap { email in roles.map { LabelDeletion.isGmail(email, roles: $0) } } ?? false
+            return (labels, try engine.mailboxes(accountId: account), onGmail)
         }
-        guard let (labels, boxes) = read else { return }
+        guard let (labels, boxes, onGmail) = read else { return }
         reached(account)
         mailboxes[account] = boxes
         sharedFolders[account] = SharedFolder.all(in: labels)
+        labelsKeepingMail[account] = LabelDeletion.keepingMail(in: labels, onGmail: onGmail)
+    }
+
+    /// What deleting `label` does to the mail in it. A folder not known to keep its mail is
+    /// said to take it along: the server deletes both.
+    func deletion(of label: MailLabel, in account: Account.ID) -> LabelDeletion {
+        switch self.account(account)?.kind {
+        case .gmail: .gmailLabel
+        case .jmap: .serverLabel
+        case .imap, .microsoft, nil: labelsKeepingMail[account]?[label.id] ?? .folderWithMail
+        }
     }
 
     /// A new label, unless one is called that already (in any case): then that one. A blank
@@ -68,9 +83,11 @@ extension AppModel {
         return true
     }
 
-    /// Deletes a label; the mail it was on stays. One already gone counts as deleted.
+    /// Deletes a label, and on some servers the mail in it (`LabelDeletion`). One already
+    /// gone counts as deleted.
     /// Network.
     func deleteLabel(_ label: MailLabel, in account: Account.ID) async {
+        let deletion = deletion(of: label, in: account)
         let done: Void? = await engine(for: account, report: true) { engine in
             do {
                 try engine.deleteLabel(accountId: account, labelId: label.id)
@@ -83,10 +100,7 @@ extension AppModel {
         await loadMailboxes(account)
         listings[ListingKey(account: account, mailbox: .label(id: label.id))] = nil
         renameOnThreads(label.name, to: nil, in: account)
-        let folder = self.account(account)?.kind.hasLabels == false
-        show(Toast(icon: .tag, text: folder
-            ? String(localized: "Folder deleted. The mail it was on is still there.")
-            : String(localized: "Label deleted. The mail it was on is still there.")))
+        show(Toast(icon: .tag, text: String(localized: deletion.done)))
     }
 
     /// Puts a label on a thread, or takes it off. Network.

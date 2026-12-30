@@ -98,6 +98,9 @@ final class AppModel {
     /// Each Microsoft account's shared mailboxes' folders, as its server last listed them
     /// (`refreshLabels`): the engine keeps them out of the account's own mailboxes.
     var sharedFolders: [Account.ID: [SharedFolder]] = [:]
+    /// The tags and Proton Mail labels and folders of accounts with folders, as last listed
+    /// (`refreshLabels`): deleting one keeps its mail.
+    var labelsKeepingMail: [Account.ID: [String: LabelDeletion]] = [:]
     /// Threads snoozed or set as reminders, by account, soonest first.
     var snoozedThreads: [Account.ID: [MailThread]] = [:]
     /// Threads opened in full (their messages read), by id.
