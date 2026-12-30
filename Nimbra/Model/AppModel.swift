@@ -128,6 +128,10 @@ final class AppModel {
     @ObservationIgnored var waitingRevision = 0
     /// Senders whose answer is on its way to the engine: they no longer show as waiting.
     @ObservationIgnored var answeringSenders: Set<WaitingSender> = []
+    /// When the last answer was tapped: a second tap right after it is not one (`GatekeeperPlace`).
+    @ObservationIgnored var lastAnswerTap: Date?
+    /// The answers the toast up speaks for, by its id: one given meanwhile joins them.
+    @ObservationIgnored var answerNotice: (toast: Toast.ID, answers: [SenderAnswer])?
     /// Bumped once an answer, its Undo or a switch is done: an inbox refresh that started before
     /// it lists the inbox again (`inboxRefreshed`).
     @ObservationIgnored var gatekeeperGeneration = 0

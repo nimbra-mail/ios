@@ -214,6 +214,60 @@ struct GatekeeperTests {
         #expect(app.isWaiting(id("g1", "hotel")))
     }
 
+    @Test func aSecondTapDoesNotAnswerForTheNextPerson() async {
+        let (app, engine) = await started()
+        let clock = TestClock()
+        app.clock = clock.clock
+        let place = GatekeeperPlace(key: .allInboxes, open: {}, leaveThread: {}, close: {})
+        place.answer(id("g1", "nora1"), true, app)
+        #expect(await eventually { !app.isWaiting(id("g1", "nora1")) })
+        clock.advance(by: .milliseconds(300))
+        place.answer(id("g1", "hotel"), true, app)
+        // Ignored, it does not hold the buttons longer.
+        clock.advance(by: .milliseconds(150))
+        place.answer(id("i1", "other"), false, app)
+        #expect(await eventually { engine.calls.contains("blockWaitingSender i1 nora@example.com") })
+        #expect(!engine.calls.contains("letSenderIn g1 hotel@example.com"))
+        #expect(app.isWaiting(id("g1", "hotel")))
+    }
+
+    @Test func answersInARowShareANoticeWhoseUndoTakesAllBack() async throws {
+        let (app, _) = await started()
+        let before = Set(app.waitingMail.map(\.id))
+        await app.answerSender(of: id("g1", "nora1"), accept: true)
+        await app.answerSender(of: id("g1", "hotel"), accept: false)
+        #expect(app.toast?.text == "2 senders answered")
+        await app.run(try #require(app.toast?.action))
+        #expect(Set(app.waitingMail.map(\.id)) == before)
+        #expect(!lists("nora1", in: app))
+        #expect(app.toast == nil)
+        // Taken back, they are not counted with the next.
+        await app.answerSender(of: id("g1", "hotel"), accept: false)
+        #expect(app.toast?.text == "Blocked Ben")
+    }
+
+    @Test func anAnswerAfterTheNoticeIsGoneHasItsOwn() async {
+        let (app, _) = await started()
+        await app.answerSender(of: id("g1", "nora1"), accept: true)
+        app.dismissToast()
+        await app.answerSender(of: id("g1", "hotel"), accept: false)
+        #expect(app.toast?.text == "Blocked Ben")
+    }
+
+    @Test func undoOfSeveralOfflineTakesBackWhatItCanAndOffersTheRestAgain() async throws {
+        let (app, engine) = await started()
+        await app.answerSender(of: id("g1", "hotel"), accept: false)
+        await app.answerSender(of: id("g1", "nora1"), accept: true)
+        // The block's Undo fails; the other goes through.
+        engine.fail("undoSenderAnswer", with: .Offline)
+        await app.run(try #require(app.toast?.action))
+        #expect(app.isWaiting(id("g1", "nora1")))
+        #expect(!app.isWaiting(id("g1", "hotel")))
+        #expect(app.toast?.text == "You’re offline. Undoing a block needs a connection.")
+        await app.run(try #require(app.toast?.action))
+        #expect(app.isWaiting(id("g1", "hotel")))
+    }
+
     // MARK: A refresh under way
 
     @Test func aRefreshUnderWayKeepsTheAnswerAndItsUndo() async throws {
