@@ -47,6 +47,7 @@ enum InboxToolbar {
             } set: { picked in
                 switch picked {
                 case .all:
+                    app.reconnecting = []
                     app.inboxMergesAccounts = true
                     didSelect()
                 case .account(let id):
@@ -177,10 +178,13 @@ enum InboxToolbar {
                 Text("Show")
             }
             .pickerStyle(.inline)
-            if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
-                Button("Select") { app.beginSelecting(in: key) }
+            // Not while accounts to sign in to are listed in the mail's place: it isn't in sight.
+            if app.inboxAccountsToSignIn.isEmpty {
+                if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
+                    Button("Select") { app.beginSelecting(in: key) }
+                }
+                if let key = app.inboxKey { MarkAllReadButton(key: key) }
             }
-            if let key = app.inboxKey { MarkAllReadButton(key: key) }
         }
     }
 }

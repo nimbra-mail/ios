@@ -46,6 +46,7 @@ struct AppearanceSettingsView: View {
                     options: InboxType.allCases, selection: $inboxType
                 ) { Text($0.label) }
                 SettingsToggleRow(title: Text("Group messages into conversations"), icon: .mail, isOn: app.preference(\.conversations))
+                SettingsToggleRow(title: Text("Group mail by sender"), icon: .users, isOn: app.preference(\.groupBySender))
                 SettingsToggleRow(title: Text("Newest message first"), icon: .sort, isOn: app.preference(\.newestFirst))
                 SettingsToggleRow(title: Text("Subject on its own line"), icon: .list, isOn: app.preference(\.subjectOwnLine))
                 // Only a list of several accounts has rows to tell apart.
@@ -66,6 +67,7 @@ struct AppearanceSettingsView: View {
             // Dynamic Type.
             GroupFootnote("Text size is for the text of emails.")
             GroupFootnote("Replies sit together in one row. Off, the list shows each email on its own. Lists and search then need a connection.")
+            GroupFootnote("Conversations with one person or service share one row.")
 
             SectionHeader("READING")
             GroupCard {

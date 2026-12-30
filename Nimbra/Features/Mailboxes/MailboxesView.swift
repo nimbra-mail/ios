@@ -118,6 +118,7 @@ struct MailboxesView: View {
                     case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
                     case .gatekeeper: GatekeeperView(key: gatekeeperKey).environment(\.pushesMailboxPages, true)
                     case .templates: TemplatesView()
+                    case .senderGroup(let ref): SenderGroupView(ref: ref, usesMailboxPath: true)
                     }
                 }
                 .environment(\.gatekeeper, gatekeeper)

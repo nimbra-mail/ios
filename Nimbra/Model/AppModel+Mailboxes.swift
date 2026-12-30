@@ -142,6 +142,7 @@ extension AppModel {
     /// Brings a mailbox up to date with the server and lists it from the device again,
     /// with the account's counts and labels. Network.
     func refresh(_ key: ListingKey) async {
+        forgetFoundMail(key)
         if listsMessages(key.mailbox) {
             let answers = gatekeeperGeneration
             async let behind: Void = refreshBehindMessages(key)

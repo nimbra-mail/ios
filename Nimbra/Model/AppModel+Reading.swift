@@ -117,6 +117,8 @@ extension AppModel {
         guard let summary = thread(id), host != nil else { return }
         unreadable.remove(id)
         unreadableReasons[id] = nil
+        // An open group's older one stays, also once the group is closed and forgotten.
+        if opened[id] == nil, !foundCopies(of: id).isEmpty { opened[id] = summary }
         // One already read stays as it is: a message's own is not kept, so offline it is
         // still here.
         if id.isMessage, opened[id]?.messages.isEmpty == false { return }
@@ -207,7 +209,7 @@ extension AppModel {
     /// Whether every list a thread is in is a Trash or a Spam: for messages that do not say
     /// where they are (kept before they did, or a shared mailbox's, whose folders are its own).
     private func isListedOnlyInBins(_ id: MailThread.ID) -> Bool {
-        let keys = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key)
+        let keys = shownIn(id)
         return !keys.isEmpty && keys.allSatisfy { key in
             if case .label(let label) = key.mailbox {
                 let role = sharedFolder(label, in: id.account)?.role
@@ -338,9 +340,7 @@ extension AppModel {
     /// Whether the thread is listed in an inbox (its account's, a split category, or every
     /// account's).
     func isListedInInbox(_ id: MailThread.ID) -> Bool {
-        listings.contains { key, listing in
-            key.mailbox.isInboxLike && listing.threads.contains { $0.id == id }
-        }
+        shownIn(id).contains { $0.mailbox.isInboxLike }
     }
 
     /// Which messages a thread shows where it is open: in Trash only those in Trash, in Spam
@@ -356,7 +356,7 @@ extension AppModel {
     /// The mailbox a thread is listed in, other than an inbox, Starred or a split
     /// category: where Move to Inbox applies. Nil when it is in an inbox.
     func outsideInbox(_ id: MailThread.ID) -> Mailbox? {
-        let keys = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key.mailbox)
+        let keys = shownIn(id).map(\.mailbox)
         guard !keys.contains(where: \.isInboxLike) else { return nil }
         return keys.first { $0 != .starred && $0 != .important }
     }
@@ -380,16 +380,19 @@ extension AppModel {
             return (key: key, index: index, thread: listing.threads[index])
         }
         let before = listings
+        let copies = foundCopies(of: id).filter { $0.key.key.mailbox == leaves }
         // Back in the inbox: no longer kept out of it, only out of where it now left.
         forgetLeft(id)
         for place in places { listings[place.key]?.threads.removeAll { $0.id == id } }
-        noteLeft(id, from: places.map(\.key))
+        _ = leaveFound([id]) { $0.mailbox == leaves }
+        noteLeft(id, from: places.map(\.key) + copies.keys.map(\.key))
         let outcome = await engine(for: id.account, report: true) {
             try $0.moveToInbox(accountId: id.account, threadId: id.thread, from: from)
         }
         switch outcome {
         case nil:
             listings = before
+            giveBack(copies)
             forgetLeft(id)
             return nil
         case .done: reached(id.account)
@@ -398,7 +401,7 @@ extension AppModel {
         }
         if outcome == .done { await loadCachedCounts(id.account) }
         guard let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places)
+        let removal = Removal(id: id, inverse: inverse, places: places, found: copies)
         let message = from == .trash ? String(localized: "Restored") : String(localized: "Moved to inbox")
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
@@ -411,6 +414,8 @@ extension AppModel {
         let inverse: ThreadAction
         /// Where it was listed, to show it there again at once.
         let places: [(key: ListingKey, index: Int, thread: MailThread)]
+        /// The groups whose search had it.
+        let found: [SenderGroupRef: MailThread]
     }
 
     /// Applies an action that takes the thread out, then offers Undo in a toast, as the
@@ -419,8 +424,9 @@ extension AppModel {
         let places = listings.compactMap { key, listing in
             listing.threads.firstIndex { $0.id == id }.map { (key: key, index: $0, thread: listing.threads[$0]) }
         }
+        let found = foundCopies(of: id)
         guard await act(id, action, removes: true) != nil, let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places)
+        let removal = Removal(id: id, inverse: inverse, places: places, found: found)
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
     }
@@ -433,6 +439,7 @@ extension AppModel {
             let threads = listings[place.key]?.threads ?? []
             listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))
         }
+        giveBack(removal.found)
         if await act(removal.id, removal.inverse) == nil {
             remove(removal.id)
         } else {
