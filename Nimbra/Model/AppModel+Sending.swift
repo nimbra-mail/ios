@@ -82,7 +82,7 @@ extension AppModel {
         let undone = await engine(for: item.account) { _ in send.undo() } ?? false
         guard undone, let index = outbox.firstIndex(where: { $0.id == id }) else { return false }
         outbox.remove(at: index)
-        dismissToast()
+        if toast?.action == .undoSend(id) { dismissToast() } else { dropHeldSendToast(id) }
         item.composer.isSending = false
         present(again: item.composer)
         return true
@@ -98,6 +98,7 @@ extension AppModel {
             // Too late for Undo: the toast stays while it goes.
             toast?.action = nil
         }
+        dropHeldSendToast(id)
         let outcome = await engine(for: item.account) { _ in send.deliver() } ?? .waitingForConnection
         outbox.removeAll { $0.id == id }
         await delivered(outcome, item: item)
@@ -304,12 +305,17 @@ extension AppModel {
 
     // MARK: The toast
 
-    /// Shows a toast, replacing the one up; it goes after its time. With `undo`, its
+    /// Shows a toast, replacing the one up, or over it while that one can still take a message
+    /// back (`heldSendToasts`); it goes after its time. With `undo`, its
     /// action is Undo, which runs it once (the closure is dropped when the toast goes).
     /// `cancel` adds Stop before it, which leaves the toast up (an action on many
     /// conversations stopping).
     func show(_ toast: Toast, undo: (@MainActor () async -> Void)? = nil, cancel: (@MainActor () async -> Void)? = nil) {
         var toast = toast
+        if let up = self.toast, case .undoSend(let id) = up.action,
+           outbox.contains(where: { $0.id == id && $0.stage == .held }) {
+            heldSendToasts.append(up)
+        }
         toastUndos = [:]
         if let undo {
             let id = UUID()
@@ -329,9 +335,15 @@ extension AppModel {
         }
     }
 
+    /// Takes the toast down; a held message's under it takes its place.
     func dismissToast() {
-        toast = nil
+        toast = heldSendToasts.popLast()
         toastUndos = [:]
+    }
+
+    /// The message was taken back or is leaving: its toast is no longer under another.
+    private func dropHeldSendToast(_ id: OutboxItem.ID) {
+        heldSendToasts.removeAll { $0.action == .undoSend(id) }
     }
 
     /// The toast's action was tapped.

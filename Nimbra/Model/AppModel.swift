@@ -179,6 +179,9 @@ final class AppModel {
     var composer: Composer?
     /// The toast floating over the tab bar (Undo send, offline, sent), while it is up.
     var toast: Toast?
+    /// The toasts of messages still in their undo time that a newer one took the place of,
+    /// oldest first. Each comes back as `toast` when the newer one goes.
+    var heldSendToasts: [Toast] = []
     /// The undo the toast up offers (`show(_:undo:)`), by its action's id.
     @ObservationIgnored var toastUndos: [UUID: @MainActor () async -> Void] = [:]
 
