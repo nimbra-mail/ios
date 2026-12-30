@@ -5,7 +5,8 @@ import SwiftUI
 /// button beside it, the glyph of the Space shown on its wash. A tap on the button folds
 /// the tabs into the open one's icon while the Spaces come out of the button in a row;
 /// pressing it and sliding picks one in a single movement; holding a Space in the row opens
-/// its menu. The Space shown has its accounts in it, to show one or (its glyph) all of them.
+/// its menu. The Space shown says which of its accounts is; tapped again, it has them all in a
+/// panel over the row, in the same glass.
 /// The button has the picture of the account shown, and has them all in a column that rises from it under
 /// a finger that holds it or goes up: lifting picks one. (With one account, holding it opens
 /// the Space's menu.) Without Spaces, Home stands for every account; with one account, the
@@ -45,6 +46,8 @@ struct PhoneTabBarView: View {
     @GestureState private var isDragging = false
     /// Each account's name, by account id, and every account's ("").
     @State private var accountWidths: [String: CGFloat] = [:]
+    /// The account shown, as wide as it is under its Space's name.
+    @State private var shownWidth: CGFloat = 0
     /// The room over the bar.
     @State private var above: CGFloat = 600
     /// The accounts were brought up once: the button no longer shows how.
@@ -68,6 +71,10 @@ struct PhoneTabBarView: View {
     private static let iconLift: CGFloat = 7.5
     private static let labelDrop: CGFloat = 12.5
     private static let mostHints = 3
+    /// The arrows that say there are other accounts.
+    private static let switchSize: CGFloat = 12
+    /// The Space's colour in the glass, with its accounts up.
+    private static let glassTint = 0.16
 
     var body: some View {
         GeometryReader { proxy in
@@ -146,7 +153,7 @@ struct PhoneTabBarView: View {
         let spaces = spaces
         return PhoneTabBar.Content(
             width: width,
-            names: spaces.map { nameWidths[$0.id] ?? 0 },
+            names: spaces.map { nameWidth(of: $0) },
             current: spaces.firstIndex { $0.id == app.activeSpace } ?? 0,
             stops: max(app.accountStops.count, 1),
             stop: app.accountStop,
@@ -154,6 +161,13 @@ struct PhoneTabBarView: View {
             above: above,
             side: side
         )
+    }
+
+    /// A Space's name, or the account shown under it when that is wider, but not much.
+    private func nameWidth(of space: NimbraCore.Space) -> CGFloat {
+        let name = nameWidths[space.id] ?? 0
+        guard space.id == app.activeSpace, app.accountStops.count > 1 else { return name }
+        return max(name, min(shownWidth + Self.switchSize + 3, 78))
     }
 
     /// `span` from the left of `container`.
@@ -172,7 +186,7 @@ struct PhoneTabBarView: View {
         let geometry = TabBarGeometry(width: width, hasSpaces: !spaces.isEmpty)
         // Close enough only when the spring brings them together.
         return GlassEffectContainer(spacing: TabBarGeometry.gap / 2) {
-            BarMorph(progress: bar.isOpen ? 1 : 0) { motion in
+            BarMorph(progress: bar.isOpen ? 1 : 0, x: bar.storey) { motion in
                 ZStack(alignment: .topLeading) {
                     if let folders {
                         FolderTabs(bar: bar, geometry: geometry, progress: motion.progress, actions: folders, direction: direction, isIconOnly: isIconOnly)
@@ -180,10 +194,20 @@ struct PhoneTabBarView: View {
                         tabsShape(geometry, motion.progress)
                     }
                     if geometry.hasSpaces {
-                        spacesShape(geometry, motion.progress)
+                        spacesShape(geometry, motion.progress, storey: max(0, motion.x))
                     }
                 }
                 .frame(width: width, height: TabBarGeometry.height, alignment: .topLeading)
+            }
+        }
+        // Outside the container, which draws its glass over what is on it.
+        .overlay(alignment: .topLeading) {
+            if geometry.hasSpaces, othersUnread > 0 {
+                unreadBadge
+                    .frame(width: TabBarGeometry.height, height: TabBarGeometry.height, alignment: isButtonOnLeft ? .topLeading : .topTrailing)
+                    .scaleEffect(bar.isLifted ? 1.14 : 1, anchor: .bottom)
+                    .opacity(bar.isOpen || bar.isChoosing || bar.isBrowsing ? 0 : 1)
+                    .offset(x: sided(geometry.spaces(0), in: width).x)
             }
         }
     }
@@ -266,9 +290,11 @@ struct PhoneTabBarView: View {
 
     // MARK: Spaces
 
-    private func spacesShape(_ geometry: TabBarGeometry, _ progress: CGFloat) -> some View {
+    private func spacesShape(_ geometry: TabBarGeometry, _ progress: CGFloat, storey: CGFloat) -> some View {
         let span = geometry.spaces(progress)
         let late = TabBarGeometry.late(progress)
+        let tint = spaces.indices.contains(bar.named) ? SpaceTint(spaces[bar.named].color).color : .clear
+        let shape = RoundedRectangle(cornerRadius: TabBarGeometry.height / 2, style: .continuous)
         // What the Spaces scroll in: all of the button, then all but +.
         let list = placed(BarSpan(x: 0, width: max(0, span.width - SpaceRow.addWidth * TabBarGeometry.unit(progress))), in: span.width)
         return ZStack(alignment: .topLeading) {
@@ -286,22 +312,25 @@ struct PhoneTabBarView: View {
                 .offset(x: placed(BarSpan(x: 0, width: TabBarGeometry.height), in: span.width).x)
         }
         .frame(width: span.width, height: TabBarGeometry.height, alignment: .topLeading)
-        .clipShape(.capsule)
-        .contentShape(.capsule)
-        // The column is there in its place.
-        .animation(PhoneTabBar.panelFade(isUp: bar.isChoosing || bar.isBrowsing)) { $0.opacity(bar.isChoosing || bar.isBrowsing ? 0 : 1) }
-        .contentShape(.capsule)
+        .contentShape(.rect)
+        // On the row alone: the panel over it scrolls by itself.
         .highPriorityGesture(drag(in: geometry))
         .simultaneousGesture(hold, isEnabled: !bar.isOpen && bar.content.stops > 1)
-        .glassEffect(bar.isChoosing || bar.isBrowsing ? .identity : .regular.interactive(), in: .capsule)
-        .scaleEffect(bar.isLifted ? 1.14 : 1, anchor: .bottom)
-        .overlay(alignment: isButtonOnLeft ? .topLeading : .topTrailing) {
-            if othersUnread > 0, !bar.isChoosing, !bar.isBrowsing {
-                unreadBadge.opacity(TabBarGeometry.early(progress))
-            }
+        .frame(width: span.width, height: TabBarGeometry.height + storey, alignment: .bottomLeading)
+        .overlay(alignment: .bottom) {
+            panel(width: geometry.spaces(1).width)
+                .opacity(late)
+                .padding(.bottom, TabBarGeometry.height)
         }
+        .clipShape(shape)
+        .contentShape(shape)
+        // The column is there in its place.
+        .animation(PhoneTabBar.panelFade(isUp: bar.isChoosing || bar.isBrowsing)) { $0.opacity(bar.isChoosing || bar.isBrowsing ? 0 : 1) }
+        .contentShape(shape)
+        .glassEffect(bar.isChoosing || bar.isBrowsing ? .identity : .regular.tint(tint.opacity(Self.glassTint * TabBarGeometry.unit(storey / 100))).interactive(), in: shape)
+        .scaleEffect(bar.isLifted ? 1.14 : 1, anchor: .bottom)
         .accessibilityElement(children: .contain)
-        .offset(x: sided(span, in: geometry.width).x)
+        .offset(x: sided(span, in: geometry.width).x, y: -storey)
     }
 
     private func spaceList(width: CGFloat) -> some View {
@@ -328,8 +357,9 @@ struct PhoneTabBarView: View {
             let place = placed(SpaceRow.wash(BarSpan(x: motion.x, width: motion.width), scroll: scroll, motion.progress), in: width)
             Capsule()
                 .fill(tint.color.opacity(Self.washOpacity))
-                .frame(width: place.width, height: TabBarGeometry.height - 2 * TabBarGeometry.inset)
-                .offset(x: place.x, y: TabBarGeometry.inset)
+                // A circle around a glyph alone.
+                .frame(width: place.width, height: min(place.width, TabBarGeometry.circle.width))
+                .offset(x: place.x, y: (TabBarGeometry.height - min(place.width, TabBarGeometry.circle.width)) / 2)
                 .opacity(TabBarGeometry.late(motion.progress))
         }
         .allowsHitTesting(false)
@@ -343,10 +373,10 @@ struct PhoneTabBarView: View {
         let isShown = index == bar.content.current
         let scroll = bar.scroll.shown
         let unread = app.spaceUnread(space)
-        return BarMorph(progress: isOpen ? 1 : 0, x: open.x, width: open.width, emphasis: isNamed ? 1 : 0) { motion in
+        return BarMorph(progress: isOpen ? 1 : 0, x: open.x, width: open.width, emphasis: isNamed && open.width > SpaceRow.itemWidth ? 1 : 0) { motion in
             let place = placed(SpaceRow.item(BarSpan(x: motion.x, width: motion.width), scroll: scroll, motion.progress), in: width)
             Button { tapped(space, at: index) } label: {
-                spaceLabel(space, isNamed: isNamed, width: place.width, motion: motion, dot: unread == 0 ? .none : space.muted ? .muted : .unread)
+                spaceLabel(space, isNamed: isNamed, switches: isShown && bar.content.stops > 1, open: open.width, width: place.width, motion: motion, dot: unread == 0 ? .none : space.muted ? .muted : .unread)
             }
             .buttonStyle(.plain)
             .contentShape(.contextMenuPreview, .capsule)
@@ -361,30 +391,29 @@ struct PhoneTabBarView: View {
             // Not one scrolled under + or out of the row.
             .allowsHitTesting(isOpen ? (0...width).contains(place.mid) : isShown)
             .accessibilityLabel(isOpen ? SpaceSwitcher.label(space, unread: unread) : buttonLabel(space))
-            .accessibilityValue(isOpen ? Text(verbatim: "") : bar.content.stops > 1 ? shownName : Text("Collapsed", comment: "The bar's Space button, closed: VoiceOver's state for a button that opens into a row of Spaces."))
+            .accessibilityValue(isOpen ? (isShown && bar.content.stops > 1 ? shownName : Text(verbatim: "")) : bar.content.stops > 1 ? shownName : Text("Collapsed", comment: "The bar's Space button, closed: VoiceOver's state for a button that opens into a row of Spaces."))
             .modifier(StepsByVoiceOver(isOn: !isOpen && isShown && bar.content.stops > 1) { show(stop: bar.step(by: $0)) })
             .accessibilityAddTraits(isOpen && isShown ? .isSelected : [])
             .accessibilityHidden(!isOpen && !isShown)
             .accessibilityFocused($focused, equals: space.id)
-            .overlay(alignment: .topLeading) {
-                if isShown, isNamed, bar.showsFaces {
-                    faces(motion, width: place.width)
-                }
-            }
             .offset(x: place.x)
         }
         .zIndex(isShown ? 1 : 0)
     }
 
-    /// The glyph, from the middle of the button to its place before the name.
-    private func spaceLabel(_ space: NimbraCore.Space, isNamed: Bool, width: CGFloat, motion: BarMotion, dot: SpaceItem.Dot) -> some View {
+    /// The glyph, from the middle of the button to its place before the name. `switches`: it is
+    /// the Space shown and has several accounts; `open` is its width in the open row.
+    private func spaceLabel(_ space: NimbraCore.Space, isNamed: Bool, switches: Bool, open: CGFloat, width: CGFloat, motion: BarMotion, dot: SpaceItem.Dot) -> some View {
         let opened = TabBarGeometry.unit(motion.progress)
         let late = TabBarGeometry.late(motion.progress)
         let named = TabBarGeometry.unit(motion.emphasis)
         let glyphMid = width / 2 + (SpaceRow.glyphMid - width / 2) * opened * named
         let slot = TabBarGeometry.height
         let glyph = placed(BarSpan(x: glyphMid - slot / 2, width: slot), in: width)
-        let nameWidth = SpaceRow.nameWidth(nameWidths[space.id] ?? 0, view: bar.rowView)
+        let hasName = isNamed && open > SpaceRow.itemWidth
+        let nameWidth = hasName ? open - SpaceRow.nameStart - SpaceRow.nameEnd : SpaceRow.nameWidth(nameWidths[space.id] ?? 0, view: bar.rowView)
+        // Without room for its name, the arrows are under the glyph.
+        let lifted = isNamed && !hasName && switches ? opened : 0
         let name = placed(BarSpan(x: SpaceRow.nameStart, width: nameWidth), in: width)
         return ZStack(alignment: .topLeading) {
             // The closed button is filled with the Space's colour: mail goes by under the glass,
@@ -411,15 +440,31 @@ struct PhoneTabBarView: View {
                 .frame(width: slot, height: slot)
                 // Closed, the picture of the account shown is in its place.
                 .opacity(isNamed && pictured != nil ? late : 1)
-                .offset(x: glyph.x)
-            Text(verbatim: space.name)
-                .nimbraText(.subheadMedium)
+                .offset(x: glyph.x, y: -5 * lifted)
+            Icon(.updown, size: Self.switchSize)
                 .foregroundStyle(Color.textPrimary)
-                .lineLimit(1)
-                .environment(\.layoutDirection, direction)
-                .frame(width: nameWidth, height: TabBarGeometry.height, alignment: isRTL ? .trailing : .leading)
-                .offset(x: name.x)
-                .opacity(isNamed && bar.showsFaces ? 0 : late * named)
+                .frame(width: slot, height: slot)
+                .offset(x: glyph.x, y: 14)
+                .opacity(late * lifted)
+            VStack(alignment: .leading, spacing: -1) {
+                Text(verbatim: space.name)
+                    .nimbraText(.subheadMedium)
+                    .foregroundStyle(Color.textPrimary)
+                    .lineLimit(1)
+                if switches {
+                    HStack(spacing: 3) {
+                        shownAccount
+                            .nimbraText(.caption)
+                            .lineLimit(1)
+                        Icon(.updown, size: Self.switchSize)
+                    }
+                    .foregroundStyle(Color.textPrimary.opacity(0.8))
+                }
+            }
+            .environment(\.layoutDirection, direction)
+            .frame(width: nameWidth, height: TabBarGeometry.height, alignment: isRTL ? .trailing : .leading)
+            .offset(x: name.x)
+            .opacity(late * named)
         }
         .frame(width: width, height: TabBarGeometry.height, alignment: .topLeading)
         .contentShape(.capsule)
@@ -427,40 +472,93 @@ struct PhoneTabBarView: View {
 
     // MARK: Accounts
 
-    /// The accounts of the Space shown, in its name's place in the open row: one is shown by
-    /// a tap, all of them again by a tap on the Space's glyph.
-    private func faces(_ motion: BarMotion, width: CGFloat) -> some View {
-        let shown = bar.content.stop
-        let opened = TabBarGeometry.late(motion.progress) * TabBarGeometry.unit(motion.emphasis)
-        return ZStack(alignment: .topLeading) {
-            ForEach(Array(app.spaceAccounts.enumerated()), id: \.element.id) { index, account in
-                let isPicked = shown == index + 1
-                let place = placed(BarSpan(x: SpaceRow.nameStart + CGFloat(index) * SpaceRow.faceWidth, width: SpaceRow.faceWidth), in: width)
-                Button {
-                    guard bar.takesTaps() else { return }
-                    bar.pickStop(index + 1)
-                    canHint = true
-                    app.showAccount(account.id)
-                } label: {
-                    AccountAvatar(account: account, size: SpaceRow.faceSize)
-                        .opacity(shown == 0 || isPicked ? 1 : 0.5)
-                        .padding(2)
-                        .overlay {
-                            if isPicked { Circle().strokeBorder(SpaceTint(app.shownSpace?.color).ink, lineWidth: 2).padding(-2) }
+    /// The accounts of the Space shown, over the row: each with its name, and all of them.
+    @ViewBuilder private func panel(width: CGFloat) -> some View {
+        if bar.showsPanel {
+            let stops = app.accountStops
+            let scrolls = AccountStorey.scrolls(rows: stops.count, above: bar.content.above)
+            ScrollViewReader { reader in
+                ScrollView {
+                    // Not lazy: the one shown is scrolled to before it was ever drawn.
+                    VStack(spacing: 0) {
+                        ForEach(Array(stops.enumerated().reversed()), id: \.offset) { stop, id in
+                            panelRow(stop, account: id.flatMap { app.account($0) })
                         }
-                        .frame(width: SpaceRow.faceWidth, height: TabBarGeometry.height)
-                        .contentShape(.rect)
+                    }
+                    .padding(.top, AccountStorey.inset)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: app.distinctName(account)))
-                .accessibilityAddTraits(isPicked ? .isSelected : [])
-                .offset(x: place.x)
+                .defaultScrollAnchor(.bottom)
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .onAppear {
+                    if bar.content.stop != 0 { reader.scrollTo(bar.content.stop, anchor: .center) }
+                }
             }
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(scrolls ? 0 : 1), .black], startPoint: .top, endPoint: .bottom).frame(height: 20)
+                    Rectangle()
+                    LinearGradient(colors: [.black, .black.opacity(scrolls ? 0 : 1)], startPoint: .top, endPoint: .bottom).frame(height: 5)
+                }
+            }
+            .padding(.horizontal, AccountStorey.inset)
+            .padding(.bottom, AccountStorey.gap)
+            .frame(width: width, height: bar.storey)
+            .environment(\.layoutDirection, direction)
+            .transition(.opacity)
         }
-        .frame(width: width, height: TabBarGeometry.height, alignment: .topLeading)
-        .opacity(opened)
-        .allowsHitTesting(bar.isOpen)
-        .accessibilityHidden(!bar.isOpen)
+    }
+
+    private func panelRow(_ stop: Int, account: Account?) -> some View {
+        let isPicked = bar.content.stop == stop
+        let unread = account.map { app.inboxUnread($0.id) } ?? 0
+        return Button {
+            guard bar.takesTaps() else { return }
+            bar.pickStop(stop)
+            canHint = true
+            show(stop: stop)
+        } label: {
+            HStack(spacing: 12) {
+                if let account {
+                    AccountAvatar(account: account, size: AccountStorey.picture, isNamed: true)
+                } else if spaces.indices.contains(bar.content.current) {
+                    let space = spaces[bar.content.current]
+                    let tint = SpaceTint(space.color)
+                    SpaceGlyph(space, size: 18)
+                        .foregroundStyle(tint.onFill)
+                        .frame(width: AccountStorey.picture, height: AccountStorey.picture)
+                        .background(tint.color, in: .circle)
+                }
+                Group {
+                    if let account { Text(verbatim: app.distinctName(account)) } else { Text("All accounts") }
+                }
+                .nimbraText(.subheadMedium)
+                .foregroundStyle(Color.textPrimary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if unread > 0 {
+                    Text(unread, format: .number)
+                        .nimbraText(.footnote)
+                        .foregroundStyle(Color.textSecondary)
+                }
+            }
+            .padding(.leading, (AccountStorey.rowHeight - AccountStorey.picture) / 2)
+            .padding(.trailing, 14)
+            .frame(height: AccountStorey.rowHeight)
+            .background { if isPicked { Capsule().fill(Color.textPrimary.opacity(0.12)) } }
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+    }
+
+    /// Under the name of the Space shown: the account shown, or all of them.
+    private var shownAccount: Text {
+        let stops = app.accountStops
+        let stop = bar.content.stop
+        guard stops.indices.contains(stop), let id = stops[stop], let account = app.account(id) else { return Text("All") }
+        return Text(verbatim: app.distinctName(account))
     }
 
     /// The account the closed button shows; nil when it is every one, or the only one.
@@ -474,7 +572,7 @@ struct PhoneTabBarView: View {
     /// Its picture on the closed button, in place of the Space's glyph.
     @ViewBuilder private var buttonPicture: some View {
         if let pictured {
-            AccountAvatar(account: pictured, size: 40)
+            AccountAvatar(account: pictured, size: 40, isNamed: true)
                 .frame(width: TabBarGeometry.height, height: TabBarGeometry.height)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -518,7 +616,7 @@ struct PhoneTabBarView: View {
                 .frame(maxWidth: .infinity, alignment: isButtonOnLeft ? .leading : .trailing)
                 let picture = Group {
                     if let account {
-                        AccountAvatar(account: account, size: column.picture)
+                        AccountAvatar(account: account, size: column.picture, isNamed: true)
                     } else if spaces.indices.contains(bar.content.current) {
                         SpaceGlyph(spaces[bar.content.current], size: Self.glyphSize)
                             .foregroundStyle(tint.onFill)
@@ -608,8 +706,9 @@ struct PhoneTabBarView: View {
 
     /// Another Space, not muted, has unread mail.
     private var unreadBadge: some View {
+        // On the button's rim.
         SpaceUnreadDot(color: .accent, size: 10)
-            .offset(x: isButtonOnLeft ? 2.5 : -2.5, y: 0.5)
+            .offset(x: isButtonOnLeft ? 4 : -4, y: 4)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -636,6 +735,11 @@ struct PhoneTabBarView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded(.up) } action: { nameWidths[space.id] = $0 }
             }
             if app.accountStops.count > 1 {
+                shownAccount
+                    .nimbraText(.caption)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded(.up) } action: { shownWidth = $0 }
                 ForEach(app.accountStops, id: \.self) { id in
                     Group {
                         if let account = id.flatMap({ app.account($0) }) { Text(verbatim: app.distinctName(account)) } else { Text("All accounts") }
@@ -661,10 +765,9 @@ struct PhoneTabBarView: View {
         guard !bar.isChoosing else { return }
         guard bar.isOpen else { return bar.open() }
         guard bar.takesTaps() else { return }
-        // The Space shown, on one of its accounts: all of them again.
-        if index == bar.content.current, bar.content.stop != 0 {
-            bar.pickStop(0)
-            return app.showAccount(nil)
+        // The Space shown: its accounts, up or down again.
+        if index == bar.content.current, bar.content.stops > 1 {
+            return bar.unfold()
         }
         pick(index)
     }

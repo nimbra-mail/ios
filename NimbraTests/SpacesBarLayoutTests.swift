@@ -72,7 +72,7 @@ struct SpacesBarLayoutTests {
     @Test func aRowThatFitsDoesNotScroll() {
         let row = row(3)
         #expect(row.limit == 0)
-        #expect(row.items.map(\.x) == [22, 148, 196])
+        #expect(row.items.map(\.x) == [4, 130, 178])
         #expect(row.items[0].width == 122)
         #expect(row.centring(2) == 0)
     }
@@ -129,15 +129,15 @@ struct SpacesBarLayoutTests {
 
     @Test func addComesAfterTheSpacesOnEitherSide() {
         let right = row(3)
-        #expect(right.items[2].end + SpaceRow.itemGap == right.view)
+        #expect(right.items.map(\.x) == [4, 130, 178])
         #expect(right.add == right.view)
-        let left = SpaceRow(names: [60, 60, 60], named: 0, view: right.view, atEnd: false)
+        let left = SpaceRow(names: [60, 60, 60], named: 0, view: right.view, addAtEnd: false)
         #expect(left.items.map(\.x) == [4, 130, 178])
         #expect(left.add == 226)
         #expect(left.target(x: 230, y: 20, scroll: 0) == .add)
         #expect(left.target(x: 215, y: 20, scroll: 0) == .space(2))
         // More than fit: it stays at the end, and they scroll beside it.
-        let long = SpaceRow(names: Array(repeating: 60, count: 8), named: 0, view: right.view, atEnd: false)
+        let long = SpaceRow(names: Array(repeating: 60, count: 8), named: 0, view: right.view, addAtEnd: false)
         #expect(long.add == long.view)
     }
 

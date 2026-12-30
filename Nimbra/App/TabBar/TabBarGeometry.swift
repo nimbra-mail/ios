@@ -108,8 +108,8 @@ nonisolated struct TabBarGeometry: Equatable, Sendable {
     static func unit(_ value: CGFloat) -> CGFloat { min(1, max(0, value)) }
 }
 
-/// The open row of Spaces: a glyph for each, the named one wider, gathered on the round
-/// button's side, and + after the last, whichever side that is.
+/// The open row of Spaces: a glyph for each, the named one wider, from where reading starts,
+/// and + after the last, at the far end when that is where the round button was.
 nonisolated struct SpaceRow: Equatable, Sendable {
     enum Target: Hashable, Sendable {
         case space(Int)
@@ -131,9 +131,8 @@ nonisolated struct SpaceRow: Equatable, Sendable {
     /// From the item's start to its name, and after it.
     static let nameStart: CGFloat = 44
     static let nameEnd: CGFloat = 18
-    /// One of the named Space's accounts, in its name's place.
-    static let faceWidth: CGFloat = 36
-    static let faceSize: CGFloat = 28
+    /// A name cut shorter than this is left out.
+    static let shortestName: CGFloat = 50
     /// How much of an edge fades when there are more Spaces behind it.
     static let edgeFade: CGFloat = 29
     /// A finger this near an end of the row scrolls it.
@@ -147,30 +146,35 @@ nonisolated struct SpaceRow: Equatable, Sendable {
     let view: CGFloat
     /// How far the row scrolls; 0 when every Space fits.
     let limit: CGFloat
-    /// Where + starts: after the last Space, or past what they scroll in.
+    /// Where + starts: past what they scroll in, or right after the last Space.
     let add: CGFloat
 
-    /// The accounts of a Space are never cut: the row scrolls to them.
-    static func facesWidth(_ count: Int) -> CGFloat {
-        nameStart + CGFloat(count) * faceWidth + 2 * inset
-    }
-
-    /// `names` are the names' widths, uncapped; `named` is the Space showing its own, or
-    /// its `faces` (how many accounts to pick from) in place of it. `atEnd`: when they all
-    /// fit, they are at the row's end, where the round button is.
-    init(names: [CGFloat], named: Int, faces: Int = 0, view: CGFloat, atEnd: Bool = true) {
+    /// `names` are the names' widths, uncapped; `named` is the Space showing its own. They
+    /// start where reading does, as the accounts over them. `addAtEnd`: + is at the row's far
+    /// end, where the round button was, also when the Spaces leave room before it. `makesRoom`:
+    /// the name takes only what the other Spaces leave, or is left out, so that none of them
+    /// is pushed out of view.
+    init(names: [CGFloat], named: Int, view: CGFloat, addAtEnd: Bool = true, makesRoom: Bool = false) {
+        let glyphs = Self.inset + CGFloat(names.count) * (Self.itemWidth + Self.itemGap)
+        let left = view - glyphs + Self.itemWidth
         var next = Self.inset
         var items: [BarSpan] = []
         for (index, name) in names.enumerated() {
-            let width = index != named ? Self.itemWidth : faces > 0 ? Self.facesWidth(faces) : Self.namedWidth(name, view: view)
+            var width = Self.itemWidth
+            if index == named {
+                width = Self.namedWidth(name, view: view)
+                // More Spaces than fit without names scroll anyway.
+                if makesRoom, glyphs <= view, width > left {
+                    width = left >= Self.nameStart + Self.shortestName + Self.nameEnd ? left : Self.itemWidth
+                }
+            }
             items.append(BarSpan(x: next, width: width))
             next += width + Self.itemGap
         }
-        let room = atEnd ? max(0, view - next) : 0
-        self.items = items.map { BarSpan(x: $0.x + room, width: $0.width) }
+        self.items = items
         self.view = max(0, view)
         limit = max(0, next - max(0, view))
-        add = min(max(0, view), next + room)
+        add = addAtEnd ? max(0, view) : min(max(0, view), next)
     }
 
     /// A Space with its name: whole, unless it is too long or would hide the Space beside it.
@@ -201,13 +205,6 @@ nonisolated struct SpaceRow: Equatable, Sendable {
         return min(limit, max(0, items[index].mid - view / 2))
     }
 
-    /// The same for the named Space's icon (0) or one of its accounts.
-    func centring(_ index: Int, stop: Int) -> CGFloat {
-        guard items.indices.contains(index) else { return 0 }
-        let mid = stop == 0 ? Self.glyphMid : Self.nameStart + (CGFloat(stop) - 0.5) * Self.faceWidth
-        return min(limit, max(0, items[index].x + mid - view / 2))
-    }
-
     /// What is under a finger at `x` in the row, `y` under the bar's top; nil well above it.
     func target(x: CGFloat, y: CGFloat, scroll: CGFloat) -> Target? {
         guard y >= -Self.cancelDistance else { return nil }
@@ -222,6 +219,28 @@ nonisolated struct SpaceRow: Equatable, Sendable {
         if x < Self.edgeZone, scroll > 0 { return -min(Self.edgeZone - x, 2 * Self.edgeZone) * 26 }
         if x > view - Self.edgeZone, x <= view, scroll < limit { return (x - view + Self.edgeZone) * 26 }
         return 0
+    }
+}
+
+/// The accounts of the Space shown in a panel over the open row, in the same glass: every
+/// account over the Spaces, then each one going up. More than fit scroll.
+nonisolated enum AccountStorey {
+    static let rowHeight: CGFloat = 46
+    static let picture: CGFloat = 34
+    /// Around the rows, and over the last one.
+    static let inset: CGFloat = 7
+    /// Between them and the Spaces.
+    static let gap: CGFloat = 4
+    /// Half a row shows that there are more.
+    static let mostRows: CGFloat = 6.5
+
+    /// Its height for `rows`, in the room `above` the bar.
+    static func height(rows: Int, above: CGFloat) -> CGFloat {
+        max(0, min(min(CGFloat(rows), mostRows) * rowHeight + inset + gap, above))
+    }
+
+    static func scrolls(rows: Int, above: CGFloat) -> Bool {
+        CGFloat(rows) * rowHeight + inset + gap > height(rows: rows, above: above)
     }
 }
 

@@ -34,6 +34,8 @@ final class PhoneTabBar {
     /// The Spaces are open, the tabs folded into the open one's icon.
     private(set) var isOpen = false
     private(set) var content = Content()
+    /// The Space shown was tapped again in the open row, for its accounts.
+    private var isUnfolded = false
     private(set) var scroll = SpaceRowScroll()
     private(set) var slide: SpaceSlide?
     /// Counts the light taps the finger feels: a Space picked, or another under the finger.
@@ -99,12 +101,25 @@ final class PhoneTabBar {
     var named: Int { slide?.space ?? content.current }
 
     var row: SpaceRow {
-        SpaceRow(names: content.names, named: named, faces: showsFaces ? content.stops - 1 : 0, view: rowView, atEnd: content.side == .right)
+        SpaceRow(names: content.names, named: named, view: rowView, addAtEnd: content.side == .right, makesRoom: slide == nil)
     }
 
-    /// The Space named shows its accounts to pick from: the one shown does. One only under
-    /// the finger has its name.
-    var showsFaces: Bool { content.stops > 1 && named == content.current && slide == nil }
+    /// The accounts are in a panel over the open row (`AccountStorey`): the Space shown was
+    /// tapped again.
+    var showsPanel: Bool { isOpen && isUnfolded && content.stops > 1 && slide == nil }
+
+    /// The panel's height; 0 without it.
+    var storey: CGFloat {
+        showsPanel ? AccountStorey.height(rows: content.stops, above: content.above) : 0
+    }
+
+    /// Brings the panel up, or back down. It stays until something is picked.
+    func unfold() {
+        guard isOpen, content.stops > 1 else { return }
+        folding?.cancel()
+        withAnimation(Self.foldAnimation) { isUnfolded.toggle() }
+        ticks += 1
+    }
 
     /// The open row's width, all but +.
     var rowView: CGFloat { geometry.spaces(1).width - SpaceRow.addWidth }
@@ -142,9 +157,10 @@ final class PhoneTabBar {
         lower()
         closeFolders()
         endHint()
+        isUnfolded = false
         let row = row
         scroll.limit = row.limit
-        scroll.jump(to: resting(on: content.current))
+        scroll.jump(to: row.centring(content.current))
         opened = .now
         withAnimation(Self.foldAnimation) { isOpen = true }
     }
@@ -184,6 +200,7 @@ final class PhoneTabBar {
         }
         withAnimation(Self.highlightAnimation) {
             content.current = index
+            isUnfolded = false
             // Its accounts come with it (`update`).
             content.stops = 1
             content.stop = 0
@@ -195,15 +212,10 @@ final class PhoneTabBar {
         foldSoon()
     }
 
-    /// The scroll that shows a Space, or of the one shown, the account shown.
-    private func resting(on index: Int) -> CGFloat {
-        index == content.current && showsFaces ? row.centring(index, stop: content.stop) : row.centring(index)
-    }
-
     /// Scrolls the row to a Space.
     func reveal(_ index: Int) {
         guard isOpen else { return }
-        let to = resting(on: index)
+        let to = row.centring(index)
         if UIAccessibility.isReduceMotionEnabled {
             scroll.jump(to: to)
         } else {
@@ -477,6 +489,7 @@ final class PhoneTabBar {
     private func foldAtOnce() {
         folding?.cancel()
         isOpen = false
+        isUnfolded = false
         slide = nil
         drag = nil
         isChoosing = false
