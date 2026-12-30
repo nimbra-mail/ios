@@ -103,7 +103,7 @@ struct MailboxListView: View {
                             .padding(.bottom, 4)
                     }
                     ForEach(groups(threads)) { group in
-                        Text(group.title)
+                        Text(verbatim: group.title)
                             .nimbraText(.overline)
                             .foregroundStyle(Color.textFaint)
                             // Level with the bar's title, the rows' inset taken off.
@@ -270,8 +270,6 @@ struct MailboxListView: View {
         case .snoozed, .reminders:
             let sorted = threads.sorted { (app.wakeTime($0.id) ?? $0.date) < (app.wakeTime($1.id) ?? $1.date) }
             return ThreadGroup.group(sorted, as: .upcoming) { app.wakeTime($0.id) ?? $0.date }
-        case _ where key.mailbox.isInboxLike:
-            return ThreadGroup.group(threads, as: .inbox, date: \.date)
         default:
             return ThreadGroup.group(threads, as: .past, date: \.date)
         }
