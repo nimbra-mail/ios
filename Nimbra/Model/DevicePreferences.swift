@@ -23,7 +23,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     var appearance: Appearance
     var themeColors: ThemeColors
     var inboxType: InboxType
-    var accountColors: Bool
+    var accountNames: Bool
     var inboxZero: InboxZeroLook
     var swipes: Swipes
     var usageCounts: Bool
@@ -41,7 +41,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         static let appearance = "appearance"
         static let themeColors = "themeColors"
         static let inboxType = "inboxType"
-        static let accountColors = "accountColors"
+        static let accountNames = "accountNames"
         static let inboxZero = "inboxZero"
         static let swipes = "swipes"
         static let swipeRight = "right"
@@ -65,7 +65,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         appearance = defaults.string(forKey: Appearance.key).flatMap(Appearance.init(rawValue:)) ?? .system
         themeColors = defaults.string(forKey: ThemeColors.key).flatMap(ThemeColors.init(rawValue:)) ?? .nimbra
         inboxType = defaults.string(forKey: InboxType.key).flatMap(InboxType.init(rawValue:)) ?? .standard
-        accountColors = defaults.object(forKey: ListLook.accountColorsKey) as? Bool ?? ListLook.accountColorsByDefault
+        accountNames = defaults.object(forKey: ListLook.accountNamesKey) as? Bool ?? ListLook.accountNamesByDefault
         inboxZero = defaults.string(forKey: InboxZeroLook.key).flatMap(InboxZeroLook.init(rawValue:)) ?? InboxZeroLook.byDefault
         swipes = Swipes(defaults: defaults)
         usageCounts = defaults.object(forKey: UsageCounts.onKey) as? Bool ?? true
@@ -80,7 +80,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         defaults.set(appearance.rawValue, forKey: Appearance.key)
         defaults.set(themeColors.rawValue, forKey: ThemeColors.key)
         defaults.set(inboxType.rawValue, forKey: InboxType.key)
-        defaults.set(accountColors, forKey: ListLook.accountColorsKey)
+        defaults.set(accountNames, forKey: ListLook.accountNamesKey)
         defaults.set(inboxZero.rawValue, forKey: InboxZeroLook.key)
         swipes.save(to: defaults)
         defaults.set(usageCounts, forKey: UsageCounts.onKey)
@@ -104,7 +104,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
             Key.appearance: appearance.rawValue,
             Key.themeColors: themeColors.rawValue,
             Key.inboxType: inboxType.rawValue,
-            Key.accountColors: accountColors,
+            Key.accountNames: accountNames,
             Key.inboxZero: inboxZero.rawValue,
             Key.swipes: [
                 Key.swipeRight: swipes.right.rawValue,
@@ -128,7 +128,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         if let value = Self.choice(object[Key.appearance], Appearance.self) { out.appearance = value }
         if let value = Self.choice(object[Key.themeColors], ThemeColors.self) { out.themeColors = value }
         if let value = Self.choice(object[Key.inboxType], InboxType.self) { out.inboxType = value }
-        if let value = Self.bool(object[Key.accountColors]) { out.accountColors = value }
+        if let value = Self.bool(object[Key.accountNames]) { out.accountNames = value }
         if let value = Self.choice(object[Key.inboxZero], InboxZeroLook.self) { out.inboxZero = value }
         if let swipes = object[Key.swipes] as? [String: Any] {
             if let value = Self.choice(swipes[Key.swipeRight], SwipeChoice.self) { out.swipes.right = value }

@@ -28,7 +28,7 @@ struct DevicePreferencesTests {
         chosen.appearance = .dark
         chosen.themeColors = .nord
         chosen.inboxType = .starredFirst
-        chosen.accountColors = true
+        chosen.accountNames = false
         chosen.inboxZero = .classic
         chosen.swipes = Swipes(right: .star, left: .read, leftFull: .none)
         chosen.usageCounts = false
@@ -66,7 +66,7 @@ struct DevicePreferencesTests {
         #expect(ios["appearance"] as? String == "dark")
         #expect(ios["themeColors"] as? String == "nord")
         #expect(ios["inboxType"] as? String == "starred-first")
-        #expect(ios["accountColors"] as? Bool == true)
+        #expect(ios["accountNames"] as? Bool == false)
         #expect(ios["inboxZero"] as? String == "classic")
         #expect(ios["swipes"] as? [String: String] == ["right": "star", "left": "read", "leftFull": "none"])
         #expect(ios["usageCounts"] as? Bool == false)
@@ -112,7 +112,7 @@ struct DevicePreferencesTests {
         let current = chosen(in: to)
         current.save(to: to.deviceDefaults)
         let bad = ios(#"""
-        {"appearance":"purple","themeColors":7,"inboxType":true,"accountColors":1,"inboxZero":null,
+        {"appearance":"purple","themeColors":7,"inboxType":true,"accountNames":1,"inboxZero":null,
          "swipes":{"right":"explode","left":5,"leftFull":["trash"]},"usageCounts":"yes",
          "snoozeTime":99999,"snoozeOnlyIfNoReply":0,"notificationButtons":["done","bogus"],
          "notificationSound":"siren.caf","accountNotifications":{"ana@outlook.com":"on"}}
@@ -145,7 +145,7 @@ struct DevicePreferencesTests {
         ] {
             let to = await app()
             await importing(bytes, into: to)
-            for key in [Appearance.key, ThemeColors.key, InboxType.key, ListLook.accountColorsKey, InboxZeroLook.key, Swipes.Key.right, UsageCounts.onKey, SnoozeDefaults.timeKey] {
+            for key in [Appearance.key, ThemeColors.key, InboxType.key, ListLook.accountNamesKey, InboxZeroLook.key, Swipes.Key.right, UsageCounts.onKey, SnoozeDefaults.timeKey] {
                 #expect(to.deviceDefaults.object(forKey: key) == nil, "\(key) was written")
             }
             #expect((to.notifier as! FakeNotifier).buttons == nil)

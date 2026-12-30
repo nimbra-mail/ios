@@ -4,14 +4,14 @@ import SwiftUI
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app)
 /// and its colours, what Inbox zero shows (the sun and the moon, or Classic),
 /// the layout (the size of mail text, Inbox type, the order of a conversation, the subject's
-/// line in a list, account colours, senders' pictures) and how mail is shown: its original
+/// line in a list, account names, senders' pictures) and how mail is shown: its original
 /// formatting, dark emails, remote images, and when a thread counts as read.
 struct AppearanceSettingsView: View {
     @Environment(AppModel.self) private var app
     @AppStorage(Appearance.key) private var appearance = Appearance.system
     @AppStorage(ThemeColors.key) private var colors = ThemeColors.nimbra
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
-    @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
+    @AppStorage(ListLook.accountNamesKey) private var accountNames = ListLook.accountNamesByDefault
     @AppStorage(InboxZeroLook.key) private var inboxZero = InboxZeroLook.byDefault
 
     var body: some View {
@@ -50,7 +50,7 @@ struct AppearanceSettingsView: View {
                 SettingsToggleRow(title: Text("Subject on its own line"), icon: .list, isOn: app.preference(\.subjectOwnLine))
                 // Only a list of several accounts has rows to tell apart.
                 if app.accounts.count > 1 {
-                    SettingsToggleRow(title: Text("Account colors"), icon: .users, isOn: $accountColors)
+                    SettingsToggleRow(title: Text("Account names"), icon: .users, isOn: $accountNames)
                 }
                 NavigationLink(value: SettingsRoute.profilePictures) {
                     ListRow(Text("Profile Pictures"), icon: .user) {
