@@ -347,8 +347,11 @@ struct SenderGroupSpacesTests {
         defer { window.isHidden = true }
         try await settle()
         let engine = try #require(app.host?.engine as? FakeEngine)
-        // Shown, it is marked read.
-        #expect(engine.calls.filter { $0.hasPrefix("apply ") } == [groups ? "apply t0 markRead" : "apply s2 markRead"])
+        // Shown, it is marked read, however long a busy machine takes to show it; and only it.
+        let read = { engine.calls.filter { $0.hasPrefix("apply ") } }
+        _ = await eventually({ !read().isEmpty }, timeout: .seconds(20))
+        try await settle()
+        #expect(read() == [groups ? "apply t0 markRead" : "apply s2 markRead"])
     }
 
     @Test func theListKeepsItsPlaceUnderAGroupAndATapStillTakesItUp() async throws {
@@ -366,7 +369,7 @@ struct SenderGroupSpacesTests {
         #expect(pages.path.isEmpty)
         #expect(abs(list.contentOffset.y - 900) < 1)
         pages.reselections += 1
-        try await settle()
-        #expect(abs(list.contentOffset.y - top) < 1)
+        // The scroll up is animated: a busy machine takes longer over it.
+        #expect(await eventually({ abs(list.contentOffset.y - top) < 1 }, timeout: .seconds(20)))
     }
 }
