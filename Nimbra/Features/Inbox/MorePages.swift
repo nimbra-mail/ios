@@ -8,13 +8,13 @@ struct MorePages: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        if let next = app.listings[key]?.nextPage {
+        if let listing = app.listings[key], let next = listing.nextPage {
             ProgressView()
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
                 // Again when a page leaves it in sight (a filter hides most rows), and once
                 // the connection is back.
-                .task(id: Turn(page: next, isOffline: app.isOffline)) {
+                .task(id: Turn(page: next, rows: listing.threads.count, isOffline: app.isOffline)) {
                     // A page that just came in pushes this out of sight, which ends the task:
                     // the one after it is only for whoever scrolls on.
                     try? await Task.sleep(for: .milliseconds(100))
@@ -27,6 +27,8 @@ struct MorePages: View {
 
     private struct Turn: Hashable {
         let page: String
+        /// A list of every account's messages has the same `page` until its last.
+        let rows: Int
         let isOffline: Bool
     }
 }
