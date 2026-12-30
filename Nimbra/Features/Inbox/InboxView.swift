@@ -111,7 +111,9 @@ struct InboxView: View {
             .inboxHeader(.list)
             .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
                 switch page {
-                case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
+                case .thread(let id):
+                    let asks = path.contains(.gatekeeper)
+                    ThreadReader(id: id, source: asks ? nil : .list(.inbox)).environment(\.asksAboutSender, asks)
                 case .gatekeeper: GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
                 case .senderGroup(let ref): SenderGroupView(ref: ref)
                 case .mailbox, .scheduled, .templates: EmptyView()

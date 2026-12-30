@@ -98,12 +98,18 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
     /// Everyone it went to that the others could see: To, then Cc.
     var recipients: [Person] { to + cc }
 
-    /// Whether Reply all reaches someone Reply does not, by the engine's addressing
+    /// Whether Reply all reaches someone Reply does not (`answerReach`).
+    func canReplyAll(ownAddresses: [String]) -> Bool {
+        let reach = answerReach(ownAddresses: ownAddresses)
+        return !reach.all.subtracting(reach.reply).isEmpty
+    }
+
+    /// The addresses Reply goes to, and those Reply all does, by the engine's addressing
     /// (core's `composing.rs`): never the account's own addresses (`ownAddresses`, its
     /// own and its aliases), each address once, any case. On the account's own message
     /// Reply already goes to every To, so only its Cc and Bcc can add anyone; on anyone
     /// else's it goes to the Reply-To (else the sender), and Reply all adds To and Cc.
-    func canReplyAll(ownAddresses: [String]) -> Bool {
+    func answerReach(ownAddresses: [String]) -> (reply: Set<String>, all: Set<String>) {
         func normalized(_ address: String) -> String {
             address.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         }
@@ -113,12 +119,12 @@ nonisolated struct Message: Identifiable, Hashable, Sendable {
         }
         let sender = normalized(from.email)
         if own.contains(sender) {
-            return !others(cc + bcc).subtracting(others(to)).isEmpty
+            return (others(to), others(to + cc + bcc))
         }
         let replyAddress = replyTo.map { normalized($0.email) } ?? ""
         let reply = replyAddress.isEmpty ? sender : replyAddress
-        guard !reply.isEmpty else { return false }
-        return !others(recipients).subtracting([reply]).isEmpty
+        guard !reply.isEmpty else { return ([], []) }
+        return ([reply], others(recipients).union([reply]))
     }
 
     /// The first line with words in it, for a folded message.

@@ -43,7 +43,9 @@ struct MailboxListView: View {
                     .inboxHeader(.list)
                     .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
                         switch page {
-                        case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, portraitPath.wrappedValue.contains(.gatekeeper))
+                        case .thread(let id):
+                            let asks = portraitPath.wrappedValue.contains(.gatekeeper)
+                            ThreadReader(id: id, source: asks ? nil : .list(.listing(key))).environment(\.asksAboutSender, asks)
                         case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
                         case .senderGroup(let ref): SenderGroupView(ref: ref)
                         case .mailbox, .scheduled, .templates: EmptyView()
@@ -114,7 +116,7 @@ struct MailboxListView: View {
                     let grouped = Dictionary(entries.compactMap { entry in
                         if case .group = entry { (entry.id, entry) } else { nil }
                     }, uniquingKeysWith: { first, _ in first })
-                    ForEach(groups(entries.map(\.thread))) { group in
+                    ForEach(Self.groups(entries.map(\.thread), in: key, app: app)) { group in
                         Text(verbatim: group.title)
                             .nimbraText(.overline)
                             .foregroundStyle(Color.textFaint)
@@ -297,7 +299,8 @@ struct MailboxListView: View {
         return app.account(key.account).map { Text(verbatim: $0.name) }
     }
 
-    private func groups(_ threads: [MailThread]) -> [ThreadGroup] {
+    /// The threads of the mailbox `key` as its list sets them out.
+    static func groups(_ threads: [MailThread], in key: ListingKey, app: AppModel) -> [ThreadGroup] {
         switch key.mailbox {
         case .snoozed, .reminders:
             let sorted = threads.sorted { (app.wakeTime($0.id) ?? $0.date) < (app.wakeTime($1.id) ?? $1.date) }

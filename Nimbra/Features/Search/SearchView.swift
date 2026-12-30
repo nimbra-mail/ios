@@ -44,7 +44,7 @@ struct SearchView: View {
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search mail"))
-            .navigationDestination(for: MailThread.ID.self) { ThreadView(id: $0) }
+            .navigationDestination(for: MailThread.ID.self) { ThreadReader(id: $0, source: .search) }
             .task(id: Asked(query: query, anywhere: anywhere, accounts: app.searchedAccounts)) {
                 // The device's matches and people at once; the server once typing pauses.
                 // An empty Space has no account to search: it finds nothing.

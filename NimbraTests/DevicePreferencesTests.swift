@@ -31,6 +31,7 @@ struct DevicePreferencesTests {
         chosen.accountColors = true
         chosen.inboxZero = .classic
         chosen.swipes = Swipes(right: .star, left: .read, leftFull: .none)
+        chosen.afterHandling = .next
         chosen.usageCounts = false
         chosen.snoozeTime = 17 * 60 + 30
         chosen.snoozeOnlyIfNoReply = true
@@ -69,6 +70,7 @@ struct DevicePreferencesTests {
         #expect(ios["accountColors"] as? Bool == true)
         #expect(ios["inboxZero"] as? String == "classic")
         #expect(ios["swipes"] as? [String: String] == ["right": "star", "left": "read", "leftFull": "none"])
+        #expect(ios["afterHandling"] as? String == "next")
         #expect(ios["usageCounts"] as? Bool == false)
         #expect(ios["snoozeTime"] as? Int == 1050)
         #expect(ios["snoozeOnlyIfNoReply"] as? Bool == true)
@@ -113,7 +115,7 @@ struct DevicePreferencesTests {
         current.save(to: to.deviceDefaults)
         let bad = ios(#"""
         {"appearance":"purple","themeColors":7,"inboxType":true,"accountColors":1,"inboxZero":null,
-         "swipes":{"right":"explode","left":5,"leftFull":["trash"]},"usageCounts":"yes",
+         "swipes":{"right":"explode","left":5,"leftFull":["trash"]},"afterHandling":"explode","usageCounts":"yes",
          "snoozeTime":99999,"snoozeOnlyIfNoReply":0,"notificationButtons":["done","bogus"],
          "notificationSound":"siren.caf","accountNotifications":{"ana@outlook.com":"on"}}
         """#)

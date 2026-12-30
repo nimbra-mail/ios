@@ -9,6 +9,15 @@ struct ThreadView: View {
     let id: MailThread.ID
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The conversations above and below, to go to (`ThreadReader`).
+    @Environment(\.threadSteps) private var steps
+    @Environment(\.threadArrival) private var arrival
+    @AppStorage(AfterHandling.key) private var afterHandling = AfterHandling.byDefault
+    /// The one to open once this one has left its list, as Settings say; nil, the list.
+    @State private var following: MailThread.ID?
+    /// Reached from another conversation, its content has slid into place.
+    @State private var hasArrived = false
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The tabs' toast, shown here over the action bar.
@@ -61,8 +70,6 @@ struct ThreadView: View {
     var body: some View {
         if layout.hasActionBar {
             compactPage
-                // The tab bar slides away as the thread opens; its action bar takes the bar's place.
-                .slidesTabBarAway()
         } else {
             // A column beside the list (iPad): Star and More on one glass in the column's bar.
             nativeToolbarPage
@@ -72,15 +79,18 @@ struct ThreadView: View {
     @ViewBuilder
     private var compactPage: some View {
         if usesDuoSideReaderToolbar {
-            // Individual native items let the Duo arrange Back, Star and More on its side.
+            // Individual native items let the Duo arrange Back, the arrows and Star on its side.
             nativeToolbarPage.toolbarRole(.editor)
         } else {
-            // From the first frame, so the push finds it: in the Inbox, the row's Back, Star
-            // and More, morphing from the Inbox's; elsewhere, the system's bar.
+            // From the first frame, so the push finds it: in the Inbox, the row's Back, arrows
+            // and Star, morphing from the Inbox's; elsewhere, the system's bar.
             page.floatingChrome(thread: id, title: barTitle) {
-                if let thread = app.thread(id) { star(thread) }
+                HStack(spacing: 0) {
+                    arrow(.previous)
+                    arrow(.next)
+                }
             } second: {
-                if let thread = app.thread(id) { moreMenu(thread) }
+                if let thread = app.thread(id) { star(thread) }
             }
         }
     }
@@ -105,7 +115,7 @@ struct ThreadView: View {
             } else {
                 // Done, trashed or snoozed from here: the thread has left the mailbox. (Before
                 // it was shown, it is still being listed: a link or a launch can open it first.)
-                Color.bgList.onAppear { if wasShown, answered == nil { dismiss() } }
+                Color.bgList.onAppear { if wasShown, answered == nil { leave() } }
             }
         }
     }
@@ -114,6 +124,10 @@ struct ThreadView: View {
     private var columnItems: some ToolbarContent {
         if let thread = app.thread(id) {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                if layout.hasActionBar {
+                    stepButton(.previous) { Label { Text("Previous thread") } icon: { Icon(.up) } }
+                    stepButton(.next) { Label { Text("Next thread") } icon: { Icon(.down) } }
+                }
                 Button {
                     Task { await app.toggleStar(id) }
                 } label: {
@@ -124,10 +138,13 @@ struct ThreadView: View {
                 // The bar draws its items in their tint, not the icon's own colour.
                 .tint(thread.isStarred ? Color.accentAmber : Color.textPrimary)
                 .accessibilityAddTraits(thread.isStarred ? .isSelected : [])
-                Menu {
-                    more(thread)
-                } label: {
-                    Label { Text("More") } icon: { Icon(.more) }
+                // The action bar has it, where there is one.
+                if !layout.hasActionBar {
+                    Menu {
+                        more(thread)
+                    } label: {
+                        Label { Text("More") } icon: { Icon(.more) }
+                    }
                 }
             }
         }
@@ -164,6 +181,8 @@ struct ThreadView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, layout.top)
             .padding(.bottom, 24)
+            .modifier(Arrival(from: arrival, hasArrived: hasArrived, reduceMotion: reduceMotion))
+            .onAppear { withAnimation(.smooth(duration: 0.25)) { hasArrived = true } }
             // Links in the reader come here before opening outside the app.
             .environment(\.openURL, OpenURLAction { url in
                 follow(url, in: thread)
@@ -198,16 +217,25 @@ struct ThreadView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                     ThreadActionBar(
-                        done: { Task { await app.markDoneFromThread(id) } },
+                        done: { handle { await app.markDoneFromThread(id) } },
                         snooze: { isSnoozing = true },
                         trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
                         trash: {
-                            // In Trash it is for good, so it asks first, as the menu does.
-                            if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
+                            if app.outsideInbox(id) == .trash {
+                                // For good, so it asks first.
+                                following = nextToOpen
+                                deleting = id
+                            } else {
+                                handle { await app.trash(id) }
+                            }
                         },
                         reply: { answer(.reply) },
-                        forward: { answer(.forward) }
-                    )
+                        replyChoices: app.replyChoices(id),
+                        replyAll: { answer(.replyAll) },
+                        showsNames: true
+                    ) {
+                        more(thread)
+                    }
                 }
                 .animation(.smooth(duration: 0.25), value: app.windowToast)
                 .onAppear { toastHost?.show(by: id) }
@@ -216,7 +244,7 @@ struct ThreadView: View {
         }
         .sheet(isPresented: $isSnoozing) {
             SnoozeSheet(subject: thread.shownSubject) { date, onlyIfNoReply in
-                Task { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) }
+                handle { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) }
             }
         }
         .confirmationDialog(Text(verbatim: link?.title ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { confirmation in
@@ -467,7 +495,7 @@ struct ThreadView: View {
 
     // MARK: Top bar
 
-    /// Star, on the glass the Inbox's Search had.
+    /// Star, on the glass the Inbox's More had.
     private func star(_ thread: MailThread) -> some View {
         Button {
             Task { await app.toggleStar(id) }
@@ -479,28 +507,40 @@ struct ThreadView: View {
         .accessibilityAddTraits(thread.isStarred ? .isSelected : [])
     }
 
-    /// More, on the glass the Inbox's More had.
-    private func moreMenu(_ thread: MailThread) -> some View {
-        Menu {
-            more(thread)
-        } label: {
-            ChromeIcon(icon: .more)
+    /// One of the two arrows, on the glass the Inbox's Search had.
+    private func arrow(_ direction: ThreadSteps.Direction) -> some View {
+        stepButton(direction) {
+            ChromeIcon(icon: direction == .previous ? .up : .down, width: FloatingChrome.pairWidth / 2)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("More"))
+        .accessibilityLabel(Text(direction == .previous ? "Previous thread" : "Next thread"))
+    }
+
+    private func stepButton(_ direction: ThreadSteps.Direction, @ViewBuilder label: () -> some View) -> some View {
+        let target = direction == .previous ? steps?.previous : steps?.next
+        return Button {
+            if let target { steps?.go(target, direction) }
+        } label: {
+            label().opacity(target == nil ? 0.3 : 1)
+        }
+        .disabled(target == nil)
     }
 
     @ViewBuilder
     private func more(_ thread: MailThread) -> some View {
-        // Not when the latest message has no one else to answer, nor beside the list when
-        // the column's bar shows it already (ThreadColumn).
-        let reachesOthers = app.replyAllReachesOthers(id)
-        if reachesOthers == nil || (reachesOthers == true && layout.hasActionBar) {
+        // Until the latest message is read: then Reply offers it when it reaches anyone else
+        // (the column's bar, ThreadColumn).
+        if app.replyAllReachesOthers(id) == nil {
             Button { answer(.replyAll) } label: {
                 Label { Text("Reply all") } icon: { Icon(.replyAll) }
             }
         }
-        // The latest message as it arrived, an .eml; Forward itself is in the action bar.
+        if layout.hasActionBar {
+            Button { answer(.forward) } label: {
+                Label { Text("Forward") } icon: { Icon(.forward) }
+            }
+        }
+        // The latest message as it arrived, an .eml.
         Button { answer(.forwardAsAttachment) } label: {
             Label { Text("Forward as attachment") } icon: { Icon(.clip) }
         }
@@ -508,7 +548,7 @@ struct ThreadView: View {
             Label { Text("Mark as unread") } icon: { Icon(.mail) }
         }
         // MARK: Mailboxes · Label, Move to, Star, Block sender
-        ThreadMailboxMenu(id: id, labelling: $labelling, filtering: $filtering, blockAsked: blockAsked)
+        ThreadMailboxMenu(id: id, labelling: $labelling, filtering: $filtering, blockAsked: blockAsked, hasStar: !layout.hasActionBar)
         if app.sortsSender(id) {
             Button { sorting = id } label: {
                 Label { Text("Always show in…") } icon: { Icon(.inbox) }
@@ -543,7 +583,10 @@ struct ThreadView: View {
                 Label { Text("Open in Gmail") } icon: { Icon(.link) }
             }
         }
-        if app.outsideInbox(id) == .trash {
+        if layout.hasActionBar {
+            // Trash is in the bar.
+            EmptyView()
+        } else if app.outsideInbox(id) == .trash {
             Button(role: .destructive) { deleting = id } label: {
                 Label { Text("Delete forever") } icon: { Icon(.trash) }
             }
@@ -553,13 +596,38 @@ struct ThreadView: View {
             }
         }
         if app.canReportSpam(id) {
-            Button(role: .destructive) { Task { await app.reportSpam(id) } } label: {
+            Button(role: .destructive) { handle { await app.reportSpam(id) } } label: {
                 Label { Text("Report spam") } icon: { Icon(.ban) }
             }
         }
     }
 
     // MARK: Leaving the thread
+
+    /// What opens after this one is handled; nil goes back to the list.
+    private var nextToOpen: MailThread.ID? {
+        afterHandling == .next ? steps?.next : nil
+    }
+
+    /// Done, Snooze, Move to trash or Report spam, then the next conversation when Settings
+    /// say so. A thread kept by its list (Done, from a label) is handled all the same.
+    private func handle(_ work: @escaping () async -> Void) {
+        // Before the action takes this one out of the list.
+        following = nextToOpen
+        Task {
+            await work()
+            if following != nil { leave() }
+        }
+    }
+
+    /// The thread has left: the one that follows, else the list.
+    private func leave() {
+        if let following, let steps {
+            steps.go(following, .next)
+        } else {
+            dismiss()
+        }
+    }
 
     /// A web link shows its address first; a mail link opens a new message; a link to an
     /// email opens it here in Nimbra.
@@ -604,5 +672,20 @@ struct ThreadView: View {
     /// Presented while `value` is set; dismissing clears it.
     private func isPresent<Value>(_ value: Binding<Value?>) -> Binding<Bool> {
         Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
+    }
+}
+
+/// A conversation reached from the one above or below comes in from that side; it only fades
+/// in with Reduce Motion.
+private struct Arrival: ViewModifier {
+    let from: ThreadSteps.Direction?
+    let hasArrived: Bool
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        let isComing = from != nil && !hasArrived
+        content
+            .opacity(isComing ? 0 : 1)
+            .offset(y: isComing && !reduceMotion ? (from == .next ? 48 : -48) : 0)
     }
 }

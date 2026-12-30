@@ -25,6 +25,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     var accountColors: Bool
     var inboxZero: InboxZeroLook
     var swipes: Swipes
+    var afterHandling: AfterHandling
     var usageCounts: Bool
     /// The snooze time last picked, in minutes after midnight.
     var snoozeTime: Int
@@ -46,6 +47,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         static let swipeRight = "right"
         static let swipeLeft = "left"
         static let swipeLeftFull = "leftFull"
+        static let afterHandling = "afterHandling"
         static let usageCounts = "usageCounts"
         static let snoozeTime = "snoozeTime"
         static let snoozeOnlyIfNoReply = "snoozeOnlyIfNoReply"
@@ -67,6 +69,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         accountColors = defaults.object(forKey: ListLook.accountColorsKey) as? Bool ?? ListLook.accountColorsByDefault
         inboxZero = defaults.string(forKey: InboxZeroLook.key).flatMap(InboxZeroLook.init(rawValue:)) ?? InboxZeroLook.byDefault
         swipes = Swipes(defaults: defaults)
+        afterHandling = defaults.string(forKey: AfterHandling.key).flatMap(AfterHandling.init(rawValue:)) ?? AfterHandling.byDefault
         usageCounts = defaults.object(forKey: UsageCounts.onKey) as? Bool ?? true
         snoozeTime = defaults.object(forKey: SnoozeDefaults.timeKey) as? Int ?? SnoozeDefaults.timeByDefault
         snoozeOnlyIfNoReply = defaults.object(forKey: SnoozeDefaults.onlyIfNoReplyKey) as? Bool ?? SnoozeDefaults.onlyIfNoReplyByDefault
@@ -82,6 +85,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         defaults.set(accountColors, forKey: ListLook.accountColorsKey)
         defaults.set(inboxZero.rawValue, forKey: InboxZeroLook.key)
         swipes.save(to: defaults)
+        defaults.set(afterHandling.rawValue, forKey: AfterHandling.key)
         defaults.set(usageCounts, forKey: UsageCounts.onKey)
         defaults.set(snoozeTime, forKey: SnoozeDefaults.timeKey)
         defaults.set(snoozeOnlyIfNoReply, forKey: SnoozeDefaults.onlyIfNoReplyKey)
@@ -110,6 +114,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
                 Key.swipeLeft: swipes.left.rawValue,
                 Key.swipeLeftFull: swipes.leftFull.rawValue,
             ],
+            Key.afterHandling: afterHandling.rawValue,
             Key.usageCounts: usageCounts,
             Key.snoozeTime: snoozeTime,
             Key.snoozeOnlyIfNoReply: snoozeOnlyIfNoReply,
@@ -134,6 +139,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
             if let value = Self.choice(swipes[Key.swipeLeft], SwipeChoice.self) { out.swipes.left = value }
             if let value = Self.choice(swipes[Key.swipeLeftFull], SwipeChoice.self) { out.swipes.leftFull = value }
         }
+        if let value = Self.choice(object[Key.afterHandling], AfterHandling.self) { out.afterHandling = value }
         if let value = Self.bool(object[Key.usageCounts]) { out.usageCounts = value }
         if let value = Self.integer(object[Key.snoozeTime]), (0 ..< 24 * 60).contains(value) { out.snoozeTime = value }
         if let value = Self.bool(object[Key.snoozeOnlyIfNoReply]) { out.snoozeOnlyIfNoReply = value }

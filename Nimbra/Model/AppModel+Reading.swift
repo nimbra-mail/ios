@@ -13,6 +13,17 @@ extension AppModel {
         return latest.canReplyAll(ownAddresses: account.addresses)
     }
 
+    /// Who Reply and Reply all go to from the open thread, when they differ: what its Reply
+    /// button asks. Nil when Reply all adds nobody, or its messages are not read yet.
+    func replyChoices(_ id: MailThread.ID) -> ReplyChoices? {
+        guard replyAllReachesOthers(id) == true, let latest = thread(id)?.latest, let account = account(id.account) else { return nil }
+        let reach = latest.answerReach(ownAddresses: account.addresses)
+        let people = [latest.replyTo, latest.from].compactMap(\.self) + latest.to
+        // Its name only when there is one person to name.
+        let person = reach.reply.count == 1 ? people.first { reach.reply.contains($0.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) } : nil
+        return ReplyChoices(name: person?.firstName, count: reach.all.count)
+    }
+
     /// Opens a thread: Preferences again, its messages, and marking it read when
     /// `markReadAfter` says (cancelled with the task, when the thread is left before then).
     func open(_ id: MailThread.ID) async {

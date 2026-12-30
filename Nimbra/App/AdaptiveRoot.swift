@@ -75,6 +75,11 @@ struct AdaptiveRoot: View {
                     app.inboxMergesAccounts = true
                 }
             }
+            // Another layout takes over: it opens the thread that was on screen.
+            if let window, AppLayout(width: window.width) != AppLayout(width: measured.width),
+               let stepped = app.steppedThread, navigation.readerThread == stepped.from {
+                navigation.readerThread = stepped.to
+            }
             window = measured
         }
     }

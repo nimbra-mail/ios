@@ -126,7 +126,7 @@ struct ThreadColumn: View {
     // MARK: Duo landscape actions
 
     private static let footerGap: CGFloat = 8
-    static var footerHeight: CGFloat { ThreadActionBar.standardHeight + footerGap }
+    static var footerHeight: CGFloat { ThreadActionBar<EmptyView>.standardHeight + footerGap }
 
     private func readerFooter(_ id: MailThread.ID) -> some View {
         HStack(spacing: 12) {

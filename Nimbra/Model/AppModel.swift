@@ -281,6 +281,9 @@ final class AppModel {
     /// The mailbox listed last (the inbox, or a list in Mailboxes): where an opened
     /// thread's neighbours are.
     @ObservationIgnored var lastShown: ListingKey?
+    /// The thread an open page went on to from the one it was opened on (`ThreadReader`), for
+    /// another layout to take up: the page's own path keeps the first one.
+    @ObservationIgnored var steppedThread: (from: MailThread.ID, to: MailThread.ID)?
     /// The neighbours of the open thread being read ahead (`prepareNeighbours`).
     @ObservationIgnored var preparing: Task<Void, Never>?
     /// The inbox's newest threads being read ahead (`readInboxAhead`).

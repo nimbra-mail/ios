@@ -211,7 +211,9 @@ struct DuoSplitView: View {
                     MailboxListView(key: mailbox)
                         .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
                             switch page {
-                            case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, navigation.mailboxPages.contains(.gatekeeper))
+                            case .thread(let id):
+                                let asks = navigation.mailboxPages.contains(.gatekeeper)
+                                ThreadReader(id: id, source: asks ? nil : .list(.listing(mailbox))).environment(\.asksAboutSender, asks)
                             case .gatekeeper: GatekeeperView(key: mailbox)
                             case .senderGroup(let ref): SenderGroupView(ref: ref)
                             case .mailbox, .scheduled, .templates: EmptyView()
@@ -235,7 +237,9 @@ struct DuoSplitView: View {
         case .inbox:
             if let selection = navigation.inboxThread {
                 NavigationStack {
-                    ThreadView(id: selection)
+                    ThreadReader(id: selection, source: navigation.showsInboxGatekeeper ? nil : .list(.inbox)) {
+                        navigation.inboxThread = $0
+                    }
                         .environment(\.asksAboutSender, navigation.showsInboxGatekeeper)
                         .environment(\.gatekeeper, GatekeeperPlace(
                             key: app.inboxKey, open: {}, leaveThread: { navigation.inboxThread = nil },

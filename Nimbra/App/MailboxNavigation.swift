@@ -29,8 +29,7 @@ nonisolated struct MailboxNavigation {
     /// The mailbox opened from Mailboxes, also while the Inbox tab is shown.
     var mailbox: ListingKey? {
         get {
-            guard case .mailbox(let key) = mailboxPath.first else { return nil }
-            return key
+            mailboxPath.firstMailbox
         }
         set {
             if newValue != mailbox || (newValue == nil && (scheduled != nil || showsTemplates)) { mailboxPath = newValue.map { [.mailbox($0)] } ?? [] }
@@ -200,5 +199,13 @@ nonisolated struct MailboxNavigation {
                 inboxGroup = nil
             }
         }
+    }
+}
+
+extension [MailboxNavigation.MailboxPage] {
+    /// The mailbox whose list the stack starts with.
+    nonisolated var firstMailbox: ListingKey? {
+        guard case .mailbox(let key) = first else { return nil }
+        return key
     }
 }
