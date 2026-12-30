@@ -64,8 +64,9 @@ struct PhoneTabBarTests {
     @Test func onTheLeftTheButtonOpensUnderTheFingerToo() {
         let bar = PhoneTabBar()
         bar.update(.init(width: 362, names: [60, 60, 60], current: 1, side: .left))
-        // The button's middle, where + comes: it counts only once the finger went elsewhere.
-        let button = 31 - SpaceRow.addWidth
+        // The button's middle, where the first Space comes: it counts only once the finger
+        // went elsewhere.
+        let button: CGFloat = 31
         bar.dragged(x: button, y: 31)
         #expect(bar.isOpen)
         #expect(bar.named == 1)
@@ -75,6 +76,22 @@ struct PhoneTabBarTests {
         bar.dragged(x: button, y: 31)
         bar.dragged(x: middle(of: 2, in: bar), y: 31)
         #expect(bar.dragEnded(velocity: 0) == .pick(2))
+    }
+
+    @Test func aSecondTapThatFollowsAtOncePicksNothing() {
+        let bar = bar()
+        let now = ContinuousClock.now
+        bar.open()
+        #expect(!bar.takesTaps(now: now + .milliseconds(200)))
+        #expect(bar.takesTaps(now: now + .seconds(2)))
+    }
+
+    @Test func aFingerRestingOnTheButtonDoesNotScrollTheRow() async throws {
+        let bar = bar(12)
+        bar.dragged(x: 261, y: 31)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(bar.scroll.offset == 0)
+        #expect(bar.dragEnded(velocity: 0) == .stay)
     }
 
     @Test func aSlideTakenAwayPicksNothing() {

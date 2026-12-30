@@ -17,8 +17,8 @@ import SwiftUI
 /// left to right, and each place is mirrored for a right-to-left language.
 ///
 /// The button is on the right, or on the left if Settings › Appearance says so. The two
-/// shapes then change places, + stays by the screen's edge, and the tabs, the Spaces and
-/// their names keep the order they are read in.
+/// shapes then change places, and the tabs, the Spaces and their names keep the order they
+/// are read in, + after the last Space.
 struct PhoneTabBarView: View {
     let bar: PhoneTabBar
     let tab: AppTab
@@ -149,8 +149,7 @@ struct PhoneTabBarView: View {
         isRTL ? span.mirrored(in: container) : span
     }
 
-    /// The same for what follows the button's side: the two shapes, and the row and + in
-    /// the Spaces' one.
+    /// The same for the two shapes, which follow the button's side.
     private func sided(_ span: BarSpan, in container: CGFloat) -> BarSpan {
         isButtonOnLeft ? span.mirrored(in: container) : span
     }
@@ -255,18 +254,20 @@ struct PhoneTabBarView: View {
         let span = geometry.spaces(progress)
         let late = TabBarGeometry.late(progress)
         // What the Spaces scroll in: all of the button, then all but +.
-        let list = sided(BarSpan(x: 0, width: max(0, span.width - SpaceRow.addWidth * TabBarGeometry.unit(progress))), in: span.width)
-        let add = sided(BarSpan(x: span.width - SpaceRow.addWidth, width: SpaceRow.itemWidth), in: span.width)
+        let list = placed(BarSpan(x: 0, width: max(0, span.width - SpaceRow.addWidth * TabBarGeometry.unit(progress))), in: span.width)
         return ZStack(alignment: .topLeading) {
             spaceList(width: list.width)
                 .mask { edges(width: list.width, late: late) }
                 .offset(x: list.x)
-            addButton
-                .opacity(late)
-                .offset(x: add.x)
+            // Slides with the last Space, as a name comes in.
+            BarMorph(progress: bar.isOpen ? 1 : 0, x: bar.row.add) { motion in
+                addButton
+                    .opacity(TabBarGeometry.late(motion.progress))
+                    .offset(x: placed(BarSpan(x: motion.x, width: SpaceRow.itemWidth), in: span.width).x)
+            }
             buttonPicture
                 .opacity(TabBarGeometry.early(progress))
-                .offset(x: list.x + placed(BarSpan(x: 0, width: TabBarGeometry.height), in: list.width).x)
+                .offset(x: placed(BarSpan(x: 0, width: TabBarGeometry.height), in: span.width).x)
         }
         .frame(width: span.width, height: TabBarGeometry.height, alignment: .topLeading)
         .clipShape(.capsule)
@@ -408,6 +409,7 @@ struct PhoneTabBarView: View {
                 let isPicked = shown == index + 1
                 let place = placed(BarSpan(x: SpaceRow.nameStart + CGFloat(index) * SpaceRow.faceWidth, width: SpaceRow.faceWidth), in: width)
                 Button {
+                    guard bar.takesTaps() else { return }
                     bar.pickStop(index + 1)
                     canHint = true
                     app.showAccount(account.id)
@@ -547,7 +549,10 @@ struct PhoneTabBarView: View {
     }
 
     private var addButton: some View {
-        Button { editing = .new(shows: true) } label: {
+        Button {
+            guard bar.takesTaps() else { return }
+            editing = .new(shows: true)
+        } label: {
             Icon(.plus, size: Self.glyphSize)
                 .foregroundStyle(bar.slide?.target == .add ? Color.textPrimary : Color.textSecondary)
                 .frame(width: SpaceRow.itemWidth, height: TabBarGeometry.height)
@@ -630,6 +635,7 @@ struct PhoneTabBarView: View {
         // The finger that held it lifts: the accounts stay up, to be tapped.
         guard !bar.isChoosing else { return }
         guard bar.isOpen else { return bar.open() }
+        guard bar.takesTaps() else { return }
         // The Space shown, on one of its accounts: all of them again.
         if index == bar.content.current, bar.content.stop != 0 {
             bar.pickStop(0)
@@ -666,7 +672,7 @@ struct PhoneTabBarView: View {
                 let inShape = value.location.x - shape.x
                 let read = isRTL ? shape.width - inShape : inShape
                 let upright = abs(value.translation.height) > abs(value.translation.width)
-                bar.dragged(x: side == .left ? read - SpaceRow.addWidth : read, y: value.location.y, upright: upright)
+                bar.dragged(x: read, y: value.location.y, upright: upright)
             }
             .onEnded { value in
                 switch bar.dragEnded(velocity: isRTL ? -value.velocity.width : value.velocity.width) {

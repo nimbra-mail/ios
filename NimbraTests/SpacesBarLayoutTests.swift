@@ -71,7 +71,7 @@ struct SpacesBarLayoutTests {
     @Test func aRowThatFitsDoesNotScroll() {
         let row = row(3)
         #expect(row.limit == 0)
-        #expect(row.items.map(\.x) == [4, 130, 178])
+        #expect(row.items.map(\.x) == [22, 148, 196])
         #expect(row.items[0].width == 122)
         #expect(row.centring(2) == 0)
     }
@@ -126,15 +126,18 @@ struct SpacesBarLayoutTests {
         #expect(row.edgeSpeed(x: row.view + 20, scroll: 0) == 0)
     }
 
-    @Test func withTheButtonOnTheLeftAddIsBeforeTheSpaces() {
-        let row = SpaceRow(names: Array(repeating: 60, count: 8), named: 0, view: 244, addsFirst: true)
-        #expect(row.target(x: -10, y: 20, scroll: 0) == .add)
-        #expect(row.target(x: 10, y: 20, scroll: 0) == .space(0))
-        #expect(row.target(x: row.view + 40, y: 20, scroll: row.limit) == .space(7))
-        // On + it stands still; past the other end it goes on.
-        #expect(row.edgeSpeed(x: -10, scroll: 50) == 0)
-        #expect(row.edgeSpeed(x: 10, scroll: 50) < 0)
-        #expect(row.edgeSpeed(x: row.view + 20, scroll: 0) > 0)
+    @Test func addComesAfterTheSpacesOnEitherSide() {
+        let right = row(3)
+        #expect(right.items[2].end + SpaceRow.itemGap == right.view)
+        #expect(right.add == right.view)
+        let left = SpaceRow(names: [60, 60, 60], named: 0, view: right.view, atEnd: false)
+        #expect(left.items.map(\.x) == [4, 130, 178])
+        #expect(left.add == 226)
+        #expect(left.target(x: 230, y: 20, scroll: 0) == .add)
+        #expect(left.target(x: 215, y: 20, scroll: 0) == .space(2))
+        // More than fit: it stays at the end, and they scroll beside it.
+        let long = SpaceRow(names: Array(repeating: 60, count: 8), named: 0, view: right.view, atEnd: false)
+        #expect(long.add == long.view)
     }
 
     // MARK: Scrolling
@@ -194,9 +197,9 @@ struct SpacesBarLayoutTests {
     }
 
     @Test func aSlideThatHardlyMovesLeavesTheRowOpen() {
-        // + opens under the finger that pressed the button: not New Space by accident.
+        // + comes under the finger that pressed the button: not New Space by accident.
         var slide = SpaceSlide(current: 1, wasOpen: false)
-        let changed = slide.move(to: .add)
+        let changed = slide.move(to: .add, isOnButton: true)
         #expect(!changed)
         #expect(slide.space == 1)
         #expect(slide.outcome == .stay)

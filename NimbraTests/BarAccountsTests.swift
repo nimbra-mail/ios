@@ -102,7 +102,7 @@ struct BarAccountsTests {
     @Test func onTheLeftTheColumnRisesFromTheButtonToo() {
         let bar = PhoneTabBar()
         bar.update(.init(width: 362, names: [60, 60], current: 0, stops: 3, side: .left))
-        let button = 31 - SpaceRow.addWidth
+        let button: CGFloat = 31
         bar.dragged(x: button, y: 20, upright: true)
         #expect(bar.marked == 0)
         bar.dragged(x: button, y: -70, upright: true)
