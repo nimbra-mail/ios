@@ -68,7 +68,7 @@ struct InboxView: View {
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
             .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
-            .scrolledBarBlur()
+            .scrolledBarBlur(firms: !hasStrip)
             .categoryStrip(isShown: hasStrip)
             // The whole screen, also with nothing in the list (no chips over Inbox zero),
             // so Inbox zero behind it is laid out on the screen.
