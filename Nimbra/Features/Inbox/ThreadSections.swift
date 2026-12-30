@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// Threads under TODAY and EARLIER (with Starred first, the starred ones under STARRED above
+/// Threads under TODAY, YESTERDAY and so on (with Starred first, the starred ones under STARRED above
 /// them, under EVERYTHING ELSE), each row swiping as chosen in Settings (`ThreadSwipes`), one
 /// open at a time, with the Mac's row menu on a long press (`ThreadRowMenu`).
 struct ThreadSections: View {
     let threads: [MailThread]
+    /// The list whose next page comes in once its last row is reached.
+    var more: ListingKey?
     @Environment(AppModel.self) private var app
     /// How far in the rows sit from the column's edges: the headers keep to the bar's title.
     @Environment(\.listInset) private var listInset
@@ -27,14 +29,15 @@ struct ThreadSections: View {
         let layout = ThreadGroup.inbox(threads, starredFirst: inboxType == .starredFirst)
         LazyVStack(alignment: .leading, spacing: 0) {
             if let starred = layout.starred {
-                heading("STARRED")
+                heading(Text("STARRED"))
                 rows(starred)
-                if !layout.groups.isEmpty { heading("EVERYTHING ELSE") }
+                if !layout.groups.isEmpty { heading(Text("EVERYTHING ELSE")) }
             }
             ForEach(layout.groups) { group in
-                heading(group.title)
+                heading(Text(verbatim: group.title))
                 rows(group.threads)
             }
+            if let more { MorePages(key: more) }
         }
         .padding(.bottom, 24)
         // All inboxes: each row can show its account's colour.
@@ -54,8 +57,8 @@ struct ThreadSections: View {
         #endif
     }
 
-    private func heading(_ title: LocalizedStringResource) -> some View {
-        Text(title)
+    private func heading(_ title: Text) -> some View {
+        title
             .nimbraText(.overline)
             .foregroundStyle(Color.textFaint)
             .padding(.horizontal, 20 - listInset)

@@ -328,10 +328,22 @@ struct MailboxesTests {
             Nimbra.MailThread(id: .init(account: "a", thread: id), subject: "", sender: nil, snippet: "",
                        date: calendar.date(byAdding: .day, value: days, to: now)!, messageCount: 1)
         }
-        let past = ThreadGroup.group([thread("today", days: 0), thread("tue", days: -2), thread("nov3", days: -23), thread("oct", days: -40)],
+        // Weeks from Monday, whatever the region of the device running the tests.
+        calendar.firstWeekday = 2
+        let past = ThreadGroup.group([thread("fast clock", days: 1), thread("today", days: 0), thread("wed", days: -1), thread("mon", days: -3),
+                                      thread("sun", days: -4), thread("nov16", days: -10), thread("nov15", days: -11),
+                                      thread("oct", days: -40), thread("2025", days: -400), thread("2024", days: -800)],
                                      as: .past, date: \.date, now: now, calendar: calendar)
-        #expect(past.map(\.id) == ["THIS WEEK", "THIS MONTH", "EARLIER"])
-        #expect(past[0].threads.map(\.id.thread) == ["today", "tue"])
+        #expect(past.map(\.id) == ["TODAY", "YESTERDAY", "THIS WEEK", "LAST WEEK", "NOVEMBER", "OCTOBER", "2025", "2024"])
+        #expect(past.map { $0.threads.map(\.id.thread) } == [
+            ["fast clock", "today"], ["wed"], ["mon"], ["sun", "nov16"], ["nov15"], ["oct"], ["2025"], ["2024"],
+        ])
+
+        // Early in January, last week can be last year's; what is older goes under that year.
+        let january = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 5, hour: 9)))
+        let overNewYear = ThreadGroup.group([thread("dec28", days: 32), thread("dec20", days: 24)],
+                                            as: .past, date: \.date, now: january, calendar: calendar)
+        #expect(overNewYear.map(\.id) == ["LAST WEEK", "2026"])
 
         let upcoming = ThreadGroup.group([thread("fri", days: 1), thread("mon", days: 4), thread("later", days: 20)],
                                          as: .upcoming, date: \.date, now: now, calendar: calendar)
