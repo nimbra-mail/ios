@@ -48,6 +48,8 @@ extension AppModel {
             await loadCategories(account.id)
             await loadCachedCounts(account.id)
         }
+        // Once the categories they have are known.
+        askForOlderMail(ofAdded: Set(spaceAccountIDs).subtracting(before.ids))
     }
 
     /// Shows another account's inbox: from the device at once, then up to date.

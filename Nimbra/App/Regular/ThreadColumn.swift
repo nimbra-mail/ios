@@ -111,7 +111,7 @@ struct ThreadColumn: View {
         // ThreadView's Star and More come here, then the previous and next thread.
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
-            let neighbours = neighbours(of: id)
+            let neighbours = app.neighbours(of: id, in: list)
             Button { selection = neighbours.previous } label: {
                 Label { Text("Previous thread") } icon: { Icon(.up) }
             }
@@ -170,7 +170,7 @@ struct ThreadColumn: View {
     // MARK: Keyboard
 
     private func keys(_ id: MailThread.ID) -> ThreadKeys {
-        let neighbours = neighbours(of: id)
+        let neighbours = app.neighbours(of: id, in: list)
         return ThreadKeys(
             id: id,
             previous: neighbours.previous.map { previous in { selection = previous } },
@@ -186,22 +186,13 @@ struct ThreadColumn: View {
 
     // MARK: Moving on
 
-    private func neighbours(of id: MailThread.ID) -> (previous: MailThread.ID?, next: MailThread.ID?) {
-        let threads = app.threads(in: list)
-        guard let index = threads.firstIndex(where: { $0.id == id }) else { return (nil, nil) }
-        return (
-            index > 0 ? threads[index - 1].id : nil,
-            index + 1 < threads.count ? threads[index + 1].id : nil
-        )
-    }
-
     /// Done or snoozed: the thread leaves the list, and the next one (else the one before)
     /// takes its place, as the Mac moves on.
     private func leave(_ id: MailThread.ID, _ work: @escaping () async -> Void) {
-        let neighbours = neighbours(of: id)
+        let neighbours = app.neighbours(of: id, in: list)
         Task {
             await work()
-            if app.thread(id) == nil || !app.threads(in: list).contains(where: { $0.id == id }) {
+            if app.thread(id) == nil || !app.isShown(id, in: list) {
                 selection = neighbours.next ?? neighbours.previous
             }
         }

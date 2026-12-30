@@ -128,6 +128,16 @@ nonisolated enum InboxHeaderContent: Equatable {
     case thread(MailThread.ID)
     /// Gatekeeper's Back and title.
     case gatekeeper
+    /// An open group's Back and title: whom its conversations are with.
+    case senderGroup(String, spoken: String)
+
+    /// A page under the Inbox's list with Back and a title only.
+    var isTitled: Bool {
+        switch self {
+        case .gatekeeper, .senderGroup: true
+        case .list, .thread: false
+        }
+    }
 }
 
 /// The Inbox's header row's state: what it shows, and each thread's trailing views as that
@@ -389,7 +399,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     }
 
     private var hidesListActions: Bool {
-        header.shown == .gatekeeper || (titleOnly && !showsDuoInboxListActions) || (listActionsOnSide && header.shown == .list)
+        header.shown.isTitled || (titleOnly && !showsDuoInboxListActions) || (listActionsOnSide && header.shown == .list)
     }
 
     @ViewBuilder
@@ -479,7 +489,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         switch header.shown {
         case .list:
             listLeading.transition(transition)
-        case .thread, .gatekeeper:
+        case .thread, .gatekeeper, .senderGroup:
             HeaderBackButton(action: back).transition(transition)
         }
     }
@@ -508,6 +518,9 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             .transition(transition)
         case .gatekeeper:
             NavTitle(title: Text("Gatekeeper")).minimumScaleFactor(0.6).transition(transition)
+        case .senderGroup(let name, let spoken):
+            NavTitle(title: Text(verbatim: name)).minimumScaleFactor(0.6).transition(transition)
+                .accessibilityLabel(Text(verbatim: spoken))
         }
     }
 
@@ -529,7 +542,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             if let bar = header.bar(for: id) {
                 bar.first.id(id).transition(transition)
             }
-        case .gatekeeper:
+        case .gatekeeper, .senderGroup:
             EmptyView()
         }
     }
@@ -542,7 +555,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             if let bar = header.bar(for: id) {
                 bar.second.id(id).transition(transition)
             }
-        case .gatekeeper:
+        case .gatekeeper, .senderGroup:
             EmptyView()
         }
     }
@@ -602,7 +615,10 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: Controller, context: Context) {
         controller.header = header
+        // A group's count changes while its page is up: the row follows.
+        let retitled = if case .senderGroup = content { controller.content != content && controller.viewIfLoaded?.window != nil } else { false }
         controller.content = content
+        if retitled { header?.show(content, alongside: nil) }
         if case .thread(let id) = content, let buttons, let header {
             header.setBar(
                 .init(owner: ObjectIdentifier(controller), first: buttons.first, second: buttons.second, title: title),

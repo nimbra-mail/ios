@@ -23,6 +23,8 @@ struct MailboxThreadLink: View {
     /// The list the row is in, where it is picked while selecting.
     var listKey: ListingKey?
     var usesMailboxPath = false
+    /// In an open group: whose, so that Select picks among its conversations.
+    var groupSender: String?
     @Environment(AppModel.self) private var app
     /// Not private: a private stored property would make the memberwise init private on
     /// older Swift compilers (Xcode 26), which callers need.
@@ -48,7 +50,7 @@ struct MailboxThreadLink: View {
             if !selecting {
                 ThreadRowMenu(thread: thread, mailbox: mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, select: listKey.map { key -> () -> Void in
                     let id = thread.id
-                    return { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
+                    return { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id, sender: groupSender) } }
                 })
             }
         }

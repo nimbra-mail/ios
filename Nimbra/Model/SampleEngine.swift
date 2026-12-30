@@ -67,7 +67,7 @@ nonisolated final class SampleEngine: MailEngine {
     static let firstSyncHold: TimeInterval = 8
 
     init(
-        accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail(), offline: Bool = false, signedOut: Set<String> = [],
+        accounts: [Account] = SampleData.accounts, items: [SampleData.Item] = SampleData.mail() + (DemoLaunch.bool("GroupBySender") ? SampleEngine.groupedMail() : []), offline: Bool = false, signedOut: Set<String> = [],
         firstSync: Bool = false, templates: [MailTemplate] = SampleData.templates
     ) {
         templateBook = Mutex(TemplateBook(templates))
@@ -403,7 +403,8 @@ nonisolated final class SampleEngine: MailEngine {
         if offline { throw NimbraError.Offline }
         if signedOut.contains(accountId) { throw NimbraError.SignedOut(accountId: accountId) }
         if Self.isInbox(mailbox) { holdFirstListing() }
-        return ThreadPage(threads: try cachedThreads(accountId: accountId, mailbox: mailbox), nextPage: nil)
+        let more = Self.isInbox(mailbox) && preferences().groupBySender
+        return ThreadPage(threads: try cachedThreads(accountId: accountId, mailbox: mailbox), nextPage: more ? Self.olderPage : nil)
     }
 
     /// The inbox or one of its categories: what the demo's first sync has not kept yet.
@@ -426,7 +427,7 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func loadMore(accountId: String, mailbox: Mailbox, page: String) throws -> ThreadPage {
-        ThreadPage(threads: [], nextPage: nil)
+        ThreadPage(threads: [], nextPage: page == Self.olderPage ? page : nil)
     }
 
     /// The sample rows already say.

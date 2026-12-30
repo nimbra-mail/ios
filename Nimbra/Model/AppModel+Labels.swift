@@ -25,13 +25,28 @@ extension AppModel {
     /// The account's labels fetched again, then its list of mailboxes, and the folders of
     /// the mailboxes shared with it (which that list leaves out). Network.
     func refreshLabels(_ account: Account.ID) async {
-        let read = await engine(for: account) { engine -> ([NimbraCore.Label], [MailboxEntry]) in
-            (try engine.labels(accountId: account), try engine.mailboxes(accountId: account))
+        let passwordEmail = self.account(account).flatMap { $0.kind == .imap ? $0.email : nil }
+        let read = await engine(for: account) { engine -> ([NimbraCore.Label], [MailboxEntry], Bool) in
+            let labels = try engine.labels(accountId: account)
+            let roles = passwordEmail == nil ? nil : try? engine.roleFolders(accountId: account)
+            let onGmail = passwordEmail.flatMap { email in roles.map { LabelDeletion.isGmail(email, roles: $0) } } ?? false
+            return (labels, try engine.mailboxes(accountId: account), onGmail)
         }
-        guard let (labels, boxes) = read else { return }
+        guard let (labels, boxes, onGmail) = read else { return }
         reached(account)
         mailboxes[account] = boxes
         sharedFolders[account] = SharedFolder.all(in: labels)
+        labelsKeepingMail[account] = LabelDeletion.keepingMail(in: labels, onGmail: onGmail)
+    }
+
+    /// What deleting `label` does to the mail in it. A folder not known to keep its mail is
+    /// said to take it along: the server deletes both.
+    func deletion(of label: MailLabel, in account: Account.ID) -> LabelDeletion {
+        switch self.account(account)?.kind {
+        case .gmail: .gmailLabel
+        case .jmap: .serverLabel
+        case .imap, .microsoft, nil: labelsKeepingMail[account]?[label.id] ?? .folderWithMail
+        }
     }
 
     /// A new label, unless one is called that already (in any case): then that one. A blank
@@ -68,9 +83,11 @@ extension AppModel {
         return true
     }
 
-    /// Deletes a label; the mail it was on stays. One already gone counts as deleted.
+    /// Deletes a label, and on some servers the mail in it (`LabelDeletion`). One already
+    /// gone counts as deleted.
     /// Network.
     func deleteLabel(_ label: MailLabel, in account: Account.ID) async {
+        let deletion = deletion(of: label, in: account)
         let done: Void? = await engine(for: account, report: true) { engine in
             do {
                 try engine.deleteLabel(accountId: account, labelId: label.id)
@@ -83,24 +100,31 @@ extension AppModel {
         await loadMailboxes(account)
         listings[ListingKey(account: account, mailbox: .label(id: label.id))] = nil
         renameOnThreads(label.name, to: nil, in: account)
-        let folder = self.account(account)?.kind.hasLabels == false
-        show(Toast(icon: .tag, text: folder
-            ? String(localized: "Folder deleted. The mail it was on is still there.")
-            : String(localized: "Label deleted. The mail it was on is still there.")))
+        show(Toast(icon: .tag, text: String(localized: deletion.done)))
     }
 
     /// Puts a label on a thread, or takes it off. Network.
     func toggleLabel(_ label: MailLabel, on id: MailThread.ID) async {
         let has = labelIDs(of: id).contains(label.id)
         let before = (listings, opened, searchResults)
+        let found = foundCopies(of: id)
+        let list = ListingKey(account: id.account, mailbox: .label(id: label.id))
         update(id) { thread in
             if has { thread.labels.removeAll { $0 == label.name } } else { thread.labels.append(label.name) }
         }
-        if has { listings[ListingKey(account: id.account, mailbox: .label(id: label.id))]?.threads.removeAll { $0.id == id } }
+        if has {
+            listings[list]?.threads.removeAll { $0.id == id }
+            _ = leaveFound([id]) { $0 == list }
+        }
         let done: Void? = await engine(for: id.account, report: true) {
             try $0.relabel(accountId: id.account, threadId: id.thread, add: has ? [] : [label.id], remove: has ? [label.id] : [])
         }
-        if done == nil { (listings, opened, searchResults) = before } else { reached(id.account) }
+        guard done != nil else {
+            (listings, opened, searchResults) = before
+            giveBack(found)
+            return
+        }
+        reached(id.account)
     }
 
     /// Move to a label: the label added and, from an inbox (the account's, a Split Inbox
@@ -110,6 +134,7 @@ extension AppModel {
         // MARK: Gatekeeper: moved, it waits no more.
         let waiting = waitingMail.first { $0.id == id }
         let before = (listings, opened, searchResults)
+        let found = foundCopies(of: id)
         update(id) { thread in
             if !thread.labels.contains(label.name) { thread.labels.append(label.name) }
         }
@@ -119,6 +144,8 @@ extension AppModel {
         }
         guard done != nil else {
             (listings, opened, searchResults) = before
+            giveBack(found)
+            forgetLeft(id)
             await waitsAgain(waiting)
             return
         }
@@ -129,9 +156,9 @@ extension AppModel {
     }
 
     /// The mailbox a thread is shown from, as the engine wants it for a move: an inbox when
-    /// one lists it or it waits in Gatekeeper, else the first listing that has it, else All Mail.
+    /// one shows it or it waits in Gatekeeper, else the first list that does, else All Mail.
     func source(of id: MailThread.ID) -> Mailbox {
-        let holding = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key)
+        let holding = shownIn(id)
         if holding.contains(where: { $0.mailbox.isInboxLike }) || isWaiting(id) { return .inbox }
         return holding.first(where: { $0.account == id.account })?.mailbox ?? .allMail
     }
@@ -142,6 +169,8 @@ extension AppModel {
         for key in listings.keys where (key.account == id.account || key.isEveryAccount) && key.mailbox.isInboxLike {
             listings[key]?.threads.removeAll { $0.id == id }
         }
+        let found = leaveFound([id]) { $0.mailbox.isInboxLike }
+        noteLeft(id, from: found[id] ?? [])
         guard isWaiting(id) else { return }
         waitingRevision += 1
         waitingMail.removeAll { $0.id == id }

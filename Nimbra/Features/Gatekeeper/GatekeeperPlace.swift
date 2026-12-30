@@ -11,8 +11,14 @@ struct GatekeeperPlace {
     /// Nobody waits any more: back to the inbox.
     let close: () -> Void
 
-    /// Answers the sender of `id`, and leaves its page at once.
+    /// How long the next person is safe from a second tap, as they move under the same button.
+    static let secondTap: TimeInterval = 0.4
+
+    /// Answers the sender of `id`, and leaves its page at once. Nothing right after another answer.
     func answer(_ id: MailThread.ID, _ accept: Bool, _ app: AppModel) {
+        let now = app.clock.now()
+        if let last = app.lastAnswerTap, (0..<Self.secondTap).contains(now.timeIntervalSince(last)) { return }
+        app.lastAnswerTap = now
         let sender = app.waitingMail.first { $0.id == id }.flatMap(WaitingSender.init)
         let isLast = app.waitingMail(in: key).allSatisfy { WaitingSender($0) == sender }
         Task { await app.answerSender(of: id, accept: accept) }

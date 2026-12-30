@@ -42,7 +42,7 @@
 Nimbra for iOS is early, and every feature below runs on the same mail engine as the Mac app.
 
 - **Your accounts.** Gmail and Google Workspace, Outlook.com and Microsoft 365 through their own sign-in pages, and any other address with its IMAP and SMTP servers, found for you or typed in. Several at once, and one you don't need for now can be turned off. A Microsoft account can also open the shared mailboxes it has access to.
-- **Split inbox.** A Gmail account's Primary, Updates and Promotions as chips, each with its unread count, and threads under Today and Earlier. Other accounts have one inbox.
+- **Split inbox.** A Gmail account's Primary, Updates and Promotions as chips, each with its unread count, and threads grouped by when they came: Today, Yesterday, This week, Last week, then by month and year. Other accounts have one inbox.
 - **Threads that read well.** The subject in Geist, its lines balanced as on the Mac, earlier messages folded into one line each, the latest in full with its attachments. Long web links have a compact confirmation with the complete address available before opening.
 - **One tap for the usual.** Done, Snooze, Reply and Forward float at the bottom of every thread.
 - **Snooze and reminders.** Later today, tomorrow, this weekend or next week, each with the time it comes back, or any date and time; **Only if nobody replies** makes it a reminder.
@@ -50,6 +50,7 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **Templates.** Keep the messages you write often: add one while you write, or start a new message with it from Mailboxes › Templates.
 - **Search, labels and blocking.** Search any account, file threads under labels, and send a sender's mail straight to Blocked.
 - **Gatekeeper.** Turned on for an account, the first mail from someone you don't know waits for you to accept or block them, out of your inbox and without notifying.
+- **Group mail by sender.** Turned on in Settings › Appearance, the conversations with one person or service share one row, to read, move or put away together.
 - **Filters.** Sort new mail as it arrives: skip the inbox, mark as read, star, label, move or bin it. Make one from a message or in Settings, and see how much mail it catches before you save it.
 - **Every account in one place.** Accounts, the split inbox and the mailboxes in Mailboxes, with their counts. The inbox opens where you left it, including All inboxes. On an open iPhone Duo in portrait, each mailbox and conversation fills the screen, and Mailboxes opens over the list.
 - **Inbox zero.** The aurora and a line for the day when a category is empty. Pull down to check for new mail, even at Inbox zero.

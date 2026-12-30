@@ -32,6 +32,7 @@ struct MailboxListView: View {
     /// Beside a thread (iPad, Duo): no tabs under the list, so the selection's bar sits at
     /// its foot.
     @Environment(\.selectThread) private var selectThread
+    @Environment(\.pushesMailboxPages) private var pushesMailboxPages
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
 
@@ -44,6 +45,7 @@ struct MailboxListView: View {
                         switch page {
                         case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, portraitPath.wrappedValue.contains(.gatekeeper))
                         case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
+                        case .senderGroup(let ref): SenderGroupView(ref: ref)
                         case .mailbox, .scheduled, .templates: EmptyView()
                         }
                     }
@@ -53,7 +55,7 @@ struct MailboxListView: View {
             .environment(portraitHeader)
             .overlay(alignment: .top) {
                 Group {
-                    if app.isSelecting(in: key), portraitPath.wrappedValue.isEmpty {
+                    if app.isSelecting(in: key), portraitPath.wrappedValue.isEmpty || app.selection?.sender != nil {
                         SelectionHeaderRow()
                             .transition(.opacity)
                     } else {
@@ -73,6 +75,7 @@ struct MailboxListView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Text("More"))
+                            .disabled(isMoreEmpty)
                         }
                     }
                 }
@@ -107,8 +110,12 @@ struct MailboxListView: View {
                             .padding(.top, 8)
                             .padding(.bottom, 4)
                     }
-                    ForEach(groups(threads)) { group in
-                        Text(group.title)
+                    let entries = app.entries(in: key, threads: threads)
+                    let grouped = Dictionary(entries.compactMap { entry in
+                        if case .group = entry { (entry.id, entry) } else { nil }
+                    }, uniquingKeysWith: { first, _ in first })
+                    ForEach(groups(entries.map(\.thread))) { group in
+                        Text(verbatim: group.title)
                             .nimbraText(.overline)
                             .foregroundStyle(Color.textFaint)
                             // Level with the bar's title, the rows' inset taken off.
@@ -117,14 +124,17 @@ struct MailboxListView: View {
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
+                            if case .group(let sender, let members) = grouped[thread.id] {
+                                SenderGroupLink(key: key, sender: sender, threads: members, pushesPage: usesMailboxPath || pushesMailboxPages)
+                                    .environment(\.listsEveryAccount, key.isEveryAccount)
+                            } else {
+                                MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
+                            }
                         }
                     }
                     if listing?.nextPage != nil {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
+                        ListEnd(key: key, rows: entries.count) { await app.loadMoreListing(key) }
                             .padding(.vertical, 16)
-                            .task { await app.loadMoreListing(key) }
                     }
                 }
                 .padding(.horizontal, listInset)
@@ -152,12 +162,14 @@ struct MailboxListView: View {
                     .transition(.opacity)
             }
         }
+        .wakesListEnd()
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: inboxZeroPull ?? $pulled) {
             let before = Set(app.listings[key]?.threads.map(\.id) ?? [])
             await app.refreshListing(key)
             return (app.listings[key]?.threads ?? []).count { !before.contains($0.id) }
         }
+        .senderGroupAlerts(key)
         .snoozesThread($snoozing, app: app)
         // MARK: Selection: the actions' bar where the tab bar was (at the list's foot beside a thread).
         .selectsThreads(in: key, sitsOnTabBar: selectThread == nil)
@@ -239,8 +251,15 @@ struct MailboxListView: View {
                 } label: {
                     Label { Text("More") } icon: { Icon(.more) }
                 }
+                .disabled(isMoreEmpty)
             }
         }
+    }
+
+    /// Nothing listed, nothing unread and no label to edit: More has nothing to offer.
+    private var isMoreEmpty: Bool {
+        if case .label = key.mailbox { return false }
+        return (app.listings[key]?.threads ?? []).isEmpty && !app.hasUnread(in: key)
     }
 
     @ViewBuilder
@@ -248,7 +267,7 @@ struct MailboxListView: View {
         if !threads.isEmpty {
             Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
         }
-        Button("Mark all as read") { Task { await markAllRead(threads) } }
+        MarkAllReadButton(key: key)
         if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {
             Divider()
             Button("Edit…") { labelEdit = .rename(label, account: key.account) }
@@ -283,16 +302,8 @@ struct MailboxListView: View {
         case .snoozed, .reminders:
             let sorted = threads.sorted { (app.wakeTime($0.id) ?? $0.date) < (app.wakeTime($1.id) ?? $1.date) }
             return ThreadGroup.group(sorted, as: .upcoming) { app.wakeTime($0.id) ?? $0.date }
-        case _ where key.mailbox.isInboxLike:
-            return ThreadGroup.group(threads, as: .inbox, date: \.date)
         default:
             return ThreadGroup.group(threads, as: .past, date: \.date)
-        }
-    }
-
-    private func markAllRead(_ threads: [MailThread]) async {
-        for thread in threads where thread.isUnread {
-            await app.markRead(thread.id)
         }
     }
 }

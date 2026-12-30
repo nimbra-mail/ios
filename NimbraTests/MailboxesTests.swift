@@ -90,6 +90,53 @@ struct MailboxesTests {
         #expect(app.listings[travel] == nil)
     }
 
+    @Test func deletingAFolderSaysWhatHappensToItsMail() async throws {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap, Fixture.microsoft])
+        engine.state.withLock {
+            $0.labels["i1"] = [
+                NimbraCore.Label(id: "f1", name: "Travel"),
+                NimbraCore.Label(id: "p1", name: "Folders/Work", proton: .folders),
+                NimbraCore.Label(id: "p2", name: "Labels/Home", proton: .labels),
+                NimbraCore.Label(id: "k1", name: "Urgent", tag: true),
+            ]
+        }
+        let app = await app(engine)
+        func label(_ id: String) -> MailLabel { MailLabel(id: id, name: id, index: 0) }
+
+        // Before its server has listed them, the one that warns.
+        #expect(app.deletion(of: label("k1"), in: "i1") == .folderWithMail)
+        await app.refreshLabels("i1")
+        #expect(app.deletion(of: label("f1"), in: "i1") == .folderWithMail)
+        #expect(app.deletion(of: label("p1"), in: "i1") == .protonFolder)
+        #expect(app.deletion(of: label("p2"), in: "i1") == .protonLabel)
+        #expect(app.deletion(of: label("k1"), in: "i1") == .tag)
+        #expect(app.deletion(of: label("L1"), in: "o1") == .folderWithMail)
+        #expect(app.deletion(of: label("L1"), in: "g1") == .gmailLabel)
+
+        await app.deleteLabel(label("f1"), in: "i1")
+        #expect(app.toast?.text == String(localized: "Folder deleted."))
+    }
+
+    @Test func aGmailAccountWithAnAppPasswordKeepsTheMailOfItsLabels() async {
+        let account = NimbraCore.Account(id: "i1", email: "Ana@Gmail.com", kind: .imap, isDefault: true, aliases: [])
+        let engine = FakeEngine(accounts: [account])
+        let app = await app(engine)
+        let travel = MailLabel(id: "L1", name: "Travel", index: 0)
+        await app.refreshLabels("i1")
+        #expect(app.deletion(of: travel, in: "i1") == .gmailLabel)
+
+        // A Gmail address read from another server, which has its own Trash: it warns.
+        engine.state.withLock {
+            $0.roleFolders["i1"] = [RoleFolder(role: .trash, chosen: nil, serverLabelId: "t", serverLabelName: "Trash")]
+        }
+        await app.refreshLabels("i1")
+        #expect(app.deletion(of: travel, in: "i1") == .folderWithMail)
+        // Not known: it warns too.
+        engine.fail("roleFolders", with: .Offline)
+        await app.refreshLabels("i1")
+        #expect(app.deletion(of: travel, in: "i1") == .folderWithMail)
+    }
+
     @Test func togglesALabelAndPutsItBackWhenRefused() async {
         let engine = FakeEngine(accounts: [Fixture.imap])
         let inbox = ListingKey(account: "i1", mailbox: .inbox)
@@ -281,10 +328,22 @@ struct MailboxesTests {
             Nimbra.MailThread(id: .init(account: "a", thread: id), subject: "", sender: nil, snippet: "",
                        date: calendar.date(byAdding: .day, value: days, to: now)!, messageCount: 1)
         }
-        let past = ThreadGroup.group([thread("today", days: 0), thread("tue", days: -2), thread("nov3", days: -23), thread("oct", days: -40)],
+        // Weeks from Monday, whatever the region of the device running the tests.
+        calendar.firstWeekday = 2
+        let past = ThreadGroup.group([thread("fast clock", days: 1), thread("today", days: 0), thread("wed", days: -1), thread("mon", days: -3),
+                                      thread("sun", days: -4), thread("nov16", days: -10), thread("nov15", days: -11),
+                                      thread("oct", days: -40), thread("2025", days: -400), thread("2024", days: -800)],
                                      as: .past, date: \.date, now: now, calendar: calendar)
-        #expect(past.map(\.id) == ["THIS WEEK", "THIS MONTH", "EARLIER"])
-        #expect(past[0].threads.map(\.id.thread) == ["today", "tue"])
+        #expect(past.map(\.id) == ["TODAY", "YESTERDAY", "THIS WEEK", "LAST WEEK", "NOVEMBER", "OCTOBER", "2025", "2024"])
+        #expect(past.map { $0.threads.map(\.id.thread) } == [
+            ["fast clock", "today"], ["wed"], ["mon"], ["sun", "nov16"], ["nov15"], ["oct"], ["2025"], ["2024"],
+        ])
+
+        // Early in January, last week can be last year's; what is older goes under that year.
+        let january = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 5, hour: 9)))
+        let overNewYear = ThreadGroup.group([thread("dec28", days: 32), thread("dec20", days: 24)],
+                                            as: .past, date: \.date, now: january, calendar: calendar)
+        #expect(overNewYear.map(\.id) == ["LAST WEEK", "2026"])
 
         let upcoming = ThreadGroup.group([thread("fri", days: 1), thread("mon", days: 4), thread("later", days: 20)],
                                          as: .upcoming, date: \.date, now: now, calendar: calendar)

@@ -17,11 +17,11 @@ nonisolated extension FakeEngine {
         state.withLock { state in state.spaceBook.defaultAccount(state.accounts.filter { !$0.off }.map { (id: $0.id, isDefault: $0.isDefault) }) }
     }
 
-    func addSpace(firstName: String, name: String, icon: String?, color: String?) throws -> String {
-        try record("addSpace \(firstName) \(name)", "addSpace")
+    func makeSpace(firstName: String, name: String, icon: String?, color: String?, accountIds: [String]) throws -> String {
+        try record("makeSpace \(firstName) \(name)", "makeSpace")
         return try state.withLock { state in
             state.spaceBook.pin(state.accounts.map(\.id))
-            return try state.spaceBook.add(firstName: firstName, name: name, icon: icon, color: color)
+            return try state.spaceBook.make(firstName: firstName, name: name, icon: icon, color: color, with: accountIds, isOn: state.accounts.filter { !$0.off }.map(\.id))
         }
     }
 

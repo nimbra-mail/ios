@@ -142,6 +142,7 @@ extension AppModel {
     /// Brings a mailbox up to date with the server and lists it from the device again,
     /// with the account's counts and labels. Network.
     func refresh(_ key: ListingKey) async {
+        forgetFoundMail(key)
         if listsMessages(key.mailbox) {
             let answers = gatekeeperGeneration
             async let behind: Void = refreshBehindMessages(key)
@@ -183,6 +184,7 @@ extension AppModel {
         }
         mailboxes[key.account] = boxes
         // A newer merged response may already have published the inbox's unread count.
+        newerCounts[key.account] = nil
         let keepInboxCount = isInbox && (allInboxesParts[key.account]?.revision ?? 0) > revision
         setCounts(keepInboxCount ? counts.filter { $0.labelId != "INBOX" } : counts, for: key.account)
         let names = labelNames(key.account)
@@ -233,7 +235,8 @@ extension AppModel {
     /// An account's counts as last fetched. Disk.
     func loadCachedCounts(_ account: Account.ID) async {
         if let counts = await engine(for: account, work: { try $0.cachedCounts(accountId: account) }) {
-            setCounts(counts, for: account)
+            let newer = newerCounts[account] ?? []
+            setCounts(counts.filter { !newer.contains($0.labelId) }, for: account)
         }
     }
 

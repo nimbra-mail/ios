@@ -56,7 +56,7 @@ final class AppModel {
 
     // MARK: Spaces
 
-    /// The Spaces, in the switcher's order; none with fewer than two (`AppModel+Spaces`).
+    /// The Spaces, in the switcher's order; one alone holds every account (`AppModel+Spaces`).
     var spaces: [NimbraCore.Space] = []
     /// The id of the Space shown; empty without Spaces.
     var activeSpace = ""
@@ -88,6 +88,23 @@ final class AppModel {
     @ObservationIgnored var isPlaceRestored = false
     /// The listings loaded so far, by account and mailbox.
     var listings: [ListingKey: Listing] = [:]
+    /// Group mail by sender (`AppModel+SenderGroups`): what open groups found, those whose
+    /// sender has nothing older, the group on screen and what its menu asks.
+    var groupSearches: [SenderGroupRef: SenderGroupSearch] = [:]
+    /// The conversations each open group last listed: the one left of a group stays listed
+    /// and can be selected.
+    var groupRows: [SenderGroupRef: [MailThread]] = [:]
+    var wholeGroups: Set<SenderGroupRef> = []
+    var groupAsk: GroupAsk?
+    var groupNeedsAccess: GroupAsk?
+    var groupLabelling: LabelRequest?
+    @ObservationIgnored var groupLabellingRef: SenderGroupRef?
+    /// The group whose Delete forever waits for Google's sign-in, its question gone.
+    @ObservationIgnored var groupSigningIn: SenderGroupRef?
+    var openGroup: SenderGroupRef?
+    /// Delete forever calls on their way: what they took off the lists may still come back.
+    var deletingForever = 0
+    @ObservationIgnored var groupCache: [ListingKey: (input: GroupInput, groups: [SenderThreads])] = [:]
     /// How each account's inbox is divided, as last read (`AppModel+Categories`).
     var categories: [Account.ID: InboxCategories] = [:]
     /// Threads that left a listing here and are kept out of what it brings back, until
@@ -105,6 +122,9 @@ final class AppModel {
     /// Each Microsoft account's shared mailboxes' folders, as its server last listed them
     /// (`refreshLabels`): the engine keeps them out of the account's own mailboxes.
     var sharedFolders: [Account.ID: [SharedFolder]] = [:]
+    /// The tags and Proton Mail labels and folders of accounts with folders, as last listed
+    /// (`refreshLabels`): deleting one keeps its mail.
+    var labelsKeepingMail: [Account.ID: [String: LabelDeletion]] = [:]
     /// Threads snoozed or set as reminders, by account, soonest first.
     var snoozedThreads: [Account.ID: [MailThread]] = [:]
     /// Threads opened in full (their messages read), by id.
@@ -132,6 +152,10 @@ final class AppModel {
     @ObservationIgnored var waitingRevision = 0
     /// Senders whose answer is on its way to the engine: they no longer show as waiting.
     @ObservationIgnored var answeringSenders: Set<WaitingSender> = []
+    /// When the last answer was tapped: a second tap right after it is not one (`GatekeeperPlace`).
+    @ObservationIgnored var lastAnswerTap: Date?
+    /// The answers the toast up speaks for, by its id: one given meanwhile joins them.
+    @ObservationIgnored var answerNotice: (toast: Toast.ID, answers: [SenderAnswer])?
     /// Bumped once an answer, its Undo or a switch is done: an inbox refresh that started before
     /// it lists the inbox again (`inboxRefreshed`).
     @ObservationIgnored var gatekeeperGeneration = 0
@@ -172,6 +196,11 @@ final class AppModel {
     @ObservationIgnored var bulkUndoAsked: Set<UUID> = []
     /// Threads sent to the server in one call, at most (the engine's advice: a few hundred).
     @ObservationIgnored var bulkBatchSize = 100
+    /// Lists being marked as read (`AppModel+MarkAllRead`).
+    @ObservationIgnored var markingAllRead: [ListingKey: MarkAllReadRun] = [:]
+    /// Labels whose unread count here is newer than the one kept on the device, by account,
+    /// until the next check for mail (`AppModel+MarkAllRead`).
+    @ObservationIgnored var newerCounts: [Account.ID: Set<String>] = [:]
     /// Pending draft saves, by composer (debounced; `AppModel+Compose`).
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
     /// Composers closed whose last save is not done, by closing (`close`).

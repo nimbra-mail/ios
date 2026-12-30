@@ -3,10 +3,9 @@ import NimbraCore
 
 /// Spaces kept in memory as the engine keeps them in its settings (core's `settings.rs`):
 /// what `SampleEngine` and the tests' fake answer the Space calls with, so the app takes
-/// the same path as on the real engine. Fewer than two Spaces is none, and then every
-/// account is listed.
+/// the same path as on the real engine. Without Spaces, every account is listed.
 nonisolated struct SpaceBook: Sendable {
-    /// In the switcher's order; empty with fewer than two.
+    /// In the switcher's order.
     private(set) var spaces: [NimbraCore.Space] = []
     /// The Space shown (`activeSpace`); the first when it names none.
     private var active = ""
@@ -77,6 +76,18 @@ nonisolated struct SpaceBook: Sendable {
         return space.id
     }
 
+    /// `makeSpace`: `add` with accounts in it. Made with no Spaces, the one before it stays, with
+    /// a house for icon, only when an account that is on (`isOn`) was left out.
+    mutating func make(firstName: String, name: String, icon: String?, color: String?, with moving: [String], isOn: [String]) throws -> String {
+        let isFirst = spaces.isEmpty
+        let id = try add(firstName: firstName, name: name, icon: icon, color: color)
+        for account in moving { try put(account, in: id) }
+        if isFirst, let rest = spaces.first?.id {
+            if isOn.contains(where: { space(of: $0) == rest }) { spaces[0].icon = "house" } else { try remove(rest) }
+        }
+        return id
+    }
+
     /// `updateSpace`: its name (an empty one keeps it), icon and colour.
     mutating func update(_ id: String, name: String, icon: String?, color: String?) throws {
         guard let index = spaces.firstIndex(where: { $0.id == id }) else { throw Self.noSuchSpace }
@@ -86,12 +97,12 @@ nonisolated struct SpaceBook: Sendable {
         spaces[index].color = Self.kept(color)
     }
 
-    /// `removeSpace`: its accounts go to the first Space left; down to one, there are none.
+    /// `removeSpace`: its accounts go to the first Space left. With the last one, there are none.
     mutating func remove(_ id: String) throws {
         guard let index = spaces.firstIndex(where: { $0.id == id }) else { throw Self.noSuchSpace }
         let wasShown = activeID == id
         spaces.remove(at: index)
-        guard spaces.count >= 2, let first = spaces.first else {
+        guard let first = spaces.first else {
             spaces = []
             active = ""
             of = [:]

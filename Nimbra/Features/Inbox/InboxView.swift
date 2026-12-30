@@ -59,13 +59,7 @@ struct InboxView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.top, 40)
                         }
-                        ThreadSections(threads: shown)
-                        if listing?.nextPage != nil {
-                            ProgressView()
-                                .frame(maxWidth: .infinity)
-                                .padding(.bottom, 24)
-                                .task { await app.loadMoreInbox() }
-                        }
+                        ThreadSections(threads: shown, more: app.inboxKey)
                     } else if listing?.isListed == true {
                         // Inbox zero fills the screen behind the bar and chips (below).
                         EmptyView()
@@ -87,6 +81,7 @@ struct InboxView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollPosition($scroll)
+            .wakesListEnd()
             // MARK: Selection: the actions' bar where the tab bar was.
             .selectsThreads(in: app.inboxKey, sitsOnTabBar: true)
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
@@ -104,6 +99,7 @@ struct InboxView: View {
                         .ignoresSafeArea()
                 }
             }
+            .senderGroupAlerts(app.inboxKey)
             .navigationTitle("Inbox")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -117,6 +113,7 @@ struct InboxView: View {
                 switch page {
                 case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
                 case .gatekeeper: GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
+                case .senderGroup(let ref): SenderGroupView(ref: ref)
                 case .mailbox, .scheduled, .templates: EmptyView()
                 }
             }
@@ -130,7 +127,7 @@ struct InboxView: View {
         // thread's on a push (see `InboxHeader`).
         .overlay(alignment: .top) {
             Group {
-                if app.isSelecting(in: app.inboxKey), path.isEmpty {
+                if app.isSelecting(in: app.inboxKey), path.isEmpty || app.selection?.sender != nil {
                     SelectionHeaderRow()
                         .accessibilitySortPriority(1)
                         .transition(.opacity)

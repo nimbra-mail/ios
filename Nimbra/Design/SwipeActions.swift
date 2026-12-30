@@ -90,6 +90,14 @@ extension View {
     }
 }
 
+extension View {
+    /// Takes a sideways drag and does nothing with it, so a row with no swipe actions does
+    /// not open when swiped.
+    func ignoresSwipes() -> some View {
+        gesture(HorizontalPan(isEnabled: true, handle: { _ in }))
+    }
+}
+
 /// The swipe's sizes and decisions, apart from the view so they can be tested.
 nonisolated enum SwipeMetrics {
     /// A button at full width, and the space between two.

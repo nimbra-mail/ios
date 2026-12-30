@@ -13,7 +13,7 @@ struct AddAccountSheet: View {
         @Bindable var app = app
         Group {
             if start != .providers {
-                ImapSetupView(gmail: start == .gmail, leading: .close, leave: { dismiss() }, done: { dismiss() })
+                ImapSetupView(gmail: start == .gmail, leading: nil, leave: { dismiss() }, done: { dismiss() })
             } else if let setup {
                 ImapSetupView(gmail: setup == .gmail, leading: .back, leave: { withAnimation(.smooth) { self.setup = nil } }, done: { dismiss() })
                     .transition(.move(edge: .trailing))
