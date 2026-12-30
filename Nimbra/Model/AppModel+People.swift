@@ -22,6 +22,31 @@ extension AppModel {
         people = found
     }
 
+    /// The people Search shows before anything is typed: those the mail listed here is from
+    /// most, in the accounts searched. The engine says which are people it knows, so no shop
+    /// or robot is among them. Disk.
+    func familiarPeople(in accounts: [Account.ID], limit: Int = 8) async -> [FoundPerson] {
+        var seen = Set<MailThread.ID>()
+        var counts: [String: Int] = [:]
+        for (key, listing) in listings where key.mailbox != .spam && key.mailbox != .trash {
+            for thread in listing.threads where accounts.contains(thread.id.account) && seen.insert(thread.id).inserted {
+                guard let address = thread.sender?.email.lowercased(), !address.isEmpty, !isOwnAddress(address) else { continue }
+                counts[address, default: 0] += 1
+            }
+        }
+        // A few more than are shown, as some are left out.
+        let often = counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(limit * 3).map(\.key)
+        guard !often.isEmpty else { return [] }
+        return await engine { engine in
+            often.lazy
+                .compactMap { address in
+                    engine.searchPeople(query: address, limit: 3).first { $0.address.lowercased() == address }
+                }
+                .prefix(limit)
+                .map(\.self)
+        } ?? []
+    }
+
     /// What Search runs for a person picked from People: their mail, from, to or copied to
     /// them, the same on every account. Nil for an address that cannot be searched for.
     /// Memory.

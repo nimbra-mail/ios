@@ -55,7 +55,9 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **Every account in one place.** Accounts, the split inbox and the mailboxes in Mailboxes, with their counts. The inbox opens where you left it, including All inboxes. On an open iPhone Duo in portrait, each mailbox and conversation fills the screen, and Mailboxes opens over the list.
 - **Inbox zero.** The aurora and a line for the day when a category is empty. Pull down to check for new mail, even at Inbox zero.
 - **Senders' pictures.** Business logos, Gravatar and website icons over the initials, from the sources you turn on, in the order you choose. Your own mail shows your account's picture: one you choose, or your Gmail or Outlook photo.
-- **People in search.** The people you write with as you type; pick one for all the mail exchanged with them.
+- **People in search.** The people you write with, before and as you type; pick one for all the mail exchanged with them.
+- **Search at hand.** People, recent files, drafts and the emails you read last are there before you type, by your thumb.
+- **Search filters.** From, date, files and unread are one tap away, and your last searches stay on this iPhone.
 - **Your language.** Nimbra speaks 25 languages, the same as on the Mac, and follows your iPhone's language or the one you pick for it in Settings.
 - **Liquid Glass and Dynamic Type.** The tab bar, the actions and the formatting bar are the system's glass; text follows the size you set; light and dark throughout.
 

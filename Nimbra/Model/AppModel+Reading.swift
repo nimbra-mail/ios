@@ -17,6 +17,7 @@ extension AppModel {
     /// `markReadAfter` says (cancelled with the task, when the thread is left before then).
     func open(_ id: MailThread.ID) async {
         keptUnread.remove(id)
+        noteRead(id)
         await loadReadingOptions()
         async let messages: Void = loadThenPrepareNeighbours(id)
         await markReadWhenDue(id)
@@ -399,6 +400,7 @@ extension AppModel {
         // Offline: it waits on the device and is made once the server can be reached.
         case .queued: isOffline = true
         }
+        if let index = searchResults.firstIndex(where: { $0.id == id }) { searchResults[index].place = .inbox }
         if outcome == .done { await loadCachedCounts(id.account) }
         guard let inverse = undoAction(action: action) else { return nil }
         let removal = Removal(id: id, inverse: inverse, places: places, found: copies, wentOut: outcome == .done)

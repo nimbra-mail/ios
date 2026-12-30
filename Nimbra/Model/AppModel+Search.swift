@@ -7,18 +7,24 @@ import NimbraCore
 /// scrolled.
 extension AppModel {
     /// The threads listed on the device whose sender, subject or snippet has every word
-    /// typed, newest first. Words with a colon (`from:`, `is:unread`) are the server's.
-    func localMatches(_ query: String, in account: Account.ID, limit: Int = 8) -> [MailThread] {
+    /// typed and passes the filters, newest first. Words with a colon (`from:`, `is:unread`)
+    /// are the server's.
+    func localMatches(
+        _ query: String, in account: Account.ID, filters: SearchFilters = SearchFilters(), limit: Int = 8
+    ) -> [MailThread] {
         let words = query.split(whereSeparator: \.isWhitespace).filter { !$0.contains(":") }
-        guard !words.isEmpty else { return [] }
+        guard !words.isEmpty || !filters.isEmpty else { return [] }
+        let now = clock.now()
         var seen = Set<MailThread.ID>()
+        let anywhere = filters.anywhere || SearchAnywhere.isIn(query)
         let threads = listings
-            .filter { $0.key.account == account || $0.key.isEveryAccount }
+            .filter { ($0.key.account == account || $0.key.isEveryAccount) && (anywhere || !isBin($0.key)) }
             .flatMap(\.value.threads)
             // Only rows of the kind the server's results are: conversations, or messages.
             .filter { $0.id.account == account && $0.id.isMessage == searchesMessages && seen.insert($0.id).inserted }
         return threads
             .filter { thread in
+                guard filters.allows(thread, now: now), anywhere || (thread.place != .trash && thread.place != .spam) else { return false }
                 let people = [thread.sender].compactMap(\.self) + thread.senders + thread.recipients
                 let names = people.flatMap { [$0.name, $0.email] }
                 let text = (names + [thread.subject, thread.snippet]).joined(separator: " ")
@@ -30,8 +36,10 @@ extension AppModel {
     }
 
     /// The same in several accounts, newest first: up to `limit` from each.
-    func localMatches(_ query: String, in accounts: [Account.ID], limit: Int = 8) -> [MailThread] {
-        accounts.flatMap { localMatches(query, in: $0, limit: limit) }.sorted { $0.date > $1.date }
+    func localMatches(
+        _ query: String, in accounts: [Account.ID], filters: SearchFilters = SearchFilters(), limit: Int = 8
+    ) -> [MailThread] {
+        accounts.flatMap { localMatches(query, in: $0, filters: filters, limit: limit) }.sorted { $0.date > $1.date }
     }
 
     /// Search finds messages, one a row, as the lists show them.
@@ -116,28 +124,28 @@ extension AppModel {
     }
 
     /// Searches the accounts Search looks in: the device's matches at once, then each
-    /// server's first page as it comes, in Trash and Spam too when `anywhere`. An account
-    /// that fails leaves the others' results. Network.
-    func find(_ typed: String, anywhere: Bool = false) async {
+    /// server's first page as it comes, narrowed by `filters`. An account that fails leaves
+    /// the others' results, and is in `searchFailed`. Network.
+    func find(_ typed: String, filters: SearchFilters = SearchFilters()) async {
         let typed = typed.trimmingCharacters(in: .whitespaces)
         let accounts = searchedAccounts
         searchRun += 1
         searchNextPages = [:]
+        searchFailed = []
         isFinding = false
-        guard !accounts.isEmpty, !typed.isEmpty else {
+        guard !accounts.isEmpty, !typed.isEmpty || !filters.isEmpty else {
             searchResults = []
             return
         }
-        searchResults = localMatches(typed, in: accounts)
-        // One letter is too little to ask the server about.
-        guard typed.count >= 2 else { return }
-        await find(SearchAnywhere.query(typed, anywhere: anywhere), from: accounts.map { (account: $0, page: nil) })
+        searchResults = localMatches(typed, in: accounts, filters: filters)
+        guard SearchWords.asksServer(typed, filters: filters) else { return }
+        await find(filters.query(typed), from: accounts.map { (account: $0, page: nil) })
     }
 
     /// The next page of results of each account that has one. Network.
-    func findMore(_ typed: String, anywhere: Bool = false) async {
+    func findMore(_ typed: String, filters: SearchFilters = SearchFilters()) async {
         guard !searchNextPages.isEmpty, !isFinding else { return }
-        let query = SearchAnywhere.query(typed.trimmingCharacters(in: .whitespaces), anywhere: anywhere)
+        let query = filters.query(typed.trimmingCharacters(in: .whitespaces))
         await find(query, from: searchNextPages.map { (account: $0.key, page: $0.value) })
     }
 
@@ -172,7 +180,10 @@ extension AppModel {
         guard run == searchRun, space == spaceGeneration, generation == rowsGeneration,
               page != nil || !Task.isCancelled else { return [] }
         searchNextPages[account] = got?.nextPage
-        guard let got else { return [] }
+        guard let got else {
+            searchFailed.insert(account)
+            return []
+        }
         reached(account)
         let names = labelNames(account)
         let rows = got.threads.map { MailThread(row: $0, account: account, labelNames: names) }
@@ -189,23 +200,20 @@ nonisolated struct SearchRequest: Equatable, Sendable {
     let id = UUID()
 }
 
-/// A search tip shown while the search field is empty: what to type, and what it finds.
-nonisolated struct SearchTip: Sendable {
-    let words: String
-    let meaning: LocalizedStringResource
+/// What search words typed by hand (`from:`, `is:unread`) mean for the search: the engine
+/// understands them for every account, Gmail's own search or IMAP criteria (core 0.1.5).
+nonisolated enum SearchWords {
+    /// Whether what is typed ends in a search word still without its value (`from:`): there is
+    /// nothing to look for yet.
+    static func awaitsValue(_ typed: String) -> Bool {
+        guard let last = typed.split(whereSeparator: \.isWhitespace).last?.lowercased() else { return false }
+        return ["from:", "to:", "cc:", "bcc:", "with:", "subject:"].contains(last)
+    }
 
-    /// The Mac finder's tips, in its order. The engine understands each of them for every
-    /// account: Gmail's own search, or IMAP search criteria (core 0.1.5).
-    static let all: [SearchTip] = [
-        SearchTip(words: "from:", meaning: "From someone"),
-        SearchTip(words: "cc:", meaning: "Copied to someone"),
-        SearchTip(words: "bcc:", meaning: "Sent to someone unseen"),
-        SearchTip(words: "has:attachment", meaning: "With attachments"),
-        SearchTip(words: "is:unread", meaning: "Unread only"),
-        SearchTip(words: "newer_than:7d", meaning: "From the last week"),
-    ]
-
-    /// What the field holds once the tip is picked: a word that takes a value ends at its
-    /// colon, anything else gets a space to type on.
-    var query: String { words + (words.hasSuffix(":") ? "" : " ") }
+    /// Whether there is enough to ask the server: one letter is too little by itself, and so
+    /// is a search word without its value.
+    static func asksServer(_ typed: String, filters: SearchFilters) -> Bool {
+        let typed = typed.trimmingCharacters(in: .whitespaces)
+        return !awaitsValue(typed) && (typed.count >= 2 || !filters.isEmpty)
+    }
 }

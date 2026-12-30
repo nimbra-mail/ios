@@ -466,6 +466,7 @@ nonisolated final class SampleEngine: MailEngine {
     /// or text, `from:`, `to:`, `subject:`, `with:` an address, OR, `-` and `has:attachment`.
     /// Sent and Done are searched too, Trash and Spam only with `in:anywhere`.
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
+        if offline { throw NimbraError.Offline }
         let search = FilterMatch(query: query)
         // `in:anywhere` (core 0.1.65): Trash and Spam too.
         let anywhere = search.lines.contains { $0.values.contains { $0.lowercased() == "in:anywhere" } }

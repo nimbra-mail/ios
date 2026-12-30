@@ -62,6 +62,9 @@ its own file:
 | `AppModel+ScheduledWriting.swift` | A Send later message opened in Compose: it keeps its time, and never goes while it is written |
 | `AppModel+Keys.swift`         | The accounts' keys and certificates, other people's keys (Settings › Keys), Add key |
 | `AppModel+Search.swift`       | Search: one account, or every one of the Space from All inboxes; the device's matches at once, then each server's, a page at a time |
+| `AppModel+RecentSearches.swift` | The last five searches gone through with, in a protected file on this device (`KeptList`), forgotten with the mail kept here |
+| `AppModel+SearchHub.swift`    | Search's shelves before anything is typed (`SearchHub`): people, files of kept threads, drafts, and the mail read last (ids and times only, in a `KeptList`) |
+| `SearchFilters.swift`         | Search's chips (From, Date, Has file, Unread, Trash and Spam) and the search words they stand for |
 | `AppModel+AllInboxes.swift`   | All inboxes: every account's inbox merged, a page more as it scrolls         |
 | `AppModel+Messages.swift`     | One row per message: its lists, what a message's row opens, and what follows a change to one |
 | `AppModel+Categories.swift`   | Inbox categories: each account's style, "Always show in…", important mail only |

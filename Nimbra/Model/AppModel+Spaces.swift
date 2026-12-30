@@ -205,6 +205,7 @@ extension AppModel {
         // What Search found was another Space's mail.
         searchResults = []
         searchNextPages = [:]
+        searchHub = SearchHub()
         people = []
     }
 

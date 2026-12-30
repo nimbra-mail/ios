@@ -137,12 +137,20 @@ extension AppModel {
         guard !clearingAccounts.contains(id) else { return false }
         clearingAccounts.insert(id)
         defer { clearingAccounts.remove(id) }
+        await stopSearchHub()
         guard await engine(for: id, report: true, work: { try $0.clearAccountMail(accountId: id) }) != nil else { return false }
         // Its inbox is no longer known to be empty until it is listed again.
         firstSyncStore.forget(id)
         listings = listings.filter { $0.key.account != id }
+        // Its rows in the lists of every account too.
+        for key in listings.keys where key.isEveryAccount { listings[key]?.threads.removeAll { $0.id.account == id } }
+        allInboxesParts[id] = nil
+        forgetSenderGroups { $0.isEveryAccount || $0.account == id }
+        searchResults.removeAll { $0.id.account == id }
         opened = opened.filter { $0.key.account != id }
         blockedSenders[id] = nil
+        forgetRecentSearches()
+        forgetReadMail(of: id)
         // A chosen picture stays; the provider's comes back as the engine has it.
         if !chosenPictures.contains(id) { accountPhotos[id] = nil }
         await loadStorage()

@@ -87,7 +87,7 @@ struct DesktopParityTests {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         let app = await app(engine)
         app.accountID = "g1"
-        await app.find("launch", anywhere: true)
+        await app.find("launch", filters: SearchFilters(anywhere: true))
         #expect(engine.calls.contains("search launch in:anywhere"))
         await app.find("launch")
         #expect(engine.calls.contains("search launch"))

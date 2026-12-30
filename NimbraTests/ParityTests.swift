@@ -265,14 +265,6 @@ struct ParityTests {
         #expect(!Message(from: SampleData.mira, to: [], date: .now, body: "", html: "<img src=\"cid:x\">").hasNoContent)
     }
 
-    // MARK: Search tips
-
-    @Test func theSearchTipsAreTheMacs() {
-        #expect(SearchTip.all.map(\.words) == ["from:", "cc:", "bcc:", "has:attachment", "is:unread", "newer_than:7d"])
-        #expect(SearchTip.all[0].query == "from:")
-        #expect(SearchTip.all[3].query == "has:attachment ")
-    }
-
     // MARK: The day's line
 
     @Test func everyDayHasItsLineBeforeAnyComesBack() {

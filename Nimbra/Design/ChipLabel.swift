@@ -8,6 +8,8 @@ struct ChipLabel: View {
     /// A number after the title (unread); none at 0.
     var count = 0
     let isSelected: Bool
+    /// A glyph after the title: what a tap does to it (a cross that takes it off).
+    var trailing: NimbraIcon?
 
     var body: some View {
         HStack(spacing: 6) {
@@ -21,6 +23,10 @@ struct ChipLabel: View {
             if count > 0 {
                 Text(count, format: .number)
                     .nimbraText(.caption)
+                    .foregroundStyle(isSelected ? Color.accent : Color.textTertiary)
+            }
+            if let trailing {
+                Icon(trailing, size: 14)
                     .foregroundStyle(isSelected ? Color.accent : Color.textTertiary)
             }
         }

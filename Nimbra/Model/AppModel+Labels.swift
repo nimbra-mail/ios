@@ -156,11 +156,14 @@ extension AppModel {
     }
 
     /// The mailbox a thread is shown from, as the engine wants it for a move: an inbox when
-    /// one shows it or it waits in Gatekeeper, else the first list that does, else All Mail.
+    /// one shows it or it waits in Gatekeeper, else the first list that does, else Trash or
+    /// Spam for one Search found there, else All Mail.
     func source(of id: MailThread.ID) -> Mailbox {
         let holding = shownIn(id)
         if holding.contains(where: { $0.mailbox.isInboxLike }) || isWaiting(id) { return .inbox }
-        return holding.first(where: { $0.account == id.account })?.mailbox ?? .allMail
+        if let listed = holding.first(where: { $0.account == id.account }) { return listed.mailbox }
+        let found = searchResults.first { $0.id == id }?.place
+        return found == .trash || found == .spam ? found ?? .allMail : .allMail
     }
 
     /// Takes a thread out of the account's inboxes and All inboxes, and out of Gatekeeper (a

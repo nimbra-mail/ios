@@ -73,6 +73,7 @@ extension AppModel {
     func removeAccount(_ id: Account.ID) async {
         // MARK: Push: stopped first, while the account's sign-in is still there.
         await stopPushBeforeRemoving(id)
+        await stopSearchHub()
         guard await engine(for: id, report: true, work: { try $0.removeAccount(accountId: id) }) != nil else { return }
         accountPhotos[id] = nil
         chosenPictures.remove(id)
@@ -83,6 +84,8 @@ extension AppModel {
         setAttachesOwnKey(false, for: id)
         categories[id] = nil
         forgetHeldDrafts(of: id)
+        forgetRecentSearches()
+        forgetReadMail(of: id)
         await reloadAccounts()
         // MARK: Notifications: a check could have kept a cursor while this account was still listed.
         notificationStore.forget(id)

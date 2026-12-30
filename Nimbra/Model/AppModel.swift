@@ -140,6 +140,23 @@ final class AppModel {
     var searchAccount: Account.ID?
     /// All accounts was picked in Search, where one account alone is shown.
     var searchesAllAccounts = false
+    /// The accounts the last search could not ask: their mail is missing from its results.
+    var searchFailed: Set<Account.ID> = []
+    /// The last searches gone through with, newest first (`AppModel+RecentSearches`).
+    var recentSearches: [RecentSearch] = []
+    @ObservationIgnored var recentSearchStore = KeptList<RecentSearch>.app("RecentSearches")
+    /// What Search shows before anything is typed (`AppModel+SearchHub`).
+    var searchHub = SearchHub()
+    @ObservationIgnored var readMailStore = KeptList<ReadMail>.app("ReadMail")
+    @ObservationIgnored var loadedReadMail: [ReadMail]?
+    /// Accounts whose Sent mail was brought up to date for Search's people this run.
+    @ObservationIgnored var sentAsked: Set<Account.ID> = []
+    /// Goes up as mail kept here is erased: what was being read for the hub is dropped.
+    @ObservationIgnored var hubEpoch = 0
+    /// What the hub is asking the servers.
+    @ObservationIgnored var hubCalls: [UUID: Task<Void, Never>] = [:]
+    /// The rows of mail read before that no list here has, as the server last gave them.
+    @ObservationIgnored var readRows: [MailThread.ID: MailThread] = [:]
     /// The add-account sheet, while it is up.
     var addingAccount: AddAccountStart?
 
@@ -501,6 +518,8 @@ final class AppModel {
         systemContacts = contacts
         // Nothing of it in the app's own folder; a test hands one of its own.
         heldDraftStore = .nowhere
+        recentSearchStore = .nowhere
+        readMailStore = .nowhere
         pictures.attach(host)
         avatarColors.attach(host)
         systemContacts.attach(host)
