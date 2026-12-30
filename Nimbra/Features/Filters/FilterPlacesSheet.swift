@@ -6,6 +6,7 @@ struct FilterPlacesSheet: View {
     @Bindable var form: FilterForm
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @State private var height: CGFloat = 320
 
     var body: some View {
         NavigationStack {
@@ -31,9 +32,11 @@ struct FilterPlacesSheet: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
-                .padding(.bottom, 24)
+                .padding(.bottom, 12)
             }
             .scrollBounceBehavior(.basedOnSize)
+            // The bar with it.
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height + $0.contentInsets.top } action: { _, new in height = new }
             .navigationTitle(form.hasFolders ? Text("Move to folder") : Text("Apply labels"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -45,7 +48,7 @@ struct FilterPlacesSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetFits(height)
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.surfaceRaised)
     }

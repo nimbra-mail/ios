@@ -98,14 +98,14 @@ struct StarredFirstTests {
     @Test func starredFirstPutsTheStarredAboveTheRestWithoutGroups() {
         let layout = ThreadGroup.inbox(threads, starredFirst: true, now: now, calendar: calendar)
         #expect(layout.starred?.map(\.id.thread) == ["b", "d"])
-        #expect(layout.groups.map(\.id) == ["TODAY", "EARLIER"])
+        #expect(layout.groups.map(\.id) == ["TODAY", "THIS WEEK"])
         #expect(layout.groups.map { $0.threads.map(\.id.thread) } == [["a"], ["c"]])
     }
 
     @Test func offOrWithNothingStarredItIsThePlainList() {
         let off = ThreadGroup.inbox(threads, starredFirst: false, now: now, calendar: calendar)
         #expect(off.starred == nil)
-        #expect(off.groups.map { $0.threads.map(\.id.thread) } == [["a", "b"], ["c", "d"]])
+        #expect(off.groups.map { $0.threads.map(\.id.thread) } == [["a", "b"], ["c"], ["d"]])
         let none = ThreadGroup.inbox(threads.filter { !$0.isStarred }, starredFirst: true, now: now, calendar: calendar)
         #expect(none.starred == nil)
         #expect(none.groups.map { $0.threads.map(\.id.thread) } == [["a"], ["c"]])

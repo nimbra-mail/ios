@@ -38,8 +38,11 @@ struct TemplateNameSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetNavBar(isSaving ? "Save as template" : "Rename", leading: .close) { dismiss() }
-                .padding(.top, 10)
+            NavTitle(title: isSaving ? Text("Save as template") : Text("Rename"))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                .padding(.bottom, 12)
             VStack(alignment: .leading, spacing: 0) {
                 if isSaving {
                     Text("Saves your subject and message. Recipients, attachments, your signature and quoted text aren’t included.")
