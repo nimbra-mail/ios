@@ -215,6 +215,10 @@ final class AppModel {
     /// are on disk (`AppModel+HeldDrafts`).
     @ObservationIgnored var heldDrafts: [Composer] = []
     @ObservationIgnored var heldDraftStore = HeldDraftStore.app
+    /// Those an earlier run was still writing, until one is offered (`offerKept`).
+    @ObservationIgnored var keptOpen: [Composer] = []
+    /// What is on disk from before is an earlier run's (`HeldDraftStore.removeLeftovers`).
+    @ObservationIgnored var launchedAt = Date.now
     /// What earlier runs kept was all read.
     @ObservationIgnored var areHeldDraftsRestored = false
     /// Drafts saved here, by every thread Drafts may list them under: Gmail puts a draft

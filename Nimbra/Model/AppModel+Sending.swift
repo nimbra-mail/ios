@@ -307,14 +307,22 @@ extension AppModel {
     /// Shows a toast, replacing the one up; it goes after its time. With `undo`, its
     /// action is Undo, which runs it once (the closure is dropped when the toast goes).
     /// `cancel` adds Stop before it, which leaves the toast up (an action on many
-    /// conversations stopping).
-    func show(_ toast: Toast, undo: (@MainActor () async -> Void)? = nil, cancel: (@MainActor () async -> Void)? = nil) {
+    /// conversations stopping). With `open`, its action is Open instead of Undo.
+    func show(
+        _ toast: Toast, undo: (@MainActor () async -> Void)? = nil, cancel: (@MainActor () async -> Void)? = nil,
+        open: (@MainActor () async -> Void)? = nil
+    ) {
         var toast = toast
         toastUndos = [:]
         if let undo {
             let id = UUID()
             toastUndos[id] = undo
             toast.action = .undo(id)
+        }
+        if let open {
+            let id = UUID()
+            toastUndos[id] = open
+            toast.action = .open(id)
         }
         if let cancel {
             let id = UUID()
@@ -339,7 +347,7 @@ extension AppModel {
         switch action {
         case .undoSend(let id):
             await undoSend(id)
-        case .undo(let id):
+        case .undo(let id), .open(let id):
             guard let undo = toastUndos.removeValue(forKey: id) else { return }
             dismissToast()
             await undo()

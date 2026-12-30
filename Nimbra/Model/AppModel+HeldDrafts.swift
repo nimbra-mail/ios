@@ -6,6 +6,10 @@ import NimbraCore
 /// again without being saved it is kept the same way, never reopened over and over. All of them
 /// are on disk too (`HeldDraftStore`) until saved, sent or discarded, so none is lost when
 /// Nimbra closes; one that still cannot be saved comes back once a launch.
+///
+/// The message being written is written down there too, whenever Nimbra leaves the front and
+/// when a save of it is refused: iOS may close Nimbra at any time after. The next launch holds
+/// it like the others, and offers once to open it.
 extension AppModel {
     /// A closed message whose save failed: what becomes of it.
     func keepUnsaved(_ composer: Composer) async {
@@ -84,14 +88,33 @@ extension AppModel {
     // MARK: On disk
 
     /// Writes it down as it is now. Whether it is kept. Disk.
+    @discardableResult
     private func keepOnDisk(_ composer: Composer) async -> Bool {
+        await startKeeping(composer).value
+    }
+
+    /// `keepOnDisk`, begun at once, for a caller that does not wait. Disk.
+    @discardableResult
+    func startKeeping(_ composer: Composer) -> Task<Bool, Never> {
         let id = composer.heldAs ?? UUID()
         composer.heldAs = id
-        let (store, draft) = (heldDraftStore, HeldDraft(composer, id: id))
-        let isKept = await Task.detached { store.keep(draft) }.value
-        // Saved, sent or discarded meanwhile: nothing of it stays.
-        if composer.heldAs != id { store.remove(id) }
-        return isKept
+        let (store, draft, before) = (heldDraftStore, HeldDraft(composer, id: id), composer.keeping)
+        let edits = composer.edits
+        // After the one before it: the last written is the last asked.
+        let keeping = Task.detached {
+            _ = await before?.value
+            return store.keep(draft)
+        }
+        composer.keeping = keeping
+        composer.keptEdits = edits
+        composer.keptAt = clock.now()
+        return Task {
+            let isKept = await keeping.value
+            if !isKept, composer.keptEdits == edits { composer.keptEdits = nil }
+            // Saved, sent or discarded meanwhile: nothing of it stays.
+            if composer.heldAs != id { store.remove(id) }
+            return isKept
+        }
     }
 
     /// It was saved, sent or discarded: nothing of it stays on disk.
@@ -100,8 +123,95 @@ extension AppModel {
         composer.hasComeBack = false
         guard let id = composer.heldAs else { return }
         composer.heldAs = nil
+        composer.keptEdits = nil
+        composer.keptAt = nil
         heldDraftStore.remove(id)
     }
+
+    // MARK: Still being written
+
+    /// The least time between two writings of an open message whose saves are refused.
+    static let keepInterval: Duration = .seconds(5)
+
+    /// Nimbra leaves the front: what is being written, or closing and not saved yet, is written
+    /// down as it is now. Disk.
+    func keepOpenMessages() async {
+        for composer in [composer].compactMap(\.self) + Array(closingComposers.values) { await keepAsWritten(composer) }
+    }
+
+    /// Then its draft is saved too, while iOS still gives the app time. Network.
+    func saveOpenMessage() async {
+        guard let composer, composer.needsSave else { return }
+        draftSaves.removeValue(forKey: composer.id)?.cancel()
+        await saveDraft(composer)
+        while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
+    }
+
+    /// After a save of the open message: refused, it is written down, and so is one with an older
+    /// copy there and more to save. At most every `keepInterval`. Emptied, its copy goes at once.
+    func keepAfterSave(_ composer: Composer) {
+        guard isOpen(composer) else { return }
+        guard composer.needsSave else { return forgetIfSaved(composer) }
+        guard composer.saveRefused != nil || composer.heldAs != nil else { return }
+        Task {
+            if let last = composer.keptAt {
+                let wait = Self.keepInterval - .seconds(clock.now().timeIntervalSince(last))
+                if wait > .zero { try? await clock.sleep(wait) }
+            }
+            // Sent, closed or discarded meanwhile.
+            guard isOpen(composer) else { return }
+            await keepAsWritten(composer)
+        }
+    }
+
+    /// Writes down what is still to be saved, unless it is there already; with nothing left to
+    /// save, takes it away. Disk.
+    private func keepAsWritten(_ composer: Composer) async {
+        guard composer.needsSave else { return forgetIfSaved(composer) }
+        // Being written now, say: over before iOS may stop Nimbra, and again if it failed.
+        if composer.heldAs != nil, composer.keptEdits == composer.edits, await composer.keeping?.value == true { return }
+        guard composer.needsSave else { return forgetIfSaved(composer) }
+        guard accounts.contains(where: { $0.id == composer.from }) else { return }
+        await keepOnDisk(composer)
+    }
+
+    /// Nothing of it is to be saved any more (emptied, say): nothing of it stays on disk.
+    func forgetIfSaved(_ composer: Composer) {
+        if composer.heldAs != nil, !composer.needsSave { forgetHeld(composer) }
+    }
+
+    private func isOpen(_ composer: Composer) -> Bool { self.composer?.id == composer.id }
+
+    /// Offers to open the message an earlier run was still writing, once, unless something else
+    /// is being written or Settings hides it: it is saved to Drafts like any other held.
+    func offerKept() {
+        keptOpen.removeAll { !isHeld($0) }
+        guard phase == .signedIn, composer == nil, !showsSettings, let kept = keptOpen.first else { return }
+        keptOpen.removeFirst()
+        kept.isOffered = true
+        show(Toast(icon: .draft, text: String(localized: "Your unsent message was kept."), duration: Toast.telling), open: {
+            await self.openKept(kept)
+        })
+    }
+
+    private func openKept(_ kept: Composer) async {
+        // It came back by itself meanwhile, and may be deleted since; or its account is gone.
+        guard kept.isOffered, accounts.contains(where: { $0.id == kept.from }) else { return }
+        kept.isOffered = false
+        if !isHeld(kept), let time = kept.scheduledFor, let draft = kept.draftID {
+            // Saved meanwhile, it may go by itself, or be gone already.
+            let send = ScheduledSend(draftId: draft, atMs: time.milliseconds, subject: kept.subject)
+            return await openScheduled(ScheduledItem(account: kept.from, send: send))
+        }
+        // Opened from Drafts meanwhile.
+        if let draft = kept.draftID, composer?.draftID == draft { return }
+        heldDrafts.removeAll { $0.id == kept.id }
+        unsavedComposers.removeAll { $0.id == kept.id }
+        present(kept)
+        await loadSecurity(kept)
+    }
+
+    // MARK: From earlier runs
 
     /// What earlier runs kept, held again for the accounts on this iPhone (one turned off keeps
     /// its own until it is on), and removed for the ones that are not. Again until all of it
@@ -109,8 +219,11 @@ extension AppModel {
     func restoreHeldDrafts() async {
         // No account at all: they could not be listed, which says nothing of these.
         guard !areHeldDraftsRestored, !allAccounts.isEmpty else { return }
-        let store = heldDraftStore
-        let read = await Task.detached { store.load() }.value
+        let (store, launch) = (heldDraftStore, launchedAt)
+        let read = await Task.detached {
+            store.removeLeftovers(before: launch)
+            return store.load()
+        }.value
         guard !areHeldDraftsRestored else { return }
         areHeldDraftsRestored = read.isWhole
         let known = Set((heldDrafts + unsavedComposers + Array(closingComposers.values) + [composer].compactMap(\.self)).compactMap(\.heldAs))
@@ -120,7 +233,9 @@ extension AppModel {
                 continue
             }
             guard !account.isOff else { continue }
-            heldDrafts.append(draft.composer(alias: account.alias(draft.alias)))
+            let composer = draft.composer(alias: account.alias(draft.alias))
+            heldDrafts.append(composer)
+            if draft.wasOpen == true { keptOpen.append(composer) }
         }
     }
 

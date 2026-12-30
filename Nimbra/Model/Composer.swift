@@ -48,7 +48,7 @@ final class Composer: Identifiable {
 
     /// A file attached from this iPhone.
     nonisolated struct File: Identifiable, Hashable, Sendable {
-        let id = UUID()
+        var id = UUID()
         var name: String
         var mime: String
         var bytes: Data
@@ -154,6 +154,13 @@ final class Composer: Identifiable {
     @ObservationIgnored var hasComeBack = false
     /// Names it among the messages kept on disk until they are saved (`HeldDraftStore`).
     @ObservationIgnored var heldAs: UUID?
+    /// The edits and the time of what was last written there, and that writing: one at a time,
+    /// in order (`AppModel.keepOnDisk`).
+    @ObservationIgnored var keptEdits: Int?
+    @ObservationIgnored var keptAt: Date?
+    @ObservationIgnored var keeping: Task<Bool, Never>?
+    /// A toast offers to open it (`AppModel.offerKept`), until it is shown some other way.
+    @ObservationIgnored var isOffered = false
     /// It was closed (`AppModel.close`): what still comes from its page is saved at once.
     @ObservationIgnored var isClosed = false
 

@@ -38,6 +38,8 @@ struct NimbraApp: App {
             #endif
         }
         .onChange(of: scenePhase) { _, phase in
+            // Already on the way out: once the iPhone is locked, nothing protected can be written.
+            if phase == .inactive { keepWriting() }
             if phase == .background { flush() }
             // MARK: Usage counts
             // Each time Nimbra comes to the front: one anonymous count (`UsageCounts`).
@@ -128,6 +130,18 @@ struct NimbraApp: App {
         Task {
             await app.enteredBackground()
             await app.flush()
+            // Last, as it waits for the server; what it saved is then written too.
+            await app.saveOpenMessage()
+            await app.flush()
+            task.end()
+        }
+    }
+
+    /// Keeps the message being written on this iPhone.
+    private func keepWriting() {
+        let task = BackgroundTaskToken(name: "Keeping your message")
+        Task {
+            await app.keepOpenMessages()
             task.end()
         }
     }

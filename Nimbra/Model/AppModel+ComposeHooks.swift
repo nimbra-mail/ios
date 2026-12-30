@@ -209,14 +209,19 @@ extension AppModel {
     /// online. Messages closed unsaved are saved too (`saveHeldDrafts`).
     func catchUpOutbox(inBackground: Bool = false) async {
         guard host != nil, !accounts.isEmpty else { return }
-        if !inBackground { await restoreHeldDrafts() }
+        // Also in the background: a scheduled message kept with changes is not to go without them.
+        await restoreHeldDrafts()
+        if !inBackground { offerKept() }
         for account in accounts.map(\.id) {
             if Task.isCancelled { break }
             await saveHeldDrafts(of: account, inBackground: inBackground)
             await pickUpUnsent(account)
             // Never while one of them is being taken off to be opened (`openHeldSend`), or is
             // being written (`sendDue`).
-            let reports = await SendLaterLock.shared.whileHeld { await self.sendDue(account) }
+            // While the iPhone is locked, what is kept cannot be read: nothing goes then, as it may
+            // be one of those.
+            let mayBeChanged = inBackground && !areHeldDraftsRestored
+            let reports = mayBeChanged ? [] : await SendLaterLock.shared.whileHeld { await self.sendDue(account) }
             tellScheduled(reports)
             await loadPendingWork(account)
             await loadScheduled(account)
