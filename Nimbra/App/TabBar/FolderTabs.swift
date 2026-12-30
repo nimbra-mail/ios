@@ -83,7 +83,7 @@ struct FolderTabs: View {
                     .opacity(TabBarGeometry.late(progress))
             }
             .environment(\.layoutDirection, direction)
-            .foregroundStyle(Color.accent)
+            .foregroundStyle(Color.textPrimary)
             .frame(width: width, height: TabBarGeometry.height)
             .contentShape(.rect)
         }
