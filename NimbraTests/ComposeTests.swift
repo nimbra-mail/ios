@@ -125,6 +125,14 @@ struct ComposeTests {
         #expect(composer.typingTo.isEmpty)
     }
 
+    @Test(arguments: [
+        ("", nil), ("  ", nil), ("jo", "jo"), (" jo ", "jo"), ("mira@northwind.studio", nil),
+        ("Mira <mira@northwind.studio>", nil), ("mira@northwind.studio, jo; ana", "jo"),
+    ] as [(String, String?)])
+    func whatIsNoAddressIsNamed(_ typed: String, _ mistake: String?) {
+        #expect(Recipients.mistake(in: typed) == mistake)
+    }
+
     @Test func suggestionsLeaveOutWhoIsAlreadyThere() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock {
