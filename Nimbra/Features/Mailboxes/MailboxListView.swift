@@ -115,12 +115,7 @@ struct MailboxListView: View {
                             MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
                         }
                     }
-                    if listing?.nextPage != nil {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .task { await app.loadMoreListing(key) }
-                    }
+                    MorePages(key: key)
                 }
                 .padding(.horizontal, listInset)
                 .padding(.bottom, 24)

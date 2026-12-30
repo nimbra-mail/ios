@@ -5,6 +5,8 @@ import SwiftUI
 /// open at a time, with the Mac's row menu on a long press (`ThreadRowMenu`).
 struct ThreadSections: View {
     let threads: [MailThread]
+    /// The list whose next page comes in once its last row is reached.
+    var more: ListingKey?
     @Environment(AppModel.self) private var app
     /// How far in the rows sit from the column's edges: the headers keep to the bar's title.
     @Environment(\.listInset) private var listInset
@@ -35,6 +37,7 @@ struct ThreadSections: View {
                 heading(group.title)
                 rows(group.threads)
             }
+            if let more { MorePages(key: more) }
         }
         .padding(.bottom, 24)
         // All inboxes: each row can show its account's colour.
