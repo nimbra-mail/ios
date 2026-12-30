@@ -135,14 +135,6 @@ struct FolderPanel: View {
             }
             .frame(height: min(labelsHeight, Self.mostLabels, max(room, 56)))
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bar.labelsFrame = $0 }
-        } else if app.spaceAccounts.count > 1 {
-            Text("Choose one account to see its labels and folders.", comment: "The bar's folders, with every account shown together: labels and folders are listed for one account only.")
-                .nimbraText(.footnote)
-                .foregroundStyle(Color.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 13)
-                .padding(.top, 10)
-                .padding(.bottom, 8)
         }
     }
 
