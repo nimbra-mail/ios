@@ -18,6 +18,10 @@ import SwiftUI
 /// itself, in one container. Everything in them is placed by `TabBarGeometry` and
 /// `SpaceRow`, measured from the side reading starts on: the views themselves are laid out
 /// left to right, and each place is mirrored for a right-to-left language.
+///
+/// The button is on the right, or on the left if Settings › Appearance says so. The two
+/// shapes then change places, and the tabs, the Spaces and their names keep the order they
+/// are read in, + after the last Space.
 struct PhoneTabBarView: View {
     let bar: PhoneTabBar
     let tab: AppTab
@@ -47,6 +51,7 @@ struct PhoneTabBarView: View {
     @AppStorage("Bar.Held") private var hasHeld = false
     /// How many times it showed how.
     @AppStorage("Bar.HoldHints") private var hints = 0
+    @AppStorage(SpaceButtonSide.key) private var side = SpaceButtonSide.byDefault
     /// Once a run, and again after an account picked the longer way.
     @State private var canHint = true
     /// The Space VoiceOver is on, brought into view.
@@ -76,8 +81,8 @@ struct PhoneTabBarView: View {
             // Under the status bar.
             max(0, proxy.frame(in: .global).minY - 64).rounded()
         } action: { if bar.isShown { above = $0 } }
-        .overlay(alignment: isRTL ? .bottomLeading : .bottomTrailing) { howTo }
-        .overlay(alignment: isRTL ? .bottomLeading : .bottomTrailing) {
+        .overlay(alignment: isButtonOnLeft ? .bottomLeading : .bottomTrailing) { howTo }
+        .overlay(alignment: isButtonOnLeft ? .bottomLeading : .bottomTrailing) {
             if bar.content.stops > 1 { column }
         }
         .overlay(alignment: .bottomLeading) {
@@ -132,6 +137,9 @@ struct PhoneTabBarView: View {
 
     private var isRTL: Bool { direction == .rightToLeft }
 
+    /// Everything mirrored by a right-to-left language, the button's side is too.
+    private var isButtonOnLeft: Bool { isRTL != (side == .left) }
+
     private func content(width: CGFloat) -> PhoneTabBar.Content {
         let spaces = spaces
         return PhoneTabBar.Content(
@@ -141,13 +149,19 @@ struct PhoneTabBarView: View {
             stops: max(app.accountStops.count, 1),
             stop: app.accountStop,
             accountName: accountWidths.values.max() ?? 0,
-            above: above
+            above: above,
+            side: side
         )
     }
 
     /// `span` from the left of `container`.
     private func placed(_ span: BarSpan, in container: CGFloat) -> BarSpan {
         isRTL ? span.mirrored(in: container) : span
+    }
+
+    /// The same for the two shapes, which follow the button's side.
+    private func sided(_ span: BarSpan, in container: CGFloat) -> BarSpan {
+        isButtonOnLeft ? span.mirrored(in: container) : span
     }
 
     // MARK: The two shapes
@@ -201,7 +215,7 @@ struct PhoneTabBarView: View {
         .glassEffect(.regular.interactive(), in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
-        .offset(x: placed(span, in: geometry.width).x)
+        .offset(x: sided(span, in: geometry.width).x)
     }
 
     private func tabButton(_ item: TabBarItem, isOpen: Bool, width: CGFloat, _ progress: CGFloat) -> some View {
@@ -254,15 +268,17 @@ struct PhoneTabBarView: View {
         let span = geometry.spaces(progress)
         let late = TabBarGeometry.late(progress)
         // What the Spaces scroll in: all of the button, then all but +.
-        let list = BarSpan(x: 0, width: max(0, span.width - SpaceRow.addWidth * TabBarGeometry.unit(progress)))
-        let add = placed(BarSpan(x: span.width - SpaceRow.addWidth, width: SpaceRow.itemWidth), in: span.width)
+        let list = placed(BarSpan(x: 0, width: max(0, span.width - SpaceRow.addWidth * TabBarGeometry.unit(progress))), in: span.width)
         return ZStack(alignment: .topLeading) {
             spaceList(width: list.width)
                 .mask { edges(width: list.width, late: late) }
-                .offset(x: placed(list, in: span.width).x)
-            addButton
-                .opacity(late)
-                .offset(x: add.x)
+                .offset(x: list.x)
+            // Slides with the last Space, as a name comes in.
+            BarMorph(progress: bar.isOpen ? 1 : 0, x: bar.row.add) { motion in
+                addButton
+                    .opacity(TabBarGeometry.late(motion.progress))
+                    .offset(x: placed(BarSpan(x: motion.x, width: SpaceRow.itemWidth), in: span.width).x)
+            }
             buttonPicture
                 .opacity(TabBarGeometry.early(progress))
                 .offset(x: placed(BarSpan(x: 0, width: TabBarGeometry.height), in: span.width).x)
@@ -277,13 +293,13 @@ struct PhoneTabBarView: View {
         .simultaneousGesture(hold, isEnabled: !bar.isOpen && bar.content.stops > 1)
         .glassEffect(bar.isChoosing || bar.isBrowsing ? .identity : .regular.interactive(), in: .capsule)
         .scaleEffect(bar.isLifted ? 1.14 : 1, anchor: .bottom)
-        .overlay(alignment: isRTL ? .topLeading : .topTrailing) {
+        .overlay(alignment: isButtonOnLeft ? .topLeading : .topTrailing) {
             if othersUnread > 0, !bar.isChoosing, !bar.isBrowsing {
                 unreadBadge.opacity(TabBarGeometry.early(progress))
             }
         }
         .accessibilityElement(children: .contain)
-        .offset(x: placed(span, in: geometry.width).x)
+        .offset(x: sided(span, in: geometry.width).x)
     }
 
     private func spaceList(width: CGFloat) -> some View {
@@ -407,6 +423,7 @@ struct PhoneTabBarView: View {
                 let isPicked = shown == index + 1
                 let place = placed(BarSpan(x: SpaceRow.nameStart + CGFloat(index) * SpaceRow.faceWidth, width: SpaceRow.faceWidth), in: width)
                 Button {
+                    guard bar.takesTaps() else { return }
                     bar.pickStop(index + 1)
                     canHint = true
                     app.showAccount(account.id)
@@ -454,15 +471,15 @@ struct PhoneTabBarView: View {
     private var column: some View {
         let column = bar.column
         let isUp = bar.isChoosing
-        let side: Alignment = isRTL ? .bottomLeading : .bottomTrailing
+        let corner: Alignment = isButtonOnLeft ? .bottomLeading : .bottomTrailing
         return VStack(spacing: 0) {
             ForEach(Array(app.accountStops.enumerated().reversed()), id: \.offset) { stop, id in
                 columnRow(stop, account: id.flatMap { app.account($0) }, in: column)
             }
         }
         .padding(AccountColumn.inset)
-        .frame(width: column.width, height: column.height, alignment: side)
-        .frame(width: isUp ? column.width : TabBarGeometry.height, height: isUp ? column.height : TabBarGeometry.height, alignment: side)
+        .frame(width: column.width, height: column.height, alignment: corner)
+        .frame(width: isUp ? column.width : TabBarGeometry.height, height: isUp ? column.height : TabBarGeometry.height, alignment: corner)
         .clipShape(.rect(cornerRadius: TabBarGeometry.height / 2))
         .contentShape(.rect(cornerRadius: TabBarGeometry.height / 2))
         .glassEffect(.regular, in: .rect(cornerRadius: TabBarGeometry.height / 2))
@@ -484,7 +501,7 @@ struct PhoneTabBarView: View {
                 .foregroundStyle(Color.textPrimary)
                 .lineLimit(1)
                 .environment(\.layoutDirection, direction)
-                .frame(maxWidth: .infinity, alignment: isRTL ? .leading : .trailing)
+                .frame(maxWidth: .infinity, alignment: isButtonOnLeft ? .leading : .trailing)
                 let picture = Group {
                     if let account {
                         AccountAvatar(account: account, size: column.picture)
@@ -494,11 +511,11 @@ struct PhoneTabBarView: View {
                     }
                 }
                 .frame(width: column.picture, height: column.picture)
-                if isRTL { picture; name } else { name; picture }
+                if isButtonOnLeft { picture; name } else { name; picture }
             }
             // The pictures' middle is the button's.
-            .padding(isRTL ? .leading : .trailing, TabBarGeometry.height / 2 - AccountColumn.inset - column.picture / 2)
-            .padding(isRTL ? .trailing : .leading, AccountColumn.lead - AccountColumn.inset)
+            .padding(isButtonOnLeft ? .leading : .trailing, TabBarGeometry.height / 2 - AccountColumn.inset - column.picture / 2)
+            .padding(isButtonOnLeft ? .trailing : .leading, AccountColumn.lead - AccountColumn.inset)
             .frame(height: column.rowHeight)
             .background {
                 if isMarked { Capsule().fill(tint.wash) }
@@ -530,7 +547,7 @@ struct PhoneTabBarView: View {
                 .nimbraText(.subheadMedium)
                 .foregroundStyle(Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
-                .modifier(OverTheButton(direction: direction, isRTL: isRTL))
+                .modifier(OverTheButton(direction: direction, isOnLeft: isButtonOnLeft))
         }
     }
 
@@ -541,7 +558,10 @@ struct PhoneTabBarView: View {
     }
 
     private var addButton: some View {
-        Button { editing = .new(shows: true) } label: {
+        Button {
+            guard bar.takesTaps() else { return }
+            editing = .new(shows: true)
+        } label: {
             Icon(.plus, size: Self.glyphSize)
                 .foregroundStyle(bar.slide?.target == .add ? Color.textPrimary : Color.textSecondary)
                 .frame(width: SpaceRow.itemWidth, height: TabBarGeometry.height)
@@ -573,7 +593,7 @@ struct PhoneTabBarView: View {
     /// Another Space, not muted, has unread mail.
     private var unreadBadge: some View {
         SpaceUnreadDot(color: .accent, size: 10)
-            .offset(x: isRTL ? 2.5 : -2.5, y: 0.5)
+            .offset(x: isButtonOnLeft ? 2.5 : -2.5, y: 0.5)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -624,6 +644,7 @@ struct PhoneTabBarView: View {
         // The finger that held it lifts: the accounts stay up, to be tapped.
         guard !bar.isChoosing else { return }
         guard bar.isOpen else { return bar.open() }
+        guard bar.takesTaps() else { return }
         // The Space shown, on one of its accounts: all of them again.
         if index == bar.content.current, bar.content.stop != 0 {
             bar.pickStop(0)
@@ -656,9 +677,11 @@ struct PhoneTabBarView: View {
         DragGesture(minimumDistance: SpaceDrag.threshold, coordinateSpace: .named(Self.space))
             .updating($isDragging) { _, dragging, _ in dragging = true }
             .onChanged { value in
-                let x = isRTL ? geometry.width - value.location.x : value.location.x
+                let shape = sided(geometry.spaces(1), in: geometry.width)
+                let inShape = value.location.x - shape.x
+                let read = isRTL ? shape.width - inShape : inShape
                 let upright = abs(value.translation.height) > abs(value.translation.width)
-                bar.dragged(x: x - geometry.spaces(1).x, y: value.location.y, upright: upright)
+                bar.dragged(x: read, y: value.location.y, upright: upright)
             }
             .onEnded { value in
                 switch bar.dragEnded(velocity: isRTL ? -value.velocity.width : value.velocity.width) {
@@ -701,7 +724,7 @@ nonisolated private enum TabBarItem: Hashable {
 /// Words on glass over the round button, for a moment.
 private struct OverTheButton: ViewModifier {
     let direction: LayoutDirection
-    let isRTL: Bool
+    let isOnLeft: Bool
 
     func body(content: Content) -> some View {
         content
@@ -709,7 +732,7 @@ private struct OverTheButton: ViewModifier {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .glassEffect(.regular, in: .rect(cornerRadius: 22))
-            .frame(maxWidth: 300, alignment: isRTL ? .leading : .trailing)
+            .frame(maxWidth: 300, alignment: isOnLeft ? .leading : .trailing)
             .padding(.bottom, TabBarGeometry.height + 10)
             .fixedSize(horizontal: false, vertical: true)
             .allowsHitTesting(false)

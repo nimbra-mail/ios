@@ -30,9 +30,9 @@ nonisolated struct SpaceSlide: Equatable, Sendable {
     }
 
     private(set) var target: SpaceRow.Target?
-    /// + opens under the finger that pressed the button: it counts only once the finger has
-    /// been somewhere else.
-    private var hasLeftButton: Bool
+    /// The row opens under the finger that pressed the button: what comes there counts only
+    /// once the finger has been somewhere else.
+    private(set) var hasLeftButton: Bool
 
     init(current: Int, wasOpen: Bool) {
         target = .space(current)
@@ -44,9 +44,10 @@ nonisolated struct SpaceSlide: Equatable, Sendable {
         if case .space(let index) = target { index } else { nil }
     }
 
-    /// True when something else is under the finger now.
-    mutating func move(to next: SpaceRow.Target?) -> Bool {
-        if !hasLeftButton, next == .add { return false }
+    /// True when something else is under the finger now. `isOnButton`: it is where the round
+    /// button was.
+    mutating func move(to next: SpaceRow.Target?, isOnButton: Bool = false) -> Bool {
+        if !hasLeftButton, isOnButton, next != nil { return false }
         hasLeftButton = true
         guard next != target else { return false }
         target = next

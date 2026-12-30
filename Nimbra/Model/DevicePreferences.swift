@@ -25,6 +25,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     var inboxType: InboxType
     var accountColors: Bool
     var inboxZero: InboxZeroLook
+    var spaceButtonSide: SpaceButtonSide
     var swipes: Swipes
     var usageCounts: Bool
     /// The snooze time last picked, in minutes after midnight.
@@ -43,6 +44,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         static let inboxType = "inboxType"
         static let accountColors = "accountColors"
         static let inboxZero = "inboxZero"
+        static let spaceButtonSide = "spaceButtonSide"
         static let swipes = "swipes"
         static let swipeRight = "right"
         static let swipeLeft = "left"
@@ -67,6 +69,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         inboxType = defaults.string(forKey: InboxType.key).flatMap(InboxType.init(rawValue:)) ?? .standard
         accountColors = defaults.object(forKey: ListLook.accountColorsKey) as? Bool ?? ListLook.accountColorsByDefault
         inboxZero = defaults.string(forKey: InboxZeroLook.key).flatMap(InboxZeroLook.init(rawValue:)) ?? InboxZeroLook.byDefault
+        spaceButtonSide = defaults.string(forKey: SpaceButtonSide.key).flatMap(SpaceButtonSide.init(rawValue:)) ?? SpaceButtonSide.byDefault
         swipes = Swipes(defaults: defaults)
         usageCounts = defaults.object(forKey: UsageCounts.onKey) as? Bool ?? true
         snoozeTime = defaults.object(forKey: SnoozeDefaults.timeKey) as? Int ?? SnoozeDefaults.timeByDefault
@@ -82,6 +85,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         defaults.set(inboxType.rawValue, forKey: InboxType.key)
         defaults.set(accountColors, forKey: ListLook.accountColorsKey)
         defaults.set(inboxZero.rawValue, forKey: InboxZeroLook.key)
+        defaults.set(spaceButtonSide.rawValue, forKey: SpaceButtonSide.key)
         swipes.save(to: defaults)
         defaults.set(usageCounts, forKey: UsageCounts.onKey)
         defaults.set(snoozeTime, forKey: SnoozeDefaults.timeKey)
@@ -106,6 +110,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
             Key.inboxType: inboxType.rawValue,
             Key.accountColors: accountColors,
             Key.inboxZero: inboxZero.rawValue,
+            Key.spaceButtonSide: spaceButtonSide.rawValue,
             Key.swipes: [
                 Key.swipeRight: swipes.right.rawValue,
                 Key.swipeLeft: swipes.left.rawValue,
@@ -130,6 +135,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         if let value = Self.choice(object[Key.inboxType], InboxType.self) { out.inboxType = value }
         if let value = Self.bool(object[Key.accountColors]) { out.accountColors = value }
         if let value = Self.choice(object[Key.inboxZero], InboxZeroLook.self) { out.inboxZero = value }
+        if let value = Self.choice(object[Key.spaceButtonSide], SpaceButtonSide.self) { out.spaceButtonSide = value }
         if let swipes = object[Key.swipes] as? [String: Any] {
             if let value = Self.choice(swipes[Key.swipeRight], SwipeChoice.self) { out.swipes.right = value }
             if let value = Self.choice(swipes[Key.swipeLeft], SwipeChoice.self) { out.swipes.left = value }

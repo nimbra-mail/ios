@@ -23,6 +23,8 @@ final class PhoneTabBar {
         var accountName: CGFloat = 0
         /// The room over the bar.
         var above: CGFloat = 600
+        /// Where the round button is.
+        var side = SpaceButtonSide.right
     }
 
     /// On screen: a thread or a selection's actions take its place (`slidesTabBarAway`).
@@ -69,6 +71,7 @@ final class PhoneTabBar {
     private(set) var isLifted = false
 
     @ObservationIgnored private var drag: SpaceDrag?
+    @ObservationIgnored private var opened: ContinuousClock.Instant?
     /// The finger, in the open row and under the bar's top.
     @ObservationIgnored private var finger = CGPoint.zero
     @ObservationIgnored private var folding: Task<Void, Never>?
@@ -86,11 +89,17 @@ final class PhoneTabBar {
     /// The round button is there: it chooses the Space and the account.
     var hasAccounts: Bool { !content.names.isEmpty }
 
+    /// The round button is on the left: Settings says so, or a right-to-left language
+    /// mirrors the bar; not both.
+    func isButtonOnLeft(_ direction: LayoutDirection) -> Bool {
+        (direction == .rightToLeft) != (content.side == .left)
+    }
+
     /// The Space with its name and wash: the one under the finger, else the one shown.
     var named: Int { slide?.space ?? content.current }
 
     var row: SpaceRow {
-        SpaceRow(names: content.names, named: named, faces: showsFaces ? content.stops - 1 : 0, view: rowView)
+        SpaceRow(names: content.names, named: named, faces: showsFaces ? content.stops - 1 : 0, view: rowView, atEnd: content.side == .right)
     }
 
     /// The Space named shows its accounts to pick from: the one shown does. One only under
@@ -119,6 +128,14 @@ final class PhoneTabBar {
 
     // MARK: Opening
 
+    /// A second tap this soon was meant for the button: the row has only just come under it.
+    static let doubleTap: Duration = .milliseconds(400)
+
+    /// Whether a tap on the open row counts.
+    func takesTaps(now: ContinuousClock.Instant = .now) -> Bool {
+        opened.map { now - $0 >= Self.doubleTap } ?? true
+    }
+
     func open() {
         folding?.cancel()
         guard !isOpen, !content.names.isEmpty else { return }
@@ -128,6 +145,7 @@ final class PhoneTabBar {
         let row = row
         scroll.limit = row.limit
         scroll.jump(to: resting(on: content.current))
+        opened = .now
         withAnimation(Self.foldAnimation) { isOpen = true }
     }
 
@@ -393,10 +411,12 @@ final class PhoneTabBar {
         reveal(content.current)
     }
 
+    /// The finger's distance from the row's end by the screen's edge, where the button was.
+    private var fromEdge: CGFloat { content.side == .left ? finger.x : geometry.spaces(1).width - finger.x }
+
     /// Marks the account under the finger.
     private func mark() {
-        let inside = content.width - geometry.spaces(1).x - finger.x
-        let under = column.stop(inside: inside, y: finger.y)
+        let under = column.stop(inside: fromEdge, y: finger.y)
         guard under != marked else { return }
         withAnimation(Self.highlightAnimation) { marked = under }
         if under != nil { ticks += 1 }
@@ -405,7 +425,7 @@ final class PhoneTabBar {
     /// Finds what is under the finger.
     private func follow() {
         guard var moved = slide else { return }
-        guard moved.move(to: row.target(x: finger.x, y: finger.y, scroll: scroll.offset)) else {
+        guard moved.move(to: row.target(x: finger.x, y: finger.y, scroll: scroll.offset), isOnButton: fromEdge < TabBarGeometry.height) else {
             slide = moved
             return
         }
@@ -417,7 +437,8 @@ final class PhoneTabBar {
     /// A frame of the row moving by itself; false once it rests.
     private func step(_ seconds: TimeInterval) -> Bool {
         guard isOpen, drag != .scroll else { return false }
-        let push = slide == nil ? 0 : row.edgeSpeed(x: finger.x, scroll: scroll.offset)
+        // Not under the finger that only pressed the button.
+        let push = slide?.hasLeftButton != true ? 0 : row.edgeSpeed(x: finger.x, scroll: scroll.offset)
         let moves = scroll.step(seconds, push: push)
         guard slide != nil else { return moves }
         if push != 0 { follow() }

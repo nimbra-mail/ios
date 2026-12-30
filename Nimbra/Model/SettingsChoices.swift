@@ -208,6 +208,27 @@ nonisolated enum InboxZeroLook: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// The side of the phone's bar its round button is on (Settings › Appearance › Spaces
+/// button), for the thumb that reaches it. A right-to-left language mirrors it with the rest
+/// of the bar. Kept on this device.
+nonisolated enum SpaceButtonSide: String, CaseIterable, Identifiable, Sendable {
+    case left
+    case right
+
+    var id: Self { self }
+
+    /// The `@AppStorage` key.
+    static let key = "SpaceButtonSide"
+    static let byDefault = SpaceButtonSide.right
+
+    var label: LocalizedStringResource {
+        switch self {
+        case .left: LocalizedStringResource("Left", comment: "Settings › Appearance › Spaces button: on the left of the bar.")
+        case .right: LocalizedStringResource("Right", comment: "Settings › Appearance › Spaces button: on the right of the bar.")
+        }
+    }
+}
+
 /// The inboxes, or the user's own folders and labels too, as on the Mac: what the app
 /// icon's number counts (`Preferences.badgeAllFolders`) and what new mail notifies
 /// (`Preferences.notifyAllFolders`).

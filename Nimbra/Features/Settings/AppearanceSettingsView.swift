@@ -4,7 +4,7 @@ import SwiftUI
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app)
 /// and its colours, what Inbox zero shows (the sun and the moon, or Classic),
 /// the layout (the size of mail text, Inbox type, the order of a conversation, the subject's
-/// line in a list, account colours, senders' pictures) and how mail is shown: its original
+/// line in a list, account colours, the side of the bar's Spaces button, senders' pictures) and how mail is shown: its original
 /// formatting, dark emails, remote images, and when a thread counts as read.
 struct AppearanceSettingsView: View {
     @Environment(AppModel.self) private var app
@@ -13,6 +13,7 @@ struct AppearanceSettingsView: View {
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
     @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
     @AppStorage(InboxZeroLook.key) private var inboxZero = InboxZeroLook.byDefault
+    @AppStorage(SpaceButtonSide.key) private var spaceButtonSide = SpaceButtonSide.byDefault
 
     var body: some View {
         SettingsScreen(title: Text("Appearance")) {
@@ -51,6 +52,12 @@ struct AppearanceSettingsView: View {
                 // Only a list of several accounts has rows to tell apart.
                 if app.accounts.count > 1 {
                     SettingsToggleRow(title: Text("Account colors"), icon: .users, isOn: $accountColors)
+                }
+                if hasSpaceButton {
+                    SettingsMenuRow(
+                        title: Text("Spaces button", comment: "Settings › Appearance: which side of the bar the round button for the Spaces is on, Left or Right."), icon: .layers,
+                        options: SpaceButtonSide.allCases, selection: $spaceButtonSide
+                    ) { Text($0.label) }
                 }
                 NavigationLink(value: SettingsRoute.profilePictures) {
                     ListRow(Text("Profile Pictures"), icon: .user) {
@@ -93,6 +100,11 @@ struct AppearanceSettingsView: View {
             }
             GroupFootnote("Original formatting shows mail as its sender designed it. Images can tell senders you opened their mail; tracking pixels are never loaded. Senders you trust can always load theirs. Turn off images in reader mode for plain reading: an email with images can still show them.")
         }
+    }
+
+    /// The iPhone's bar has its round button (`MainTabView`).
+    private var hasSpaceButton: Bool {
+        UIDevice.current.userInterfaceIdiom == .phone && (app.hasSpaces || app.accounts.count > 1)
     }
 
     /// The sides each colour tile shows: both while Theme follows the iPhone.

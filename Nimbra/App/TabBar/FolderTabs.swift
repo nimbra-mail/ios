@@ -51,7 +51,7 @@ struct FolderTabs: View {
         .glassEffect(bar.isBrowsing ? .identity : .regular.interactive(), in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityHidden(bar.isBrowsing)
-        .offset(x: placed(span, in: geometry.width).x)
+        .offset(x: (bar.isButtonOnLeft(direction) ? span.mirrored(in: geometry.width) : span).x)
     }
 
     private func placed(_ span: BarSpan, in container: CGFloat) -> BarSpan {

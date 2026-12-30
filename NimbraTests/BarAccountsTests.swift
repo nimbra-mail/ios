@@ -99,6 +99,19 @@ struct BarAccountsTests {
         #expect(bar.dragEnded(velocity: 0) == .stop(2))
     }
 
+    @Test func onTheLeftTheColumnRisesFromTheButtonToo() {
+        let bar = PhoneTabBar()
+        bar.update(.init(width: 362, names: [60, 60], current: 0, stops: 3, side: .left))
+        let button: CGFloat = 31
+        bar.dragged(x: button, y: 20, upright: true)
+        #expect(bar.marked == 0)
+        bar.dragged(x: button, y: -70, upright: true)
+        #expect(bar.marked == 2)
+        // Far to the right, away from it.
+        bar.dragged(x: 260, y: -70, upright: true)
+        #expect(bar.dragEnded(velocity: 0) == .cancel)
+    }
+
     @Test func aFingerThatWentAwayPicksNothing() {
         let bar = bar(stops: 3)
         bar.rise()

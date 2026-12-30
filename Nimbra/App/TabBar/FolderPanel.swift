@@ -27,7 +27,7 @@ struct FolderPanel: View {
         let isUp = bar.isBrowsing
         let width = min(geometry.width, Self.widest)
         let closed = geometry.tabs(0).width
-        let side: Alignment = !geometry.hasSpaces ? .bottom : direction == .rightToLeft ? .bottomTrailing : .bottomLeading
+        let side: Alignment = !geometry.hasSpaces ? .bottom : bar.isButtonOnLeft(direction) ? .bottomTrailing : .bottomLeading
         let shape = RoundedRectangle(cornerRadius: isUp ? Self.corner : TabBarGeometry.height / 2, style: .continuous)
         content
             .frame(width: width)
