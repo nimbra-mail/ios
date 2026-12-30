@@ -283,6 +283,61 @@ struct NotificationsTests {
         #expect(notifier.badge == 0)
     }
 
+    /// Three unread in the inbox, one marked done: what Undo starts from. The engine counts
+    /// the inbox again when the server takes a change, not when it waits offline.
+    private func threeUnreadThenDone(_ outcome: ActionOutcome = .done) async throws -> (AppModel, FakeEngine, FakeNotifier, AppModel.Removal) {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { state in
+            state.cached[ListingKey(account: "i1", mailbox: .inbox)] = ["a", "b", "c"].map { Fixture.row($0, unread: true) }
+        }
+        count(3, in: engine)
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        #expect(app.inboxUnread("i1") == 3)
+        if outcome == .done { count(2, in: engine) }
+        engine.state.withLock { $0.outcome = outcome }
+        let removal = try #require(await app.markDoneFromThread(MailThread.ID(account: "i1", thread: "a")))
+        return (app, engine, notifier, removal)
+    }
+
+    private func count(_ unread: UInt32, in engine: FakeEngine) {
+        engine.state.withLock { state in
+            state.counts["i1"] = [LabelCount(labelId: "INBOX", unread: unread, total: unread)]
+            state.badge = unread
+        }
+    }
+
+    @Test func undoOfDoneCountsTheThreadAgain() async throws {
+        let (app, engine, notifier, removal) = try await threeUnreadThenDone()
+        #expect(app.inboxUnread("i1") == 2)
+        #expect(notifier.badge == 2)
+        count(3, in: engine)
+        await app.undo(removal)
+        #expect(app.inboxUnread("i1") == 3)
+        #expect(notifier.badge == 3)
+    }
+
+    @Test func undoOfflineCountsTheThreadAgain() async throws {
+        let (app, engine, _, removal) = try await threeUnreadThenDone()
+        engine.state.withLock { $0.outcome = .queued }
+        await app.undo(removal)
+        #expect(app.inboxUnread("i1") == 3)
+    }
+
+    @Test func undoOfADoneThatNeverWentOutLeavesTheCount() async throws {
+        let (app, _, _, removal) = try await threeUnreadThenDone(.queued)
+        #expect(app.inboxUnread("i1") == 3)
+        await app.undo(removal)
+        #expect(app.inboxUnread("i1") == 3)
+    }
+
+    @Test func aRefusedUndoLeavesTheCount() async throws {
+        let (app, engine, _, removal) = try await threeUnreadThenDone()
+        engine.fail("apply", with: .Failed(message: "No."))
+        await app.undo(removal)
+        #expect(app.inboxUnread("i1") == 2)
+    }
+
     @Test func doneFromANotificationWakesWhatIsDueThenArchives() async {
         let engine = FakeEngine(accounts: [Fixture.imap])
         engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a"), Fixture.row("b")] }
