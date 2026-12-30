@@ -9,6 +9,7 @@ struct LabelsSheet: View {
     let request: LabelRequest
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @State private var height: CGFloat = 320
     @State private var labelEdit: LabelEdit?
 
     var body: some View {
@@ -63,12 +64,12 @@ struct LabelsSheet: View {
                     .padding(.horizontal, 4)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        // As tall as 15 · Labels draws it (538 of 874 pt), and all of the screen for many labels.
-        .presentationDetents([.fraction(0.62), .large])
+        .sheetFits(height)
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.surfaceRaised)
         .labelEditing($labelEdit)
