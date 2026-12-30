@@ -17,8 +17,13 @@ extension AppModel {
 
     /// The threads a list shows, in its order: the Inbox's as its filter lets through.
     func selectableThreads(in key: ListingKey) -> [MailThread] {
-        let threads = listings[key]?.threads ?? []
-        return key == inboxKey ? inboxFilter.apply(threads) : threads
+        if let sender = selection?.sender, selection?.key == key {
+            return members(of: sender, in: key, previous: groupRows[SenderGroupRef(key: key, sender: sender)] ?? [])
+        }
+        // A group's row is not picked, nor what is in it.
+        return entries(in: key, threads: shownThreads(in: key)).compactMap { entry in
+            if case .thread(let thread) = entry { thread } else { nil }
+        }
     }
 
     /// What is picked and still listed, in the list's order.
@@ -39,8 +44,8 @@ extension AppModel {
     }
 
     /// Starts selecting in `key`, with `id` picked (a row's Select).
-    func beginSelecting(in key: ListingKey, with id: MailThread.ID? = nil) {
-        selection = ThreadSelection(key: key, ids: id.map { [$0] } ?? [], anchor: id)
+    func beginSelecting(in key: ListingKey, with id: MailThread.ID? = nil, sender: String? = nil) {
+        selection = ThreadSelection(key: key, ids: id.map { [$0] } ?? [], anchor: id, sender: sender)
     }
 
     /// Cancel, Escape, or an action taken: nothing is picked any more.
@@ -80,14 +85,38 @@ extension AppModel {
     func selectAll() async {
         guard let key = selection?.key else { return }
         var picked = pickAll(in: key)
-        while picked < Self.selectAllMost, listings[key]?.nextPage != nil {
-            await loadMoreListing(key)
-            // Changed meanwhile: what the person did since wins.
-            guard selection?.key == key, selection?.ids.count == picked else { return }
-            let before = picked
-            picked = pickAll(in: key)
-            // Nothing more came (offline, or the page failed): stop rather than ask again.
-            if picked == before { break }
+        if let sender = selection?.sender {
+            let ref = SenderGroupRef(key: key, sender: sender)
+            while picked < Self.selectAllMost, hasOlderMail(ref) {
+                // A page already on its way is waited for: asking meanwhile does nothing.
+                while selection?.key == key, groupSearches[ref]?.isLoading == true {
+                    do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                }
+                guard selection?.key == key, selection?.ids.count == picked else { return }
+                wakeOlderMail(ref)
+                let asked = groupSearches[ref]?.ask.map(\.next)
+                await loadOlderMail(ref)
+                guard selection?.key == key, selection?.ids.count == picked else { return }
+                picked = pickAll(in: key)
+                // No page further than before (offline, or it failed): stop.
+                if groupSearches[ref]?.ask.map(\.next) == asked { break }
+            }
+        } else {
+            var asked = Set([listings[key]?.nextPage].compactMap(\.self))
+            while picked < Self.selectAllMost, listings[key]?.nextPage != nil {
+                let loaded = listings[key]?.threads.count ?? 0
+                // Those in groups, or that the Unread filter hides, are not picked, but they
+                // count: else all of the mailbox loads.
+                if loaded >= Self.selectAllMost { break }
+                await loadMoreListing(key)
+                // Changed meanwhile: what the person did since wins.
+                guard selection?.key == key, selection?.ids.count == picked else { return }
+                picked = pickAll(in: key)
+                // No mail and no new page (offline, or it failed): stop rather than ask again.
+                // A page may add no row to pick, all of it in groups.
+                let isNewPage = listings[key]?.nextPage.map { asked.insert($0).inserted } ?? false
+                if listings[key]?.threads.count ?? 0 <= loaded, !isNewPage { break }
+            }
         }
         if picked >= Self.selectAllMost {
             show(Toast(icon: .check, text: String(localized: "Selected the first \(Self.selectAllMost).")))

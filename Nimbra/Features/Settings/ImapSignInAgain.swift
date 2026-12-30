@@ -6,9 +6,12 @@ import SwiftUI
 /// 10 · IMAP setup asks for it. A Fastmail account whose API token was revoked or expired
 /// takes a new token instead, and another JMAP account its password or an API key
 /// (`updateJmapToken` for both). A refused password or token
-/// keeps the old one and says so here.
+/// keeps the old one and says so here. Also the first sign-in of an account that came from a
+/// computer (`isFirst`, `ReconnectSignInSheet`).
 struct ImapSignInAgain: View {
     let account: Account
+    /// Its first sign-in on this iPhone (it came from a computer): nothing stopped working.
+    var isFirst = false
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var password = ""
@@ -18,7 +21,7 @@ struct ImapSignInAgain: View {
     @FocusState private var focus: SecretFocus?
 
     var body: some View {
-        SectionHeader("SIGN IN AGAIN")
+        if !isFirst { SectionHeader("SIGN IN AGAIN") }
         GroupCard {
             FieldRow(label, divider: false) {
                 SecretField(
@@ -53,12 +56,18 @@ struct ImapSignInAgain: View {
             GroupCard {
                 NoticeRow(
                     icon: .key, iconColor: .accent,
-                    text: Text("Fastmail stopped taking this account’s API token. Make a new one with Mail access, and Email submission so Nimbra can send."),
+                    text: isFirst
+                        ? Text("Fastmail signs in with an API token, not your password. Make one in Fastmail’s settings and give it Mail access, and Email submission so Nimbra can send.")
+                        : Text("Fastmail stopped taking this account’s API token. Make a new one with Mail access, and Email submission so Nimbra can send."),
                     textColor: .textSecondary,
                     link: (title: "Make an API token", label: "Make an API token in Fastmail’s settings", url: ImapSetup.fastmailTokens)
                 )
             }
             GroupFootnote("The token is kept in the Keychain on this iPhone.")
+        } else if isFirst {
+            GroupFootnote(account.kind == .jmap
+                ? "This server has JMAP. Sign in with your password, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone."
+                : "With two-step sign-in on, use an app password. It is kept in the Keychain on this iPhone.")
         } else if account.kind == .jmap {
             GroupFootnote("The server stopped taking this account’s password. Enter it again, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone.")
         } else {

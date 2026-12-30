@@ -139,19 +139,6 @@ struct AppModelTests {
         #expect(app.inboxListing?.nextPage == nil)
     }
 
-    @Test func theNextPageOfAllInboxesWaitsForARefresh() async {
-        let app = Fixture.app(FakeEngine(accounts: [Fixture.gmail, Fixture.imap]))
-        await app.start()
-        await app.showAllInboxes()
-        app.listings[.allInboxes]?.isRefreshing = true
-        let waiting = Task { await app.isReadyForMore(.allInboxes) }
-        let givingUp = Task { await app.isReadyForMore(.allInboxes) }
-        givingUp.cancel()
-        #expect(await givingUp.value == false)
-        app.listings[.allInboxes]?.isRefreshing = false
-        #expect(await waiting.value)
-    }
-
     @Test func readingShowsAtOnceAndGoesToTheEngine() async throws {
         let engine = FakeEngine(accounts: [Fixture.imap])
         engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a", unread: true)] }

@@ -69,6 +69,12 @@ struct MainTabView: View {
             .window(leadingInset: proxy.safeAreaInsets.leading, trailingInset: proxy.safeAreaInsets.trailing)
         } action: { toastAlignment = $0 }
         .modifier(KeepsFolder(isOn: !usesFloatingSidebar, bar: bar, list: $navigation.list))
+        // The Inbox lists another inbox, or every account's lists are another Space's: a group
+        // left open in the one before goes.
+        .onChange(of: app.inboxKey) { _, key in navigation.leaveInboxGroup(for: key) }
+        .onChange(of: app.activeSpace) {
+            if navigation.listGroup?.key.isEveryAccount == true { navigation.listGroup = nil }
+        }
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
         // when the tap started the app and the tabs are only now on screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in

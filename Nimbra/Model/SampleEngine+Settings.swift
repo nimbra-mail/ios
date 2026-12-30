@@ -12,6 +12,7 @@ nonisolated struct SampleSettings {
         if DemoLaunch.string("ReaderImages") == "off" { preferences.readerImages = false }
         if DemoLaunch.bool("BadgeAllFolders") { preferences.badgeAllFolders = true }
         if DemoLaunch.bool("NotifyAllFolders") { preferences.notifyAllFolders = true }
+        if DemoLaunch.bool("GroupBySender") { preferences.groupBySender = true }
         return preferences
     }()
     var signatures: [SignatureInfo] = [

@@ -9,6 +9,8 @@ nonisolated struct ThreadSelection: Equatable, Sendable {
     var ids: Set<MailThread.ID> = []
     /// The last row picked or unpicked, where Shift extends from.
     var anchor: MailThread.ID?
+    /// Picking inside an open group: whose.
+    var sender: String?
 }
 
 /// What an action on many conversations does (`AppModel+BulkActions`): one change, sent a
@@ -121,6 +123,8 @@ nonisolated struct BulkItem: Sendable {
     let thread: MailThread
     /// The listings it was in, and where.
     let places: [ListingKey: Int]
+    /// The open groups that found it beyond their list.
+    var found: [SenderGroupRef] = []
 
     var id: MailThread.ID { thread.id }
 }

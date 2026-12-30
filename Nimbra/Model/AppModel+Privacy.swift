@@ -20,6 +20,7 @@ extension AppModel {
         // Nothing is kept now, so no inbox is known to be empty until it is listed again.
         for account in allAccounts { firstSyncStore.forget(account.id) }
         listings = [:]
+        forgetSenderGroups()
         opened = [:]
         blockedSenders = [:]
         unreadable = []

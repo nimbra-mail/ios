@@ -105,6 +105,30 @@ struct MailboxNavigationTests {
         #expect(navigation.mailbox == nil)
     }
 
+    @Test func aGroupBesideTheThreadGoesWithItsList() {
+        let done = ListingKey(account: "g1", mailbox: .done)
+        let trash = ListingKey(account: "g1", mailbox: .trash)
+        let group = SenderGroupRef(key: done, sender: "news@shop.example.com")
+        let thread = MailThread.ID(account: "g1", thread: "t1")
+        var navigation = MailboxNavigation()
+        navigation.list = .listing(done)
+        navigation.listGroup = group
+        navigation.readerThread = thread
+        // Picking a thread keeps the group open under it.
+        #expect(navigation.listGroup == group)
+        #expect(navigation.readerThread == thread)
+        navigation.list = .listing(trash)
+        #expect(navigation.listGroup == nil)
+        #expect(navigation.mailboxPath == [.mailbox(trash)])
+
+        navigation.list = .inbox
+        let inInbox = SenderGroupRef(key: ListingKey(account: "g1", mailbox: .inbox), sender: "news@shop.example.com")
+        navigation.listGroup = inInbox
+        #expect(navigation.inboxGroup == inInbox)
+        navigation.list = .listing(trash)
+        #expect(navigation.inboxGroup == nil)
+    }
+
     @Test func theScheduledListFollowsBetweenTheTabsAndTheSidebar() {
         let scheduled = ScheduledList(account: "g1")
         let key = ListingKey(account: "g1", mailbox: .sent)

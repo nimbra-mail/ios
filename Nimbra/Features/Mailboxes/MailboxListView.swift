@@ -33,6 +33,7 @@ struct MailboxListView: View {
     /// Beside a thread (iPad, Duo): no tabs under the list, so the selection's bar sits at
     /// its foot.
     @Environment(\.selectThread) private var selectThread
+    @Environment(\.pushesMailboxPages) private var pushesMailboxPages
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
 
@@ -59,6 +60,7 @@ struct MailboxListView: View {
                         switch page {
                         case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, portraitPath.wrappedValue.contains(.gatekeeper))
                         case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
+                        case .senderGroup(let ref): SenderGroupView(ref: ref)
                         case .mailbox, .scheduled, .templates: EmptyView()
                         }
                     }
@@ -68,7 +70,7 @@ struct MailboxListView: View {
             .environment(portraitHeader)
             .overlay(alignment: .top) {
                 Group {
-                    if app.isSelecting(in: key), portraitPath.wrappedValue.isEmpty {
+                    if app.isSelecting(in: key), portraitPath.wrappedValue.isEmpty || app.selection?.sender != nil {
                         SelectionHeaderRow()
                             .transition(.opacity)
                     } else {
@@ -111,7 +113,12 @@ struct MailboxListView: View {
     private var list: some View {
         let listing = app.listings[key]
         let threads = listing?.threads ?? []
+        let toSignIn = app.accountsToSignIn(for: key)
         ScrollView {
+            if key.mailbox == .inbox, toSignIn.isEmpty {
+                SignedOutCard(key: key)
+                    .padding(.top, 8)
+            }
             GatekeeperLine(key: key, overZero: threads.isEmpty && listing?.isListed == true)
                 .padding(.top, 8)
             if !threads.isEmpty {
@@ -122,7 +129,11 @@ struct MailboxListView: View {
                             .padding(.top, 8)
                             .padding(.bottom, 4)
                     }
-                    ForEach(groups(threads)) { group in
+                    let entries = app.entries(in: key, threads: threads)
+                    let grouped = Dictionary(entries.compactMap { entry in
+                        if case .group = entry { (entry.id, entry) } else { nil }
+                    }, uniquingKeysWith: { first, _ in first })
+                    ForEach(groups(entries.map(\.thread))) { group in
                         Text(verbatim: group.title)
                             .nimbraText(.overline)
                             .foregroundStyle(Color.textFaint)
@@ -132,10 +143,18 @@ struct MailboxListView: View {
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
+                            if case .group(let sender, let members) = grouped[thread.id] {
+                                SenderGroupLink(key: key, sender: sender, threads: members, pushesPage: usesMailboxPath || pushesMailboxPages)
+                                    .environment(\.listsEveryAccount, key.isEveryAccount)
+                            } else {
+                                MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
+                            }
                         }
                     }
-                    MorePages(key: key)
+                    if listing?.nextPage != nil {
+                        ListEnd(key: key, rows: entries.count) { await app.loadMoreListing(key) }
+                            .padding(.vertical, 16)
+                    }
                 }
                 .padding(.horizontal, listInset)
                 .padding(.bottom, 24)
@@ -149,6 +168,9 @@ struct MailboxListView: View {
                     EmptyMailboxView(mailbox: key.mailbox, name: title)
                         .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
                 }
+            } else if !toSignIn.isEmpty {
+                SignInList(accounts: toSignIn)
+                    .transition(.opacity)
             } else if listing?.isUnavailable == true {
                 MessagesUnavailable { await app.refreshListing(key) }
             } else {
@@ -159,12 +181,14 @@ struct MailboxListView: View {
                     .transition(.opacity)
             }
         }
+        .wakesListEnd()
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: inboxZeroPull ?? $pulled) {
             let before = Set(app.listings[key]?.threads.map(\.id) ?? [])
             await app.refreshListing(key)
             return (app.listings[key]?.threads ?? []).count { !before.contains($0.id) }
         }
+        .senderGroupAlerts(key)
         .snoozesThread($snoozing, app: app)
         // MARK: Selection: the actions' bar where the tab bar was (at the list's foot beside a thread).
         .selectsThreads(in: key, sitsOnTabBar: selectThread == nil)
@@ -197,6 +221,11 @@ struct MailboxListView: View {
                 }
             }
             await app.showListing(key)
+        }
+        // An account signed in to from here: its mail comes in (a sign-in refreshes inboxes only).
+        .onChange(of: app.signedOutAccounts(in: key).count) { before, now in
+            guard now < before, key.mailbox != .inbox else { return }
+            Task { await app.refreshListing(key) }
         }
         .labelEditing($labelEdit)
         .sheet(item: $labelling) { LabelsSheet(request: $0) }

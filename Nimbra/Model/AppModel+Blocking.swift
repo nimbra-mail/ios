@@ -43,12 +43,14 @@ extension AppModel {
         }
         let from = source(of: id)
         let before = (listings, opened, searchResults, waitingMail)
+        let found = foundCopies(of: id)
         remove(id)
         let done: Void? = await engine(for: id.account, report: true) {
             try $0.blockSender(accountId: id.account, address: person.email, threadId: id.thread, from: from)
         }
         guard done != nil else {
             (listings, opened, searchResults, waitingMail) = before
+            giveBack(found)
             forgetLeft(id)
             return
         }

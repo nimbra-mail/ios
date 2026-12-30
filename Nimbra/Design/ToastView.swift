@@ -99,12 +99,12 @@ struct ToastView: View {
 
     @ViewBuilder
     private var actions: some View {
-        // Cancel, quieter than Undo beside it (Figma: Action queue · Toast).
+        // Stop, quieter than Undo beside it (Figma: Action queue · Toast).
         if let cancel = toast.cancel {
             Button {
                 act(cancel)
             } label: {
-                Text(cancel.title)
+                Text(toast.title(of: cancel))
                     .nimbraText(.subheadMedium)
                     .fixedSize()
                     .foregroundStyle(Color.textSecondary)
@@ -119,7 +119,7 @@ struct ToastView: View {
             Button {
                 act(action)
             } label: {
-                Text(action.title)
+                Text(toast.title(of: action))
                     .nimbraText(.subheadMedium)
                     .fixedSize()
                     .foregroundStyle(Color.accent)
@@ -157,11 +157,17 @@ private struct CountdownBar: View {
     }
 }
 
-private extension Toast.Action {
-    var title: LocalizedStringKey {
-        switch self {
+extension Toast {
+    /// The words on `action`'s button. While an action on many conversations runs, Undo
+    /// stands beside Stop and has words of its own: several languages say "Cancel" and
+    /// "Undo" with one word.
+    func title(of action: Action) -> LocalizedStringResource {
+        switch action {
+        case .undo where progress != nil:
+            LocalizedStringResource("toast-undo-all", defaultValue: "Undo", comment: "The notice of an action on many conversations while it runs: stops it and reverses all it did. Beside “toast-stop”, so the two must read differently.")
         case .undoSend, .undo: "Undo"
-        case .cancel: "Cancel"
+        case .cancel:
+            LocalizedStringResource("toast-stop", defaultValue: "Stop", comment: "The notice of an action on many conversations while it runs: stops what has not gone out yet. Beside “toast-undo-all”, so the two must read differently.")
         }
     }
 }

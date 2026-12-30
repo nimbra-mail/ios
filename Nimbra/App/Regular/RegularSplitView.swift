@@ -43,9 +43,14 @@ struct RegularSplitView: View {
     }
 
     /// The list's first thread. None over Gatekeeper: a mail nobody tapped would open, and be
-    /// marked read, as each sender is answered.
+    /// marked read, as each sender is answered. Nor one in a group, whose row is not listed.
     private var firstPreview: MailThread.ID? {
-        navigation.showsGatekeeper ? nil : app.threads(in: list).first?.id
+        guard !navigation.showsGatekeeper else { return nil }
+        let threads = app.threads(in: list)
+        guard let key = app.listingKey(list) else { return threads.first?.id }
+        return app.entries(in: key, threads: threads).lazy.compactMap { entry in
+            if case .thread(let thread) = entry { thread.id } else { nil }
+        }.first
     }
 
     /// Fullscreen only while there is a thread to show. The list is available even
@@ -77,11 +82,17 @@ struct RegularSplitView: View {
         .onChange(of: app.threads(in: list).map(\.id), initial: true) { previous, ids in
             // A reader carried from another layout can arrive before its list has loaded.
             // A thread that leaves a loaded list, on the other hand, gives way to the next.
-            if let thread = navigation.readerThread, !ids.contains(thread), !app.isLoading(list),
+            if let thread = navigation.readerThread, !app.isShown(thread, in: list), !app.isLoading(list),
                previous.contains(thread) || app.thread(thread) == nil {
                 navigation.readerThread = nil
             }
             if previewThread.map({ !ids.contains($0) }) ?? true { previewThread = firstPreview }
+        }
+        // The Inbox lists another inbox, or every account's lists are another Space's: a group
+        // left open in the one before goes.
+        .onChange(of: app.inboxKey) { _, key in navigation.leaveInboxGroup(for: key) }
+        .onChange(of: app.activeSpace) {
+            if navigation.listGroup?.key.isEveryAccount == true { navigation.listGroup = nil }
         }
         // Back to the inbox from Gatekeeper, with no thread left open.
         .onChange(of: navigation.showsGatekeeper) { _, shows in
@@ -231,7 +242,7 @@ struct RegularSplitView: View {
     private var listColumn: some View {
         ListColumn(
             list: list, selection: selection, pulled: $pulled, isSidebarHidden: !isSidebarDocked,
-            sidebarButton: sidebarButton, showsGatekeeper: $navigation.showsGatekeeper
+            sidebarButton: sidebarButton, showsGatekeeper: $navigation.showsGatekeeper, senderGroup: $navigation.listGroup
         )
     }
 

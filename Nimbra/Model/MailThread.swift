@@ -35,6 +35,8 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
     /// the engine said.
     var senders: [Person] = []
     var recipients: [Person] = []
+    /// Whom the account's own messages here went to, as the engine groups by.
+    var writtenTo: [String] = []
     /// Its messages, oldest first, once read. Empty in a listing.
     var messages: [Message]
     /// The messages it sets aside where it is open, oldest first: in Trash or Spam
@@ -97,6 +99,7 @@ nonisolated struct MailThread: Identifiable, Hashable, Sendable {
         isDraft = row.draft
         senders = row.senders.map(Person.init)
         recipients = row.recipients.map(Person.init)
+        writtenTo = row.writtenTo
     }
 
     var latest: Message? { messages.last }

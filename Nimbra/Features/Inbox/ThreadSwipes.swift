@@ -67,7 +67,7 @@ enum ThreadSwipes {
                 Task { await app.markRead(id) }
             }
         case .unread:
-            SwipeAction(id: "read", icon: .mailDot, title: "Unread", accessibilityName: "Mark as unread", role: .read) {
+            SwipeAction(id: "read", icon: .mailDot, title: "thread-unread", accessibilityName: "Mark as unread", role: .read) {
                 Task { await app.markUnread(id) }
             }
         case .star:
