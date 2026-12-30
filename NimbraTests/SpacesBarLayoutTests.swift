@@ -126,6 +126,17 @@ struct SpacesBarLayoutTests {
         #expect(row.edgeSpeed(x: row.view + 20, scroll: 0) == 0)
     }
 
+    @Test func withTheButtonOnTheLeftAddIsBeforeTheSpaces() {
+        let row = SpaceRow(names: Array(repeating: 60, count: 8), named: 0, view: 244, addsFirst: true)
+        #expect(row.target(x: -10, y: 20, scroll: 0) == .add)
+        #expect(row.target(x: 10, y: 20, scroll: 0) == .space(0))
+        #expect(row.target(x: row.view + 40, y: 20, scroll: row.limit) == .space(7))
+        // On + it stands still; past the other end it goes on.
+        #expect(row.edgeSpeed(x: -10, scroll: 50) == 0)
+        #expect(row.edgeSpeed(x: 10, scroll: 50) < 0)
+        #expect(row.edgeSpeed(x: row.view + 20, scroll: 0) > 0)
+    }
+
     // MARK: Scrolling
 
     /// A minute of frames at most, until it rests.

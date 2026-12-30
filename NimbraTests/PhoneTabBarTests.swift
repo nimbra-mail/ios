@@ -61,6 +61,22 @@ struct PhoneTabBarTests {
         #expect(bar.dragEnded(velocity: 0) == .pick(1))
     }
 
+    @Test func onTheLeftTheButtonOpensUnderTheFingerToo() {
+        let bar = PhoneTabBar()
+        bar.update(.init(width: 362, names: [60, 60, 60], current: 1, side: .left))
+        // The button's middle, where + comes: it counts only once the finger went elsewhere.
+        let button = 31 - SpaceRow.addWidth
+        bar.dragged(x: button, y: 31)
+        #expect(bar.isOpen)
+        #expect(bar.named == 1)
+        bar.dragged(x: button + 2, y: 31)
+        #expect(bar.dragEnded(velocity: 0) == .stay)
+        bar.fold()
+        bar.dragged(x: button, y: 31)
+        bar.dragged(x: middle(of: 2, in: bar), y: 31)
+        #expect(bar.dragEnded(velocity: 0) == .pick(2))
+    }
+
     @Test func aSlideTakenAwayPicksNothing() {
         let bar = bar()
         bar.dragged(x: 261, y: 31)

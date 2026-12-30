@@ -23,6 +23,8 @@ final class PhoneTabBar {
         var accountName: CGFloat = 0
         /// The room over the bar.
         var above: CGFloat = 600
+        /// Where the round button is.
+        var side = SpaceButtonSide.right
     }
 
     /// On screen: a thread or a selection's actions take its place (`slidesTabBarAway`).
@@ -67,7 +69,7 @@ final class PhoneTabBar {
     var named: Int { slide?.space ?? content.current }
 
     var row: SpaceRow {
-        SpaceRow(names: content.names, named: named, faces: showsFaces ? content.stops - 1 : 0, view: rowView)
+        SpaceRow(names: content.names, named: named, faces: showsFaces ? content.stops - 1 : 0, view: rowView, addsFirst: content.side == .left)
     }
 
     /// The Space named shows its accounts to pick from: the one shown does. One only under
@@ -317,7 +319,8 @@ final class PhoneTabBar {
 
     /// Marks the account under the finger.
     private func mark() {
-        let inside = content.width - geometry.spaces(1).x - finger.x
+        // From the screen's edge, where + is in the open row.
+        let inside = content.side == .left ? finger.x + SpaceRow.addWidth : geometry.spaces(1).width - finger.x
         let under = column.stop(inside: inside, y: finger.y)
         guard under != marked else { return }
         withAnimation(Self.highlightAnimation) { marked = under }

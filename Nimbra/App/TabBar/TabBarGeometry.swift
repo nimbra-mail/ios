@@ -91,7 +91,8 @@ nonisolated struct TabBarGeometry: Equatable, Sendable {
     static func unit(_ value: CGFloat) -> CGFloat { min(1, max(0, value)) }
 }
 
-/// The open row of Spaces: a glyph for each, the named one wider, and + fixed at its end.
+/// The open row of Spaces: a glyph for each, the named one wider, and + fixed at the end by
+/// the screen's edge.
 nonisolated struct SpaceRow: Equatable, Sendable {
     enum Target: Hashable, Sendable {
         case space(Int)
@@ -103,7 +104,7 @@ nonisolated struct SpaceRow: Equatable, Sendable {
     static let itemGap: CGFloat = 4
     /// Before the first Space.
     static let inset: CGFloat = 4
-    /// + and the room after it, at the row's end.
+    /// + and the room between it and the edge.
     static let addWidth: CGFloat = itemWidth + inset
     /// The named Space at most; a longer name ends in "…".
     static let longestItem: CGFloat = 168
@@ -129,6 +130,9 @@ nonisolated struct SpaceRow: Equatable, Sendable {
     let view: CGFloat
     /// How far the row scrolls; 0 when every Space fits.
     let limit: CGFloat
+    /// + is before the first Space instead of after the last: the round button is on the side
+    /// reading starts on, and + stays at the screen's edge.
+    let addsFirst: Bool
 
     /// The accounts of a Space are never cut: the row scrolls to them.
     static func facesWidth(_ count: Int) -> CGFloat {
@@ -137,7 +141,7 @@ nonisolated struct SpaceRow: Equatable, Sendable {
 
     /// `names` are the names' widths, uncapped; `named` is the Space showing its own, or
     /// its `faces` (how many accounts to pick from) in place of it.
-    init(names: [CGFloat], named: Int, faces: Int = 0, view: CGFloat) {
+    init(names: [CGFloat], named: Int, faces: Int = 0, view: CGFloat, addsFirst: Bool = false) {
         var next = Self.inset
         var items: [BarSpan] = []
         for (index, name) in names.enumerated() {
@@ -147,6 +151,7 @@ nonisolated struct SpaceRow: Equatable, Sendable {
         }
         self.items = items
         self.view = max(0, view)
+        self.addsFirst = addsFirst
         limit = max(0, next - max(0, view))
     }
 
@@ -188,7 +193,7 @@ nonisolated struct SpaceRow: Equatable, Sendable {
     /// What is under a finger at `x` in the row, `y` under the bar's top; nil well above it.
     func target(x: CGFloat, y: CGFloat, scroll: CGFloat) -> Target? {
         guard y >= -Self.cancelDistance else { return nil }
-        if x > view { return .add }
+        if addsFirst ? x < 0 : x > view { return .add }
         let nearest = items.indices.min { abs(items[$0].mid - scroll - x) < abs(items[$1].mid - scroll - x) }
         return nearest.map { .space($0) }
     }
@@ -196,8 +201,10 @@ nonisolated struct SpaceRow: Equatable, Sendable {
     /// How fast (points a second) the row scrolls by itself under a finger resting at `x`:
     /// faster nearer the end, 0 elsewhere and with nothing more that way.
     func edgeSpeed(x: CGFloat, scroll: CGFloat) -> CGFloat {
+        // Over +, it stands still.
+        if addsFirst ? x < 0 : x > view { return 0 }
         if x < Self.edgeZone, scroll > 0 { return -min(Self.edgeZone - x, 2 * Self.edgeZone) * 26 }
-        if x > view - Self.edgeZone, x <= view, scroll < limit { return (x - view + Self.edgeZone) * 26 }
+        if x > view - Self.edgeZone, scroll < limit { return min(x - view + Self.edgeZone, 2 * Self.edgeZone) * 26 }
         return 0
     }
 }
