@@ -14,7 +14,8 @@ import SwiftUI
 struct ImapSetupView: View {
     /// The Gmail form, with an app password.
     let gmail: Bool
-    let leading: SheetNavBar.Leading
+    /// The bar's button; nil on its own in the sheet, which a swipe closes.
+    let leading: SheetNavBar.Leading?
     /// Back to the providers, or closing the sheet.
     let leave: () -> Void
     /// The account was added.
@@ -27,7 +28,7 @@ struct ImapSetupView: View {
     @State private var showsPassword = false
     @FocusState private var focus: Field?
 
-    init(gmail: Bool = false, leading: SheetNavBar.Leading, leave: @escaping () -> Void, done: @escaping () -> Void) {
+    init(gmail: Bool = false, leading: SheetNavBar.Leading?, leave: @escaping () -> Void, done: @escaping () -> Void) {
         self.gmail = gmail
         self.leading = leading
         self.leave = leave
@@ -71,8 +72,16 @@ struct ImapSetupView: View {
     /// the compiler.
     private var page: some View {
         VStack(spacing: 0) {
-            SheetNavBar(gmail ? "Gmail" : "Another address", leading: setup.step == .servers ? .back : leading) {
-                if setup.step == .servers { withAnimation(.smooth) { setup.backToForm() } } else { leave() }
+            if let leading = setup.step == .servers ? .back : leading {
+                SheetNavBar(gmail ? "Gmail" : "Another address", leading: leading) {
+                    if setup.step == .servers { withAnimation(.smooth) { setup.backToForm() } } else { leave() }
+                }
+                .padding(.top, 10)
+            } else {
+                NavTitle(title: gmail ? Text("Gmail") : Text("Another address"))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .padding(.top, 18)
+                    .padding(.bottom, 12)
             }
             if setup.isChecking || setup.isDone {
                 // Signing in, then the first mail: no fields to look at meanwhile, nor

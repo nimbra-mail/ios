@@ -37,6 +37,7 @@ struct SenderCategorySheet: View {
     let sender: SenderSorting
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @State private var height: CGFloat = 320
 
     var body: some View {
         ScrollView {
@@ -60,10 +61,12 @@ struct SenderCategorySheet: View {
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .presentationDetents([.medium, .large])
+        .scrollBounceBehavior(.basedOnSize)
+        .sheetFits(height)
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.surfaceRaised)
     }

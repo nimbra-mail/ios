@@ -128,6 +128,10 @@ final class AppModel {
     @ObservationIgnored var waitingRevision = 0
     /// Senders whose answer is on its way to the engine: they no longer show as waiting.
     @ObservationIgnored var answeringSenders: Set<WaitingSender> = []
+    /// When the last answer was tapped: a second tap right after it is not one (`GatekeeperPlace`).
+    @ObservationIgnored var lastAnswerTap: Date?
+    /// The answers the toast up speaks for, by its id: one given meanwhile joins them.
+    @ObservationIgnored var answerNotice: (toast: Toast.ID, answers: [SenderAnswer])?
     /// Bumped once an answer, its Undo or a switch is done: an inbox refresh that started before
     /// it lists the inbox again (`inboxRefreshed`).
     @ObservationIgnored var gatekeeperGeneration = 0
@@ -168,6 +172,11 @@ final class AppModel {
     @ObservationIgnored var bulkUndoAsked: Set<UUID> = []
     /// Threads sent to the server in one call, at most (the engine's advice: a few hundred).
     @ObservationIgnored var bulkBatchSize = 100
+    /// Lists being marked as read (`AppModel+MarkAllRead`).
+    @ObservationIgnored var markingAllRead: [ListingKey: MarkAllReadRun] = [:]
+    /// Labels whose unread count here is newer than the one kept on the device, by account,
+    /// until the next check for mail (`AppModel+MarkAllRead`).
+    @ObservationIgnored var newerCounts: [Account.ID: Set<String>] = [:]
     /// Pending draft saves, by composer (debounced; `AppModel+Compose`).
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
     /// Composers closed whose last save is not done, by closing (`close`).

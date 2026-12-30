@@ -124,9 +124,12 @@ struct TemplateInsertionTests {
             try await wait { isReady }
         }
 
+        /// Up to 30 seconds: a busy CI machine takes over 10 to start a web view. The test ends
+        /// here when it never comes.
         func wait(_ done: () -> Bool) async throws {
-            for _ in 0..<200 where !done() { try await Task.sleep(for: .milliseconds(50)) }
-            #expect(done())
+            for _ in 0..<600 where !done() { try await Task.sleep(for: .milliseconds(50)) }
+            let isDone = done()
+            try #require(isDone)
         }
 
         var html: String {
