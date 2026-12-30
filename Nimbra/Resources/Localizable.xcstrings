@@ -111560,7 +111560,7 @@
       }
     },
     "thread-unread" : {
-      "comment" : "VoiceOver, on a list’s row: this one conversation is unread (singular, unlike the filter “Unread”).",
+      "comment" : "A list’s row: this one conversation is unread, for VoiceOver, and the short label of the swipe button that marks it so (singular, unlike the filter “Unread”).",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -217587,7 +217587,7 @@
       }
     },
     "Unread" : {
-      "comment" : "Shown by InboxFilter and ThreadSwipes.",
+      "comment" : "Shown by InboxFilter.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -239647,7 +239647,7 @@
       }
     },
     "Select conversations" : {
-      "comment" : "Top bar title while selecting, before any conversation is picked.",
+      "comment" : "Top bar title while selecting, before any conversation is picked. It sits between × and Select all: “Select” alone where the whole would be cut.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -239664,19 +239664,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konversationen auswählen"
+            "value" : "Auswählen"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Επιλογή συζητήσεων"
+            "value" : "Επιλογή"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seleccionar conversaciones"
+            "value" : "Seleccionar"
           }
         },
         "fi" : {
@@ -239694,13 +239694,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beszélgetések kijelölése"
+            "value" : "Kijelölés"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seleziona conversazioni"
+            "value" : "Seleziona"
           }
         },
         "ja" : {
@@ -239724,7 +239724,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selecteer gesprekken"
+            "value" : "Selecteer"
           }
         },
         "pl" : {
@@ -239736,19 +239736,19 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selecionar conversas"
+            "value" : "Selecionar"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selecionar conversas"
+            "value" : "Selecionar"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selectați conversații"
+            "value" : "Selectează"
           }
         },
         "ru" : {
@@ -239766,7 +239766,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Markera konversationer"
+            "value" : "Markera"
           }
         },
         "tr" : {
