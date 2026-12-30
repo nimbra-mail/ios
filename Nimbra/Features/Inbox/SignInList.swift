@@ -136,13 +136,12 @@ private struct SignInRow: View {
     }
 }
 
-/// The line first in a mailbox that has mail to show while an account of it is signed out:
+/// The card first in a mailbox that has mail to show while an account of it is signed out:
 /// nothing else says that its new mail does not come.
-struct SignedOutLine: View {
+struct SignedOutCard: View {
     let key: ListingKey?
-    /// Over Inbox zero's sky: on a card, so it reads at any time of day.
-    var overZero = false
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The accounts the sheet lists, those signed in to since it opened too.
     @State private var listed: Listed?
 
@@ -150,7 +149,7 @@ struct SignedOutLine: View {
         let accounts = app.signedOutAccounts(in: key)
         Group {
             if !accounts.isEmpty, !app.isSelecting(in: key) {
-                Button { listed = Listed(accounts: accounts) } label: { line(accounts) }
+                Button { listed = Listed(accounts: accounts) } label: { card(accounts) }
                     .buttonStyle(.plain)
                     .transition(.opacity)
             }
@@ -159,34 +158,42 @@ struct SignedOutLine: View {
         .sheet(item: $listed) { SignInSheet(accounts: $0.accounts) }
     }
 
-    private func line(_ accounts: [Account]) -> some View {
-        HStack(spacing: 12) {
-            HStack(spacing: -9) {
-                ForEach(accounts.prefix(3)) { account in
-                    AccountAvatar(account: account, size: 26)
-                        .grayscale(1)
-                        .padding(2)
-                        .background(Color.bgList, in: .circle)
+    private func card(_ accounts: [Account]) -> some View {
+        // The largest sizes put Sign in again under the text.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        return WarningCard {
+            layout {
+                Icon(.alert)
+                    .foregroundStyle(Color.accentAmber)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    title(accounts)
+                        .nimbraText(.subheadMedium)
+                        .foregroundStyle(Color.textPrimary)
+                    Text("New mail isn’t arriving.")
+                        .nimbraText(.footnote)
+                        .foregroundStyle(Color.textSecondary)
                 }
-            }
-            // The first one's ring goes in the margin: its picture lines up with the mail's.
-            .padding(.leading, -2)
-            .accessibilityHidden(true)
-            Text("\(accounts.count) accounts signed out")
-                .nimbraText(.subheadMedium)
-                .foregroundStyle(Color.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text("Sign in")
-                .nimbraText(.subheadMedium)
-                .foregroundStyle(Color.accent)
+                Text("Sign in again")
+                    .nimbraText(.subheadMedium)
+                    .foregroundStyle(Color.accent)
+                    .multilineTextAlignment(.trailing)
+            }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        // Inbox zero's sky stays out of the tint, so the card reads at any time of day.
+        .background(Color.bgList, in: .rect(cornerRadius: 18))
         .contentShape(.rect)
-        .background {
-            if overZero { RoundedRectangle(cornerRadius: 18).fill(Color.bgList).padding(.horizontal, 8) }
-        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
         .accessibilityElement(children: .combine)
+    }
+
+    /// One account by its name, several by how many they are.
+    private func title(_ accounts: [Account]) -> Text {
+        if accounts.count == 1, let account = accounts.first { return Text("\(account.name) is signed out") }
+        return Text("\(accounts.count) accounts signed out")
     }
 
     private struct Listed: Identifiable {

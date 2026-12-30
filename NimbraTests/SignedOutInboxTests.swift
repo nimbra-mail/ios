@@ -31,7 +31,7 @@ struct SignedOutInboxTests {
         await app.start()
         #expect(app.inboxThreads.count == 1)
         #expect(app.inboxAccountsToSignIn.isEmpty)
-        // The line over the mail names the account instead.
+        // The card over the mail names the account instead.
         #expect(app.signedOutAccounts(in: app.inboxKey).map(\.id) == ["i1"])
     }
 
@@ -47,7 +47,7 @@ struct SignedOutInboxTests {
         #expect(app.inboxAccountsToSignIn.map(\.id) == ["g1", "i1", "o1"])
         #expect(app.canOpenInbox)
 
-        // Opened without waiting: the mail, and the line for the others.
+        // Opened without waiting: the mail, and the card for the others.
         app.reconnecting = []
         #expect(app.inboxAccountsToSignIn.isEmpty)
         #expect(app.signedOutAccounts(in: app.inboxKey).map(\.id) == ["g1", "o1"])

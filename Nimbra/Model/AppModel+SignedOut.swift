@@ -2,7 +2,7 @@ import Foundation
 
 /// The accounts to sign in to again, where their mail would be: a mailbox that has nothing to
 /// show until then lists them (`SignInList`), and one that has other mail says so above it
-/// (`SignedOutLine`).
+/// (`SignedOutCard`).
 extension AppModel {
     /// The accounts of a listing that are signed out.
     func signedOutAccounts(in key: ListingKey?) -> [Account] {

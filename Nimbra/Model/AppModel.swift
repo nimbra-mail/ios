@@ -325,7 +325,7 @@ final class AppModel {
     var showsEveryAccount = false {
         didSet { keepPlace() }
     }
-    /// The signed-out accounts' sheet is up (`SignedOutLine`), and shows the alert itself.
+    /// The signed-out accounts' sheet is up (`SignedOutCard`), and shows the alert itself.
     var showsSignInSheet = false
     /// The Inbox tab lists every account's inbox (the iPhone's, set by its layout); the
     /// iPad's lists the account picked, with All inboxes beside it in the sidebar.

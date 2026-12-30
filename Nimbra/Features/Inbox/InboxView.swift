@@ -38,7 +38,7 @@ struct InboxView: View {
                             .padding(.bottom, 16)
                     }
                     if toSignIn.isEmpty {
-                        SignedOutLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
+                        SignedOutCard(key: app.inboxKey)
                             .padding(.top, app.inboxHasSplit ? 0 : 8)
                         GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
                             .padding(.top, app.inboxHasSplit ? 0 : 8)

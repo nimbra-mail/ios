@@ -94,7 +94,7 @@ struct MailboxListView: View {
         let toSignIn = app.accountsToSignIn(for: key)
         ScrollView {
             if key.mailbox == .inbox, toSignIn.isEmpty {
-                SignedOutLine(key: key, overZero: threads.isEmpty && listing?.isListed == true)
+                SignedOutCard(key: key)
                     .padding(.top, 8)
             }
             GatekeeperLine(key: key, overZero: threads.isEmpty && listing?.isListed == true)
