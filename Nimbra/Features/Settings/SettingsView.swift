@@ -1,7 +1,7 @@
 import NimbraCore
 import SwiftUI
 
-/// 08 · Settings: the accounts, how mail is checked, notifications, filters and blocked senders,
+/// 08 · Settings: the accounts (Edit puts them in order), how mail is checked, notifications, filters and blocked senders,
 /// composing (the account new messages come from, undo send, quoting), the swipe actions,
 /// the settings backup, appearance, privacy and security, and About.
 struct SettingsView: View {
@@ -14,7 +14,19 @@ struct SettingsView: View {
 
     var body: some View {
         SettingsScreen(title: Text("Settings")) {
-            SectionHeader("ACCOUNTS")
+            HStack(alignment: .lastTextBaseline) {
+                SectionHeader("ACCOUNTS")
+                if app.allAccounts.count > 1 {
+                    NavigationLink(value: SettingsRoute.accountOrder) {
+                        Text("Edit")
+                            .nimbraText(.subheadMedium)
+                            .foregroundStyle(Color.accent)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 4)
+                    .accessibilityHint(Text("Puts the accounts in order"))
+                }
+            }
             GroupCard {
                 ForEach(Array(app.allAccounts.enumerated()), id: \.element.id) { index, account in
                     NavigationLink(value: SettingsRoute.account(account.id)) {
