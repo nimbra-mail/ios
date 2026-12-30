@@ -90,6 +90,53 @@ struct MailboxesTests {
         #expect(app.listings[travel] == nil)
     }
 
+    @Test func deletingAFolderSaysWhatHappensToItsMail() async throws {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap, Fixture.microsoft])
+        engine.state.withLock {
+            $0.labels["i1"] = [
+                NimbraCore.Label(id: "f1", name: "Travel"),
+                NimbraCore.Label(id: "p1", name: "Folders/Work", proton: .folders),
+                NimbraCore.Label(id: "p2", name: "Labels/Home", proton: .labels),
+                NimbraCore.Label(id: "k1", name: "Urgent", tag: true),
+            ]
+        }
+        let app = await app(engine)
+        func label(_ id: String) -> MailLabel { MailLabel(id: id, name: id, index: 0) }
+
+        // Before its server has listed them, the one that warns.
+        #expect(app.deletion(of: label("k1"), in: "i1") == .folderWithMail)
+        await app.refreshLabels("i1")
+        #expect(app.deletion(of: label("f1"), in: "i1") == .folderWithMail)
+        #expect(app.deletion(of: label("p1"), in: "i1") == .protonFolder)
+        #expect(app.deletion(of: label("p2"), in: "i1") == .protonLabel)
+        #expect(app.deletion(of: label("k1"), in: "i1") == .tag)
+        #expect(app.deletion(of: label("L1"), in: "o1") == .folderWithMail)
+        #expect(app.deletion(of: label("L1"), in: "g1") == .gmailLabel)
+
+        await app.deleteLabel(label("f1"), in: "i1")
+        #expect(app.toast?.text == String(localized: "Folder deleted."))
+    }
+
+    @Test func aGmailAccountWithAnAppPasswordKeepsTheMailOfItsLabels() async {
+        let account = NimbraCore.Account(id: "i1", email: "Ana@Gmail.com", kind: .imap, isDefault: true, aliases: [])
+        let engine = FakeEngine(accounts: [account])
+        let app = await app(engine)
+        let travel = MailLabel(id: "L1", name: "Travel", index: 0)
+        await app.refreshLabels("i1")
+        #expect(app.deletion(of: travel, in: "i1") == .gmailLabel)
+
+        // A Gmail address read from another server, which has its own Trash: it warns.
+        engine.state.withLock {
+            $0.roleFolders["i1"] = [RoleFolder(role: .trash, chosen: nil, serverLabelId: "t", serverLabelName: "Trash")]
+        }
+        await app.refreshLabels("i1")
+        #expect(app.deletion(of: travel, in: "i1") == .folderWithMail)
+        // Not known: it warns too.
+        engine.fail("roleFolders", with: .Offline)
+        await app.refreshLabels("i1")
+        #expect(app.deletion(of: travel, in: "i1") == .folderWithMail)
+    }
+
     @Test func togglesALabelAndPutsItBackWhenRefused() async {
         let engine = FakeEngine(accounts: [Fixture.imap])
         let inbox = ListingKey(account: "i1", mailbox: .inbox)

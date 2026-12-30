@@ -67,6 +67,7 @@ extension AppModel {
         savedDrafts = savedDrafts.filter { $0.key.account != id }
         mailboxes[id] = nil
         sharedFolders[id] = nil
+        labelsKeepingMail[id] = nil
         unread[id] = nil
         totals[id] = nil
         snoozedThreads[id] = nil
