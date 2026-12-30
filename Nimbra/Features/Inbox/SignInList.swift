@@ -27,7 +27,6 @@ struct SignInList: View {
             SignInRows(accounts: accounts, starts: starts)
             if let open {
                 SecondaryButton("Open without waiting", action: open)
-                    .disabled(app.isSigningIn)
                     .padding(.top, 16)
             }
         }

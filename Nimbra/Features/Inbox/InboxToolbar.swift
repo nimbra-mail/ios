@@ -47,6 +47,7 @@ enum InboxToolbar {
             } set: { picked in
                 switch picked {
                 case .all:
+                    app.reconnecting = []
                     app.inboxMergesAccounts = true
                     didSelect()
                 case .account(let id):

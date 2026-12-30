@@ -18,7 +18,7 @@ struct ReconnectSignInSheet: View {
                 .padding(.bottom, 12)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
             ScrollView {
-                VStack(spacing: 8) { ImapSignInAgain(account: account, isFirst: true) }
+                VStack(spacing: 8) { ImapSignInAgain(account: account, isFirst: !app.firstSyncStore.hasLoaded(account.id)) }
                     .padding(.horizontal, 20)
                     .padding(.top, 4)
                     .padding(.bottom, 12)
