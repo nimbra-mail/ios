@@ -50,6 +50,8 @@ struct PhoneTabBarView: View {
     @AppStorage(ListLook.accountNamesKey) private var accountNames = ListLook.accountNamesByDefault
     /// The account shown, as wide as it is under its Space's name.
     @State private var shownWidth: CGFloat = 0
+    /// What the accounts' panel listed last.
+    @State private var lastUnfolded = Unfolded()
     /// The room over the bar.
     @State private var above: CGFloat = 600
     /// The accounts were brought up once: the button no longer shows how.
@@ -114,6 +116,7 @@ struct PhoneTabBarView: View {
         .onChange(of: bar.isChoosing) { _, isChoosing in
             if isChoosing { hasHeld = true }
         }
+        .onChange(of: unfolded, initial: true) { _, unfolded in lastUnfolded = unfolded }
         .onChange(of: focused) { _, id in
             guard let id, let index = spaces.firstIndex(where: { $0.id == id }) else { return }
             bar.reveal(index)
@@ -320,7 +323,7 @@ struct PhoneTabBarView: View {
         .simultaneousGesture(hold, isEnabled: !bar.isOpen && bar.content.stops > 1)
         .frame(width: span.width, height: TabBarGeometry.height + storey, alignment: .bottomLeading)
         .overlay(alignment: .bottom) {
-            panel(width: geometry.spaces(1).width)
+            panel(width: geometry.spaces(1).width, storey: storey)
                 .opacity(late)
                 .padding(.bottom, TabBarGeometry.height)
         }
@@ -485,17 +488,39 @@ struct PhoneTabBarView: View {
 
     // MARK: Accounts
 
+    /// What the panel lists.
+    private struct Unfolded: Equatable {
+        var stops: [String?] = []
+        /// The one shown.
+        var stop = 0
+        var space: NimbraCore.Space?
+    }
+
+    /// Up, the accounts of the Space shown; on its way down, those it had: a Space picked in
+    /// the row changes them at once.
+    private var unfolded: Unfolded {
+        guard bar.showsPanel else { return lastUnfolded }
+        let current = bar.content.current
+        return Unfolded(stops: app.accountStops, stop: bar.content.stop, space: spaces.indices.contains(current) ? spaces[current] : nil)
+    }
+
     /// The accounts of the Space shown, over the row: each with its name, and all of them.
-    @ViewBuilder private func panel(width: CGFloat) -> some View {
-        if bar.showsPanel {
-            let stops = app.accountStops
+    ///
+    /// There for as long as the glass is taller than the row, `storey` being how much, and not
+    /// a view that comes and goes with a transition: going away, it would keep its place in the
+    /// glass, whose top comes down, and slide over the Spaces.
+    @ViewBuilder private func panel(width: CGFloat, storey: CGFloat) -> some View {
+        if storey > 0.5 {
+            let unfolded = unfolded
+            let stops = unfolded.stops
+            let height = AccountStorey.height(rows: stops.count, above: bar.content.above)
             let scrolls = AccountStorey.scrolls(rows: stops.count, above: bar.content.above)
             ScrollViewReader { reader in
                 ScrollView {
                     // Not lazy: the one shown is scrolled to before it was ever drawn.
                     VStack(spacing: 0) {
                         ForEach(Array(stops.enumerated().reversed()), id: \.offset) { stop, id in
-                            panelRow(stop, account: id.flatMap { app.account($0) })
+                            panelRow(stop, account: id.flatMap { app.account($0) }, in: unfolded)
                         }
                     }
                     .padding(.top, AccountStorey.inset)
@@ -504,7 +529,7 @@ struct PhoneTabBarView: View {
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
                 .onAppear {
-                    if bar.content.stop != 0 { reader.scrollTo(bar.content.stop, anchor: .center) }
+                    if unfolded.stop != 0 { reader.scrollTo(unfolded.stop, anchor: .center) }
                 }
             }
             .mask {
@@ -516,14 +541,17 @@ struct PhoneTabBarView: View {
             }
             .padding(.horizontal, AccountStorey.inset)
             .padding(.bottom, AccountStorey.gap)
-            .frame(width: width, height: bar.storey)
+            .frame(width: width, height: height)
             .environment(\.layoutDirection, direction)
-            .transition(.opacity)
+            .opacity(TabBarGeometry.unit(storey / max(height, 1)))
+            .allowsHitTesting(bar.showsPanel)
+            .accessibilityHidden(!bar.showsPanel)
+            .transition(.identity)
         }
     }
 
-    private func panelRow(_ stop: Int, account: Account?) -> some View {
-        let isPicked = bar.content.stop == stop
+    private func panelRow(_ stop: Int, account: Account?, in unfolded: Unfolded) -> some View {
+        let isPicked = unfolded.stop == stop
         let unread = account.map { app.inboxUnread($0.id) } ?? 0
         return Button {
             guard bar.takesTaps() else { return }
@@ -534,8 +562,7 @@ struct PhoneTabBarView: View {
             HStack(spacing: 12) {
                 if let account {
                     AccountAvatar(account: account, size: AccountStorey.picture, isNamed: true)
-                } else if spaces.indices.contains(bar.content.current) {
-                    let space = spaces[bar.content.current]
+                } else if let space = unfolded.space {
                     let tint = SpaceTint(space.color)
                     SpaceGlyph(space, size: 18)
                         .foregroundStyle(tint.onFill)

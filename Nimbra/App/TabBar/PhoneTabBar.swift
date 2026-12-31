@@ -117,7 +117,7 @@ final class PhoneTabBar {
     func unfold() {
         guard isOpen, content.stops > 1 else { return }
         folding?.cancel()
-        withAnimation(Self.foldAnimation) { isUnfolded.toggle() }
+        withAnimation(Self.unfoldAnimation) { isUnfolded.toggle() }
         ticks += 1
     }
 
@@ -507,6 +507,11 @@ final class PhoneTabBar {
     /// The bar opening and folding. With Reduce Motion, at once.
     private static var foldAnimation: Animation? {
         UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.36, dampingFraction: 0.72)
+    }
+
+    /// The accounts' panel over the open row: as tall as it is, a bounce would show.
+    private static var unfoldAnimation: Animation? {
+        UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration: 0.34)
     }
 
     /// The highlight going from a Space to another, and a name coming in.
