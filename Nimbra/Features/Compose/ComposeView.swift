@@ -13,6 +13,9 @@ struct ComposeView: View {
     @State private var editor = ComposeEditorModel()
     @State private var templates = ComposeTemplates()
     @FocusState private var focus: Focus?
+    /// The message's page was ready once: when the system reclaims it and it loads again, the
+    /// cursor is not moved.
+    @State private var hasOpened = false
     /// The field that had the cursor as the templates' panel opened; nil for the message.
     @State private var fieldBeforeTemplates: Focus?
     @State private var suggestions: [Person] = []
@@ -502,19 +505,18 @@ struct ComposeView: View {
         guard !typed.isEmpty else { return leave(field) }
         focus = .recipients(field)
         if suggestionsQuery == typed {
-            choose(suggestions.first, for: field)
+            if let person = suggestions.first { pick(person, for: field) } else { leave(field) }
             return
         }
-        // The list is still that of what was typed before: never pick someone from it.
+        // The list is still that of what was typed before: never pick someone from it, nor
+        // someone not shown yet. The one for what is typed now comes up, for Next to pick from.
         Task {
             let found = await app.suggestions(for: typed, in: composer)
             guard focus == .recipients(field), composer[keyPath: Composer.typing(field)] == typed else { return }
-            choose(found.first, for: field)
+            suggestions = found
+            suggestionsQuery = typed
+            if found.isEmpty { leave(field) }
         }
-    }
-
-    private func choose(_ person: Person?, for field: Composer.Field) {
-        if let person { pick(person, for: field) } else { leave(field) }
     }
 
     private func pick(_ person: Person, for field: Composer.Field) {
@@ -586,7 +588,10 @@ struct ComposeView: View {
             if let template = composer.template {
                 composer.template = nil
                 editor.insertTemplate(template)
+            } else if !hasOpened, focus == nil, composer.startsInMessage {
+                editor.focus()
             }
+            hasOpened = true
         }
         if composer.template == nil && composer.to.isEmpty && composer.kind != .draft {
             focus = .recipients(.to)
