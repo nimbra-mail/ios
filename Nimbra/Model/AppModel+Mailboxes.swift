@@ -69,6 +69,11 @@ extension AppModel {
         return accountID.map { count(mailbox, in: $0) } ?? 0
     }
 
+    /// The box to read after the one shown: the first other category with unread mail.
+    var nextUnreadSplit: SplitCategory? {
+        inboxSplits.first { $0 != shownSplit && unreadCount($0) > 0 }
+    }
+
     /// Unread threads in an account's inbox.
     func inboxUnread(_ account: Account.ID) -> Int {
         unread[account]?["INBOX"] ?? 0

@@ -122,17 +122,13 @@ struct RegularSplitView: View {
         .overlay(alignment: .bottom) {
             VStack(spacing: 0) {
                 // MARK: First sync: where the toast sits, while none is up.
-                if let toast = app.windowToast {
-                    ToastView(toast: toast, maxWidth: 480) { action in
-                        Task { await app.run(action) }
-                    }
-                    .environment(\.toastAlignment, widths?.toastAlignment(
-                        sidebarDocked: isSidebarDocked, inboxZero: app.isInboxZero(list) && !isThreadFullScreen,
-                        fullScreen: isThreadFullScreen
-                    ) ?? ToastAlignment())
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
-                    .id(toast.id)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                if !app.windowToasts.isEmpty {
+                    ToastStack(maxWidth: 480)
+                        .environment(\.toastAlignment, widths?.toastAlignment(
+                            sidebarDocked: isSidebarDocked, inboxZero: app.isInboxZero(list) && !isThreadFullScreen,
+                            fullScreen: isThreadFullScreen
+                        ) ?? ToastAlignment())
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                 } else {
                     FirstSyncNotice(key: firstSyncKey)
                         .frame(maxWidth: 480)
@@ -141,8 +137,8 @@ struct RegularSplitView: View {
             // A Duo reader also has its actions at the bottom of this window.
             .padding(.bottom, 12 + (hasReaderFooter ? ThreadColumn.footerHeight : 0))
         }
-        .environment(\.inboxZeroToastTop, app.windowToast == nil ? nil : toastTop)
-        .animation(.smooth(duration: 0.25), value: app.windowToast)
+        .environment(\.inboxZeroToastTop, app.windowToasts.isEmpty ? nil : toastTop)
+        .animation(.smooth(duration: 0.25), value: app.windowToasts)
         // MARK: Keyboard
         // ↓ ↑, ⌦ ⌘⌫ and Esc beside the menu's keys, outside the columns' stacks.
         .background { MailKeyAlternates() }

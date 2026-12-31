@@ -39,7 +39,8 @@ extension AppModel {
         let emptying = binAccounts(key)
         // Shown: out of the list now, as nothing in it stays.
         listings[key]?.threads.removeAll { emptying.contains($0.id.account) }
-        show(Toast(icon: .trash, text: String(localized: "Emptying \(name)…"), duration: nil))
+        let running = Toast(icon: .trash, text: String(localized: "Emptying \(name)…"), duration: nil)
+        show(running)
         var deleted: UInt32 = 0
         var outcome: EmptyBinOutcome?
         for account in emptying {
@@ -66,7 +67,7 @@ extension AppModel {
         case .failed?:
             show(Toast(icon: .alert, text: String(localized: "\(name) was not emptied"), duration: Toast.telling))
         case .needsFullAccess?:
-            dismissToast()
+            if toast?.id == running.id { dismissToast() }
         case .emptied?:
             break
         }

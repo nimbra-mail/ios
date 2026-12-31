@@ -46,6 +46,33 @@ struct BarAccountsTests {
         #expect(app.accountStop == 0)
     }
 
+    @Test func anAccountPickedLeavesTheListToSignInTo() async {
+        let app = await app()
+        for stop in ["i1", "i1", nil] {
+            app.signedOut = ["g1"]
+            app.reconnecting = ["g1", "i1"]
+            app.showAccount(stop)
+            #expect(app.reconnecting.isEmpty)
+        }
+    }
+
+    @Test func theOneAccountLeftShowsItsOwnMailboxes() async {
+        let app = await app()
+        #expect(app.showsEveryAccount)
+        await app.removeAccount("i1")
+        #expect(app.accountStops == ["g1"])
+        #expect(!app.showsEveryAccount)
+    }
+
+    @Test func theAccountPickedStaysAsTheLayoutChanges() async {
+        let app = await app()
+        app.inboxMergesAccounts = true
+        app.showAccount("i1")
+        app.inboxFollowsMailboxes = false
+        #expect(!app.isInboxMerged)
+        #expect(app.inboxKey == ListingKey(account: "i1", mailbox: .inbox))
+    }
+
     @Test func eachSpaceComesBackOnItsAccount() async throws {
         let app = await app([Fixture.gmail, Fixture.imap, Fixture.microsoft])
         await app.addSpace(name: "Work", icon: "briefcase", color: nil, moving: ["o1"], shows: false)

@@ -643,9 +643,9 @@ struct PhoneTabBarView: View {
     }
 
     private func choose(_ stop: Int) {
-        let changes = stop != bar.content.stop
         bar.choose(stop)
-        if changes { show(stop: stop) }
+        // The one shown too: it leaves the list of accounts to sign in to (`showAccount`).
+        show(stop: stop)
     }
 
     /// The account shown, or every one.
