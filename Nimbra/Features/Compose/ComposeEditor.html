@@ -14,7 +14,9 @@
   --size: 17px; --leading: 27px; --tracking: -0.1px; --small: 15px; --small-leading: 20px; --small-tracking: -0.06px; --bottom: 96px; }
 html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); -webkit-text-size-adjust: none; }
 body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter-spacing: var(--tracking); -webkit-font-smoothing: antialiased; }
-#wrap { box-sizing: border-box; padding: 18px 20px var(--bottom); }
+/* All that shows of the page, at least: a tap under what is written lands in it. Not `vh`,
+   which counts the safe areas and lets a short message scroll. */
+#wrap { box-sizing: border-box; min-height: 100dvh; padding: 18px 20px var(--bottom); -webkit-tap-highlight-color: transparent; }
 #editor { outline: none; min-height: var(--leading); overflow-wrap: break-word; caret-color: var(--accent); -webkit-user-modify: read-write; }
 #editor:empty::before { content: attr(data-placeholder); color: var(--dim); pointer-events: none; }
 #editor a { color: var(--accent); }
@@ -291,6 +293,11 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
       state();
     },
     focus() { restore(); },
+    focusAtEnd() {
+      if (target !== editor) { target = editor; saved = null; }
+      editor.focus();
+      placeCaretAtEnd();
+    },
     blur() { target.blur(); },
   };
 
@@ -301,6 +308,20 @@ body { font: var(--size)/var(--leading) Geist, -apple-system, sans-serif; letter
       post({ t: 'focus' });
     });
   }
+  // A tap on the empty part of the page writes at the end of the message. What is selected is
+  // left as it is. The app does it (`focusAtEnd`): with the cursor in To or Subject, a focus
+  // from the page alone is not followed.
+  const wrap = document.getElementById('wrap');
+  let hadSelection = false;
+  wrap.addEventListener('mousedown', (event) => {
+    if (event.target !== wrap) return;
+    hadSelection = !window.getSelection().isCollapsed;
+    // The field being written in keeps the focus until the tap ends, and the keyboard stays up.
+    event.preventDefault();
+  });
+  wrap.addEventListener('click', (event) => {
+    if (event.target === wrap && !hadSelection) post({ t: 'tapped' });
+  });
   document.addEventListener('selectionchange', () => {
     const selection = window.getSelection();
     if (selection.rangeCount && target.contains(selection.anchorNode)) {

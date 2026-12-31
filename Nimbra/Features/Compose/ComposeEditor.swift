@@ -127,6 +127,12 @@ final class ComposeEditorModel: NSObject {
         run("nimbra.focus()")
     }
 
+    /// The empty part of the page was tapped: the cursor goes to the end of the message.
+    private func focusAtEnd() {
+        takeKeyboard()
+        run("nimbra.focusAtEnd()")
+    }
+
     /// Before a field is focused in the page: iOS brings the keyboard for a script's focus only
     /// when the web view already has it.
     private func takeKeyboard() {
@@ -232,6 +238,8 @@ final class ComposeEditorModel: NSObject {
         case "sigmenu":
             let number = { (key: String) in (message[key] as? NSNumber)?.doubleValue ?? 0 }
             signatureMenu(CGRect(x: number("x"), y: number("y"), width: number("w"), height: number("h")))
+        case "tapped":
+            focusAtEnd()
         case "focus":
             isFocused = true
             focused()

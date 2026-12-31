@@ -13,9 +13,14 @@ struct ComposeView: View {
     @State private var editor = ComposeEditorModel()
     @State private var templates = ComposeTemplates()
     @FocusState private var focus: Focus?
+    /// The message's page was ready once: when the system reclaims it and it loads again, the
+    /// cursor is not moved.
+    @State private var hasOpened = false
     /// The field that had the cursor as the templates' panel opened; nil for the message.
     @State private var fieldBeforeTemplates: Focus?
     @State private var suggestions: [Person] = []
+    /// What was typed when `suggestions` were looked up: they trail the typing a little.
+    @State private var suggestionsQuery = ""
     @State private var isPickingFrom = false
     /// Edit addresses…, from the From menu: Settings' Addresses, in a sheet of its own.
     @State private var isEditingAddresses = false
@@ -386,14 +391,7 @@ struct ComposeView: View {
                 ? { withAnimation(.smooth(duration: 0.2)) { composer.showsCcBcc = true }; focus = .recipients(.cc) }
                 : nil,
             changed: { app.composerChanged(composer) },
-            submit: {
-                composer.chipify(field, all: true)
-                focus = switch field {
-                case .to: composer.showsCcBcc ? .recipients(.cc) : .subject
-                case .cc: .recipients(.bcc)
-                case .bcc: .subject
-                }
-            }
+            submit: { finish(field) }
         )
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { recipientFrames[field] = $0 }
     }
@@ -406,11 +404,7 @@ struct ComposeView: View {
         if case .recipients(let field) = focus, !suggestions.isEmpty,
            let frame = recipientFrames[field], frame.intersects(fieldsFrame) {
             let y = min(frame.maxY, fieldsFrame.maxY)
-            let list = SuggestionList(people: suggestions, typed: composer[keyPath: Composer.typing(field)]) { person in
-                composer.add(person.email, to: field)
-                suggestions = []
-                app.composerChanged(composer)
-            }
+            let list = SuggestionList(people: suggestions, typed: composer[keyPath: Composer.typing(field)]) { pick($0, for: field) }
             ViewThatFits(in: .vertical) {
                 list
                 ScrollView { list }
@@ -502,9 +496,49 @@ struct ComposeView: View {
         return composer[keyPath: Composer.typing(field)]
     }
 
+    /// The keyboard's Next: a finished address becomes a chip, and a name being typed the
+    /// highlighted suggestion, with the cursor still there for the next person. With neither,
+    /// on to the next field.
+    private func finish(_ field: Composer.Field) {
+        composer.chipify(field, all: true)
+        let typed = composer[keyPath: Composer.typing(field)]
+        guard !typed.isEmpty else { return leave(field) }
+        focus = .recipients(field)
+        if suggestionsQuery == typed {
+            if let person = suggestions.first { pick(person, for: field) } else { leave(field) }
+            return
+        }
+        // The list is still that of what was typed before: never pick someone from it, nor
+        // someone not shown yet. The one for what is typed now comes up, for Next to pick from.
+        Task {
+            let found = await app.suggestions(for: typed, in: composer)
+            guard focus == .recipients(field), composer[keyPath: Composer.typing(field)] == typed else { return }
+            suggestions = found
+            suggestionsQuery = typed
+            if found.isEmpty { leave(field) }
+        }
+    }
+
+    private func pick(_ person: Person, for field: Composer.Field) {
+        composer.add(person.email, to: field)
+        suggestions = []
+        suggestionsQuery = ""
+        app.composerChanged(composer)
+    }
+
+    private func leave(_ field: Composer.Field) {
+        focus = switch field {
+        case .to: composer.showsCcBcc ? .recipients(.cc) : .subject
+        case .cc: .recipients(.bcc)
+        case .bcc: .subject
+        }
+    }
+
     private func suggest() async {
+        let query = query
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
             suggestions = []
+            suggestionsQuery = ""
             return
         }
         // While typing goes on, wait for a pause.
@@ -514,6 +548,7 @@ struct ComposeView: View {
         // Typing went on while they were looked up: the newer search answers.
         guard !Task.isCancelled else { return }
         suggestions = found
+        suggestionsQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func setUp() {
@@ -553,7 +588,10 @@ struct ComposeView: View {
             if let template = composer.template {
                 composer.template = nil
                 editor.insertTemplate(template)
+            } else if !hasOpened, focus == nil, composer.startsInMessage {
+                editor.focus()
             }
+            hasOpened = true
         }
         if composer.template == nil && composer.to.isEmpty && composer.kind != .draft {
             focus = .recipients(.to)

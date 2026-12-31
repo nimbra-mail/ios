@@ -8,9 +8,19 @@ nonisolated struct Toast: Identifiable, Equatable, Sendable {
         case undoSend(UUID)
         /// Runs the undo given to `AppModel.show(_:undo:)` (Done, a block, a snooze).
         case undo(UUID)
+        /// Opens what the toast is about, once (`AppModel.show(_:undo:cancel:open:)`).
+        case open(UUID)
         /// Stops what a running action on many conversations has not sent yet
         /// (`AppModel.show(_:undo:cancel:)`); the toast stays up.
         case cancel(UUID)
+
+        /// Z runs it, as Undo in the Message menu.
+        var isUndo: Bool {
+            switch self {
+            case .undoSend, .undo: true
+            case .open, .cancel: false
+            }
+        }
     }
 
     let id = UUID()

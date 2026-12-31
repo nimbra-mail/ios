@@ -1,8 +1,8 @@
 import Foundation
 import NimbraCore
 
-/// A closed message that could not be saved to Drafts, as it is kept on this iPhone until it
-/// is: everything needed to go on writing it, or to save it as it asks.
+/// A message not saved to Drafts yet, open or closed, as it is kept on this iPhone until it is:
+/// everything needed to go on writing it, or to save it as it asks.
 nonisolated struct HeldDraft: Codable, Sendable {
     struct Signature: Codable, Sendable {
         var id: String?
@@ -11,6 +11,9 @@ nonisolated struct HeldDraft: Codable, Sendable {
     }
 
     struct File: Codable, Sendable {
+        /// Names the file its bytes are in, beside the message's. Nil in one an earlier version
+        /// kept: they are in `bytes`.
+        var id: UUID?
         var name: String
         var mime: String
         var bytes: Data
@@ -72,9 +75,12 @@ nonisolated struct HeldDraft: Codable, Sendable {
     /// still to be added before anything is saved (`AppModel.ensureProtection`).
     var hasDefaults: Bool
     var wantsKey: Bool?
+    /// It was still being written: the next launch offers to open it.
+    var wasOpen: Bool?
 }
 
-/// Where they are kept: a file each, readable by this app only (0700 and 0600), encrypted while
+/// Where they are kept: a file each, and one for each of its attachments (written once, however
+/// often the message is), readable by this app only (0700 and 0600), encrypted while
 /// the iPhone is locked (complete file protection), out of every backup, and removed as soon
 /// as the message is saved, sent or discarded, or its account is removed.
 nonisolated struct HeldDraftStore: Sendable {
@@ -86,11 +92,18 @@ nonisolated struct HeldDraftStore: Sendable {
 
     /// Writes one, over what was kept of it. Whether it is kept. Disk.
     func keep(_ draft: HeldDraft) -> Bool {
-        guard let file = file(draft.id), let data = try? JSONEncoder().encode(draft) else { return false }
+        guard let file = file(draft.id), let attachments = attachments(draft.id) else { return false }
         do {
             try prepare()
-            try data.write(to: file, options: [.atomic, .completeFileProtection])
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path(percentEncoded: false))
+            var written = draft
+            for index in written.files.indices {
+                guard let id = written.files[index].id else { continue }
+                try keep(written.files[index].bytes, as: id, in: attachments)
+                written.files[index].bytes = Data()
+            }
+            try write(try JSONEncoder().encode(written), to: file)
+            // Last: until then, what was kept before still names them.
+            removeAttachments(in: attachments, but: Set(draft.files.compactMap(\.id?.uuidString)))
             return true
         } catch {
             return false
@@ -103,20 +116,72 @@ nonisolated struct HeldDraftStore: Sendable {
         guard let folder, FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) else { return ([], true) }
         guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return ([], false) }
         let named = files.filter { $0.pathExtension == Self.kind }.sorted { $0.lastPathComponent < $1.lastPathComponent }
-        let drafts = named.compactMap { file in
-            (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(HeldDraft.self, from: $0) }
-        }
+        let drafts = named.compactMap { try? read($0) }
         return (drafts, drafts.count == named.count)
     }
 
+    /// Whether one is still there, readable now or not. Disk.
+    func isKept(_ id: UUID) -> Bool {
+        file(id).map { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) } ?? false
+    }
+
     func remove(_ id: UUID) {
-        if let file = file(id) { try? FileManager.default.removeItem(at: file) }
+        for item in [file(id), attachments(id)].compactMap(\.self) { try? FileManager.default.removeItem(at: item) }
+    }
+
+    /// Attachments whose message is not there, as Nimbra was closed between writing or removing
+    /// the two: those left before `launch`, as one written since may be about to have its
+    /// message. Disk.
+    func removeLeftovers(before launch: Date) {
+        guard let folder else { return }
+        let items = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for item in items where item.pathExtension == Self.attachmentsKind {
+            guard let message = UUID(uuidString: item.deletingPathExtension().lastPathComponent).flatMap(file),
+                  !FileManager.default.fileExists(atPath: message.path(percentEncoded: false)),
+                  let changed = try? item.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                  changed < launch else { continue }
+            try? FileManager.default.removeItem(at: item)
+        }
     }
 
     private static let kind = "draft"
+    private static let attachmentsKind = "files"
 
     private func file(_ id: UUID) -> URL? {
         folder?.appending(path: "\(id.uuidString).\(Self.kind)", directoryHint: .notDirectory)
+    }
+
+    /// The folder of a message's attachments.
+    private func attachments(_ id: UUID) -> URL? {
+        folder?.appending(path: "\(id.uuidString).\(Self.attachmentsKind)", directoryHint: .isDirectory)
+    }
+
+    private func read(_ file: URL) throws -> HeldDraft {
+        var draft = try JSONDecoder().decode(HeldDraft.self, from: Data(contentsOf: file))
+        guard let attachments = attachments(draft.id) else { return draft }
+        for index in draft.files.indices {
+            guard let id = draft.files[index].id else { continue }
+            draft.files[index].bytes = try Data(contentsOf: attachments.appending(path: id.uuidString, directoryHint: .notDirectory))
+        }
+        return draft
+    }
+
+    private func write(_ data: Data, to file: URL) throws {
+        try data.write(to: file, options: [.atomic, .completeFileProtection])
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path(percentEncoded: false))
+    }
+
+    /// Its bytes never change: once there, they are not written again.
+    private func keep(_ bytes: Data, as id: UUID, in attachments: URL) throws {
+        let file = attachments.appending(path: id.uuidString, directoryHint: .notDirectory)
+        guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return }
+        try FileManager.default.createDirectory(at: attachments, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try write(bytes, to: file)
+    }
+
+    private func removeAttachments(in attachments: URL, but kept: Set<String>) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: attachments, includingPropertiesForKeys: nil)) ?? []
+        for file in files where !kept.contains(file.lastPathComponent) { try? FileManager.default.removeItem(at: file) }
     }
 
     private func prepare() throws {
@@ -148,7 +213,7 @@ extension HeldDraft {
         signatureText = composer.signatureText
         quoted = composer.quoted
         quoteHtml = composer.quoteHtml
-        files = composer.files.map { File(name: $0.name, mime: $0.mime, bytes: $0.bytes, isOwnKey: $0.isOwnKey) }
+        files = composer.files.map { File(id: $0.id, name: $0.name, mime: $0.mime, bytes: $0.bytes, isOwnKey: $0.isOwnKey) }
         kept = composer.kept.map {
             Kept(messageId: $0.messageId, attachmentId: $0.attachmentId, name: $0.name, mime: $0.mime, size: $0.size)
         }
@@ -163,6 +228,7 @@ extension HeldDraft {
         protection = composer.protection.map { Protection(sign: $0.sign, encrypt: $0.encrypt, isSmime: $0.scheme == .smime) }
         hasDefaults = composer.defaultsOf == composer.from
         wantsKey = composer.wantsKey
+        wasOpen = !composer.isClosed
     }
 
     /// The message again, still to be saved. `alias`: the account's own of the address it was
@@ -185,7 +251,7 @@ extension HeldDraft {
         composer.signatureText = signatureText
         composer.quoted = quoted
         composer.quoteHtml = quoteHtml
-        composer.files = files.map { Composer.File(name: $0.name, mime: $0.mime, bytes: $0.bytes, isOwnKey: $0.isOwnKey) }
+        composer.files = files.map { Composer.File(id: $0.id ?? UUID(), name: $0.name, mime: $0.mime, bytes: $0.bytes, isOwnKey: $0.isOwnKey) }
         composer.kept = kept.map {
             AttachmentInfo(messageId: $0.messageId, attachmentId: $0.attachmentId, name: $0.name, mime: $0.mime, size: $0.size)
         }
