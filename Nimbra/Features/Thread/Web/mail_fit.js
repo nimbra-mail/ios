@@ -14,9 +14,11 @@
   const fit = () => {
     const root = rootOf.call(document);
     if (!(root instanceof HTMLElement)) return;
-    const wide = Math.ceil(root.scrollWidth);
+    const content = Math.ceil(root.scrollWidth);
     const room = window.innerWidth;
-    if (wide <= room + 1 || room <= 0) return;
+    if (content <= room + 1 || room <= 0) return;
+    // What overflows covers the space at the right: it is added again, as at the left.
+    const wide = content + (parseFloat(getComputedStyle(root).paddingRight) || 0);
     for (const meta of queryAll.call(document, 'meta[name="viewport" i]')) {
       setAttribute.call(meta, 'content', `width=${wide}, shrink-to-fit=yes`);
     }

@@ -18,7 +18,12 @@ nonisolated enum MailDocument {
     /// width.
     static let defaults = ":where(html){font:17px/1.55 -apple-system,'Helvetica Neue',Arial,sans-serif;overflow-wrap:break-word}"
         // iOS would enlarge the text of a page fitted to the width, past its line height.
-        + "html{padding:0 20px!important;-webkit-text-size-adjust:none!important;text-size-adjust:none!important}"
+        + "html{-webkit-text-size-adjust:none!important;text-size-adjust:none!important}"
+        // Many newsletters, and the replies that quote them, reset `html` and `body` with
+        // `!important` too, and come later: the ids nothing has make this rule win. The
+        // reset's 100% width would add the space to the screen's width, and its 100%
+        // height would hide the mail's own.
+        + "html:not(#_#_#_){padding:0 20px!important;width:auto!important;height:auto!important}"
         + "body{margin:0!important}"
         + ":where(pre,code,tt){font-family:ui-monospace,Menlo,monospace;font-size:0.92em}"
         // Code wraps, as Spark and Mail do. A diff's long lines (GitHub, CodeRabbit) would

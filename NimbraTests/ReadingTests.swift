@@ -41,6 +41,37 @@ struct ReadingTests {
         #expect(wide <= 402)
     }
 
+    /// The reset many newsletters start with, which a reply quotes along with them, takes
+    /// neither the space at the sides nor the page's own size. A mail wider than the screen
+    /// keeps the space on both sides once it is fitted.
+    @Test(arguments: [nil, 600]) func aMailsResetKeepsTheSpaceAtTheSides(table: Int?) async throws {
+        let configuration = MailWebConfiguration.make(images: RemoteImageScheme { _ in nil })
+        MailWebConfiguration.install(on: configuration.userContentController, images: false, darken: false)
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 402, height: 800), configuration: configuration)
+        let width = table.map { "\($0)px" } ?? "100%"
+        let mail = """
+        <style>html, body { margin: 0 auto !important; padding: 0 !important; height: 100% !important; width: 100% !important; }</style>
+        <p id="text">Hi</p><div id="table" style="width:\(width)">Table</div>
+        """
+        view.loadHTMLString(MailDocument.html(mail, images: false), baseURL: nil)
+        while view.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+
+        func metric(_ js: String) async throws -> Double {
+            try #require(try await view.evaluateJavaScript(js, in: nil, contentWorld: MailWebConfiguration.world) as? Double)
+        }
+        // The fitted viewport takes effect a moment after the page has loaded.
+        let page = Double(table.map { $0 + 40 } ?? 402)
+        for _ in 0..<50 where try await metric("window.innerWidth") != page {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(try await metric("window.innerWidth") == page)
+        #expect(try await metric("document.documentElement.scrollWidth") == page)
+        #expect(try await metric("document.getElementById('text').getBoundingClientRect().left") == 20)
+        #expect(try await metric("document.getElementById('table').getBoundingClientRect().right") == page - 20)
+        // The mail's own height, not the screen's.
+        #expect(try await metric("document.documentElement.getBoundingClientRect().height") < 400)
+    }
+
     @Test func linkTagsAreMadeInert() {
         let mail = #"<LINK rel="preconnect" href="https://t.example"><link/><Link\#thref=x><linked>ok</linked><p>link</p>"#
         let inert = MailDocument.withoutLinks(mail)
