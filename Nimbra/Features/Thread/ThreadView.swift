@@ -190,12 +190,8 @@ struct ThreadView: View {
             if layout.hasActionBar {
                 // The tabs' toast (Undo) over the bar rather than on it (`ThreadToastHost`).
                 VStack(spacing: 8) {
-                    if toastHost != nil, let toast = app.windowToast {
-                        ToastView(toast: toast, bottomGap: 0) { action in
-                            Task { await app.run(action) }
-                        }
-                        .id(toast.id)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    if toastHost != nil, !app.windowToasts.isEmpty {
+                        ToastStack(bottomGap: 0)
                     }
                     ThreadActionBar(
                         done: { Task { await app.markDoneFromThread(id) } },
@@ -209,7 +205,7 @@ struct ThreadView: View {
                         forward: { answer(.forward) }
                     )
                 }
-                .animation(.smooth(duration: 0.25), value: app.windowToast)
+                .animation(.smooth(duration: 0.25), value: app.windowToasts)
                 .onAppear { toastHost?.show(by: id) }
                 .onDisappear { toastHost?.leave(by: id) }
             }

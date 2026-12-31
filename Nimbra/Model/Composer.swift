@@ -219,6 +219,12 @@ final class Composer: Identifiable {
             || files.contains { !$0.isOwnKey } || !kept.isEmpty
     }
 
+    /// It opens with the cursor in the message: a reply that has who it goes to and nothing
+    /// written yet. One that comes back with its words (Undo send) is there to be read first.
+    var startsInMessage: Bool {
+        (kind == .reply || kind == .replyAll) && !to.isEmpty && written.isEmpty
+    }
+
     func chips(_ field: Field) -> [String] {
         switch field {
         case .to: to

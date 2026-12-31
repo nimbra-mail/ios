@@ -175,27 +175,23 @@ struct MainTabView: View {
                 // MARK: First sync
                 // Where the toast sits, while none is up; an open thread has mail, so not
                 // over its bar.
-                if app.windowToast == nil, !toastHost.isShown {
+                if app.windowToasts.isEmpty, !toastHost.isShown {
                     FirstSyncNotice(key: app.inboxKey)
                 }
                 // A thread shows it over its action bar instead (`ThreadToastHost`).
-                if let toast = app.windowToast, !toastHost.isShown {
-                    ToastView(toast: toast) { action in
-                        Task { await app.run(action) }
-                    }
-                    // Centred on the window (the Duo's cover), only here: the toasts over a
-                    // thread's or a selection's bar stay centred on that bar.
-                    .environment(\.toastAlignment, toastAlignment)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
-                    .id(toast.id)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                if !app.windowToasts.isEmpty, !toastHost.isShown {
+                    ToastStack()
+                        // Centred on the window (the Duo's cover), only here: the toasts over a
+                        // thread's or a selection's bar stay centred on that bar.
+                        .environment(\.toastAlignment, toastAlignment)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                 }
             }
             .offset(y: -tabBarRoom)
         }
-        .animation(.smooth(duration: 0.25), value: app.windowToast)
+        .animation(.smooth(duration: 0.25), value: app.windowToasts)
         .environment(\.threadToastHost, toastHost)
-        .environment(\.inboxZeroToastTop, app.windowToast == nil || toastHost.isShown ? nil : toastTop)
+        .environment(\.inboxZeroToastTop, app.windowToasts.isEmpty || toastHost.isShown ? nil : toastTop)
         .environment(\.phoneTabBar, bar)
         .environment(\.tabBarRoom, tabBarRoom)
         .foldsSpacesOnTap(bar)

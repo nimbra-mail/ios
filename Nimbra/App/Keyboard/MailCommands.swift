@@ -89,11 +89,11 @@ struct MailCommands: Commands {
             Divider()
             // The toast's Undo: Done, Trash, a snooze, a message being sent.
             Button("Undo") {
-                guard let action = app.toast?.action, action.isUndo else { return }
+                guard let action = app.newestToastAction else { return }
                 Task { await app.run(action) }
             }
             .keyboardShortcut("z", modifiers: [])
-            .disabled(!app.mailIsInFront || app.toast?.action?.isUndo != true)
+            .disabled(!app.mailIsInFront || app.newestToastAction == nil)
         }
         CommandMenu("Mailbox") {
             Button("Next thread") { shown?.next?() }

@@ -120,6 +120,11 @@ nonisolated struct HeldDraftStore: Sendable {
         return (drafts, drafts.count == named.count)
     }
 
+    /// Whether one is still there, readable now or not. Disk.
+    func isKept(_ id: UUID) -> Bool {
+        file(id).map { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) } ?? false
+    }
+
     func remove(_ id: UUID) {
         for item in [file(id), attachments(id)].compactMap(\.self) { try? FileManager.default.removeItem(at: item) }
     }

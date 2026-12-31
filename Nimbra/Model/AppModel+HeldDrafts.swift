@@ -170,6 +170,8 @@ extension AppModel {
         guard composer.needsSave else { return forgetIfSaved(composer) }
         // Being written now, say: over before iOS may stop Nimbra, and again if it failed.
         if composer.heldAs != nil, composer.keptEdits == composer.edits, await composer.keeping?.value == true { return }
+        // Sent, saved or discarded while that was waited for: never written down again.
+        guard isOpen(composer) || closingComposers.values.contains(where: { $0.id == composer.id }) else { return }
         guard composer.needsSave else { return forgetIfSaved(composer) }
         guard accounts.contains(where: { $0.id == composer.from }) else { return }
         await keepOnDisk(composer)
@@ -227,7 +229,8 @@ extension AppModel {
         guard !areHeldDraftsRestored else { return }
         areHeldDraftsRestored = read.isWhole
         let known = Set((heldDrafts + unsavedComposers + Array(closingComposers.values) + [composer].compactMap(\.self)).compactMap(\.heldAs))
-        for draft in read.drafts where !known.contains(draft.id) {
+        // One saved, sent or discarded while they were read is not there any more.
+        for draft in read.drafts where !known.contains(draft.id) && store.isKept(draft.id) {
             guard let account = account(draft.account) else {
                 store.remove(draft.id)
                 continue
