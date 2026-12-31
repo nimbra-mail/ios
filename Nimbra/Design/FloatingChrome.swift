@@ -375,6 +375,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     @Environment(\.inboxHeaderTitleLeads) private var titleLeads
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
     @Environment(\.showsDuoInboxListActions) private var showsDuoInboxListActions
+    @Environment(\.barNamesFolder) private var barNamesFolder
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -397,6 +398,9 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     private var titleOnly: Bool {
         zeroIsBare && header.shown == .list && app.isWholeInboxZero
     }
+
+    /// The iPhone's bar has the list's Search, under the thumb.
+    private var searchIsBelow: Bool { barNamesFolder && header.shown == .list }
 
     private var hidesListActions: Bool {
         header.shown.isTitled || (titleOnly && !showsDuoInboxListActions) || (listActionsOnSide && header.shown == .list)
@@ -453,13 +457,13 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             Spacer(minLength: 0)
             if hidesListActions {
                 placeholder
-            } else {
+            } else if !searchIsBelow {
                 slot { first }
             }
             // A narrow phone's Inbox leaves out More; the unfolded Duo keeps it.
             if hidesListActions {
                 placeholder
-            } else if showsDuoInboxListActions || !(isNarrow && header.shown == .list) {
+            } else if showsDuoInboxListActions || searchIsBelow || !(isNarrow && header.shown == .list) {
                 slot { second }
             }
         }

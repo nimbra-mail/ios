@@ -44,6 +44,29 @@ final class PhoneTabBar {
     private(set) var isChoosing = false
     /// The one marked in it: under the finger, or the one shown; nil when the finger is away.
     private(set) var marked: Int?
+    /// The folders are up, in a panel over the bar (`FolderPanel`).
+    private(set) var isBrowsing = false
+    /// The one under the finger that brought them up.
+    private(set) var markedFolder: ListChoice?
+    /// Where each folder is on screen, and the part of it the labels scroll in.
+    @ObservationIgnored var spots: [ListChoice: Spot] = [:]
+    @ObservationIgnored var labelsFrame = CGRect.zero
+    @ObservationIgnored private var browsing: Browsing?
+
+    nonisolated struct Spot {
+        var frame: CGRect
+        /// It scrolls with the labels.
+        var isLabel = false
+    }
+
+    /// A finger on the folders.
+    private struct Browsing {
+        let start = ContinuousClock.now
+        /// What it was on first: lifting there only leaves the folders up.
+        var first: ListChoice?
+        var hasMoved = false
+    }
+
     /// The button shows by itself that it can be held (`hint`).
     private(set) var isHinting = false
     /// Lifted for a moment while it does.
@@ -67,6 +90,12 @@ final class PhoneTabBar {
 
     /// The round button is there: it chooses the Space and the account.
     var hasAccounts: Bool { !content.names.isEmpty }
+
+    /// The round button is on the left: Settings says so, or a right-to-left language
+    /// mirrors the bar; not both.
+    func isButtonOnLeft(_ direction: LayoutDirection) -> Bool {
+        (direction == .rightToLeft) != (content.side == .left)
+    }
 
     /// The Space with its name and wash: the one under the finger, else the one shown.
     var named: Int { slide?.space ?? content.current }
@@ -126,6 +155,7 @@ final class PhoneTabBar {
         folding?.cancel()
         guard !isOpen, !content.names.isEmpty else { return }
         lower()
+        closeFolders()
         endHint()
         isUnfolded = false
         let row = row
@@ -137,6 +167,7 @@ final class PhoneTabBar {
 
     func fold() {
         lower()
+        closeFolders()
         folding?.cancel()
         guard isOpen else { return }
         drag = nil
@@ -201,7 +232,7 @@ final class PhoneTabBar {
 
     /// Brings the accounts up out of the round button: held, or under a finger going up.
     func rise() {
-        guard content.stops > 1, !isOpen, !isChoosing, isShown else { return }
+        guard content.stops > 1, !isOpen, !isChoosing, !isBrowsing, isShown else { return }
         endHint()
         marked = content.stop
         ticks += 1
@@ -225,6 +256,62 @@ final class PhoneTabBar {
         lower()
     }
 
+    // MARK: The folders
+
+    /// A finger that lifts sooner than this only wanted them up.
+    static let quickLift: Duration = .milliseconds(350)
+
+    /// Brings the folders up out of their button: tapped, held, or under a finger going up.
+    func browse() {
+        guard !isBrowsing, !isOpen, !isChoosing, isShown else { return }
+        endHint()
+        ticks += 1
+        withAnimation(Self.foldAnimation) { isBrowsing = true }
+    }
+
+    /// The finger that brought them up is at `point` on the screen.
+    func browsed(to point: CGPoint) {
+        guard isBrowsing else { return }
+        let under = spots.first { _, spot in
+            spot.frame.contains(point) && (!spot.isLabel || labelsFrame.contains(point))
+        }?.key
+        guard var finger = browsing else {
+            browsing = Browsing(first: under)
+            return
+        }
+        if under != finger.first { finger.hasMoved = true }
+        browsing = finger
+        guard finger.hasMoved, under != markedFolder else { return }
+        withAnimation(Self.highlightAnimation) { markedFolder = under }
+        if under != nil { ticks += 1 }
+    }
+
+    /// It lifted: the folder it picked, if any. After a quick flick they stay up, to be tapped;
+    /// away from them all, they go.
+    func browseEnded(now: ContinuousClock.Instant = .now) -> ListChoice? {
+        defer {
+            browsing = nil
+            withAnimation(Self.highlightAnimation) { markedFolder = nil }
+        }
+        guard isBrowsing, let finger = browsing, finger.hasMoved, now - finger.start > Self.quickLift else { return nil }
+        let picked = markedFolder
+        closeFolders()
+        return picked
+    }
+
+    private func closeFolders() {
+        // Also after a finger the system took away, which never lifts here.
+        browsing = nil
+        markedFolder = nil
+        guard isBrowsing else { return }
+        withAnimation(Self.foldAnimation) { isBrowsing = false }
+    }
+
+    /// Fades a piece of the bar and what rises from it into each other, the shrinking one last.
+    static func panelFade(isUp: Bool) -> Animation? {
+        isUp ? .easeOut(duration: 0.1) : .easeIn(duration: 0.14).delay(UIAccessibility.isReduceMotionEnabled ? 0 : 0.12)
+    }
+
     /// The next account (1) or the one before (-1), round and round. The stop it shows now.
     func step(by step: Int) -> Int {
         let count = max(content.stops, 1)
@@ -244,7 +331,7 @@ final class PhoneTabBar {
     /// when there is nothing to choose, or something else is going on.
     @discardableResult
     func hint() -> Bool {
-        guard content.stops > 1, isShown, !isOpen, !isChoosing, drag == nil, !isHinting else { return false }
+        guard content.stops > 1, isShown, !isOpen, !isChoosing, !isBrowsing, drag == nil, !isHinting else { return false }
         withAnimation(Self.highlightAnimation) { isHinting = true }
         hinting = Task { [weak self] in
             if !UIAccessibility.isReduceMotionEnabled {
@@ -409,6 +496,9 @@ final class PhoneTabBar {
         slide = nil
         drag = nil
         isChoosing = false
+        isBrowsing = false
+        browsing = nil
+        markedFolder = nil
         endHint()
     }
 
@@ -466,6 +556,8 @@ extension EnvironmentValues {
     /// The phone's bar, for the pages under it; nil where the system's bar is
     /// (`DuoSplitView`) or there is none.
     @Entry var phoneTabBar: PhoneTabBar?
+    /// The bar says which folder shows, so the page's title says whose mail it is.
+    @Entry var barNamesFolder = false
     /// How much of a page's bottom the phone's bar covers, over the safe area.
     @Entry var tabBarRoom: CGFloat = 0
 }
@@ -515,7 +607,7 @@ private struct FoldOnTap: ViewModifier {
     func body(content: Content) -> some View {
         content.highPriorityGesture(
             TapGesture().onEnded { bar.fold() },
-            including: bar.isOpen || bar.isChoosing ? .all : .subviews
+            including: bar.isOpen || bar.isChoosing || bar.isBrowsing ? .all : .subviews
         )
     }
 }

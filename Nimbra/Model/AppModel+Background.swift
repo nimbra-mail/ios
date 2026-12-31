@@ -41,8 +41,9 @@ extension AppModel {
         }
     }
 
-    /// Going to the background: the badge, the returns and the next refresh asked for.
+    /// Going to the background: what is being written first, then the badge, the returns and the next refresh asked for.
     func enteredBackground() async {
+        await keepOpenMessages()
         await scheduleBackgroundRefresh()
         await updateBadge()
         await scheduleSnoozeReturns()

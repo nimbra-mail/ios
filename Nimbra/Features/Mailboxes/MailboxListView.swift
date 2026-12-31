@@ -8,15 +8,16 @@ import SwiftUI
 /// once, then up to date; more as it scrolls; pull to refresh.
 struct MailboxListView: View {
     let key: ListingKey
-    var usesMailboxPath = false
+    let usesMailboxPath: Bool
     /// On the upright Duo the mailbox is the tab's root, with the reader pushed over it.
     var portraitPath: Binding<[MailboxNavigation.MailboxPage]>?
-    var onPortraitAccountSelected: () -> Void = {}
+    var onPortraitAccountSelected: () -> Void
     /// The regular split view draws its own shared Inbox zero sky.
-    var showsInboxZero = true
-    var inboxZeroPull: Binding<CGFloat>? = nil
+    var showsInboxZero: Bool
+    var inboxZeroPull: Binding<CGFloat>?
     @Environment(AppModel.self) private var app
-    @State private var portraitHeader = InboxHeader(reservesSpace: true)
+    @State private var portraitHeader: InboxHeader
+    @Environment(\.barNamesFolder) private var barNamesFolder
     @State private var labelEdit: LabelEdit?
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
@@ -35,6 +36,20 @@ struct MailboxListView: View {
     @Environment(\.pushesMailboxPages) private var pushesMailboxPages
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
+
+    init(
+        key: ListingKey, usesMailboxPath: Bool = false, portraitPath: Binding<[MailboxNavigation.MailboxPage]>? = nil,
+        reservesHeaderSpace: Bool = true, onPortraitAccountSelected: @escaping () -> Void = {},
+        showsInboxZero: Bool = true, inboxZeroPull: Binding<CGFloat>? = nil
+    ) {
+        self.key = key
+        self.usesMailboxPath = usesMailboxPath
+        self.portraitPath = portraitPath
+        self.onPortraitAccountSelected = onPortraitAccountSelected
+        self.showsInboxZero = showsInboxZero
+        self.inboxZeroPull = inboxZeroPull
+        _portraitHeader = State(initialValue: InboxHeader(reservesSpace: reservesHeaderSpace))
+    }
 
     var body: some View {
         if let portraitPath {
@@ -64,7 +79,11 @@ struct MailboxListView: View {
                         } listLeading: {
                             InboxToolbar.Account(didSelect: onPortraitAccountSelected)
                         } listTitle: {
-                            NavTitle(title: Text(title), subtitle: subtitle, wrapsAtAccessibilitySizes: true)
+                            if barNamesFolder {
+                                InboxToolbar.Title()
+                            } else {
+                                NavTitle(title: Text(title), subtitle: subtitle, wrapsAtAccessibilitySizes: true)
+                            }
                         } listFirst: {
                             InboxToolbar.Search()
                         } listSecond: {
@@ -81,7 +100,7 @@ struct MailboxListView: View {
                 }
                 .accessibilitySortPriority(1)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                    portraitHeader.reservedHeight = $0
+                    if portraitHeader.reservesSpace { portraitHeader.reservedHeight = $0 }
                 }
             }
             .animation(.smooth(duration: 0.25), value: app.isSelecting(in: key))
@@ -202,6 +221,11 @@ struct MailboxListView: View {
                 }
             }
             await app.showListing(key)
+        }
+        // Every account's lists go with a change of Space or of its accounts, and the same
+        // folder stays open: listed again.
+        .onChange(of: app.listings[key] == nil) { _, isGone in
+            if isGone, key.isEveryAccount { Task { await app.showListing(key) } }
         }
         // An account signed in to from here: its mail comes in (a sign-in refreshes inboxes only).
         .onChange(of: app.signedOutAccounts(in: key).count) { before, now in
