@@ -27,6 +27,7 @@ struct SearchShelfView: View {
             ForEach(drafts.reversed()) { draft in
                 Button { openDraft(draft) } label: {
                     ThreadRow(thread: draft, placeholder: app.account(draft.id.account)?.person, inDrafts: true, ownCopies: true)
+                        .environment(\.listsEveryAccount, app.searchedAccounts.count > 1)
                 }
                 .buttonStyle(.plain)
             }

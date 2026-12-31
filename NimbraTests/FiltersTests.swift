@@ -280,16 +280,16 @@ struct FiltersTests {
         // Undo send opens the composer, which cannot open over Settings.
         app.show(Toast(icon: .send, text: "Sending…", action: .undoSend(UUID()), duration: nil))
         #expect(app.settingsToast == nil)
-        #expect(app.windowToast?.text == "Sending…")
+        #expect(app.windowToasts.map(\.text) == ["Sending…"])
 
         await app.deleteFilter("f2", in: "g1")
         #expect(app.settingsToast?.text == "Filter deleted")
         #expect(app.settingsToast?.action != nil)
         // Never twice.
-        #expect(app.windowToast == nil)
+        #expect(app.windowToasts.isEmpty)
         app.showsSettings = false
         #expect(app.settingsToast == nil)
-        #expect(app.windowToast?.text == "Filter deleted")
+        #expect(app.windowToasts.map(\.text) == ["Filter deleted"])
     }
 
     // MARK: Deleting

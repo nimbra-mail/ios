@@ -15,6 +15,16 @@ final class PhoneTabBar {
         var names: [CGFloat] = []
         /// The Space shown.
         var current = 0
+        /// What the Space shown has to go between: every account and each one, or 1.
+        var stops = 1
+        /// The one shown; 0 is every account.
+        var stop = 0
+        /// The longest of their names, as wide as it would like to be.
+        var accountName: CGFloat = 0
+        /// The room over the bar.
+        var above: CGFloat = 600
+        /// Where the round button is.
+        var side = SpaceButtonSide.right
     }
 
     /// On screen: a thread or a selection's actions take its place (`slidesTabBarAway`).
@@ -24,15 +34,50 @@ final class PhoneTabBar {
     /// The Spaces are open, the tabs folded into the open one's icon.
     private(set) var isOpen = false
     private(set) var content = Content()
+    /// The Space shown was tapped again in the open row, for its accounts.
+    private var isUnfolded = false
     private(set) var scroll = SpaceRowScroll()
     private(set) var slide: SpaceSlide?
     /// Counts the light taps the finger feels: a Space picked, or another under the finger.
     private(set) var ticks = 0
+    /// The accounts are up, in a column over the round button.
+    private(set) var isChoosing = false
+    /// The one marked in it: under the finger, or the one shown; nil when the finger is away.
+    private(set) var marked: Int?
+    /// The folders are up, in a panel over the bar (`FolderPanel`).
+    private(set) var isBrowsing = false
+    /// The one under the finger that brought them up.
+    private(set) var markedFolder: ListChoice?
+    /// Where each folder is on screen, and the part of it the labels scroll in.
+    @ObservationIgnored var spots: [ListChoice: Spot] = [:]
+    @ObservationIgnored var labelsFrame = CGRect.zero
+    @ObservationIgnored private var browsing: Browsing?
+
+    nonisolated struct Spot {
+        var frame: CGRect
+        /// It scrolls with the labels.
+        var isLabel = false
+    }
+
+    /// A finger on the folders.
+    private struct Browsing {
+        let start = ContinuousClock.now
+        /// What it was on first: lifting there only leaves the folders up.
+        var first: ListChoice?
+        var hasMoved = false
+    }
+
+    /// The button shows by itself that it can be held (`hint`).
+    private(set) var isHinting = false
+    /// Lifted for a moment while it does.
+    private(set) var isLifted = false
 
     @ObservationIgnored private var drag: SpaceDrag?
+    @ObservationIgnored private var opened: ContinuousClock.Instant?
     /// The finger, in the open row and under the bar's top.
     @ObservationIgnored private var finger = CGPoint.zero
     @ObservationIgnored private var folding: Task<Void, Never>?
+    @ObservationIgnored private var hinting: Task<Void, Never>?
     @ObservationIgnored private lazy var ticker = FrameTicker { [weak self] seconds in
         self?.step(seconds) ?? false
     }
@@ -43,11 +88,37 @@ final class PhoneTabBar {
         TabBarGeometry(width: content.width, hasSpaces: !content.names.isEmpty)
     }
 
+    /// The round button is there: it chooses the Space and the account.
+    var hasAccounts: Bool { !content.names.isEmpty }
+
+    /// The round button is on the left: Settings says so, or a right-to-left language
+    /// mirrors the bar; not both.
+    func isButtonOnLeft(_ direction: LayoutDirection) -> Bool {
+        (direction == .rightToLeft) != (content.side == .left)
+    }
+
     /// The Space with its name and wash: the one under the finger, else the one shown.
     var named: Int { slide?.space ?? content.current }
 
     var row: SpaceRow {
-        SpaceRow(names: content.names, named: named, view: rowView)
+        SpaceRow(names: content.names, named: named, view: rowView, addAtEnd: content.side == .right, makesRoom: slide == nil)
+    }
+
+    /// The accounts are in a panel over the open row (`AccountStorey`): the Space shown was
+    /// tapped again.
+    var showsPanel: Bool { isOpen && isUnfolded && content.stops > 1 && slide == nil }
+
+    /// The panel's height; 0 without it.
+    var storey: CGFloat {
+        showsPanel ? AccountStorey.height(rows: content.stops, above: content.above) : 0
+    }
+
+    /// Brings the panel up, or back down. It stays until something is picked.
+    func unfold() {
+        guard isOpen, content.stops > 1 else { return }
+        folding?.cancel()
+        withAnimation(Self.foldAnimation) { isUnfolded.toggle() }
+        ticks += 1
     }
 
     /// The open row's width, all but +.
@@ -63,6 +134,7 @@ final class PhoneTabBar {
                 slide = nil
                 drag = nil
             }
+            if content.stops < 2 { isChoosing = false }
         }
         scroll.limit = row.limit
         guard isOpen, slide == nil, drag == nil else { return }
@@ -71,16 +143,31 @@ final class PhoneTabBar {
 
     // MARK: Opening
 
+    /// A second tap this soon was meant for the button: the row has only just come under it.
+    static let doubleTap: Duration = .milliseconds(400)
+
+    /// Whether a tap on the open row counts.
+    func takesTaps(now: ContinuousClock.Instant = .now) -> Bool {
+        opened.map { now - $0 >= Self.doubleTap } ?? true
+    }
+
     func open() {
         folding?.cancel()
         guard !isOpen, !content.names.isEmpty else { return }
+        lower()
+        closeFolders()
+        endHint()
+        isUnfolded = false
         let row = row
         scroll.limit = row.limit
         scroll.jump(to: row.centring(content.current))
+        opened = .now
         withAnimation(Self.foldAnimation) { isOpen = true }
     }
 
     func fold() {
+        lower()
+        closeFolders()
         folding?.cancel()
         guard isOpen else { return }
         drag = nil
@@ -90,12 +177,13 @@ final class PhoneTabBar {
         }
     }
 
-    /// Folds once the Space picked has been seen in the row.
-    func foldSoon() {
+    /// Folds once the Space picked has been seen in the row, or (`lingers`) its accounts
+    /// could be picked from.
+    func foldSoon(lingers: Bool = false) {
         folding?.cancel()
         guard isOpen else { return }
         folding = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(400))
+            try? await Task.sleep(for: lingers ? .seconds(2.5) : .milliseconds(400))
             guard !Task.isCancelled else { return }
             self?.fold()
         }
@@ -112,6 +200,10 @@ final class PhoneTabBar {
         }
         withAnimation(Self.highlightAnimation) {
             content.current = index
+            isUnfolded = false
+            // Its accounts come with it (`update`).
+            content.stops = 1
+            content.stop = 0
             slide = nil
         }
         ticks += 1
@@ -132,13 +224,149 @@ final class PhoneTabBar {
         }
     }
 
+    // MARK: The accounts
+
+    var column: AccountColumn {
+        AccountColumn(stops: content.stops, name: content.accountName, container: content.width, above: content.above)
+    }
+
+    /// Brings the accounts up out of the round button: held, or under a finger going up.
+    func rise() {
+        guard content.stops > 1, !isOpen, !isChoosing, !isBrowsing, isShown else { return }
+        endHint()
+        marked = content.stop
+        ticks += 1
+        withAnimation(Self.foldAnimation) { isChoosing = true }
+    }
+
+    /// Back into the button.
+    func lower() {
+        guard isChoosing else { return }
+        if drag == .choose { drag = nil }
+        withAnimation(Self.foldAnimation) { isChoosing = false }
+    }
+
+    /// The account at `stop` is the one shown, ahead of its mail.
+    func choose(_ stop: Int) {
+        guard (0..<content.stops).contains(stop) else { return lower() }
+        withAnimation(Self.highlightAnimation) {
+            content.stop = stop
+            marked = stop
+        }
+        lower()
+    }
+
+    // MARK: The folders
+
+    /// A finger that lifts sooner than this only wanted them up.
+    static let quickLift: Duration = .milliseconds(350)
+
+    /// Brings the folders up out of their button: tapped, held, or under a finger going up.
+    func browse() {
+        guard !isBrowsing, !isOpen, !isChoosing, isShown else { return }
+        endHint()
+        ticks += 1
+        withAnimation(Self.foldAnimation) { isBrowsing = true }
+    }
+
+    /// The finger that brought them up is at `point` on the screen.
+    func browsed(to point: CGPoint) {
+        guard isBrowsing else { return }
+        let under = spots.first { _, spot in
+            spot.frame.contains(point) && (!spot.isLabel || labelsFrame.contains(point))
+        }?.key
+        guard var finger = browsing else {
+            browsing = Browsing(first: under)
+            return
+        }
+        if under != finger.first { finger.hasMoved = true }
+        browsing = finger
+        guard finger.hasMoved, under != markedFolder else { return }
+        withAnimation(Self.highlightAnimation) { markedFolder = under }
+        if under != nil { ticks += 1 }
+    }
+
+    /// It lifted: the folder it picked, if any. After a quick flick they stay up, to be tapped;
+    /// away from them all, they go.
+    func browseEnded(now: ContinuousClock.Instant = .now) -> ListChoice? {
+        defer {
+            browsing = nil
+            withAnimation(Self.highlightAnimation) { markedFolder = nil }
+        }
+        guard isBrowsing, let finger = browsing, finger.hasMoved, now - finger.start > Self.quickLift else { return nil }
+        let picked = markedFolder
+        closeFolders()
+        return picked
+    }
+
+    private func closeFolders() {
+        // Also after a finger the system took away, which never lifts here.
+        browsing = nil
+        markedFolder = nil
+        guard isBrowsing else { return }
+        withAnimation(Self.foldAnimation) { isBrowsing = false }
+    }
+
+    /// Fades a piece of the bar and what rises from it into each other, the shrinking one last.
+    static func panelFade(isUp: Bool) -> Animation? {
+        isUp ? .easeOut(duration: 0.1) : .easeIn(duration: 0.14).delay(UIAccessibility.isReduceMotionEnabled ? 0 : 0.12)
+    }
+
+    /// The next account (1) or the one before (-1), round and round. The stop it shows now.
+    func step(by step: Int) -> Int {
+        let count = max(content.stops, 1)
+        content.stop = ((content.stop + step) % count + count) % count
+        return content.stop
+    }
+
+    /// An account picked in the open row, which folds once it has been seen.
+    func pickStop(_ stop: Int) {
+        guard (0..<content.stops).contains(stop) else { return }
+        withAnimation(Self.highlightAnimation) { content.stop = stop }
+        ticks += 1
+        foldSoon(lingers: false)
+    }
+
+    /// Shows that the button can be held: it lifts twice, with words above the bar. False
+    /// when there is nothing to choose, or something else is going on.
+    @discardableResult
+    func hint() -> Bool {
+        guard content.stops > 1, isShown, !isOpen, !isChoosing, !isBrowsing, drag == nil, !isHinting else { return false }
+        withAnimation(Self.highlightAnimation) { isHinting = true }
+        hinting = Task { [weak self] in
+            if !UIAccessibility.isReduceMotionEnabled {
+                for lifts in [true, false, true, false] {
+                    try? await Task.sleep(for: .milliseconds(420))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.smooth(duration: 0.4)) { self?.isLifted = lifts }
+                }
+            }
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled else { return }
+            self?.endHint()
+        }
+        return true
+    }
+
+    private func endHint() {
+        hinting?.cancel()
+        hinting = nil
+        guard isHinting else { return }
+        withAnimation(Self.highlightAnimation) {
+            isHinting = false
+            isLifted = false
+        }
+    }
+
     // MARK: The finger
 
-    /// A finger moved on the Spaces, now at `x` in the open row and `y` under the bar's top.
-    func dragged(x: CGFloat, y: CGFloat) {
+    /// A finger moved on the Spaces, now at `x` in the open row and `y` under the bar's top;
+    /// `upright` when it went up or down rather than along.
+    func dragged(x: CGFloat, y: CGFloat, upright: Bool = false) {
         if drag == nil {
             folding?.cancel()
-            let kind = SpaceDrag(wasOpen: isOpen, scrolls: row.limit > 0)
+            endHint()
+            let kind = SpaceDrag(wasOpen: isOpen, scrolls: row.limit > 0, chooses: isChoosing || upright && content.stops > 1)
             drag = kind
             finger = CGPoint(x: x, y: y)
             scroll.hold()
@@ -147,6 +375,8 @@ final class PhoneTabBar {
                 open()
                 ticks += 1
                 ticker.start()
+            } else if kind == .choose {
+                rise()
             }
         }
         let moved = finger.x - x
@@ -154,6 +384,7 @@ final class PhoneTabBar {
         switch drag {
         case .scroll: scroll.drag(by: moved)
         case .slide: follow()
+        case .choose: mark()
         case nil: break
         }
     }
@@ -169,6 +400,9 @@ final class PhoneTabBar {
             return nil
         case .slide:
             return slide?.outcome
+        case .choose:
+            guard let marked else { return .cancel }
+            return .stop(marked)
         case nil:
             return nil
         }
@@ -181,6 +415,7 @@ final class PhoneTabBar {
         switch ended {
         case .scroll: ticker.start()
         case .slide: fold()
+        case .choose: lower()
         }
     }
 
@@ -191,10 +426,21 @@ final class PhoneTabBar {
         reveal(content.current)
     }
 
+    /// The finger's distance from the row's end by the screen's edge, where the button was.
+    private var fromEdge: CGFloat { content.side == .left ? finger.x : geometry.spaces(1).width - finger.x }
+
+    /// Marks the account under the finger.
+    private func mark() {
+        let under = column.stop(inside: fromEdge, y: finger.y)
+        guard under != marked else { return }
+        withAnimation(Self.highlightAnimation) { marked = under }
+        if under != nil { ticks += 1 }
+    }
+
     /// Finds what is under the finger.
     private func follow() {
         guard var moved = slide else { return }
-        guard moved.move(to: row.target(x: finger.x, y: finger.y, scroll: scroll.offset)) else {
+        guard moved.move(to: row.target(x: finger.x, y: finger.y, scroll: scroll.offset), isOnButton: fromEdge < TabBarGeometry.height) else {
             slide = moved
             return
         }
@@ -206,7 +452,8 @@ final class PhoneTabBar {
     /// A frame of the row moving by itself; false once it rests.
     private func step(_ seconds: TimeInterval) -> Bool {
         guard isOpen, drag != .scroll else { return false }
-        let push = slide == nil ? 0 : row.edgeSpeed(x: finger.x, scroll: scroll.offset)
+        // Not under the finger that only pressed the button.
+        let push = slide?.hasLeftButton != true ? 0 : row.edgeSpeed(x: finger.x, scroll: scroll.offset)
         let moves = scroll.step(seconds, push: push)
         guard slide != nil else { return moves }
         if push != 0 { follow() }
@@ -234,7 +481,10 @@ final class PhoneTabBar {
         }
         DispatchQueue.main.async { [self] in
             guard willBeShown == visible, isShown != visible else { return }
-            if !visible { fold() }
+            if !visible {
+                fold()
+                endHint()
+            }
             withAnimation(Self.slideAnimation(visible: visible)) { isShown = visible }
         }
     }
@@ -242,8 +492,14 @@ final class PhoneTabBar {
     private func foldAtOnce() {
         folding?.cancel()
         isOpen = false
+        isUnfolded = false
         slide = nil
         drag = nil
+        isChoosing = false
+        isBrowsing = false
+        browsing = nil
+        markedFolder = nil
+        endHint()
     }
 
     // MARK: Motion
@@ -300,6 +556,8 @@ extension EnvironmentValues {
     /// The phone's bar, for the pages under it; nil where the system's bar is
     /// (`DuoSplitView`) or there is none.
     @Entry var phoneTabBar: PhoneTabBar?
+    /// The bar says which folder shows, so the page's title says whose mail it is.
+    @Entry var barNamesFolder = false
     /// How much of a page's bottom the phone's bar covers, over the safe area.
     @Entry var tabBarRoom: CGFloat = 0
 }
@@ -315,7 +573,7 @@ extension View {
         modifier(TabBarRoom(isUp: !takesPlace))
     }
 
-    /// While the Spaces are open, a tap on the page only folds them; a scroll is left to it.
+    /// While the Spaces are open, or the accounts up, a tap on the page only folds them; a scroll is left to it.
     func foldsSpacesOnTap(_ bar: PhoneTabBar) -> some View {
         modifier(FoldOnTap(bar: bar))
     }
@@ -349,7 +607,7 @@ private struct FoldOnTap: ViewModifier {
     func body(content: Content) -> some View {
         content.highPriorityGesture(
             TapGesture().onEnded { bar.fold() },
-            including: bar.isOpen ? .all : .subviews
+            including: bar.isOpen || bar.isChoosing || bar.isBrowsing ? .all : .subviews
         )
     }
 }

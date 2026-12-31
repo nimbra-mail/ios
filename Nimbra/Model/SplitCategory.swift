@@ -22,7 +22,7 @@ nonisolated enum SplitCategory: String, CaseIterable, Identifiable, Hashable, Se
         switch self {
         case .important: "Important"
         case .primary: "People"
-        case .updates: "Notifications"
+        case .updates: .notificationsCategory
         case .promotions: "Newsletters"
         case .other: "Other"
         }
@@ -96,4 +96,12 @@ nonisolated enum SplitCategory: String, CaseIterable, Identifiable, Hashable, Se
         case .promotions: .promotions
         }
     }
+}
+
+nonisolated extension LocalizedStringResource {
+    /// The Notifications category. Not the word of Settings › Notifications: German has a
+    /// shorter one, Apple's own, which leaves room for the other boxes.
+    static let notificationsCategory = LocalizedStringResource(
+        "Notifications (inbox category)", defaultValue: "Notifications", comment: "The inbox category for automated mail, beside People and Newsletters. Keep it short."
+    )
 }

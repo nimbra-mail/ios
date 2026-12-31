@@ -15,8 +15,10 @@ struct SearchResultRow: View {
 
     var body: some View {
         let id = thread.id
+        // Mail in the inbox says so: with no label at all, it is archived.
+        let place = thread.place ?? (app.isListedInInbox(id) ? .inbox : .done)
         let swipes = ThreadSwipes.row(
-            thread, in: thread.place ?? .inbox, swipes: swipeSettings.swipes, app: app,
+            thread, in: place, swipes: swipeSettings.swipes, app: app,
             snooze: { snoozing = id }, deleteForever: { deleting = id }
         )
         NavigationLink(value: id) {

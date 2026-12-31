@@ -65,6 +65,22 @@ struct CategoriesTests {
         #expect(app.splits("g1").count == 3)
     }
 
+    @Test func onceReadTheNextBoxWithUnreadMailIsOffered() async {
+        let (app, engine) = await started(Self.divided)
+        engine.state.withLock { state in
+            state.counts["g1"] = [
+                LabelCount(labelId: "CATEGORY_PERSONAL", unread: 0, total: 3), LabelCount(labelId: "CATEGORY_UPDATES", unread: 0, total: 2),
+                LabelCount(labelId: "CATEGORY_PROMOTIONS", unread: 5, total: 5),
+            ]
+        }
+        await app.refreshInbox()
+        app.split = .primary
+        // Notifications has none: past it.
+        #expect(app.nextUnreadSplit == .promotions)
+        app.split = .promotions
+        #expect(app.nextUnreadSplit == nil)
+    }
+
     @Test func aCategorysCountIsItsLabelsTogether() async {
         let (app, engine) = await started(Self.divided)
         engine.state.withLock { state in

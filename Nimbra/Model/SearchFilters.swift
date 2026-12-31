@@ -69,9 +69,21 @@ nonisolated struct SearchFilters: Codable, Equatable, Sendable {
     /// The search the server is asked: what was typed, then the words of each filter.
     func query(_ typed: String) -> String {
         let words = [
-            typed, who?.query ?? "", age?.query ?? "", hasFile ? "has:attachment" : "", isUnread ? "is:unread" : "",
+            Self.closed(typed), who?.query ?? "", age?.query ?? "", hasFile ? "has:attachment" : "", isUnread ? "is:unread" : "",
         ]
         return SearchAnywhere.query(words.filter { !$0.isEmpty }.joined(separator: " "), anywhere: anywhere)
+    }
+
+    /// What was typed with the phrase still open in it closed, so the words added after are not
+    /// read as part of it. A quote inside a word (5") opens none, as the engine reads it.
+    private static func closed(_ typed: String) -> String {
+        var isOpen = false
+        var before: Character = " "
+        for character in typed {
+            if character == "\"" { isOpen = !isOpen && (before.isWhitespace || "-:({".contains(before)) }
+            before = character
+        }
+        return isOpen ? typed + "\"" : typed
     }
 
     /// Whether a thread listed on the device passes, so what shows before the server answers

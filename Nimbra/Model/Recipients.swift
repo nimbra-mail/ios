@@ -33,6 +33,13 @@ nonisolated enum Recipients {
         return (chips, rest)
     }
 
+    /// The first thing typed in a field that is not an address, if any.
+    static func mistake(in text: String) -> String? {
+        text.split(separator: /[,;]/)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty && !isEmailAddress(text: address(of: $0)) }
+    }
+
     /// The bare address of "Name <address>", or the text itself.
     static func address(of text: String) -> String {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)

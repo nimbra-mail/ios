@@ -166,6 +166,28 @@ struct SearchHubTests {
         #expect(app.searchHub.read.map(\.thread.subject) == ["Subject t1"])
     }
 
+    @Test func aSearchForAnEncryptedSubjectIsNotKept() async {
+        let (app, _) = await started()
+        var open = Self.row("t1", files: false)
+        open.subject = "The secret plan"
+        open.messages = [Nimbra.Message(SecurityFixture.message("<1>", protectedSubject: "The secret plan"))]
+        app.opened[open.id] = open
+        app.findRelated(.subject, of: open.id)
+        #expect(app.searchRequest?.isKept == false)
+        app.findRelated(.from, of: open.id)
+        #expect(app.searchRequest?.isKept == true)
+    }
+
+    @Test func mailTrashedLeavesTheMailReadLast() async {
+        let (app, _) = await started { $0.remote["g1"] = ["far": Fixture.row("far")] }
+        let id = MailThread.ID(account: "g1", thread: "far")
+        app.noteRead(id)
+        await app.loadSearchHub(in: ["g1"])
+        #expect(app.searchHub.read.map(\.id) == [id])
+        app.remove(id)
+        #expect(app.readRows[id] == nil)
+    }
+
     @Test func anothersShelvesNeverShow() async {
         let (app, _) = await started()
         app.isOffline = true

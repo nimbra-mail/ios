@@ -74,21 +74,17 @@ struct DuoSplitView: View {
                     detail(window: window, sky: sky, origin: CGPoint(x: listWidth + 1, y: 0))
                 }
                 .overlay(alignment: .bottom) {
-                    if let toast = app.windowToast {
+                    if !app.windowToasts.isEmpty {
                         // At the height it has above the list's 62 pt floating tab bar, so
                         // it also clears the reader's actions, which sit level with that bar,
                         // and Inbox zero's tab bar when the sky spans both columns.
-                        ToastView(toast: toast, bottomGap: ToastView.gapAboveBar + 62) { action in
-                            Task { await app.run(action) }
-                        }
-                        .environment(\.toastAlignment, isInboxZero ? windowToastAlignment : ToastAlignment(shift: listWidth + 1))
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
-                        .id(toast.id)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        ToastStack(bottomGap: ToastView.gapAboveBar + 62)
+                            .environment(\.toastAlignment, isInboxZero ? windowToastAlignment : ToastAlignment(shift: listWidth + 1))
+                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                     }
                 }
-                .environment(\.inboxZeroToastTop, app.windowToast == nil ? nil : toastTop)
-                .animation(.smooth(duration: 0.25), value: app.windowToast)
+                .environment(\.inboxZeroToastTop, app.windowToasts.isEmpty ? nil : toastTop)
+                .animation(.smooth(duration: 0.25), value: app.windowToasts)
             case .portrait:
                 tabs { tab in
                     // At Inbox zero the sky fills both columns. Let the list be pulled
@@ -211,7 +207,9 @@ struct DuoSplitView: View {
                     MailboxListView(key: mailbox)
                         .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
                             switch page {
-                            case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, navigation.mailboxPages.contains(.gatekeeper))
+                            case .thread(let id):
+                                let asks = navigation.mailboxPages.contains(.gatekeeper)
+                                ThreadReader(id: id, source: asks ? nil : .list(.listing(mailbox))).environment(\.asksAboutSender, asks)
                             case .gatekeeper: GatekeeperView(key: mailbox)
                             case .senderGroup(let ref): SenderGroupView(ref: ref)
                             case .mailbox, .scheduled, .templates: EmptyView()
@@ -235,7 +233,11 @@ struct DuoSplitView: View {
         case .inbox:
             if let selection = navigation.inboxThread {
                 NavigationStack {
-                    ThreadView(id: selection)
+                    ThreadReader(id: selection, source: navigation.showsInboxGatekeeper ? nil : .list(.inbox)) { next in
+                        // Asked again as the action ends: one picked in the list meanwhile stays.
+                        guard navigation.inboxThread == nil || navigation.inboxThread == selection else { return }
+                        navigation.inboxThread = next
+                    }
                         .environment(\.asksAboutSender, navigation.showsInboxGatekeeper)
                         .environment(\.gatekeeper, GatekeeperPlace(
                             key: app.inboxKey, open: {}, leaveThread: { navigation.inboxThread = nil },
@@ -442,18 +444,14 @@ private struct ToastInset: ViewModifier {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     // MARK: First sync: where the toast sits, while none is up.
-                    if app.windowToast == nil { FirstSyncNotice(key: app.inboxKey) }
-                    if showsToast, let toast = app.windowToast {
-                        ToastView(toast: toast) { action in
-                            Task { await app.run(action) }
-                        }
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
-                        .id(toast.id)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    if app.windowToasts.isEmpty { FirstSyncNotice(key: app.inboxKey) }
+                    if showsToast, !app.windowToasts.isEmpty {
+                        ToastStack()
+                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                     }
                 }
             }
-            .environment(\.inboxZeroToastTop, showsToast ? (app.windowToast == nil ? nil : toastTop) : inheritedToastTop)
-            .animation(.smooth(duration: 0.25), value: app.windowToast)
+            .environment(\.inboxZeroToastTop, showsToast ? (app.windowToasts.isEmpty ? nil : toastTop) : inheritedToastTop)
+            .animation(.smooth(duration: 0.25), value: app.windowToasts)
     }
 }

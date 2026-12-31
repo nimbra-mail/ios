@@ -115,7 +115,7 @@ struct ParityTests {
     @Test func anAccountPickedInMailboxesLeavesTheMergedInbox() async {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
         let app = Fixture.app(engine)
-        // The iPhone's Inbox is every account's.
+        // The unfolded Duo's portrait Inbox is every account's.
         app.inboxMergesAccounts = true
         await app.start()
         app.showsEveryAccount = true

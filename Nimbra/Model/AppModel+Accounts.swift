@@ -20,6 +20,7 @@ extension AppModel {
     func reloadAccounts(following: Bool = true) async {
         // MARK: Notifications: the switches an earlier version kept itself.
         await moveMutedAccounts()
+        let wasAlone = spaceAccounts.count < 2
         guard let (list, spaceState) = await engine(work: { ($0.accounts(), SpaceState(engine: $0)) }) else { return }
         allAccounts = list.map(Account.init)
         let before = (on: hasSpaces, space: activeSpace, ids: spaceAccountIDs)
@@ -34,6 +35,10 @@ extension AppModel {
         if before.on || hasSpaces, before.space != activeSpace || Set(before.ids) != Set(spaceAccountIDs) {
             spaceChanged()
         }
+        // A second account: the iPhone's inbox lists both until one is picked.
+        if inboxFollowsMailboxes, wasAlone, spaceAccounts.count > 1 { showsEveryAccount = true }
+        // One left: its own mailboxes and labels, as the bar has nothing left to choose from.
+        if inboxFollowsMailboxes, spaceAccounts.count < 2, showsEveryAccount { showsEveryAccount = false }
         let ids = Set(accounts.map(\.id))
         // Every account's lists stay (a new order changes nothing in them), without the rows
         // of an account gone.

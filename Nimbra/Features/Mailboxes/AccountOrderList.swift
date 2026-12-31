@@ -4,6 +4,8 @@ import SwiftUI
 /// account, and what the order is for. The order is every list of accounts' (here, All
 /// inboxes and From in Compose).
 struct AccountOrderList: View {
+    /// Settings has Add account under its own list.
+    var offersAdd = true
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -30,18 +32,20 @@ struct AccountOrderList: View {
                 }
                 .listRowBackground(Color.surfaceHover)
 
-                Button {
-                    app.addingAccount = .providers
-                } label: {
-                    HStack(spacing: 16) {
-                        Icon(.plus).foregroundStyle(Color.accent)
-                        Text("Add account")
-                            .nimbraText(.body)
-                            .foregroundStyle(Color.accent)
+                if offersAdd {
+                    Button {
+                        app.addingAccount = .providers
+                    } label: {
+                        HStack(spacing: 16) {
+                            Icon(.plus).foregroundStyle(Color.accent)
+                            Text("Add account")
+                                .nimbraText(.body)
+                                .foregroundStyle(Color.accent)
+                        }
+                        .padding(.leading, 4)
                     }
-                    .padding(.leading, 4)
+                    .listRowBackground(Color.surfaceHover)
                 }
-                .listRowBackground(Color.surfaceHover)
             } header: {
                 SectionHeader("ACCOUNTS")
                     .padding(.leading, -20)

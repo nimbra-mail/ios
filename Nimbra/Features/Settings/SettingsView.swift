@@ -1,7 +1,8 @@
 import NimbraCore
 import SwiftUI
 
-/// 08 · Settings: the accounts, how mail is checked, notifications, filters and blocked senders,
+/// 08 · Settings: the accounts (Edit puts them in order), how mail is checked, notifications, filters and blocked senders,
+/// what follows an email handled,
 /// composing (the account new messages come from, undo send, quoting), the swipe actions,
 /// the settings backup, appearance, privacy and security, and About.
 struct SettingsView: View {
@@ -11,10 +12,23 @@ struct SettingsView: View {
     @AppStorage(Swipes.Key.right) private var swipeRight = Swipes.standard.right
     @AppStorage(Swipes.Key.left) private var swipeLeft = Swipes.standard.left
     @AppStorage(Swipes.Key.leftFull) private var swipeLeftFull = Swipes.standard.leftFull
+    @AppStorage(AfterHandling.key) private var afterHandling = AfterHandling.byDefault
 
     var body: some View {
         SettingsScreen(title: Text("Settings")) {
-            SectionHeader("ACCOUNTS")
+            HStack(alignment: .lastTextBaseline) {
+                SectionHeader("ACCOUNTS")
+                if app.allAccounts.count > 1 {
+                    NavigationLink(value: SettingsRoute.accountOrder) {
+                        Text("Edit")
+                            .nimbraText(.subheadMedium)
+                            .foregroundStyle(Color.accent)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 4)
+                    .accessibilityHint(Text("Puts the accounts in order"))
+                }
+            }
             GroupCard {
                 ForEach(Array(app.allAccounts.enumerated()), id: \.element.id) { index, account in
                     NavigationLink(value: SettingsRoute.account(account.id)) {
@@ -74,6 +88,18 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
             }
             GroupFootnote("Nimbra checks this often while it’s open. When it’s closed, iOS decides when to check.")
+
+            // Beside a list (iPad), the next one always takes its place.
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                SectionHeader("READING")
+                GroupCard {
+                    SettingsMenuRow(
+                        title: Text("After handling an email"), icon: .done, divider: false,
+                        options: AfterHandling.allCases, selection: $afterHandling
+                    ) { Text($0.label) }
+                }
+                GroupFootnote("After Done, Snooze, Move to trash or Report spam.")
+            }
 
             // MARK: Composing, as on the Mac
             SectionHeader("COMPOSING")

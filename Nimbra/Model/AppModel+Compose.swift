@@ -33,6 +33,7 @@ extension AppModel {
             close(open)
         }
         composer.isClosed = false
+        composer.isOffered = false
         self.composer = composer
     }
 
@@ -68,6 +69,7 @@ extension AppModel {
             while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
             // Not saved: it is kept until it can be, or comes back to be fixed
             // (`AppModel+HeldDrafts`).
+            forgetIfSaved(composer)
             await keepUnsaved(composer)
             tellNotScheduled(composer)
             closingComposers[closing] = nil
@@ -144,6 +146,7 @@ extension AppModel {
     /// asks for is known.
     func saveDraft(_ composer: Composer, explicit: Bool = false) async {
         guard !composer.isSending else { return }
+        defer { keepAfterSave(composer) }
         // Before all else, also a save still out: what is on the list goes to someone taken out.
         if composer.dropsSomeone, let error = await takeOffList(composer), !composer.isSaving {
             handle(error, account: composer.from, report: false)
@@ -216,6 +219,9 @@ extension AppModel {
                 followDraft(saved, of: composer)
                 if !composer.isDirty { forgetHeld(composer) }
             }
+            // Changed since: what is on disk may name no draft, or another. Said there now, or a
+            // launch after this would save it as one more.
+            if composer.heldAs != nil, composer.needsSave { startKeeping(composer) }
         }
         if composer.resave, !composer.isSending {
             await saveDraft(composer)

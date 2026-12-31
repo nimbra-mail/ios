@@ -115,7 +115,10 @@ struct MailboxesView: View {
                     switch page {
                     case .mailbox(let key): MailboxListView(key: key, usesMailboxPath: true)
                     case .scheduled(let list): ScheduledView(list: list)
-                    case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
+                    case .thread(let id):
+                        let asks = path.contains(.gatekeeper)
+                        ThreadReader(id: id, source: asks ? nil : path.firstMailbox.map { .list(.listing($0)) })
+                            .environment(\.asksAboutSender, asks)
                     case .gatekeeper: GatekeeperView(key: gatekeeperKey).environment(\.pushesMailboxPages, true)
                     case .templates: TemplatesView()
                     case .senderGroup(let ref): SenderGroupView(ref: ref, usesMailboxPath: true)

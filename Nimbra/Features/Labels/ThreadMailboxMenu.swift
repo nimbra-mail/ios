@@ -11,6 +11,8 @@ struct ThreadMailboxMenu: View {
     /// Block sender while Gatekeeper asks about them: its own answer, whose Undo makes them wait
     /// again. Nil for any other mail.
     var blockAsked: (() -> Void)?
+    /// Off where the screen has its own Star button.
+    var hasStar = true
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -27,11 +29,13 @@ struct ThreadMailboxMenu: View {
         } label: {
             Label { Text("Move to") } icon: { Image(NimbraIcon.folder.rawValue) }
         }
-        let starred = app.thread(id)?.isStarred ?? false
-        Button {
-            Task { await app.toggleStar(id) }
-        } label: {
-            Label { Text(starred ? "Remove star" : "Star") } icon: { Image(NimbraIcon.star.rawValue) }
+        if hasStar {
+            let starred = app.thread(id)?.isStarred ?? false
+            Button {
+                Task { await app.toggleStar(id) }
+            } label: {
+                Label { Text(starred ? "Remove star" : "Star") } icon: { Image(NimbraIcon.star.rawValue) }
+            }
         }
         if app.filterSender(of: id) != nil {
             Button {

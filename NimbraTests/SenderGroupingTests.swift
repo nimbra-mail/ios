@@ -134,6 +134,18 @@ struct SenderGroupingTests {
         #expect(!whole.hasOlderMail(Self.ref))
     }
 
+    /// The arrows of an open conversation: a group is stepped over, and gone through once open.
+    @Test func goingToTheNextOneStepsOverGroups() async {
+        let (app, _) = await started()
+        #expect(app.readingOrder(in: .listing(Self.inbox)).map(\.thread) == ["a"])
+        #expect(app.readingOrder(in: .inbox).map(\.thread) == ["a"])
+        app.openSenderGroup(Self.ref)
+        #expect(app.readingOrder(in: .inbox).map(\.thread) == ["s2", "s1"])
+        app.closeSenderGroup(in: Self.inbox)
+        app.preferences.groupBySender = false
+        #expect(app.readingOrder(in: .inbox).map(\.thread) == ["s2", "a", "s1"])
+    }
+
     @Test func selectAllLeavesGroupsOut() async {
         let (app, _) = await started()
         #expect(app.selectableThreads(in: Self.inbox).map(\.id.thread) == ["a"])

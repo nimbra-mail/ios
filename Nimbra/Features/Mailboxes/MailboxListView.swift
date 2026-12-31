@@ -8,15 +8,16 @@ import SwiftUI
 /// once, then up to date; more as it scrolls; pull to refresh.
 struct MailboxListView: View {
     let key: ListingKey
-    var usesMailboxPath = false
+    let usesMailboxPath: Bool
     /// On the upright Duo the mailbox is the tab's root, with the reader pushed over it.
     var portraitPath: Binding<[MailboxNavigation.MailboxPage]>?
-    var onPortraitAccountSelected: () -> Void = {}
+    var onPortraitAccountSelected: () -> Void
     /// The regular split view draws its own shared Inbox zero sky.
-    var showsInboxZero = true
-    var inboxZeroPull: Binding<CGFloat>? = nil
+    var showsInboxZero: Bool
+    var inboxZeroPull: Binding<CGFloat>?
     @Environment(AppModel.self) private var app
-    @State private var portraitHeader = InboxHeader(reservesSpace: true)
+    @State private var portraitHeader: InboxHeader
+    @Environment(\.barNamesFolder) private var barNamesFolder
     @State private var labelEdit: LabelEdit?
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
@@ -36,6 +37,20 @@ struct MailboxListView: View {
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
 
+    init(
+        key: ListingKey, usesMailboxPath: Bool = false, portraitPath: Binding<[MailboxNavigation.MailboxPage]>? = nil,
+        reservesHeaderSpace: Bool = true, onPortraitAccountSelected: @escaping () -> Void = {},
+        showsInboxZero: Bool = true, inboxZeroPull: Binding<CGFloat>? = nil
+    ) {
+        self.key = key
+        self.usesMailboxPath = usesMailboxPath
+        self.portraitPath = portraitPath
+        self.onPortraitAccountSelected = onPortraitAccountSelected
+        self.showsInboxZero = showsInboxZero
+        self.inboxZeroPull = inboxZeroPull
+        _portraitHeader = State(initialValue: InboxHeader(reservesSpace: reservesHeaderSpace))
+    }
+
     var body: some View {
         if let portraitPath {
             NavigationStack(path: portraitPath) {
@@ -43,7 +58,9 @@ struct MailboxListView: View {
                     .inboxHeader(.list)
                     .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
                         switch page {
-                        case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, portraitPath.wrappedValue.contains(.gatekeeper))
+                        case .thread(let id):
+                            let asks = portraitPath.wrappedValue.contains(.gatekeeper)
+                            ThreadReader(id: id, source: asks ? nil : .list(.listing(key))).environment(\.asksAboutSender, asks)
                         case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
                         case .senderGroup(let ref): SenderGroupView(ref: ref)
                         case .mailbox, .scheduled, .templates: EmptyView()
@@ -64,7 +81,11 @@ struct MailboxListView: View {
                         } listLeading: {
                             InboxToolbar.Account(didSelect: onPortraitAccountSelected)
                         } listTitle: {
-                            NavTitle(title: Text(title), subtitle: subtitle, wrapsAtAccessibilitySizes: true)
+                            if barNamesFolder {
+                                InboxToolbar.Title()
+                            } else {
+                                NavTitle(title: Text(title), subtitle: subtitle, wrapsAtAccessibilitySizes: true)
+                            }
                         } listFirst: {
                             InboxToolbar.Search()
                         } listSecond: {
@@ -81,7 +102,7 @@ struct MailboxListView: View {
                 }
                 .accessibilitySortPriority(1)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                    portraitHeader.reservedHeight = $0
+                    if portraitHeader.reservesSpace { portraitHeader.reservedHeight = $0 }
                 }
             }
             .animation(.smooth(duration: 0.25), value: app.isSelecting(in: key))
@@ -114,7 +135,7 @@ struct MailboxListView: View {
                     let grouped = Dictionary(entries.compactMap { entry in
                         if case .group = entry { (entry.id, entry) } else { nil }
                     }, uniquingKeysWith: { first, _ in first })
-                    ForEach(groups(entries.map(\.thread))) { group in
+                    ForEach(Self.groups(entries.map(\.thread), in: key, app: app)) { group in
                         Text(verbatim: group.title)
                             .nimbraText(.overline)
                             .foregroundStyle(Color.textFaint)
@@ -202,6 +223,11 @@ struct MailboxListView: View {
                 }
             }
             await app.showListing(key)
+        }
+        // Every account's lists go with a change of Space or of its accounts, and the same
+        // folder stays open: listed again.
+        .onChange(of: app.listings[key] == nil) { _, isGone in
+            if isGone, key.isEveryAccount { Task { await app.showListing(key) } }
         }
         // An account signed in to from here: its mail comes in (a sign-in refreshes inboxes only).
         .onChange(of: app.signedOutAccounts(in: key).count) { before, now in
@@ -297,7 +323,8 @@ struct MailboxListView: View {
         return app.account(key.account).map { Text(verbatim: $0.name) }
     }
 
-    private func groups(_ threads: [MailThread]) -> [ThreadGroup] {
+    /// The threads of the mailbox `key` as its list sets them out.
+    static func groups(_ threads: [MailThread], in key: ListingKey, app: AppModel) -> [ThreadGroup] {
         switch key.mailbox {
         case .snoozed, .reminders:
             let sorted = threads.sorted { (app.wakeTime($0.id) ?? $0.date) < (app.wakeTime($1.id) ?? $1.date) }

@@ -111,7 +111,9 @@ extension AppModel {
         guard let thread = thread(id),
               let query = related.query(person: person ?? relatedPerson(of: thread), subject: thread.subject) else { return }
         searchAccount = id.account == accountID && !searchesEveryAccount ? nil : id.account
-        searchRequest = SearchRequest(query: query)
+        // The subject its encryption hid is searched for, never kept in the recent searches.
+        let isHidden = related == .subject && thread.messages.contains { $0.protectedSubject != nil }
+        searchRequest = SearchRequest(query: query, isKept: !isHidden)
         isSearching = true
     }
 
@@ -197,6 +199,8 @@ extension AppModel {
 /// asked for twice runs twice.
 nonisolated struct SearchRequest: Equatable, Sendable {
     let query: String
+    /// Whether it may be kept in the recent searches.
+    var isKept = true
     let id = UUID()
 }
 

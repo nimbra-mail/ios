@@ -318,10 +318,13 @@ struct NotificationsTests {
     }
 
     @Test func undoOfflineCountsTheThreadAgain() async throws {
-        let (app, engine, _, removal) = try await threeUnreadThenDone()
+        let (app, engine, notifier, removal) = try await threeUnreadThenDone()
         engine.state.withLock { $0.outcome = .queued }
+        // The engine counts back an Undo that waits.
+        count(3, in: engine)
         await app.undo(removal)
         #expect(app.inboxUnread("i1") == 3)
+        #expect(notifier.badge == 3)
     }
 
     @Test func undoOfADoneThatNeverWentOutLeavesTheCount() async throws {

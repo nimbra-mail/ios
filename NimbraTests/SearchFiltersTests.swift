@@ -15,6 +15,10 @@ struct SearchFiltersTests {
         #expect(SearchFilters().query("invoice") == "invoice")
         // A name of several words stays one value.
         #expect(SearchFilters(who: .from("Ana Lima")).query("") == "from:\"Ana Lima\"")
+        // A phrase still open does not take in what is added.
+        #expect(SearchFilters(isUnread: true).query("\"project plan") == "\"project plan\" is:unread")
+        #expect(SearchFilters(isUnread: true).query("\"project plan\"") == "\"project plan\" is:unread")
+        #expect(SearchFilters(isUnread: true).query("5\" screen") == "5\" screen is:unread")
     }
 
     @Test func aFilterAloneAsksTheServerAndOneLetterDoesNot() async {

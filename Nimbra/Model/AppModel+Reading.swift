@@ -13,6 +13,17 @@ extension AppModel {
         return latest.canReplyAll(ownAddresses: account.addresses)
     }
 
+    /// Who Reply and Reply all go to from the open thread, when they differ: what its Reply
+    /// button asks. Nil when Reply all adds nobody, or its messages are not read yet.
+    func replyChoices(_ id: MailThread.ID) -> ReplyChoices? {
+        guard replyAllReachesOthers(id) == true, let latest = thread(id)?.latest, let account = account(id.account) else { return nil }
+        let reach = latest.answerReach(ownAddresses: account.addresses)
+        let people = [latest.replyTo, latest.from].compactMap(\.self) + latest.to
+        // Its name only when there is one person to name.
+        let person = reach.reply.count == 1 ? people.first { reach.reply.contains($0.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) } : nil
+        return ReplyChoices(name: person?.firstName, count: reach.all.count)
+    }
+
     /// Opens a thread: Preferences again, its messages, and marking it read when
     /// `markReadAfter` says (cancelled with the task, when the thread is left before then).
     func open(_ id: MailThread.ID) async {
@@ -403,7 +414,7 @@ extension AppModel {
         if let index = searchResults.firstIndex(where: { $0.id == id }) { searchResults[index].place = .inbox }
         if outcome == .done { await loadCachedCounts(id.account) }
         guard let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places, found: copies, wentOut: outcome == .done)
+        let removal = Removal(id: id, inverse: inverse, places: places, found: copies)
         let message = from == .trash ? String(localized: "Restored") : String(localized: "Moved to inbox")
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
@@ -418,14 +429,6 @@ extension AppModel {
         let places: [(key: ListingKey, index: Int, thread: MailThread)]
         /// The groups whose search had it.
         let found: [SenderGroupRef: MailThread]
-        /// The server took it, so the counts follow it; one that waits offline left them
-        /// as they were.
-        let wentOut: Bool
-
-        /// Whether it took an unread thread off the inbox's count.
-        var loweredInboxCount: Bool {
-            wentOut && places.contains { $0.key.mailbox.isInboxLike && $0.thread.isUnread }
-        }
     }
 
     /// Applies an action that takes the thread out, then offers Undo in a toast, as the
@@ -435,8 +438,8 @@ extension AppModel {
             listing.threads.firstIndex { $0.id == id }.map { (key: key, index: $0, thread: listing.threads[$0]) }
         }
         let found = foundCopies(of: id)
-        guard let outcome = await act(id, action, removes: true), let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places, found: found, wentOut: outcome == .done)
+        guard await act(id, action, removes: true) != nil, let inverse = undoAction(action: action) else { return nil }
+        let removal = Removal(id: id, inverse: inverse, places: places, found: found)
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
     }
@@ -450,15 +453,12 @@ extension AppModel {
             listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))
         }
         giveBack(removal.found)
-        let account = removal.id.account
-        switch await act(removal.id, removal.inverse) {
-        case nil: remove(removal.id)
-        case .done:
-            await loadCachedCounts(account)
+        if await act(removal.id, removal.inverse) == nil {
+            remove(removal.id)
+        } else {
+            // Offline too: the engine keeps the counts as they are after the Undo.
+            await loadCachedCounts(removal.id.account)
             await updateBadge()
-        // Offline, the engine counts again only once it is made: until then, counted here.
-        case .queued:
-            if removal.loweredInboxCount { unread[account]?["INBOX", default: 0] += 1 }
         }
         // It may have waited in Gatekeeper, not been listed.
         if removal.places.isEmpty { await checkWaitingMail() }

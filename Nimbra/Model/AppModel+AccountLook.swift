@@ -9,20 +9,19 @@ extension AppModel {
 
     nonisolated static let palette = NimbraCore.colorPalette()
 
-    /// The colours accounts that chose none take, in turn: `palette`'s, in the Mac's order
-    /// (`AUTOMATIC`), so that the first few are easy to tell apart (the palette's own puts
-    /// green beside mint).
+    /// The colours accounts that chose none take, in turn: `palette`'s, so that the first few
+    /// are easy to tell apart. Red comes last: on a row of mail it reads as an alert.
     nonisolated static let automaticAccountColors = [
-        "#fb4c2f", // Red
         "#4a86e8", // Blue
-        "#fad165", // Yellow
+        "#ffad47", // Orange
         "#16a766", // Green
         "#a479e2", // Purple
-        "#ffad47", // Orange
         "#2da2bb", // Teal
         "#f691b3", // Pink
+        "#fad165", // Yellow
         "#43d692", // Mint
         "#999999", // Gray
+        "#fb4c2f", // Red
     ]
 
     // MARK: Name and colour
@@ -54,10 +53,10 @@ extension AppModel {
         await rereadLook(id)
     }
 
-    /// The colour (`#rrggbb`) at the left of an account's rows in a list of several accounts
-    /// (Settings › Appearance › Account colors), as the Mac's `stripe_hex` gives it: the one
+    /// The colour (`#rrggbb`) beside an account's name on its rows in a list of several
+    /// accounts, and among the bar's accounts, by the rule of the Mac's `stripe_hex`: the one
     /// chosen for it, else, in the accounts' order, the `automaticAccountColors` no account
-    /// chose, in turn, so no two bars look alike (all of them again once every colour is
+    /// chose, in turn, so no two look alike (all of them again once every colour is
     /// chosen). Nil with one account, which has no rows to tell apart, and for an account no
     /// longer there.
     func accountStripe(_ id: Account.ID) -> String? {

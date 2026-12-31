@@ -398,7 +398,10 @@ extension AppModel {
     /// `remove` for many threads: out of every list, the open ones and the search's.
     private func removeEverywhere(_ ids: Set<MailThread.ID>) {
         takeOut(ids) { _ in true }
-        for id in ids { opened[id] = nil }
+        for id in ids {
+            opened[id] = nil
+            readRows[id] = nil
+        }
         searchResults.removeAll { ids.contains($0.id) }
     }
 

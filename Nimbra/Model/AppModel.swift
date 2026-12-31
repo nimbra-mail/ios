@@ -196,6 +196,9 @@ final class AppModel {
     var composer: Composer?
     /// The toast floating over the tab bar (Undo send, offline, sent), while it is up.
     var toast: Toast?
+    /// The toasts of messages still in their undo time that a newer one took the place of,
+    /// oldest first. Each comes back as `toast` when the newer one goes.
+    var heldSendToasts: [Toast] = []
     /// The undo the toast up offers (`show(_:undo:)`), by its action's id.
     @ObservationIgnored var toastUndos: [UUID: @MainActor () async -> Void] = [:]
 
@@ -232,6 +235,10 @@ final class AppModel {
     /// are on disk (`AppModel+HeldDrafts`).
     @ObservationIgnored var heldDrafts: [Composer] = []
     @ObservationIgnored var heldDraftStore = HeldDraftStore.app
+    /// Those an earlier run was still writing, until one is offered (`offerKept`).
+    @ObservationIgnored var keptOpen: [Composer] = []
+    /// What is on disk from before is an earlier run's (`HeldDraftStore.removeLeftovers`).
+    @ObservationIgnored var launchedAt = Date.now
     /// What earlier runs kept was all read.
     @ObservationIgnored var areHeldDraftsRestored = false
     /// Drafts saved here, by every thread Drafts may list them under: Gmail puts a draft
@@ -298,6 +305,9 @@ final class AppModel {
     /// The mailbox listed last (the inbox, or a list in Mailboxes): where an opened
     /// thread's neighbours are.
     @ObservationIgnored var lastShown: ListingKey?
+    /// The thread an open page went on to from the one it was opened on (`ThreadReader`), for
+    /// another layout to take up: the page's own path keeps the first one.
+    @ObservationIgnored var steppedThread: (from: MailThread.ID, to: MailThread.ID)?
     /// The neighbours of the open thread being read ahead (`prepareNeighbours`).
     @ObservationIgnored var preparing: Task<Void, Never>?
     /// The inbox's newest threads being read ahead (`readInboxAhead`).
@@ -369,8 +379,24 @@ final class AppModel {
     /// Mailboxes shows every account's mailboxes: All inboxes is the one selected there.
     /// Kept across launches with the account and category.
     var showsEveryAccount = false {
-        didSet { keepPlace() }
+        didSet {
+            keepPlace()
+            guard inboxFollowsMailboxes, showsEveryAccount != oldValue, phase == .signedIn else { return }
+            Task { await showInbox() }
+        }
     }
+    /// The Inbox tab shows what Mailboxes does, one account or all of them (`showAccount`):
+    /// the iPhone's, set by its layout. Every account's to begin with.
+    var inboxFollowsMailboxes = false {
+        didSet {
+            // The one account picked stays the one shown as a Duo unfolds.
+            if !inboxFollowsMailboxes, oldValue, !showsEveryAccount, spaceAccounts.count > 1 { inboxMergesAccounts = false }
+            guard inboxFollowsMailboxes, !oldValue, !hasFollowedMailboxes else { return }
+            hasFollowedMailboxes = true
+            if spaceAccounts.count > 1 { showsEveryAccount = true }
+        }
+    }
+    @ObservationIgnored private var hasFollowedMailboxes = false
     /// The signed-out accounts' sheet is up (`SignedOutCard`), and shows the alert itself.
     var showsSignInSheet = false
     /// The Inbox tab lists every account's inbox (the iPhone's, set by its layout); the

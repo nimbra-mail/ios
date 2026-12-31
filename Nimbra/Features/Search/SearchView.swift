@@ -24,6 +24,9 @@ struct SearchView: View {
     @State private var answered: Asked?
     /// Try again asks the same search once more.
     @State private var attempt = 0
+    /// The search came from a subject its mail's encryption hid: it is not kept, whatever is
+    /// added to it, until the field is emptied.
+    @State private var isHidden = false
     /// Search was shown: coming back from a result does not bring the keyboard up again.
     @State private var hasOpened = false
     /// An opened thread's subject over the bar (`BarSubjectRow`).
@@ -71,7 +74,7 @@ struct SearchView: View {
             .background(Color.bgList)
             .navigationTitle("Search")
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .navigationDestination(for: MailThread.ID.self) { ThreadView(id: $0) }
+            .navigationDestination(for: MailThread.ID.self) { ThreadReader(id: $0, source: .search) }
         }
         .environment(\.barSubject, barSubject)
         .overlay(alignment: .top) { BarSubjectRow(bar: barSubject) }
@@ -91,6 +94,7 @@ struct SearchView: View {
             guard let request else { return }
             // Find related: its search alone, on the list of results.
             query = request.query
+            isHidden = !request.isKept
             filters = SearchFilters()
             shelf = nil
             path = []
@@ -98,12 +102,13 @@ struct SearchView: View {
         }
         .onChange(of: path) { old, new in
             // A result was opened: this search was worth making.
-            if old.isEmpty, !new.isEmpty, shelf == nil { app.keepSearch(search) }
+            if old.isEmpty, !new.isEmpty, shelf == nil { keepSearch() }
         }
         .onChange(of: shelf) { shelfWords = "" }
         // Another search, or another shelf: from its start again.
         .onChange(of: Place(shelf: shelf, query: query, filters: filters, words: shelfWords)) {
             openRow = nil
+            if query.isEmpty { isHidden = false }
             scroll.scrollTo(edge: .bottom)
         }
         .onChange(of: app.isOffline) { wasOffline, isOffline in
@@ -177,6 +182,10 @@ struct SearchView: View {
 
     private var search: RecentSearch { RecentSearch(words: query, filters: filters) }
 
+    private func keepSearch() {
+        if !isHidden { app.keepSearch(search) }
+    }
+
     /// The device's matches at once; the server once typing pauses. An empty Space has no
     /// account to search: it finds nothing.
     private func ask() async {
@@ -232,7 +241,7 @@ struct SearchView: View {
                     text: shelf == nil ? $query : $shelfWords, prompt: prompt, place: shelf?.title,
                     isBusy: shelf == nil && app.isFinding, isFocused: $isTyping
                 ) {
-                    if shelf == .senders { pickTyped() } else if shelf == nil { app.keepSearch(search) }
+                    if shelf == .senders { pickTyped() } else if shelf == nil { keepSearch() }
                 }
             }
             .padding(.horizontal, 12)
@@ -306,6 +315,7 @@ struct SearchView: View {
 
     private func run(_ search: RecentSearch) {
         query = search.words
+        isHidden = false
         filters = search.filters
         isTyping = false
         app.keepSearch(search)

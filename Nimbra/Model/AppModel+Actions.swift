@@ -94,6 +94,8 @@ extension AppModel {
         for key in found[id] ?? [] where !from.contains(key) { from.append(key) }
         noteLeft(id, from: from)
         opened[id] = nil
+        // Asked again: it may be in Trash or Spam now, which Search's shelves leave out.
+        readRows[id] = nil
         searchResults.removeAll { $0.id == id }
         waitingMail.removeAll { $0.id == id }
     }
