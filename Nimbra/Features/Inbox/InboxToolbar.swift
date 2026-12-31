@@ -148,6 +148,8 @@ enum InboxToolbar {
         /// The account picked, or every one.
         private var accountName: String {
             if app.isInboxMerged { return String(localized: "All accounts") }
+            // The account shown is still the last Space's.
+            if app.isInEmptySpace { return "" }
             return app.account.map(app.distinctName) ?? ""
         }
 

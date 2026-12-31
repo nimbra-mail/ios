@@ -18,10 +18,14 @@ extension AppModel {
     /// Shows an account's mail, or (nil) every account's, in the Inbox and in Mailboxes.
     func showAccount(_ id: Account.ID?) {
         guard let id else {
-            if spaceAccounts.count > 1 { showsEveryAccount = true }
+            guard spaceAccounts.count > 1 else { return }
+            reconnecting = []
+            showsEveryAccount = true
             return
         }
         guard spaceAccounts.contains(where: { $0.id == id }) else { return }
+        // Picked while the list of accounts to sign in to is up, the one shown too: its mail.
+        reconnecting = []
         let changes = id != accountID
         accountID = id
         if showsEveryAccount {

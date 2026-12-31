@@ -222,6 +222,11 @@ struct MailboxListView: View {
             }
             await app.showListing(key)
         }
+        // Every account's lists go with a change of Space or of its accounts, and the same
+        // folder stays open: listed again.
+        .onChange(of: app.listings[key] == nil) { _, isGone in
+            if isGone, key.isEveryAccount { Task { await app.showListing(key) } }
+        }
         // An account signed in to from here: its mail comes in (a sign-in refreshes inboxes only).
         .onChange(of: app.signedOutAccounts(in: key).count) { before, now in
             guard now < before, key.mailbox != .inbox else { return }

@@ -300,6 +300,9 @@ final class PhoneTabBar {
     }
 
     private func closeFolders() {
+        // Also after a finger the system took away, which never lifts here.
+        browsing = nil
+        markedFolder = nil
         guard isBrowsing else { return }
         withAnimation(Self.foldAnimation) { isBrowsing = false }
     }

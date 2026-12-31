@@ -37,6 +37,8 @@ extension AppModel {
         }
         // A second account: the iPhone's inbox lists both until one is picked.
         if inboxFollowsMailboxes, wasAlone, spaceAccounts.count > 1 { showsEveryAccount = true }
+        // One left: its own mailboxes and labels, as the bar has nothing left to choose from.
+        if inboxFollowsMailboxes, spaceAccounts.count < 2, showsEveryAccount { showsEveryAccount = false }
         let ids = Set(accounts.map(\.id))
         // Every account's lists stay (a new order changes nothing in them), without the rows
         // of an account gone.
