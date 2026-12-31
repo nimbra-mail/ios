@@ -20,8 +20,8 @@ nonisolated extension InboxCategory {
         switch self {
         case .people: "People"
         case .newsletters: "Newsletters"
-        case .updates: style == .importantOther ? "Important" : "Notifications"
-        case .forums: style == .importantOther ? "Other" : "Notifications"
+        case .updates: style == .importantOther ? "Important" : .notificationsCategory
+        case .forums: style == .importantOther ? "Other" : .notificationsCategory
         }
     }
 }

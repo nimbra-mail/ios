@@ -1,18 +1,17 @@
 import SwiftUI
 
-/// The list's look (Settings › Appearance), as on the Mac's `ListLook`: each row of a list
-/// of several accounts marked with its account's colour. Off at first, so the calm list
-/// stays the default. Kept on this device.
+/// The list's look (Settings › Appearance): each row of a list of several accounts says
+/// which account it is of. Kept on this device.
 nonisolated enum ListLook {
-    /// The `@AppStorage` key: a bar in its account's colour at the left of each row of a
-    /// list of several accounts (All inboxes, Mailboxes › Every account).
-    static let accountColorsKey = "AccountColors"
-    /// Account colours start off.
-    static let accountColorsByDefault = false
+    /// The `@AppStorage` key: a line with the account's colour and name over each row of a
+    /// list of several accounts (All inboxes, Mailboxes › Every account, Search).
+    static let accountNamesKey = "AccountNames"
+    /// Account names start on: a mixed list has nothing else to tell its accounts apart.
+    static let accountNamesByDefault = true
 }
 
 extension EnvironmentValues {
-    /// The rows listed are of several accounts (All inboxes, an every-account mailbox):
-    /// with account colours on, each is marked with its account's.
+    /// The rows listed are of several accounts (All inboxes, an every-account mailbox): each
+    /// names its own, unless account names are off.
     @Entry var listsEveryAccount = false
 }

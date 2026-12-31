@@ -1,15 +1,17 @@
 import Foundation
 
 /// What a finger moving on the Spaces does: opens the row out of the button and picks along
-/// it, scrolls the open row, or picks along an open row with nothing to scroll.
+/// it, scrolls the open row, picks along an open row with nothing to scroll, or picks an
+/// account in the column that rises from the button.
 nonisolated enum SpaceDrag: Equatable, Sendable {
-    case slide, scroll
+    case slide, scroll, choose
 
     /// A finger that moved this far is no longer a tap or a hold.
     static let threshold: CGFloat = 8
 
-    init(wasOpen: Bool, scrolls: Bool) {
-        self = wasOpen && scrolls ? .scroll : .slide
+    /// `chooses`: the finger held the button, or went up from it, with accounts to choose.
+    init(wasOpen: Bool, scrolls: Bool, chooses: Bool = false) {
+        self = wasOpen ? (scrolls ? .scroll : .slide) : chooses ? .choose : .slide
     }
 }
 
@@ -23,12 +25,14 @@ nonisolated struct SpaceSlide: Equatable, Sendable {
         case stay
         /// It lifted well above the bar.
         case cancel
+        /// One of the accounts in the column, by its stop.
+        case stop(Int)
     }
 
     private(set) var target: SpaceRow.Target?
-    /// + opens under the finger that pressed the button: it counts only once the finger has
-    /// been somewhere else.
-    private var hasLeftButton: Bool
+    /// The row opens under the finger that pressed the button: what comes there counts only
+    /// once the finger has been somewhere else.
+    private(set) var hasLeftButton: Bool
 
     init(current: Int, wasOpen: Bool) {
         target = .space(current)
@@ -40,9 +44,10 @@ nonisolated struct SpaceSlide: Equatable, Sendable {
         if case .space(let index) = target { index } else { nil }
     }
 
-    /// True when something else is under the finger now.
-    mutating func move(to next: SpaceRow.Target?) -> Bool {
-        if !hasLeftButton, next == .add { return false }
+    /// True when something else is under the finger now. `isOnButton`: it is where the round
+    /// button was.
+    mutating func move(to next: SpaceRow.Target?, isOnButton: Bool = false) -> Bool {
+        if !hasLeftButton, isOnButton, next != nil { return false }
         hasLeftButton = true
         guard next != target else { return false }
         target = next

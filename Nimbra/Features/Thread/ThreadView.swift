@@ -16,6 +16,8 @@ struct ThreadView: View {
     @AppStorage(AfterHandling.key) private var afterHandling = AfterHandling.byDefault
     /// The one to open once this one has left its list, as Settings say; nil, the list.
     @State private var following: MailThread.ID?
+    /// When it came up, for a second tap meant for the one before it (`handle`).
+    @State private var shownAt = ContinuousClock.now
     /// Reached from another conversation, its content has slid into place.
     @State private var hasArrived = false
     @Environment(\.openURL) private var openURL
@@ -209,15 +211,11 @@ struct ThreadView: View {
             if layout.hasActionBar {
                 // The tabs' toast (Undo) over the bar rather than on it (`ThreadToastHost`).
                 VStack(spacing: 8) {
-                    if toastHost != nil, let toast = app.windowToast {
-                        ToastView(toast: toast, bottomGap: 0) { action in
-                            Task { await app.run(action) }
-                        }
-                        .id(toast.id)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    if toastHost != nil, !app.windowToasts.isEmpty {
+                        ToastStack(bottomGap: 0)
                     }
                     ThreadActionBar(
-                        done: { handle { await app.markDoneFromThread(id) } },
+                        done: { handle { await app.markDoneFromThread(id) != nil } },
                         snooze: { isSnoozing = true },
                         trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
                         trash: {
@@ -226,7 +224,7 @@ struct ThreadView: View {
                                 following = nextToOpen
                                 deleting = id
                             } else {
-                                handle { await app.trash(id) }
+                                handle { await app.trash(id) != nil }
                             }
                         },
                         reply: { answer(.reply) },
@@ -237,14 +235,14 @@ struct ThreadView: View {
                         more(thread)
                     }
                 }
-                .animation(.smooth(duration: 0.25), value: app.windowToast)
+                .animation(.smooth(duration: 0.25), value: app.windowToasts)
                 .onAppear { toastHost?.show(by: id) }
                 .onDisappear { toastHost?.leave(by: id) }
             }
         }
         .sheet(isPresented: $isSnoozing) {
             SnoozeSheet(subject: thread.shownSubject) { date, onlyIfNoReply in
-                handle { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) }
+                handle { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) != nil }
             }
         }
         .confirmationDialog(Text(verbatim: link?.title ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { confirmation in
@@ -596,7 +594,7 @@ struct ThreadView: View {
             }
         }
         if app.canReportSpam(id) {
-            Button(role: .destructive) { handle { await app.reportSpam(id) } } label: {
+            Button(role: .destructive) { handle { await app.reportSpam(id) != nil } } label: {
                 Label { Text("Report spam") } icon: { Icon(.ban) }
             }
         }
@@ -611,11 +609,17 @@ struct ThreadView: View {
 
     /// Done, Snooze, Move to trash or Report spam, then the next conversation when Settings
     /// say so. A thread kept by its list (Done, from a label) is handled all the same.
-    private func handle(_ work: @escaping () async -> Void) {
+    /// `work` says whether it was made: refused, it does not go on by itself.
+    private func handle(_ work: @escaping () async -> Bool) {
+        // The second tap of a double tap on the one before, whose place this one just took.
+        guard ContinuousClock.now - shownAt > .milliseconds(400) else { return }
         // Before the action takes this one out of the list.
         following = nextToOpen
         Task {
-            await work()
+            guard await work() else {
+                following = nil
+                return
+            }
             if following != nil { leave() }
         }
     }

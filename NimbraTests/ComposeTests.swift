@@ -99,6 +99,27 @@ struct ComposeTests {
         #expect(message.html?.contains("Luan") == true)
     }
 
+    // MARK: The cursor
+
+    @Test(arguments: [Composer.Kind.reply, .replyAll])
+    func anEmptyReplyStartsInTheMessage(_ kind: Composer.Kind) {
+        let composer = Composer(kind: kind, from: "g1")
+        // With no one to send it to, To comes first.
+        #expect(!composer.startsInMessage)
+        composer.to = ["mira@northwind.studio"]
+        #expect(composer.startsInMessage)
+        // Back from Undo send.
+        composer.written = "<div>Thanks!</div>"
+        #expect(!composer.startsInMessage)
+    }
+
+    @Test(arguments: [Composer.Kind.new, .forward, .draft])
+    func theOthersDoNot(_ kind: Composer.Kind) {
+        let composer = Composer(kind: kind, from: "g1")
+        composer.to = ["mira@northwind.studio"]
+        #expect(!composer.startsInMessage)
+    }
+
     // MARK: Addresses
 
     @Test func aCommaOrSemicolonFinishesAnAddress() {
@@ -123,6 +144,14 @@ struct ComposeTests {
         composer.add("JONAH@northwind.studio", to: .to)
         #expect(composer.to == ["jonah@northwind.studio"])
         #expect(composer.typingTo.isEmpty)
+    }
+
+    @Test(arguments: [
+        ("", nil), ("  ", nil), ("jo", "jo"), (" jo ", "jo"), ("mira@northwind.studio", nil),
+        ("Mira <mira@northwind.studio>", nil), ("mira@northwind.studio, jo; ana", "jo"),
+    ] as [(String, String?)])
+    func whatIsNoAddressIsNamed(_ typed: String, _ mistake: String?) {
+        #expect(Recipients.mistake(in: typed) == mistake)
     }
 
     @Test func suggestionsLeaveOutWhoIsAlreadyThere() async {

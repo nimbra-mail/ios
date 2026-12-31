@@ -13,7 +13,8 @@ import Foundation
 /// (`LabelFolds`), where the inbox was left (`PlaceStore`), the first sync and the push
 /// registration (`FirstSyncStore`, `PushStore`, `NotificationLedger`), what notifications
 /// already asked or showed (`NotificationStore`'s asked flag, cursors, scheduled returns
-/// and waiting notes) and the day of the last open (`UsageCounts.lastOpenedKey`). Apple
+/// and waiting notes), whether the bar's round button still shows how to hold it (`Bar.Held`,
+/// `Bar.HoldHints`) and the day of the last open (`UsageCounts.lastOpenedKey`). Apple
 /// Contacts (`SystemContacts.isOnKey`) stays out too: turning it on reads this iPhone's
 /// address book, which only the person may allow here, with iOS's own question. Gatekeeper is
 /// the engine's, and stays out of its part of the file: each device has its own, with its
@@ -22,8 +23,9 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     var appearance: Appearance
     var themeColors: ThemeColors
     var inboxType: InboxType
-    var accountColors: Bool
+    var accountNames: Bool
     var inboxZero: InboxZeroLook
+    var spaceButtonSide: SpaceButtonSide
     var swipes: Swipes
     var afterHandling: AfterHandling
     var usageCounts: Bool
@@ -41,8 +43,9 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         static let appearance = "appearance"
         static let themeColors = "themeColors"
         static let inboxType = "inboxType"
-        static let accountColors = "accountColors"
+        static let accountNames = "accountNames"
         static let inboxZero = "inboxZero"
+        static let spaceButtonSide = "spaceButtonSide"
         static let swipes = "swipes"
         static let swipeRight = "right"
         static let swipeLeft = "left"
@@ -66,8 +69,9 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         appearance = defaults.string(forKey: Appearance.key).flatMap(Appearance.init(rawValue:)) ?? .system
         themeColors = defaults.string(forKey: ThemeColors.key).flatMap(ThemeColors.init(rawValue:)) ?? .nimbra
         inboxType = defaults.string(forKey: InboxType.key).flatMap(InboxType.init(rawValue:)) ?? .standard
-        accountColors = defaults.object(forKey: ListLook.accountColorsKey) as? Bool ?? ListLook.accountColorsByDefault
+        accountNames = defaults.object(forKey: ListLook.accountNamesKey) as? Bool ?? ListLook.accountNamesByDefault
         inboxZero = defaults.string(forKey: InboxZeroLook.key).flatMap(InboxZeroLook.init(rawValue:)) ?? InboxZeroLook.byDefault
+        spaceButtonSide = defaults.string(forKey: SpaceButtonSide.key).flatMap(SpaceButtonSide.init(rawValue:)) ?? SpaceButtonSide.byDefault
         swipes = Swipes(defaults: defaults)
         afterHandling = defaults.string(forKey: AfterHandling.key).flatMap(AfterHandling.init(rawValue:)) ?? AfterHandling.byDefault
         usageCounts = defaults.object(forKey: UsageCounts.onKey) as? Bool ?? true
@@ -82,8 +86,9 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         defaults.set(appearance.rawValue, forKey: Appearance.key)
         defaults.set(themeColors.rawValue, forKey: ThemeColors.key)
         defaults.set(inboxType.rawValue, forKey: InboxType.key)
-        defaults.set(accountColors, forKey: ListLook.accountColorsKey)
+        defaults.set(accountNames, forKey: ListLook.accountNamesKey)
         defaults.set(inboxZero.rawValue, forKey: InboxZeroLook.key)
+        defaults.set(spaceButtonSide.rawValue, forKey: SpaceButtonSide.key)
         swipes.save(to: defaults)
         defaults.set(afterHandling.rawValue, forKey: AfterHandling.key)
         defaults.set(usageCounts, forKey: UsageCounts.onKey)
@@ -107,8 +112,9 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
             Key.appearance: appearance.rawValue,
             Key.themeColors: themeColors.rawValue,
             Key.inboxType: inboxType.rawValue,
-            Key.accountColors: accountColors,
+            Key.accountNames: accountNames,
             Key.inboxZero: inboxZero.rawValue,
+            Key.spaceButtonSide: spaceButtonSide.rawValue,
             Key.swipes: [
                 Key.swipeRight: swipes.right.rawValue,
                 Key.swipeLeft: swipes.left.rawValue,
@@ -132,8 +138,9 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         if let value = Self.choice(object[Key.appearance], Appearance.self) { out.appearance = value }
         if let value = Self.choice(object[Key.themeColors], ThemeColors.self) { out.themeColors = value }
         if let value = Self.choice(object[Key.inboxType], InboxType.self) { out.inboxType = value }
-        if let value = Self.bool(object[Key.accountColors]) { out.accountColors = value }
+        if let value = Self.bool(object[Key.accountNames]) { out.accountNames = value }
         if let value = Self.choice(object[Key.inboxZero], InboxZeroLook.self) { out.inboxZero = value }
+        if let value = Self.choice(object[Key.spaceButtonSide], SpaceButtonSide.self) { out.spaceButtonSide = value }
         if let swipes = object[Key.swipes] as? [String: Any] {
             if let value = Self.choice(swipes[Key.swipeRight], SwipeChoice.self) { out.swipes.right = value }
             if let value = Self.choice(swipes[Key.swipeLeft], SwipeChoice.self) { out.swipes.left = value }

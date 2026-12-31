@@ -18,7 +18,7 @@ extension AppModel {
     /// The Inbox tab lists every account's inbox merged: the iPhone's, with more than one
     /// account (in the Space shown).
     var isInboxMerged: Bool {
-        inboxMergesAccounts && spaceAccounts.count > 1
+        (inboxFollowsMailboxes ? showsEveryAccount : inboxMergesAccounts) && spaceAccounts.count > 1
     }
 
     /// The categories the Inbox tab offers: the account's, or merged, any account's (a
@@ -67,6 +67,11 @@ extension AppModel {
             return having.reduce(0) { $0 + count(mailbox, in: $1.id) }
         }
         return accountID.map { count(mailbox, in: $0) } ?? 0
+    }
+
+    /// The box to read after the one shown: the first other category with unread mail.
+    var nextUnreadSplit: SplitCategory? {
+        inboxSplits.first { $0 != shownSplit && unreadCount($0) > 0 }
     }
 
     /// Unread threads in an account's inbox.

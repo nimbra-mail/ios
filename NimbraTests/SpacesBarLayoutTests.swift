@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Nimbra
 
 /// Where the phone's bar puts everything, how its row of Spaces scrolls, and what a finger
@@ -126,6 +127,20 @@ struct SpacesBarLayoutTests {
         #expect(row.edgeSpeed(x: row.view + 20, scroll: 0) == 0)
     }
 
+    @Test func addComesAfterTheSpacesOnEitherSide() {
+        let right = row(3)
+        #expect(right.items.map(\.x) == [4, 130, 178])
+        #expect(right.add == right.view)
+        let left = SpaceRow(names: [60, 60, 60], named: 0, view: right.view, addAtEnd: false)
+        #expect(left.items.map(\.x) == [4, 130, 178])
+        #expect(left.add == 226)
+        #expect(left.target(x: 230, y: 20, scroll: 0) == .add)
+        #expect(left.target(x: 215, y: 20, scroll: 0) == .space(2))
+        // More than fit: it stays at the end, and they scroll beside it.
+        let long = SpaceRow(names: Array(repeating: 60, count: 8), named: 0, view: right.view, addAtEnd: false)
+        #expect(long.add == long.view)
+    }
+
     // MARK: Scrolling
 
     /// A minute of frames at most, until it rests.
@@ -183,9 +198,9 @@ struct SpacesBarLayoutTests {
     }
 
     @Test func aSlideThatHardlyMovesLeavesTheRowOpen() {
-        // + opens under the finger that pressed the button: not New Space by accident.
+        // + comes under the finger that pressed the button: not New Space by accident.
         var slide = SpaceSlide(current: 1, wasOpen: false)
-        let changed = slide.move(to: .add)
+        let changed = slide.move(to: .add, isOnButton: true)
         #expect(!changed)
         #expect(slide.space == 1)
         #expect(slide.outcome == .stay)
@@ -202,5 +217,11 @@ struct SpacesBarLayoutTests {
         #expect(changes == [true, false, true, true])
         #expect(outcomes == [.pick(2), .pick(2), .add, .cancel])
         #expect(slide.space == nil)
+    }
+
+    @Test("A glyph on a Space's colour is white, or black where white doesn't read")
+    func glyphOnFill() {
+        #expect(SpaceInk.onFill(UIColor(rgb: 0x6D5CF6)) == .white)
+        #expect(SpaceInk.onFill(UIColor(rgb: 0xF2C744)) == .black)
     }
 }

@@ -1,7 +1,9 @@
+import NimbraCore
 import SwiftUI
 
-/// Inbox and Mailboxes (Snoozed is a mailbox), with the app's own Liquid Glass bar over them
-/// (`PhoneTabBarView`): the two tabs and Compose in a pill, and the Spaces beside it. Compose
+/// The Inbox and the other folders, with the app's own Liquid Glass bar over them
+/// (`PhoneTabBarView`): the button that names the folder open and brings the others up, Search
+/// and Compose in a pill (Inbox, Mailboxes and Compose on the upright Duo), and the Spaces beside it. Compose
 /// opens the composer; it is never a tab of its own. The system's `TabView` keeps each tab's
 /// page and stack, its bar hidden: that one cannot fold into an icon.
 struct MainTabView: View {
@@ -40,13 +42,18 @@ struct MainTabView: View {
                 }
             }
         }
+        .accessibilityHidden(bar.isBrowsing)
         .background {
             Color.clear
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
                 .ignoresSafeArea(.keyboard, edges: .bottom)
         }
+        .overlay { veil }
         .overlay { tabBar }
         .accessibilityHidden(showsSidebar)
+        // The iPad's and the open Duo's layouts have their own. Not said by the upright Duo's
+        // tabs, which may go only after the cover's came.
+        .onDisappear { if !usesFloatingSidebar { app.inboxFollowsMailboxes = false } }
         .overlay {
             if showsSidebar {
                 FloatingSidebar(list: sidebarList) {
@@ -57,21 +64,18 @@ struct MainTabView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onWindowSizeChange { windowWidth = $0.width }
         .onAppear {
-            if usesFloatingSidebar, navigation.tab == .mailboxes, navigation.mailboxPath.isEmpty {
-                navigation.tab = .inbox
-            }
+            if navigation.tab == .mailboxes, navigation.mailboxPath.isEmpty { navigation.tab = .inbox }
         }
         .onGeometryChange(for: ToastAlignment.self) { proxy in
             .window(leadingInset: proxy.safeAreaInsets.leading, trailingInset: proxy.safeAreaInsets.trailing)
         } action: { toastAlignment = $0 }
-        // Another Space shown: a mailbox left open in the one before is not its own. (The
-        // sidebar picks the list itself.)
-        .onChange(of: app.activeSpace) { before, _ in
-            if !before.isEmpty, !usesFloatingSidebar { navigation.mailboxPath = [] }
-        }
-        // The Inbox lists another inbox: a group left open in the one before goes, also while
-        // Mailboxes is shown.
+        .modifier(KeepsFolder(isOn: !usesFloatingSidebar, bar: bar, list: $navigation.list))
+        // The Inbox lists another inbox, or every account's lists are another Space's: a group
+        // left open in the one before goes.
         .onChange(of: app.inboxKey) { _, key in navigation.leaveInboxGroup(for: key) }
+        .onChange(of: app.activeSpace) {
+            if navigation.listGroup?.key.isEveryAccount == true { navigation.listGroup = nil }
+        }
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
         // when the tap started the app and the tabs are only now on screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
@@ -93,7 +97,7 @@ struct MainTabView: View {
             if bar.isShown || !reduceMotion {
                 PhoneTabBarView(
                     bar: bar, tab: navigation.tab, showsSpaces: showsSpaces, isIconOnly: isIconOnly,
-                    choose: choose, compose: { Task { await app.compose() } }
+                    choose: choose, compose: compose, folders: folders
                 )
                 .padding(.horizontal, TabBarGeometry.margin)
                 .padding(.leading, alignment.leading)
@@ -110,7 +114,35 @@ struct MainTabView: View {
         .accessibilityHidden(!bar.isShown)
     }
 
-    private var showsSpaces: Bool { app.hasSpaces && !usesFloatingSidebar }
+    /// The round button: with Spaces, and with several accounts to go between.
+    private var showsSpaces: Bool { (app.hasSpaces || app.accounts.count > 1) && !usesFloatingSidebar }
+
+    /// The page steps back while the folders are up; a tap on it puts them away.
+    private var veil: some View {
+        Color.black
+            .opacity(bar.isBrowsing ? 0.16 : 0)
+            .ignoresSafeArea()
+            .contentShape(.rect)
+            .onTapGesture { bar.fold() }
+            .allowsHitTesting(bar.isBrowsing)
+            .animation(.smooth(duration: 0.25), value: bar.isBrowsing)
+            .accessibilityHidden(true)
+    }
+
+    private func compose() { Task { await app.compose() } }
+
+    /// The iPhone's folder button; the upright Duo has the tabs and its sidebar.
+    private var folders: FolderActions? {
+        guard !usesFloatingSidebar else { return nil }
+        return FolderActions(current: navigation.list, open: open, search: { app.isSearching = true }, compose: compose)
+    }
+
+    private func open(_ list: ListChoice) {
+        app.endSelecting()
+        // The Inbox again: up to its top.
+        if list == .inbox, navigation.list == .inbox { reselections[.inbox, default: 0] += 1 }
+        navigation.list = list
+    }
 
     private func choose(_ tab: AppTab) {
         if usesFloatingSidebar, tab == .mailboxes {
@@ -147,23 +179,19 @@ struct MainTabView: View {
             switch tab {
             case .inbox: InboxView(path: $navigation.inboxPages, reservesHeaderSpace: usesFloatingSidebar)
             case .mailboxes:
-                if usesFloatingSidebar {
-                    if let key = navigation.mailbox {
-                        MailboxListView(
-                            key: key, portraitPath: $navigation.mailboxPages,
-                            onPortraitAccountSelected: { navigation.list = .inbox }
-                        )
-                        .id(key)
-                    } else if let scheduled = navigation.scheduled {
-                        NavigationStack { ScheduledView(list: scheduled) }
-                            .id(scheduled)
-                    } else if navigation.showsTemplates {
-                        NavigationStack { TemplatesView() }
-                    } else {
-                        Color.bgList.ignoresSafeArea()
-                    }
+                if let key = navigation.mailbox {
+                    MailboxListView(
+                        key: key, portraitPath: $navigation.mailboxPages, reservesHeaderSpace: usesFloatingSidebar,
+                        onPortraitAccountSelected: { navigation.list = .inbox }
+                    )
+                    .id(key)
+                } else if let scheduled = navigation.scheduled {
+                    NavigationStack { ScheduledView(list: scheduled) }
+                        .id(scheduled)
+                } else if navigation.showsTemplates {
+                    NavigationStack { TemplatesView() }
                 } else {
-                    MailboxesView(path: $navigation.mailboxPath)
+                    Color.bgList.ignoresSafeArea()
                 }
             }
         }
@@ -175,28 +203,25 @@ struct MainTabView: View {
                 // MARK: First sync
                 // Where the toast sits, while none is up; an open thread has mail, so not
                 // over its bar.
-                if app.windowToast == nil, !toastHost.isShown {
+                if app.windowToasts.isEmpty, !toastHost.isShown {
                     FirstSyncNotice(key: app.inboxKey)
                 }
                 // A thread shows it over its action bar instead (`ThreadToastHost`).
-                if let toast = app.windowToast, !toastHost.isShown {
-                    ToastView(toast: toast) { action in
-                        Task { await app.run(action) }
-                    }
-                    // Centred on the window (the Duo's cover), only here: the toasts over a
-                    // thread's or a selection's bar stay centred on that bar.
-                    .environment(\.toastAlignment, toastAlignment)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
-                    .id(toast.id)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                if !app.windowToasts.isEmpty, !toastHost.isShown {
+                    ToastStack()
+                        // Centred on the window (the Duo's cover), only here: the toasts over a
+                        // thread's or a selection's bar stay centred on that bar.
+                        .environment(\.toastAlignment, toastAlignment)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                 }
             }
             .offset(y: -tabBarRoom)
         }
-        .animation(.smooth(duration: 0.25), value: app.windowToast)
+        .animation(.smooth(duration: 0.25), value: app.windowToasts)
         .environment(\.threadToastHost, toastHost)
-        .environment(\.inboxZeroToastTop, app.windowToast == nil || toastHost.isShown ? nil : toastTop)
+        .environment(\.inboxZeroToastTop, app.windowToasts.isEmpty || toastHost.isShown ? nil : toastTop)
         .environment(\.phoneTabBar, bar)
+        .environment(\.barNamesFolder, !usesFloatingSidebar)
         .environment(\.tabBarRoom, tabBarRoom)
         .foldsSpacesOnTap(bar)
         // Narrower than any iPhone: the Inbox's row and the thread's actions take less room.
@@ -211,6 +236,8 @@ struct MainTabView: View {
         .onAppear {
             if !usesFloatingSidebar { app.inboxMergesAccounts = true }
         }
+        // MARK: One choice of account, for the Inbox and Mailboxes.
+        .onChange(of: usesFloatingSidebar, initial: true) { app.inboxFollowsMailboxes = !usesFloatingSidebar }
     }
 
     /// As wide as an iPhone (or not measured yet).
@@ -234,6 +261,50 @@ struct MainTabView: View {
 
     private static let iconOnlyWidth: CGFloat = 340
     private static let widestPhone = DuoPosture.widestPhoneWidth
+}
+
+/// The folder open, as the bar's button names it: the same one when another account or Space
+/// shows, and the inbox when its label is deleted.
+private struct KeepsFolder: ViewModifier {
+    let isOn: Bool
+    let bar: PhoneTabBar
+    @Binding var list: ListChoice
+    @Environment(AppModel.self) private var app
+
+    /// Whose mail shows: a Space, and one account of it or (nil) all of them.
+    private struct Scope: Equatable {
+        let space: String
+        let account: Account.ID?
+    }
+
+    private var scope: Scope { Scope(space: app.activeSpace, account: app.showsEveryAccount ? nil : app.accountID) }
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: scope) {
+                guard isOn else { return }
+                let followed = app.followed(list)
+                if followed != list { list = followed }
+            }
+            .onChange(of: app.isGone(list)) { _, isGone in
+                if isOn, isGone { list = .inbox }
+            }
+            #if DEBUG
+            // `-Mailbox drafts|sent|trash|spam` opens it at launch, `-Folders YES` brings the
+            // folders up, for screenshots.
+            .task {
+                guard isOn else { return }
+                let demo: [String: Mailbox] = ["drafts": .drafts, "sent": .sent, "trash": .trash, "spam": .spam]
+                if let name = DemoLaunch.string("Mailbox"), let mailbox = demo[name] {
+                    list = .listing(app.showsEveryAccount ? .every(mailbox) : ListingKey(account: app.accountID ?? "", mailbox: mailbox))
+                }
+                if DemoLaunch.bool("Folders") {
+                    try? await Task.sleep(for: .seconds(1))
+                    bar.browse()
+                }
+            }
+            #endif
+    }
 }
 
 /// Whether an open thread, or a list's selection bar, shows the tabs' toast over its

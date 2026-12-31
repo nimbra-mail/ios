@@ -57,6 +57,7 @@ struct SettingsPage: View {
     var body: some View {
         switch route {
         case .account(let id): AccountSettingsView(accountID: id)
+        case .accountOrder: AccountOrderView()
         case .signature(let account, let id): SignatureEditorView(accountID: account, signatureID: id)
         case .addresses(let id): AddressesView(accountID: id)
         case .newAddress(let id): NewAddressView(accountID: id)

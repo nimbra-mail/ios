@@ -17,6 +17,9 @@ struct InboxView: View {
     @State private var scroll = ScrollPosition(edge: .top)
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
+    /// Counts the times a notification or link asked for the thread the path has already, while
+    /// its page had gone on to another one (`ThreadReader`): the page starts over on it.
+    @State private var reopened = 0
 
     init(path: Binding<[MailboxNavigation.MailboxPage]>, reservesHeaderSpace: Bool = false) {
         _path = path
@@ -24,19 +27,17 @@ struct InboxView: View {
     }
 
     var body: some View {
+        let reopened = reopened
         let threads = app.inboxThreads
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
         let toSignIn = app.inboxAccountsToSignIn
+        // In a category the strip stays: it is the way back to the whole inbox.
+        let hasStrip = app.inboxHasSplit && (toSignIn.isEmpty || app.shownSplit != nil) && !(zeroIsBare && app.isWholeInboxZero)
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    // In a category the chips stay: they are the way back to the whole inbox.
-                    if app.inboxHasSplit, toSignIn.isEmpty || app.shownSplit != nil, !(zeroIsBare && app.isWholeInboxZero) {
-                        SplitChips()
-                            .padding(.top, 12)
-                            .padding(.bottom, 16)
-                    }
+                    if hasStrip { CategoryStripRoom() }
                     if toSignIn.isEmpty {
                         SignedOutCard(key: app.inboxKey)
                             .padding(.top, app.inboxHasSplit ? 0 : 8)
@@ -52,14 +53,11 @@ struct InboxView: View {
                     } else if !threads.isEmpty {
                         // All or Unread is chosen under More (`InboxToolbar`).
                         Color.clear.frame(height: app.inboxHasSplit ? 0 : 12)
-                        if shown.isEmpty {
-                            Text("No unread mail")
-                                .nimbraText(.footnote)
-                                .foregroundStyle(Color.textTertiary)
-                                .frame(maxWidth: .infinity)
-                                .padding(.top, 40)
+                        VStack(alignment: .leading, spacing: 0) {
+                            if shown.isEmpty { NoUnreadMail() }
+                            ThreadSections(threads: shown, more: app.inboxKey)
                         }
-                        ThreadSections(threads: shown, more: app.inboxKey)
+                        .overlay(alignment: .topTrailing) { if hasStrip { UnreadLine() } }
                     } else if listing?.isListed == true {
                         // Inbox zero fills the screen behind the bar and chips (below).
                         EmptyView()
@@ -87,7 +85,8 @@ struct InboxView: View {
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
             .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
-            .scrolledBarBlur()
+            .scrolledBarBlur(firms: !hasStrip)
+            .categoryStrip(isShown: hasStrip)
             // The whole screen, also with nothing in the list (no chips over Inbox zero),
             // so Inbox zero behind it is laid out on the screen.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -113,7 +112,9 @@ struct InboxView: View {
                 switch page {
                 case .thread(let id):
                     let asks = path.contains(.gatekeeper)
-                    ThreadReader(id: id, source: asks ? nil : .list(.inbox)).environment(\.asksAboutSender, asks)
+                    ThreadReader(id: id, source: asks ? nil : .list(.inbox))
+                        .id(reopened)
+                        .environment(\.asksAboutSender, asks)
                 case .gatekeeper: GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
                 case .senderGroup(let ref): SenderGroupView(ref: ref)
                 case .mailbox, .scheduled, .templates: EmptyView()
@@ -157,6 +158,7 @@ struct InboxView: View {
         // A tapped notification opens its thread here, as a tap on its row does.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
+            if path.last == .thread(notified.id), app.steppedThread?.from == notified.id { reopened += 1 }
             path = [.thread(notified.id)]
             app.notifiedThread = nil
             #if DEBUG
@@ -170,6 +172,8 @@ struct InboxView: View {
             }
             #endif
         }
+        // Another box, too: the strip chooses it from anywhere in the list.
+        .onChange(of: app.shownSplit) { scroll.scrollTo(edge: .top) }
         // Another Space's mail starts at its newest.
         .onChange(of: app.activeSpace) { scroll.scrollTo(edge: .top) }
         .onChange(of: reselections) {

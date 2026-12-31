@@ -89,6 +89,7 @@ struct SearchView: View {
             ForEach(app.searchResults) { thread in
                 NavigationLink(value: thread.id) {
                     ThreadRow(thread: thread, showsPlace: true)
+                        .environment(\.listsEveryAccount, app.searchedAccounts.count > 1)
                 }
                 .buttonStyle(.plain)
             }

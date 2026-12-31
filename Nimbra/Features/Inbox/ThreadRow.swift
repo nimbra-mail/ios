@@ -3,7 +3,8 @@ import SwiftUI
 /// The kit's Thread Row: avatar, who it names (`RowPeople`), count and label, time, then the subject on its
 /// own line and two lines of the latest message (Subject=Own line), or the subject and the
 /// start of the message side by side on one line (Subject=Beside), as Settings › Appearance
-/// › Subject on its own line says.
+/// › Subject on its own line says. In a list of several accounts, its account and the time
+/// are a line above the sender, and the message takes one line, so the row is as tall.
 struct ThreadRow: View {
     let thread: MailThread
     @Environment(AppModel.self) private var app
@@ -30,31 +31,38 @@ struct ThreadRow: View {
     @Environment(\.selectedThread) private var selectedThread
     /// While threads are being selected: whether this one is (`SelectingRow`); nil otherwise.
     @Environment(\.rowCheck) private var check
-    /// A list of several accounts: with account colours on, the row is marked with its own.
+    /// A list of several accounts: the row says which is its own (Settings › Appearance ›
+    /// Account names).
     @Environment(\.listsEveryAccount) private var listsEveryAccount
-    @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
+    @AppStorage(ListLook.accountNamesKey) private var accountNames = ListLook.accountNamesByDefault
 
     var body: some View {
+        let account = namedAccount
+        let drop: CGFloat = account == nil ? 0 : Self.avatarDrop
         HStack(alignment: .top, spacing: 12) {
             if let check {
                 // Centred on the avatar beside it.
                 SelectionCheck(isOn: check)
-                    .padding(.top, (Self.avatarSize - SelectionCheck.size) / 2)
+                    .padding(.top, drop + (Self.avatarSize - SelectionCheck.size) / 2)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            if let people {
-                RowFaces(people: people, thread: thread, ownCopies: ownCopies, size: Self.avatarSize)
-            } else if let sender = namedSender {
-                SenderAvatar(person: sender, authenticity: thread.authenticity, ownCopy: ownCopies, size: Self.avatarSize)
-            } else if let placeholder {
-                AvatarView(person: placeholder, size: Self.avatarSize)
+            Group {
+                if let people {
+                    RowFaces(people: people, thread: thread, ownCopies: ownCopies, size: Self.avatarSize)
+                } else if let sender = namedSender {
+                    SenderAvatar(person: sender, authenticity: thread.authenticity, ownCopy: ownCopies, size: Self.avatarSize)
+                } else if let placeholder {
+                    AvatarView(person: placeholder, size: Self.avatarSize)
+                }
             }
+            .padding(.top, drop)
             VStack(alignment: .leading, spacing: 2) {
+                if let account { RowAccountLine(account: account, time: shownTime) }
                 // The pill is left out where the row is too narrow for it (a list beside
                 // the thread on an iPhone Duo, a Split View half), rather than squeezed.
                 ViewThatFits(in: .horizontal) {
-                    header(showsPill: true)
-                    header(showsPill: false)
+                    header(showsPill: true, showsTime: account == nil)
+                    header(showsPill: false, showsTime: account == nil)
                 }
                 if app.preferences.subjectOwnLine {
                     HStack(spacing: 6) {
@@ -62,7 +70,7 @@ struct ThreadRow: View {
                         attachment
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    snippet.lineLimit(2)
+                    snippet.lineLimit(account == nil ? 2 : 1)
                 } else {
                     HStack(spacing: 6) {
                         subject
@@ -88,11 +96,10 @@ struct ThreadRow: View {
                 Circle()
                     .fill(Color.accent)
                     .frame(width: 7, height: 7)
-                    .offset(x: 7, y: 29)
+                    .offset(x: 7, y: 29 + drop)
                     .accessibilityHidden(true)
             }
         }
-        .overlay(alignment: .leading) { accountStripe }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(thread.isUnread ? Text(LocalizedStringResource("thread-unread", defaultValue: "Unread", comment: "A list’s row: this one conversation is unread, for VoiceOver, and the short label of the swipe button that marks it so (singular, unlike the filter “Unread”).")) : Text(verbatim: ""))
@@ -100,19 +107,16 @@ struct ThreadRow: View {
     }
 
     private static let avatarSize: CGFloat = 40
-    /// The account colour at the row's left edge: narrower than the Mac's 4, beside the
-    /// iPhone's edge.
-    private static let accountStripeWidth: CGFloat = 3
+    /// How much lower the avatar is under the account's line, to stay in the row's middle.
+    private static let avatarDrop: CGFloat = 3
 
-    /// In a list of several accounts with account colours on (Settings › Appearance): its
-    /// account's colour down the row's whole height, so one account's rows read as one bar.
-    @ViewBuilder private var accountStripe: some View {
-        if accountColors, listsEveryAccount, let tint = Color(engineHex: app.accountStripe(thread.id.account)) {
-            Rectangle()
-                .fill(tint)
-                .frame(width: Self.accountStripeWidth)
-                .accessibilityHidden(true)
-        }
+    /// The account the row names: in a list of several, unless names are off.
+    private var namedAccount: Account? {
+        accountNames && listsEveryAccount ? app.account(thread.id.account) : nil
+    }
+
+    private var shownTime: String {
+        time ?? MailDate.short(thread.snoozedUntil ?? thread.date)
     }
 
     /// Picked while selecting, else the thread shown beside the list.
@@ -121,8 +125,8 @@ struct ThreadRow: View {
         return selectedThread.flatMap { $0 } == thread.id
     }
 
-    /// The sender, the count, the pill and the time.
-    private func header(showsPill: Bool) -> some View {
+    /// The sender, the count, the pill and, unless the account's line has it, the time.
+    private func header(showsPill: Bool, showsTime: Bool) -> some View {
         HStack(spacing: 6) {
             names
             if thread.messageCount > 1 {
@@ -143,9 +147,11 @@ struct ThreadRow: View {
                 LabelPill(name: label, dot: Color(engineHex: app.labelColor(named: label, in: thread.id.account)) ?? .accent)
             }
             Spacer(minLength: 4)
-            Text(verbatim: time ?? MailDate.short(thread.snoozedUntil ?? thread.date))
-                .nimbraText(.footnote)
-                .foregroundStyle(Color.textTertiary)
+            if showsTime {
+                Text(verbatim: shownTime)
+                    .nimbraText(.footnote)
+                    .foregroundStyle(Color.textTertiary)
+            }
         }
     }
 

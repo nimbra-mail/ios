@@ -8,6 +8,7 @@ struct ScheduledView: View {
     let list: ScheduledList
     @Environment(AppModel.self) private var app
     @Environment(\.listInset) private var listInset
+    @Environment(\.barNamesFolder) private var barNamesFolder
     /// The message whose time is being changed.
     @State private var changing: ScheduledItem?
 
@@ -55,11 +56,14 @@ struct ScheduledView: View {
             ToolbarItem(placement: .principal) {
                 NavTitle(title: Text("Scheduled"))
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    app.isSearching = true
-                } label: {
-                    Label { Text("Search") } icon: { Icon(.search) }
+            // The iPhone's bar has it.
+            if !barNamesFolder {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        app.isSearching = true
+                    } label: {
+                        Label { Text("Search") } icon: { Icon(.search) }
+                    }
                 }
             }
         }

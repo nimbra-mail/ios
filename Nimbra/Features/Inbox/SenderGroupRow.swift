@@ -9,9 +9,16 @@ struct SenderGroupRow: View {
     let threads: [MailThread]
     @Environment(AppModel.self) private var app
     @Environment(\.listsEveryAccount) private var listsEveryAccount
-    @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
+    @AppStorage(ListLook.accountNamesKey) private var accountNames = ListLook.accountNamesByDefault
 
     private static let avatarSize: CGFloat = 40
+
+    /// The account the row names, as `ThreadRow`: in a list of several, when all the group's
+    /// mail is of one.
+    private var namedAccount: Account? {
+        guard accountNames, listsEveryAccount, Set(threads.map(\.id.account)).count == 1 else { return nil }
+        return app.account(threads[0].id.account)
+    }
 
     var body: some View {
         let newest = threads[0]
@@ -19,13 +26,18 @@ struct SenderGroupRow: View {
         let more = app.hasOlderMail(ref)
         let person = app.groupPerson(sender, in: threads)
         let unread = threads.contains(where: \.isUnread)
+        let account = namedAccount
+        let time = MailDate.short(newest.date)
+        let drop: CGFloat = account == nil ? 0 : 3
         HStack(alignment: .top, spacing: 12) {
             SenderAvatar(
                 person: person,
                 authenticity: newest.sender?.email.caseInsensitiveCompare(sender) == .orderedSame ? newest.authenticity : .unknown,
                 size: Self.avatarSize
             )
+            .padding(.top, drop)
             VStack(alignment: .leading, spacing: 2) {
+                if let account { RowAccountLine(account: account, time: time) }
                 HStack(spacing: 6) {
                     Text(verbatim: person.name)
                         .nimbraText(.sender)
@@ -39,9 +51,11 @@ struct SenderGroupRow: View {
                         .foregroundStyle(Color.textTertiary)
                         .accessibilityHidden(true)
                     Spacer(minLength: 4)
-                    Text(verbatim: MailDate.short(newest.date))
-                        .nimbraText(.footnote)
-                        .foregroundStyle(Color.textTertiary)
+                    if account == nil {
+                        Text(verbatim: time)
+                            .nimbraText(.footnote)
+                            .foregroundStyle(Color.textTertiary)
+                    }
                 }
                 Text(verbatim: newest.shownSubject)
                     .nimbraText(.subheadMedium)
@@ -61,16 +75,7 @@ struct SenderGroupRow: View {
                 Circle()
                     .fill(Color.accent)
                     .frame(width: 7, height: 7)
-                    .offset(x: 7, y: 29)
-                    .accessibilityHidden(true)
-            }
-        }
-        .overlay(alignment: .leading) {
-            if accountColors, listsEveryAccount, Set(threads.map(\.id.account)).count == 1,
-               let tint = Color(engineHex: app.accountStripe(newest.id.account)) {
-                Rectangle()
-                    .fill(tint)
-                    .frame(width: 3)
+                    .offset(x: 7, y: 29 + drop)
                     .accessibilityHidden(true)
             }
         }

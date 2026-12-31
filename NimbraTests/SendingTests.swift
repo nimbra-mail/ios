@@ -195,7 +195,119 @@ struct SendingTests {
         #expect(undone == 1)
     }
 
-    // MARK: Helpers
+    // MARK: Undo send under another toast
+
+    @Test func anotherToastLeavesUndoSendUpForItsWholeTime() async throws {
+        let (app, engine, clock) = await started()
+        let composer = writing(app)
+        let sending = Task { await app.send(composer) }
+        #expect(await eventually { app.outbox.count == 1 && clock.sleeping == 1 })
+        let undoSend = Toast.Action.undoSend(app.outbox[0].id)
+        let countdown = app.toast?.countdown
+
+        clock.advance(by: .seconds(2))
+        app.show(Toast(icon: .trash, text: "Moved to trash"), undo: {})
+        #expect(app.windowToasts.map(\.text) == ["Moved to trash", "Sending…"])
+        // A second one takes the first one's place, not the send's.
+        app.show(Toast(icon: .done, text: "Done."), undo: {})
+        #expect(app.windowToasts.map(\.text) == ["Done.", "Sending…"])
+        #expect(await eventually { clock.sleeping == 3 })
+
+        clock.advance(by: .seconds(4))
+        #expect(await eventually { app.windowToasts.count == 1 })
+        #expect(app.toast?.action == undoSend)
+        // The time it has left, not a new one.
+        #expect(app.toast?.countdown == countdown)
+
+        await app.run(undoSend)
+        #expect(app.composer === composer)
+        #expect(app.windowToasts.isEmpty)
+        clock.advance(by: .seconds(10))
+        await sending.value
+        #expect(engine.state.withLock { $0.sends.first }?.deliveries == 0)
+    }
+
+    @Test func eachOfTwoToastsUndoesItsOwn() async {
+        for sendFirst in [true, false] {
+            let (app, _, clock) = await started()
+            let composer = writing(app)
+            let sending = Task { await app.send(composer) }
+            #expect(await eventually { app.outbox.count == 1 && clock.sleeping == 1 })
+            let undoSend = Toast.Action.undoSend(app.outbox[0].id)
+            var undone = 0
+            app.show(Toast(icon: .trash, text: "Moved to trash"), undo: { undone += 1 })
+            guard let undoTrash = app.toast?.action else {
+                Issue.record("no undo")
+                return
+            }
+            // The Undo key goes from the newest back.
+            #expect(app.newestToastAction == undoTrash)
+
+            await app.run(sendFirst ? undoSend : undoTrash)
+            #expect(app.windowToasts.map(\.action) == [sendFirst ? undoTrash : undoSend])
+            #expect(undone == (sendFirst ? 0 : 1))
+            await app.run(sendFirst ? undoTrash : undoSend)
+            #expect(app.windowToasts.isEmpty)
+            #expect(undone == 1)
+            #expect(app.composer === composer)
+            clock.advance(by: .seconds(10))
+            await sending.value
+        }
+    }
+
+    @Test func twoSendsInARowCanBothBeTakenBack() async {
+        let (app, engine, clock) = await started()
+        let first = writing(app)
+        let sendingFirst = Task { await app.send(first) }
+        #expect(await eventually { app.outbox.count == 1 && clock.sleeping == 1 })
+        clock.advance(by: .seconds(2))
+        engine.state.withLock { $0.now = clock.now.milliseconds }
+        let second = writing(app)
+        let sendingSecond = Task { await app.send(second) }
+        #expect(await eventually { app.outbox.count == 2 && clock.sleeping == 2 })
+        let (one, two) = (Toast.Action.undoSend(app.outbox[0].id), Toast.Action.undoSend(app.outbox[1].id))
+        #expect(app.windowToasts.map(\.action) == [two, one])
+
+        // Two at most: the first waits, and is back once there is room.
+        app.show(Toast(icon: .trash, text: "Moved to trash"), undo: {})
+        #expect(app.windowToasts.map(\.text) == ["Moved to trash", "Sending…"])
+        #expect(app.windowToasts.last?.action == two)
+        await app.run(two)
+        #expect(app.composer === second)
+        #expect(app.windowToasts.last?.action == one)
+        app.dismissToast()
+        #expect(app.windowToasts.map(\.action) == [one])
+
+        await app.run(one)
+        #expect(app.composer === first)
+        #expect(app.windowToasts.isEmpty)
+        clock.advance(by: .seconds(10))
+        await sendingFirst.value
+        await sendingSecond.value
+    }
+
+    @Test func aMessageThatLeavesTakesItsUndoWithIt() async {
+        let (app, engine, clock) = await started()
+        let first = writing(app)
+        let sendingFirst = Task { await app.send(first) }
+        #expect(await eventually { app.outbox.count == 1 && clock.sleeping == 1 })
+        clock.advance(by: .seconds(4))
+        engine.state.withLock { $0.now = clock.now.milliseconds }
+        let second = writing(app)
+        let sendingSecond = Task { await app.send(second) }
+        #expect(await eventually { app.outbox.count == 2 && clock.sleeping == 2 })
+        let undoSecond = Toast.Action.undoSend(app.outbox[1].id)
+
+        clock.advance(by: .seconds(6))
+        await sendingFirst.value
+        // The second can still be taken back, under what is said of the first.
+        #expect(app.windowToasts.map(\.text) == ["Message sent.", "Sending…"])
+        #expect(app.windowToasts.last?.action == undoSecond)
+
+        clock.advance(by: .seconds(4))
+        await sendingSecond.value
+        #expect(app.windowToasts.map(\.text) == ["Message sent."])
+    }
 
     // MARK: Done after reply or forward
 

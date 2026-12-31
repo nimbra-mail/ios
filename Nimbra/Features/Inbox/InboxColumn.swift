@@ -74,6 +74,7 @@ struct InboxList: View {
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @Binding var pulled: CGFloat
+    @State private var scroll = ScrollPosition(edge: .top)
 
     var body: some View {
         let threads = app.inboxThreads
@@ -85,10 +86,7 @@ struct InboxList: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if chips {
-                    SplitChips()
-                        .frame(width: chipsWidth, alignment: .leading)
-                        .padding(.top, 12)
-                        .padding(.bottom, 16)
+                    CategoryStripRoom()
                 }
                 if toSignIn.isEmpty {
                     SignedOutCard(key: app.inboxKey)
@@ -104,17 +102,14 @@ struct InboxList: View {
                     .transition(.opacity)
                 } else if !threads.isEmpty {
                     Color.clear.frame(height: chips ? 0 : 16)
-                    if shown.isEmpty {
-                        Text("No unread mail")
-                            .nimbraText(.footnote)
-                            .foregroundStyle(Color.textTertiary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 40)
+                    VStack(alignment: .leading, spacing: 0) {
+                        if shown.isEmpty { NoUnreadMail() }
+                        ThreadSections(threads: shown, more: app.inboxKey)
+                            // The rows' highlight sits 8 pt in from the column's edges.
+                            .padding(.horizontal, 8)
+                            .environment(\.listInset, 8)
                     }
-                    ThreadSections(threads: shown, more: app.inboxKey)
-                        // The rows' highlight sits 8 pt in from the column's edges.
-                        .padding(.horizontal, 8)
-                        .environment(\.listInset, 8)
+                    .overlay(alignment: .topTrailing) { if chips { UnreadLine() } }
                 } else if listing?.isUnavailable == true {
                     MessagesUnavailable { await app.refreshInbox() }
                 } else if listing?.isListed != true {
@@ -128,10 +123,13 @@ struct InboxList: View {
             // An empty stack must still offer a full-width surface for the pull.
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollPosition($scroll)
         .wakesListEnd()
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .categoryStrip(isShown: chips, width: chipsWidth)
+        .onChange(of: app.shownSplit) { scroll.scrollTo(edge: .top) }
         // MARK: Selection: the actions' bar at the list's foot (no tabs beside a thread).
         .selectsThreads(in: app.inboxKey, sitsOnTabBar: false)
         .followsSelectedThread()

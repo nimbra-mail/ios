@@ -35,6 +35,14 @@ struct ThreadReader: View {
             .slidesTabBarAway()
             .onChange(of: listed, initial: true) { _, listed in order.update(with: listed) }
             .onChange(of: id) { steppedTo = nil }
+            // Opened again on its first one: what an earlier page went on to is not on screen.
+            .onAppear {
+                if let steppedTo {
+                    app.steppedThread = (from: id, to: steppedTo)
+                } else if app.steppedThread?.from == id {
+                    app.steppedThread = nil
+                }
+            }
             // Near the end of what is listed: the page after it, so Next goes on.
             .task(id: shown) { await loadMore() }
     }
