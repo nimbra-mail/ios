@@ -79,6 +79,19 @@ nonisolated final class EngineHost: Sendable {
         }
     }
 
+    /// Runs a calendar's call on an engine thread. It is never tried again by itself: a change
+    /// whose answer was lost may have been made, and its guests told.
+    func calendar<T: Sendable>(_ work: @escaping @Sendable (any MailEngine) throws -> T) async throws(CalendarError) -> T {
+        let engine = engine
+        do {
+            return try await BlockingWork.run { try work(engine) }
+        } catch let error as CalendarError {
+            throw error
+        } catch {
+            throw .Failed(message: MailError(error).message)
+        }
+    }
+
     /// Writes what waits to be written: when the app goes to the background.
     @discardableResult
     func flush() async -> Bool {

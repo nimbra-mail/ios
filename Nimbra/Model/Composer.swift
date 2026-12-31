@@ -115,6 +115,14 @@ final class Composer: Identifiable {
     var kept: [AttachmentInfo] = []
     var files: [File] = []
     var reply: ReplyRef?
+    /// Another time it asks for, for an invitation: said on the invitation once it is sent.
+    nonisolated struct AnotherTime: Hashable, Sendable {
+        /// The event's `uid`.
+        var event: String
+        var time: Date
+    }
+
+    var asks: AnotherTime?
     /// The conversation a reply or forward answers: marked done once it is sent when
     /// Settings › Composing says so (`doneAfterAnswer`).
     var answers: MailThread.ID?

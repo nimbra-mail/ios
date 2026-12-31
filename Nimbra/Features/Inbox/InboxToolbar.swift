@@ -5,17 +5,17 @@ import SwiftUI
 /// title with today's date in the middle (14 · Offline: what waits, in amber), search and
 /// more (All or Unread, Mark all as read) on the right.
 enum InboxToolbar {
-    /// The account's menu: All inboxes (with more than one account) and the accounts, Add
-    /// account and Settings.
+    /// The calendar on the iPhone, where the bar has the folders and the accounts. Elsewhere the
+    /// account's menu: All inboxes (with more than one account) and the accounts, the calendar,
+    /// Add account and Settings.
     struct Account: View {
         @Environment(AppModel.self) private var app
         var didSelect: () -> Void = {}
-        @Environment(\.phoneTabBar) private var tabBar
+        @Environment(\.barNamesFolder) private var isOnPhone
 
         var body: some View {
-            // MARK: The bar's round button has the accounts.
-            if tabBar?.hasAccounts == true {
-                SettingsButton()
+            if isOnPhone {
+                CalendarButton()
             } else {
                 menu
             }
@@ -33,6 +33,7 @@ enum InboxToolbar {
                 } label: {
                     Text("Account")
                 }
+                Button("Calendar") { app.openCalendar() }
                 Button("Add account") { app.addingAccount = .providers }
                 // MARK: Settings
                 Button("Settings") { app.showsSettings = true }
@@ -74,11 +75,11 @@ enum InboxToolbar {
     /// Settings (the accounts themselves are listed under it).
     struct AccountActions: View {
         @Environment(AppModel.self) private var app
-        @Environment(\.phoneTabBar) private var tabBar
+        @Environment(\.barNamesFolder) private var isOnPhone
 
         var body: some View {
-            if tabBar?.hasAccounts == true {
-                SettingsButton()
+            if isOnPhone {
+                CalendarButton()
             } else {
                 menu
             }
@@ -86,6 +87,7 @@ enum InboxToolbar {
 
         private var menu: some View {
             Menu {
+                Button("Calendar") { app.openCalendar() }
                 Button("Add account") { app.addingAccount = .providers }
                 // MARK: Settings
                 Button("Settings") { app.showsSettings = true }
@@ -97,17 +99,23 @@ enum InboxToolbar {
         }
     }
 
-    /// Settings, where the account's picture is when the bar has the accounts: Add account is
-    /// in there.
-    private struct SettingsButton: View {
+    /// The calendar, with a dot while an invitation waits for an answer. Settings is last in
+    /// More.
+    private struct CalendarButton: View {
         @Environment(AppModel.self) private var app
 
         var body: some View {
-            Button { app.showsSettings = true } label: {
-                ChromeIcon(icon: .settings)
+            let waiting = app.calendarWaiting
+            Button { app.openCalendar() } label: {
+                ChromeIcon(icon: .calendar)
+                    .overlay(alignment: .topTrailing) {
+                        if waiting > 0 {
+                            Circle().fill(Color.accent).frame(width: 8, height: 8).padding(9)
+                        }
+                    }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Settings"))
+            .accessibilityLabel(waiting > 0 ? Text("Calendar, \(waiting) invitations to answer") : Text("Calendar"))
         }
     }
 
@@ -232,6 +240,7 @@ enum InboxToolbar {
     /// The inbox's filter and actions, shared by its header and native toolbar.
     private struct MoreItems: View {
         @Environment(AppModel.self) private var app
+        @Environment(\.barNamesFolder) private var isOnPhone
 
         var body: some View {
             @Bindable var app = app
@@ -249,6 +258,11 @@ enum InboxToolbar {
                     Button("Select") { app.beginSelecting(in: key) }
                 }
                 if let key = app.inboxKey { MarkAllReadButton(key: key) }
+            }
+            // MARK: Settings, where the calendar has the corner.
+            if isOnPhone {
+                Divider()
+                Button("Settings") { app.showsSettings = true }
             }
         }
     }

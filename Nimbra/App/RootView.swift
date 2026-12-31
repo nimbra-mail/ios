@@ -58,6 +58,12 @@ struct RootView: View {
             guard app.phase == .signedIn else { return }
             await app.loadAccountPhotos()
         }
+        // MARK: Calendar
+        // Read when the app comes to the front: the invitations to answer show on its button.
+        .task(id: Foreground(isActive: scenePhase == .active, phase: app.phase, account: nil)) {
+            guard scenePhase == .active, app.phase == .signedIn else { return }
+            await app.loadCalendar()
+        }
         // MARK: Notifications
         // Starts over when the snoozes change, to wait for the soonest.
         .task(id: OnTime(isActive: scenePhase == .active, phase: app.phase, snoozed: app.snoozedThreads)) {

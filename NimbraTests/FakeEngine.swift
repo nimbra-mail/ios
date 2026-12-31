@@ -139,6 +139,8 @@ nonisolated final class FakeEngine: MailEngine {
         /// Each account's labels (the Mailboxes' labels section), by id and name.
         var labels: [String: [NimbraCore.Label]] = [:]
         var blocked: [String: [String]] = [:]
+        // MARK: Calendars (`FakeEngine+Calendar`)
+        var calendar = FakeCalendar()
         // MARK: Filters (`FakeEngine+Filters`)
         var filters: [String: [MailFilter]] = [:]
         /// What `filterProblem` answers.

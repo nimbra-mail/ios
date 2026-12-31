@@ -192,6 +192,10 @@ final class AppModel {
 
     // MARK: Compose
 
+    // MARK: Calendar
+    /// The user's calendars and the page that shows them (`AppModel+Calendar`).
+    var calendar = CalendarState()
+
     /// The message being written, while the composer is up (`AppModel+Compose`).
     var composer: Composer?
     /// The toast floating over the tab bar (Undo send, offline, sent), while it is up.

@@ -33,6 +33,15 @@ struct AdaptiveRoot: View {
                 Color.bgList.ignoresSafeArea()
             }
         }
+        .accessibilityHidden(app.calendar.isOpen)
+        // MARK: Calendar: a page of its own, over the mail as it was left.
+        .overlay {
+            if app.calendar.isOpen {
+                CalendarPage { app.closeCalendar() }
+                    .transition(.opacity)
+            }
+        }
+        .animation(.smooth(duration: 0.22), value: app.calendar.isOpen)
         // Search is an app-wide action, even with an empty inbox or when the layout changes.
         // Its own toast host: a thread opened from it shows the toast (Undo send) over its
         // action bar, as one opened in the tabs does (`ThreadToastHost`).

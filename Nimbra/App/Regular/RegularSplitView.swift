@@ -226,7 +226,7 @@ struct RegularSplitView: View {
         switch list {
         case .inbox: app.inboxKey
         case .listing(let key): key
-        case .scheduled, .templates: nil
+        case .scheduled, .templates, .calendar: nil
         }
     }
 

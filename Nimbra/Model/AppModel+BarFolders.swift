@@ -49,6 +49,7 @@ extension AppModel {
         case .inbox: return String(localized: "Inbox")
         case .scheduled: return String(localized: "Scheduled")
         case .templates: return String(localized: "Templates")
+        case .calendar: return String(localized: "Calendar")
         case .listing(let key):
             if let title = key.mailbox.title { return String(localized: title) }
             guard case .label(let id) = key.mailbox else { return "" }
@@ -64,6 +65,7 @@ extension AppModel {
         case .inbox: .inbox
         case .scheduled: .clockArrowUp
         case .templates: .fileText
+        case .calendar: .calendar
         case .listing(let key): key.mailbox.icon
         }
     }
@@ -72,7 +74,7 @@ extension AppModel {
     /// the inbox when it has none (a label is one account's).
     func followed(_ list: ListChoice) -> ListChoice {
         switch list {
-        case .inbox, .templates:
+        case .inbox, .templates, .calendar:
             return list
         case .scheduled:
             guard !isInEmptySpace else { return .inbox }

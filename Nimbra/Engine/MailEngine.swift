@@ -583,6 +583,39 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func signaturePictureDataUri(src: String) -> String?
     /// A signature's HTML to show, its pictures in it: never saved. Disk.
     func signatureHtmlShown(html: String) -> String
+
+    // MARK: Calendars (`EngineHost.calendar`: they throw a `CalendarError`)
+
+    /// The accounts whose calendars are connected, apart from the mail's. Disk.
+    func calendarAccounts() throws -> [CalendarAccount]
+    /// Memory only.
+    func beginCalendarSignIn(service: CalendarService, redirectUri: String, hint: String?) throws -> SignInRequest
+    /// Network.
+    func finishCalendarSignIn(requestId: String, callbackUrl: String) throws -> CalendarAccount
+    /// Memory only.
+    func cancelCalendarSignIn(requestId: String)
+    /// iCloud, Fastmail, Nextcloud, with a password. `server` is empty to find it. Network.
+    func addCaldavCalendar(user: String, password: String, server: String) throws -> CalendarAccount
+    /// Forgets the account here; nothing changes at its provider. Disk and Keychain.
+    func removeCalendarAccount(accountId: String) throws
+    /// Disk.
+    func setCalendarShown(accountId: String, calendarId: String, shown: Bool) throws
+    /// What was kept of every account the last time, for whole months. Disk.
+    func keptEvents(from: CalendarDay, to: CalendarDay) throws -> [CalendarAgenda]
+    /// Network.
+    func refreshEvents(accountId: String, from: CalendarDay, to: CalendarDay) throws -> CalendarAgenda
+    /// Its guests are invited. Network.
+    func createEvent(accountId: String, calendarId: String, draft: EventDraft) throws -> CalendarEvent
+    /// Its guests are told. Network.
+    func updateEvent(event: CalendarEvent, draft: EventDraft, times: EventTimes) throws -> CalendarEvent
+    /// Its guests are told. Network.
+    func deleteEvent(event: CalendarEvent, times: EventTimes) throws
+    /// Its organizer is told. Network.
+    func answerEvent(event: CalendarEvent, answer: EventAnswer, times: EventTimes) throws
+    /// Which times of a repeating event can be deleted. Disk.
+    func eventDeleteTimes(event: CalendarEvent) throws -> [EventTimes]
+    /// Which times of a repeating event can be changed so. Disk.
+    func eventUpdateTimes(event: CalendarEvent, draft: EventDraft) throws -> [EventTimes]
 }
 
 nonisolated extension Engine: MailEngine {

@@ -9,3 +9,8 @@ GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.123456789012-abcdefghijkl
 // Azure portal › App registrations › Nimbra: its Application (client) ID. The
 // registration needs the mobile redirect URI msauth.com.riangle.nimbra://auth.
 MICROSOFT_CLIENT_ID = 00000000-0000-0000-0000-000000000000
+
+// Google's iOS client for calendars, a client of its own: Google reviews the calendar's
+// permissions apart from the mail's. Microsoft's calendars use the client above, whose
+// registration then needs the delegated permission Calendars.ReadWrite.
+GOOGLE_CALENDAR_IOS_CLIENT_ID = 123456789012-abcdefghijklmnopqrstuvwxyz678901.apps.googleusercontent.com

@@ -62,6 +62,9 @@ nonisolated final class SampleEngine: MailEngine {
     // MARK: Signing and encrypting
     /// The keys and certificates (`SampleEngine+Security`).
     let keys: Mutex<SampleSecurity>
+    // MARK: Calendar
+    /// The calendars and their events (`SampleEngine+Calendar`).
+    let calendarBook = Mutex(SampleCalendar())
 
     /// How long the demo's first listing of the inbox takes (`-FirstSync YES`).
     static let firstSyncHold: TimeInterval = 8

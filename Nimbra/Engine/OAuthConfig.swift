@@ -22,6 +22,9 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
     let googleClientID: String?
     /// The Azure app registration's id (a GUID).
     let microsoftClientID: String?
+    /// Google's iOS client for calendars, never the mail's: Google reviews the two apart. The
+    /// Microsoft one is the mail's.
+    let googleCalendarClientID: String?
     /// The app's bundle id, for Microsoft's redirect (`msauth.<bundle id>://auth`).
     let bundleID: String
 
@@ -29,17 +32,23 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
 
     /// Keeps only ids of the right shape, so a typo turns sign-in off instead of stopping
     /// the engine (it refuses a Microsoft id that is not a GUID).
-    init(googleClientID: String?, microsoftClientID: String?, bundleID: String) {
-        let google = googleClientID?.trimmingCharacters(in: .whitespaces) ?? ""
-        let prefix = google.hasSuffix(Self.googleSuffix) ? String(google.dropLast(Self.googleSuffix.count)) : ""
-        let validPrefix = !prefix.isEmpty && prefix.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" }
-        self.googleClientID = validPrefix ? google : nil
+    init(googleClientID: String?, microsoftClientID: String?, googleCalendarClientID: String? = nil, bundleID: String) {
+        self.googleClientID = Self.google(googleClientID)
+        self.googleCalendarClientID = Self.google(googleCalendarClientID)
         let microsoft = microsoftClientID?.trimmingCharacters(in: .whitespaces) ?? ""
         self.microsoftClientID = UUID(uuidString: microsoft) != nil ? microsoft : nil
         self.bundleID = bundleID
     }
 
-    /// From Info.plist (`NimbraGoogleClientID`, `NimbraMicrosoftClientID`).
+    private static func google(_ id: String?) -> String? {
+        let id = id?.trimmingCharacters(in: .whitespaces) ?? ""
+        let prefix = id.hasSuffix(googleSuffix) ? String(id.dropLast(googleSuffix.count)) : ""
+        let isValid = !prefix.isEmpty && prefix.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" }
+        return isValid ? id : nil
+    }
+
+    /// From Info.plist (`NimbraGoogleClientID`, `NimbraMicrosoftClientID`,
+    /// `NimbraGoogleCalendarClientID`).
     static var bundled: OAuthConfig {
         func value(_ key: String) -> String? {
             guard let value = Bundle.main.object(forInfoDictionaryKey: key) as? String,
@@ -49,6 +58,7 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
         return OAuthConfig(
             googleClientID: value("NimbraGoogleClientID"),
             microsoftClientID: value("NimbraMicrosoftClientID"),
+            googleCalendarClientID: value("NimbraGoogleCalendarClientID"),
             bundleID: Bundle.main.bundleIdentifier ?? "com.riangle.nimbra"
         )
     }
@@ -58,23 +68,34 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
     /// settings (`AppModel+Categories`), so an account's style is followed; until one is
     /// chosen, every inbox is one list.
     var engineConfig: EngineConfig {
-        EngineConfig(googleClientId: googleClientID, googleClientSecret: nil, microsoftClientId: microsoftClientID, push: true, inboxCategories: true)
+        EngineConfig(googleClientId: googleClientID, googleClientSecret: nil, microsoftClientId: microsoftClientID, push: true, inboxCategories: true, googleCalendarClientId: googleCalendarClientID)
     }
 
     /// Where the provider's page sends the browser back: a custom scheme the sign-in
     /// session catches. Nil when the provider is not set up in this build.
     func redirect(for provider: OAuthProvider) -> OAuthRedirect? {
         switch provider {
-        case .google:
-            guard let id = googleClientID else { return nil }
-            // Google's iOS clients take their id reversed as the scheme.
-            let scheme = "com.googleusercontent.apps." + id.dropLast(Self.googleSuffix.count)
-            return OAuthRedirect(scheme: scheme, uri: "\(scheme):/oauth2redirect")
+        case .google: googleClientID.map(Self.googleRedirect)
         case .microsoft:
-            guard microsoftClientID != nil else { return nil }
-            let scheme = "msauth.\(bundleID)"
-            return OAuthRedirect(scheme: scheme, uri: "\(scheme)://auth")
+            microsoftClientID.map { _ in
+                let scheme = "msauth.\(bundleID)"
+                return OAuthRedirect(scheme: scheme, uri: "\(scheme)://auth")
+            }
         }
+    }
+
+    /// The same for the provider's calendars.
+    func calendarRedirect(for provider: OAuthProvider) -> OAuthRedirect? {
+        switch provider {
+        case .google: googleCalendarClientID.map(Self.googleRedirect)
+        case .microsoft: redirect(for: .microsoft)
+        }
+    }
+
+    /// Google's iOS clients take their id reversed as the scheme.
+    private static func googleRedirect(_ id: String) -> OAuthRedirect {
+        let scheme = "com.googleusercontent.apps." + id.dropLast(googleSuffix.count)
+        return OAuthRedirect(scheme: scheme, uri: "\(scheme):/oauth2redirect")
     }
 }
 

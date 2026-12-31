@@ -130,6 +130,7 @@ struct MessageView: View {
         if let changed = changedKey {
             ChangedKeyNotice(address: message.from.email) { settings(.key(changed)) }
         }
+        InvitationCard(message: message, thread: thread)
         if app.preferences.attachmentsAbove {
             FilesAbove(files: message.attachments, thread: thread, preview: preview)
         }

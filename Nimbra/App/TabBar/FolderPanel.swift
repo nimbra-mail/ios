@@ -2,7 +2,7 @@ import NimbraCore
 import SwiftUI
 
 /// The folders, growing out of the bar's folder button: the inbox where the button was, right
-/// under the thumb, the other mailboxes above it, then the labels of the account shown, which
+/// under the thumb, the calendar over it, the other mailboxes above, then the labels of the account shown, which
 /// scroll when there are many.
 struct FolderPanel: View {
     let bar: PhoneTabBar
@@ -60,6 +60,9 @@ struct FolderPanel: View {
                 ForEach(app.barFolders) { row($0) }
             }
             .padding(.bottom, 2)
+            // Not a folder: the invitations to answer are its count.
+            row(BarFolder(list: .calendar, icon: .calendar, name: app.folderName(.calendar), count: app.calendarWaiting))
+                .padding(.bottom, 2)
             row(BarFolder(list: .inbox, icon: .inbox, name: app.folderName(.inbox), count: app.unreadCount(nil)), height: TabBarGeometry.height - Self.inset)
         }
         .padding(Self.inset)

@@ -101,7 +101,7 @@ nonisolated struct MailboxNavigation {
             switch list {
             case .inbox: showsInboxGatekeeper
             case .listing: mailboxPath.contains(.gatekeeper)
-            case .scheduled, .templates: false
+            case .scheduled, .templates, .calendar: false
             }
         }
         set {
@@ -109,7 +109,7 @@ nonisolated struct MailboxNavigation {
             switch list {
             case .inbox: showsInboxGatekeeper = newValue
             case .listing(let key): mailboxPath = [.mailbox(key)] + (newValue ? [.gatekeeper] : []) + mailboxThreadPath.map(MailboxPage.thread)
-            case .scheduled, .templates: break
+            case .scheduled, .templates, .calendar: break
             }
         }
     }
@@ -122,7 +122,7 @@ nonisolated struct MailboxNavigation {
             case .listing: mailboxPath.lazy.compactMap { page in
                 if case .senderGroup(let ref) = page { ref } else { nil }
             }.first
-            case .scheduled, .templates: nil
+            case .scheduled, .templates, .calendar: nil
             }
         }
         set {
@@ -132,7 +132,7 @@ nonisolated struct MailboxNavigation {
             case .listing(let key):
                 let under: [MailboxPage] = mailboxPath.contains(.gatekeeper) ? [.gatekeeper] : []
                 mailboxPath = [.mailbox(key)] + under + (newValue.map { [.senderGroup($0)] } ?? []) + mailboxThreadPath.map(MailboxPage.thread)
-            case .scheduled, .templates: break
+            case .scheduled, .templates, .calendar: break
             }
         }
     }
@@ -159,7 +159,7 @@ nonisolated struct MailboxNavigation {
                 }
             case .listing:
                 mailboxThreadPath = newValue.map { [$0] } ?? []
-            case .scheduled, .templates:
+            case .scheduled, .templates, .calendar:
                 // Their messages open in Compose: a thread shown (a notification's) is the Inbox's.
                 if newValue != nil {
                     tab = .inbox
@@ -192,6 +192,8 @@ nonisolated struct MailboxNavigation {
             case .templates:
                 tab = .mailboxes
                 if !showsTemplates { mailboxPath = [.templates] }
+            // A page of its own over the list (`AppModel.openCalendar`), which stays.
+            case .calendar: return
             }
             if changed {
                 readerThread = nil

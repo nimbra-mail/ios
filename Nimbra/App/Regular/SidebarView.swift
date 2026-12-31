@@ -82,7 +82,10 @@ struct SidebarView: View {
     }
 
     private var footer: some View {
-        SidebarRow(icon: .settings, title: Text("Settings")) { app.showsSettings = true }
+        VStack(spacing: 0) {
+            SidebarRow(icon: .calendar, title: Text("Calendar"), count: app.calendarWaiting) { app.openCalendar() }
+            SidebarRow(icon: .settings, title: Text("Settings")) { app.showsSettings = true }
+        }
             .padding(.top, 8)
             .overlay(alignment: .top) { Rectangle().fill(Color.borderSubtle).frame(height: 1) }
     }

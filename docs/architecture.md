@@ -82,6 +82,8 @@ its own file:
 | `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
 | `AppModel+AccountPictures.swift` | Account pictures: chosen, removed, as kept; Microsoft's Sign in again     |
 | `AppModel+People.swift`       | People in Search (`searchPeople`) and the `with:` search a person runs       |
+| `AppModel+Calendar.swift`     | The calendars (`CalendarState`): the page's day and Space, reading each account, connecting one, an invitation's own copy |
+| `AppModel+CalendarChanges.swift` | Answers, new events, changes: shown at once (`CalendarChange`), held for the undo time, then sent; asking for another time |
 | `AppModel+Links.swift`        | Links to an email (`nimbra://message/…`): opened from anywhere, and copied  |
 | `AvatarColors.swift`          | The colours picked behind initials: read once per address, shown at once when picked |
 | `RowPeople.swift`             | Who a row names: the senders, or the recipients in Sent and Drafts          |
@@ -106,6 +108,15 @@ and `SpaceSlide` are its layout, scrolling and gestures without any UI (`Nimbra/
 list with `clearsTabBar()`; a page that takes its place says `slidesTabBarAway()`. `DuoSplitView` keeps the system's. On the iPhone
 (`barNamesFolder`) its pill is `FolderTabs`, the button named after the folder open, and `FolderPanel` the folders that
 rise out of it (`AppModel+BarFolders` lists them); the upright Duo keeps the tabs.
+
+**The calendar.** `CalendarPage` lies over every layout (`AdaptiveRoot`), never in the bar's folders: the mail stays as
+it was under it. Its accounts are the engine's own, apart from the mail's, and are matched to them by address only
+(`Account.isAddress`), for their Space and for who an invitation came to. `CalendarBook` is all that is shown, arranged
+again from what was read (`agendas`) and the changes still on their way; a hidden calendar or another Space's only says
+Busy, but always counts for a clash. A `CalendarChange` waits out the undo time before the provider, and so the guests,
+hear of it, and goes at once when Nimbra leaves the front, after any earlier change to the same event. A time is free
+only once every account was read for its month (`knowsCalendar`; `learnCalendar` reads what is missing). Its errors are a `CalendarError`, said by `CalendarWords`, and
+never sign a mail account out.
 
 **Accounts turned off.** `allAccounts` is every account, as Settings lists them; `accounts` leaves out the ones turned
 off, whose every call that opens them the engine refuses. Anything that asks the engine for mail goes over `accounts` (or

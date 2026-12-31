@@ -118,6 +118,7 @@ extension AppModel {
                 icon: .send, text: Self.withCopyNote(String(localized: "Message sent."), copy),
                 duration: Self.copyNote(copy) == nil ? .seconds(4) : Toast.telling
             ))
+            if let asks = item.composer.asks { calendar.askedFor[asks.event] = asks.time }
             await doneAfterAnswer(item.composer)
         case .waitingForConnection:
             await engine(for: account) { $0.waitForConnection(send: send) }

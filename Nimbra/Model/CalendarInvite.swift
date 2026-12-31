@@ -12,6 +12,17 @@ nonisolated struct CalendarInvite: Equatable, Sendable {
     var location: String?
     var notes: String?
     var url: URL?
+    /// The same in every calendar the event is in.
+    var uid = ""
+    /// The time of a repeating event it is about alone (`RECURRENCE-ID`).
+    var recurrence: Date?
+    /// It asks for an answer (`METHOD:REQUEST`), rather than give someone's or call it off. Not
+    /// when it is about one time of a repeating event and does not say which in a way that can
+    /// be read: an answer would be to every time.
+    var asks = false
+    /// The addresses of who invites, and of everyone invited.
+    var organizer: String?
+    var attendees: [String] = []
 
     /// Whether a file is a calendar invitation, by its type or its name.
     static func isInvite(name: String, mime: String) -> Bool {
@@ -24,12 +35,14 @@ nonisolated struct CalendarInvite: Equatable, Sendable {
     static func parse(_ text: String) -> CalendarInvite? {
         var properties: [(name: String, params: [String: String], value: String)] = []
         var inEvent = false
+        var asks = false
         // A component inside the event (an alarm) is not the event's.
         var nested = 0
         for line in unfolded(text) {
             let upper = line.uppercased()
             if !inEvent {
                 inEvent = upper == "BEGIN:VEVENT"
+                if upper == "METHOD:REQUEST" { asks = true }
                 continue
             }
             if upper.hasPrefix("BEGIN:") {
@@ -46,16 +59,21 @@ nonisolated struct CalendarInvite: Equatable, Sendable {
         }
         guard let startProperty = first("DTSTART"), let start = date(startProperty.value, params: startProperty.params) else { return nil }
         let isAllDay = start.isDate
+        let days = Calendar.days
+        // iCalendar's end of whole days is the day after; an event's is its last day.
+        let dayBefore = { (date: Date) in days.date(byAdding: .day, value: -1, to: date) ?? date }
         var end: Date
         if let endProperty = first("DTEND"), let parsed = date(endProperty.value, params: endProperty.params), parsed.date > start.date {
-            end = parsed.date
+            end = isAllDay ? dayBefore(parsed.date) : parsed.date
         } else if let duration = first("DURATION").flatMap({ Self.duration($0.value) }), duration > 0 {
-            end = start.date.addingTimeInterval(duration)
+            let count = Int(duration / (24 * 60 * 60))
+            end = isAllDay ? dayBefore(days.date(byAdding: .day, value: count, to: start.date) ?? start.date) : start.date.addingTimeInterval(duration)
         } else {
-            end = isAllDay ? start.date.addingTimeInterval(24 * 60 * 60) : start.date.addingTimeInterval(60 * 60)
+            end = isAllDay ? start.date : start.date.addingTimeInterval(60 * 60)
         }
-        // iCalendar's end of whole days is the day after; an event's is its last day.
-        if isAllDay { end = max(start.date, end.addingTimeInterval(-24 * 60 * 60)) }
+        if isAllDay { end = max(start.date, end) }
+        let which = first("RECURRENCE-ID")
+        let recurrence = which.flatMap { $0.params["RANGE"] == nil ? date($0.value, params: $0.params)?.date : nil }
         let text = { (name: String) in first(name).map { unescaped($0.value) }.flatMap { $0.isEmpty ? nil : $0 } }
         return CalendarInvite(
             title: text("SUMMARY") ?? "",
@@ -66,7 +84,12 @@ nonisolated struct CalendarInvite: Equatable, Sendable {
             notes: text("DESCRIPTION"),
             url: first("URL").flatMap { URL(string: $0.value.trimmingCharacters(in: .whitespaces)) }.flatMap { url in
                 ["http", "https"].contains(url.scheme?.lowercased() ?? "") ? url : nil
-            }
+            },
+            uid: text("UID") ?? "",
+            recurrence: recurrence,
+            asks: asks && first("STATUS")?.value.uppercased() != "CANCELLED" && (which == nil || recurrence != nil),
+            organizer: first("ORGANIZER").flatMap { address($0.value) },
+            attendees: properties.filter { $0.name == "ATTENDEE" }.compactMap { address($0.value) }
         )
     }
 
@@ -128,6 +151,14 @@ nonisolated struct CalendarInvite: Equatable, Sendable {
         }
         format.dateFormat = "yyyyMMdd'T'HHmmss"
         return format.date(from: String(value.prefix(15))).map { ($0, false) }
+    }
+
+    /// The address of a `mailto:`.
+    private static func address(_ value: String) -> String? {
+        let value = value.trimmingCharacters(in: .whitespaces)
+        guard value.lowercased().hasPrefix("mailto:") else { return nil }
+        let address = value.dropFirst("mailto:".count)
+        return address.isEmpty ? nil : address.removingPercentEncoding ?? String(address)
     }
 
     /// A DURATION (`PT1H30M`, `P1D`, `P2W`) in seconds.

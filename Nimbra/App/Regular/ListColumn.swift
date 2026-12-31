@@ -35,7 +35,7 @@ struct ListColumn: View {
                 case .scheduled(let scheduled):
                     ScheduledView(list: scheduled)
                         .environment(\.listInset, 8)
-                case .templates:
+                case .templates, .calendar:
                     TemplatesView()
                 }
             }
@@ -91,7 +91,7 @@ struct ListColumn: View {
     private var hasMore: Bool {
         switch list {
         case .inbox, .listing: true
-        case .scheduled, .templates: false
+        case .scheduled, .templates, .calendar: false
         }
     }
 
@@ -201,7 +201,7 @@ struct ListColumn: View {
             return ""
         case .scheduled:
             return String(localized: "Scheduled")
-        case .templates:
+        case .templates, .calendar:
             return String(localized: "Templates")
         }
     }
@@ -222,7 +222,7 @@ struct ListColumn: View {
         case .scheduled(let scheduled):
             guard let account = scheduled.account else { return Text("All accounts") }
             return Text(verbatim: app.account(account)?.name ?? "")
-        case .templates:
+        case .templates, .calendar:
             return Text("All accounts")
         }
     }

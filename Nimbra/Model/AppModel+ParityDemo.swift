@@ -31,6 +31,13 @@ extension AppModel {
         showsEveryAccount = defaults.bool(forKey: "EveryAccount")
         let shown = preferences
         Task { await engine { try $0.setPreferences(preferences: shown) } }
+        // `-Calendar open`: on the calendar's page.
+        if ["open", "none"].contains(defaults.string(forKey: "Calendar")) {
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                openCalendar()
+            }
+        }
         // `-OpenThread first`: the Inbox's first thread opens a moment after launch, as a
         // tapped row would (the tab bar giving way to the thread's bar).
         if let open = defaults.string(forKey: "OpenThread") {

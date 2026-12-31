@@ -139,6 +139,8 @@ struct MainTabView: View {
 
     private func open(_ list: ListChoice) {
         app.endSelecting()
+        // A page of its own, over the list open now.
+        guard list != .calendar else { return app.openCalendar() }
         // The Inbox again: up to its top.
         if list == .inbox, navigation.list == .inbox { reselections[.inbox, default: 0] += 1 }
         navigation.list = list
