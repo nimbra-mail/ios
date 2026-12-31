@@ -147,6 +147,7 @@ extension AppModel {
                 // between.
                 draftSaves.removeValue(forKey: open.id)?.cancel()
                 open.isClosed = true
+                forgetIfSaved(open)
                 composer = nil
                 tellNotScheduled(open)
                 return true

@@ -166,6 +166,7 @@ extension Toast {
         case .undo where progress != nil:
             LocalizedStringResource("toast-undo-all", defaultValue: "Undo", comment: "The notice of an action on many conversations while it runs: stops it and reverses all it did. Beside “toast-stop”, so the two must read differently.")
         case .undoSend, .undo: "Undo"
+        case .open: "Open"
         case .cancel:
             LocalizedStringResource("toast-stop", defaultValue: "Stop", comment: "The notice of an action on many conversations while it runs: stops what has not gone out yet. Beside “toast-undo-all”, so the two must read differently.")
         }

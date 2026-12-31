@@ -54,9 +54,9 @@ its own file:
 | `AppModel+Compose.swift`      | The composer (`Composer`): opening it, drafts saved once typing pauses, signatures, suggestions |
 | `AppModel+ComposeHooks.swift` | What other areas call: `compose`, `startAnswer`, `openDraft`, `openMailto`, `startUnsubscribe`, `catchUpOutbox`, `outboxDeadline` |
 | `AppModel+Templates.swift`    | Mail templates: the list, save (replaces the same name), rename, delete and Undo, what a composer gives and takes |
-| `AppModel+Sending.swift`      | Send (held for the undo time, Undo in the toast), waiting for the connection, Send later, the toast (`show(_:undo:)`) |
+| `AppModel+Sending.swift`      | Send (held for the undo time, Undo in the toast), waiting for the connection, Send later, the toast (`show(_:undo:)`) and the held messages' toasts kept under it (`heldSendToasts`) |
 | `AppModel+Protection.swift`   | What a message asks to be signed and encrypted with, read before anything is saved or sent; Find key; Send unencrypted |
-| `AppModel+HeldDrafts.swift`   | Closed messages that could not be saved: kept on this iPhone (`HeldDraftStore`), said once, saved when they can be |
+| `AppModel+HeldDrafts.swift`   | Messages not saved to Drafts, closed or being written: kept on this iPhone (`HeldDraftStore`), said once, saved when they can be |
 | `AppModel+HeldSends.swift`    | Send later messages due that cannot be protected: told once, opened off the list, `SendLaterLock` |
 | `AppModel+Scheduled.swift`    | The Scheduled list: an account's or the Space's Send later messages, Send now, Change time, Cancel schedule |
 | `AppModel+ScheduledWriting.swift` | A Send later message opened in Compose: it keeps its time, and never goes while it is written |
@@ -117,7 +117,8 @@ it, and drafts carry it. `sealable` asks the engine's `protectionProblem` before
 refuses is a `ProtectionBlock`, shown as a card. Less is only what the person taps: `SendWithout` holds for one sending
 of exactly that message. A closed message that could not be saved comes back once (`unsavedComposers`); offline, or refused again, it is held
 instead (`heldDrafts`, a file each with complete protection) until it is saved, sent or discarded, never reopened over and
-over. A Send later message that cannot be protected when due stays on the engine's list: `checkHeldSends` tells of it, and
+over. The open message is written there too when Nimbra leaves the front or a save of it is refused (`keepOpenMessages`,
+`keepAfterSave`), and the next launch offers once to open it (`offerKept`). A Send later message that cannot be protected when due stays on the engine's list: `checkHeldSends` tells of it, and
 `openHeldSend` takes it off the list and opens it under the one `SendLaterLock` the due send takes too, so it is either
 sent or opened. A signature reads as
 trusted only by `MessageSecurity.seals`. Screens that show or take a secret are `coveredInSwitcher()`; passphrases live
