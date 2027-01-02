@@ -44,9 +44,11 @@ extension AppModel {
         let before = (listings, opened, searchResults, waitingMail)
         let found = foundCopies(of: id)
         if removes { remove(id) } else { update(id, change) }
+        let noted = noteChanged([id], action)
         let outcome = await engine(for: id.account, report: true) {
             try $0.apply(accountId: id.account, threadId: id.thread, action: action)
         }
+        if outcome == nil { forgetChange(noted.values) } else { hadChange(noted.values) }
         switch outcome {
         case nil:
             (listings, opened, searchResults, waitingMail) = before

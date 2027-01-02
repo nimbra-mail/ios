@@ -193,13 +193,14 @@ extension AppModel {
         }
         // After the actions under way: the server's pages move as conversations leave.
         await bulkTail?.value
+        let since = startListing()
         do throws(MailError) {
             let answer = try await host.call {
                 try $0.senderThreads(accountId: page.account, mailbox: ref.key.mailbox, address: ref.sender, unreadOnly: unreadOnly, page: page.next)
             }
             guard isCurrent() else { return }
             reached(page.account)
-            add(answer, from: page.account, to: ref)
+            add(answer, from: page.account, to: ref, since: since)
         } catch {
             guard isCurrent() else { return }
             switch error {
@@ -220,12 +221,12 @@ extension AppModel {
         }
     }
 
-    private func add(_ answer: ThreadPage, from account: Account.ID, to ref: SenderGroupRef) {
+    private func add(_ answer: ThreadPage, from account: Account.ID, to ref: SenderGroupRef, since: Int) {
         guard var search = groupSearches[ref], let at = search.ask.firstIndex(where: { $0.account == account }) else { return }
         let names = labelNames(account)
         let got = answer.threads.map { MailThread(row: $0, account: account, labelNames: names) }
         var seen = Set((listings[ref.key]?.threads ?? []).map(\.id)).union(search.found.map(\.id))
-        search.found += keepingOutLeft(got, in: ref.key, fresh: false).filter { seen.insert($0.id).inserted }
+        search.found += keepingOutLeft(got, in: ref.key, fresh: false, since: since).filter { seen.insert($0.id).inserted }
         search.limited = 0
         if let next = answer.nextPage {
             search.ask[at].next = next

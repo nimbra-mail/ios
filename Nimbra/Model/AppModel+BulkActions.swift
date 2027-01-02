@@ -62,10 +62,11 @@ extension AppModel {
         let cancel: @MainActor () async -> Void = { [weak self] in self?.cancelBulk(job) }
         show(running, undo: undoRunning, cancel: cancel)
         let previous = bulkTail
+        let noted = noteChanged(items, action)
         let run = Task { () -> BulkResult in
             // After the job before it: an Undo waits for what it undoes.
             await previous?.value
-            return await self.perform(job, action, items: items, undoing: undoing, toast: running.id)
+            return await self.perform(job, action, items: items, undoing: undoing, toast: running.id, noted: noted)
         }
         bulkRuns[job] = run
         bulkTail = Task { _ = await run.value }
@@ -93,15 +94,24 @@ extension AppModel {
     /// shows its own toast. `job` in `bulkStops` stops it.
     func runQuietly(_ action: BulkAction, items: [BulkItem], job: UUID) async -> BulkResult {
         let previous = bulkTail
+        let noted = noteChanged(items, action)
         let run = Task { () -> BulkResult in
             await previous?.value
-            return await self.perform(job, action, items: items, undoing: nil, toast: job)
+            return await self.perform(job, action, items: items, undoing: nil, toast: job, noted: noted)
         }
         bulkTail = Task { _ = await run.value }
         return await run.value
     }
 
-    private func perform(_ job: UUID, _ action: BulkAction, items: [BulkItem], undoing: BulkAction?, toast toastID: UUID) async -> BulkResult {
+    /// Read, unread and starred are kept on the lists on their way too (`AppModel+Changed`).
+    private func noteChanged(_ items: [BulkItem], _ action: BulkAction) -> [MailThread.ID: UUID] {
+        guard case .apply(let change) = action else { return [:] }
+        return noteChanged(items.map(\.id), change)
+    }
+
+    private func perform(
+        _ job: UUID, _ action: BulkAction, items: [BulkItem], undoing: BulkAction?, toast toastID: UUID, noted: [MailThread.ID: UUID]
+    ) async -> BulkResult {
         var went: [BulkItem] = []
         var failed: [(item: BulkItem, reason: String)] = []
         var stopped: [BulkItem] = []
@@ -128,11 +138,13 @@ extension AppModel {
                     failed.append((item, reason))
                 }
             }
+            hadChange(batch.compactMap { noted[$0.id] })
             if madeThere { reached(account) }
             sent += batch.count
             if toast?.id == toastID { toast?.progress = Double(sent) / Double(items.count) }
         }
         let back = failed.map(\.item) + stopped
+        forgetChange(back.compactMap { noted[$0.id] })
         if !back.isEmpty {
             // An Undo's thread that stays as it was goes out again.
             if let undoing { reflect(undoing, on: back) } else { putBack(back) }
@@ -329,12 +341,10 @@ extension AppModel {
             return
         }
         switch action {
-        case .apply(.markRead): updateMany(ids) { $0.isUnread = false }
-        case .apply(.markUnread): updateMany(ids) { $0.isUnread = true }
-        case .apply(.star): updateMany(ids) { $0.isStarred = true }
-        case .apply(.unstar): updateMany(ids) { $0.isStarred = false }
+        case .apply(let change):
+            if let rowChange = change.rowChange { updateMany(ids, rowChange) }
         case .restore(_, let from): takeOut(ids) { $0.mailbox == from }
-        case .apply, .snooze, .unsnooze: break
+        case .snooze, .unsnooze: break
         case .label(let label):
             updateMany(ids) { if !$0.labels.contains(label.name) { $0.labels.append(label.name) } }
         case .unlabel(let label):

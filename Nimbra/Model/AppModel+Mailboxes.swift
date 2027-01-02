@@ -133,12 +133,13 @@ extension AppModel {
         guard !listsMessages(key.mailbox) else { return }
         let generation = rowsGeneration
         let names = labelNames(key.account)
+        let since = startListing()
         // Only while nothing lists it yet: a second reader, or a refresh, came first.
         guard let rows = await engine(for: key.account, work: { try $0.cachedThreads(accountId: key.account, mailbox: key.mailbox) }),
               generation == rowsGeneration, listings[key] == nil else { return }
         var listing = Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
-        listing.threads = keepingOutLeft(threads, in: key, fresh: false)
+        listing.threads = keepingOutLeft(threads, in: key, fresh: false, since: since)
         if key.mailbox == .inbox, firstSyncStore.hasLoaded(key.account) { listing.isKept = true }
         listings[key] = listing
         askAttachmentFlags(key)
@@ -173,6 +174,7 @@ extension AppModel {
         if isInbox { await checkFirstSync(key.account) }
 
         let labelIDs = countedLabels(key.account)
+        let since = startListing()
         let fetched = await engine(for: key.account) { engine -> (ThreadPage, [NimbraCore.ThreadRow], [MailboxEntry], [LabelCount]) in
             let page = try engine.refreshKept(key)
             let rows = try engine.cachedThreads(accountId: key.account, mailbox: key.mailbox)
@@ -195,12 +197,12 @@ extension AppModel {
         let names = labelNames(key.account)
         var listing = listings[key] ?? Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
-        let shown = keepingOutLeft(threads, in: key, fresh: true)
+        let shown = keepingOutLeft(threads, in: key, fresh: true, since: since)
         if !listing.isFresh || !Self.endsAlike(shown, as: listing.threads) { listing.nextPage = page.nextPage }
         listing.threads = shown
         listing.isFresh = true
         listings[key] = listing
-        if isInbox { publishInbox(key.account, threads: threads, hasMore: page.nextPage != nil, revision: revision, generation: space) }
+        if isInbox { publishInbox(key.account, threads: threads, hasMore: page.nextPage != nil, revision: revision, generation: space, since: since) }
         askAttachmentFlags(key)
         await inboxRefreshed(key, answers: answers)
     }
@@ -219,6 +221,7 @@ extension AppModel {
         guard let listing = listings[key], let page = listing.nextPage, !listing.isLoadingMore else { return }
         listings[key]?.isLoadingMore = true
         defer { if generation == rowsGeneration { listings[key]?.isLoadingMore = false } }
+        let since = startListing()
         guard let more = await engine(for: key.account, work: { try $0.loadMore(accountId: key.account, mailbox: key.mailbox, page: page) }),
               generation == rowsGeneration else { return }
         reached(key.account)
@@ -226,7 +229,7 @@ extension AppModel {
         var threads = listings[key]?.threads ?? []
         let known = Set(threads.map(\.id))
         let added = more.threads.map { MailThread(row: $0, account: key.account, labelNames: names) }.filter { !known.contains($0.id) }
-        threads += keepingOutLeft(added, in: key, fresh: false)
+        threads += keepingOutLeft(added, in: key, fresh: false, since: since)
         listings[key]?.threads = threads
         listings[key]?.nextPage = more.nextPage
         askAttachmentFlags(key)

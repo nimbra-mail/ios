@@ -84,14 +84,14 @@ extension AppModel {
     }
 
     /// Publish a finished individual inbox without waiting for the remaining accounts.
-    func publishInbox(_ account: Account.ID, threads: [MailThread], hasMore: Bool, revision: Int, generation: Int) {
+    func publishInbox(_ account: Account.ID, threads: [MailThread], hasMore: Bool, revision: Int, generation: Int, since: Int) {
         guard generation == spaceGeneration, var listing = listings[.allInboxes],
               spaceAccounts.contains(where: { $0.id == account }) else { return }
         let limit = Int(everyPerAccount[.inbox] ?? Self.allInboxesPage)
         // Read to its end here, the account's mail stays so while these rows meet it: the
         // device may keep less of it than is listed.
         let endStays = allInboxesParts[account]?.hasMore == false && listing.threads.contains { $0.id == threads.last?.id }
-        mergeInboxPart(account, rows: threads, more: hasMore, revision: revision, into: &listing)
+        mergeInboxPart(account, rows: threads, more: hasMore, revision: revision, since: since, into: &listing)
         if endStays { allInboxesParts[account]?.hasMore = false }
         updateAllInboxesPaging(&listing, limit: limit)
         listings[.allInboxes] = listing
@@ -100,7 +100,7 @@ extension AppModel {
 
     /// A later response replaces the part of the account it covered. An earlier one may
     /// still contribute older rows beyond that part, for example when loading more.
-    private func mergeInboxPart(_ account: Account.ID, rows: [MailThread], more: Bool, revision: Int, cached: [MailThread]? = nil, into listing: inout Listing) {
+    private func mergeInboxPart(_ account: Account.ID, rows: [MailThread], more: Bool, revision: Int, since: Int, cached: [MailThread]? = nil, into listing: inout Listing) {
         let old = listing.threads.filter { $0.id.account == account }
         let newer = allInboxesParts[account].flatMap { $0.revision > revision ? $0 : nil }
         let part = AllInboxesPart(revision: revision, oldest: rows.last?.date, hasMore: more)
@@ -134,7 +134,7 @@ extension AppModel {
         }
         if newer == nil { allInboxesParts[account] = part }
         let kept = keepingOutLeft(updated.sorted { $0.date > $1.date }, in: .allInboxes,
-                                  fresh: newer == nil, account: account)
+                                  fresh: newer == nil, since: since, account: account)
         listing.threads = (listing.threads.filter { $0.id.account != account } + kept)
             .sorted { $0.date > $1.date }
     }
@@ -170,6 +170,7 @@ extension AppModel {
         let perAccount = everyPerAccount[mailbox] ?? Self.allInboxesPage
         let revision = nextAllInboxesRevision()
         let requestedAccounts = Set(spaceAccounts.map(\.id))
+        let since = startListing()
         guard let page = await engine(work: {
             try mailbox == .inbox ? $0.allInboxes(perAccount: perAccount) : $0.everyMailbox(mailbox: mailbox, perAccount: perAccount)
         }), generation == spaceGeneration else { return }
@@ -197,14 +198,14 @@ extension AppModel {
                         let known = Set(previous.map(\.id))
                         let retained = previous + (cached[account] ?? []).filter { !known.contains($0.id) }
                         listing.threads.removeAll { $0.id.account == account }
-                        listing.threads += keepingOutLeft(retained, in: key, fresh: false, account: account)
+                        listing.threads += keepingOutLeft(retained, in: key, fresh: false, since: since, account: account)
                         listing.threads.sort { $0.date > $1.date }
                     }
                     continue
                 }
                 let rows = byAccount[account] ?? []
                 mergeInboxPart(account, rows: rows.map { Self.thread($0, names: names) }, more: rows.count >= Int(perAccount),
-                               revision: revision, cached: kept == nil ? nil : cached[account] ?? [], into: &listing)
+                               revision: revision, since: since, cached: kept == nil ? nil : cached[account] ?? [], into: &listing)
             }
             updateAllInboxesPaging(&listing, limit: Int(perAccount))
             for count in page.unread where currentAccounts.contains(count.labelId) && (allInboxesParts[count.labelId]?.revision ?? 0) <= revision {
@@ -218,7 +219,7 @@ extension AppModel {
             )
             // An account that could not be reached is missing from the page, so only a whole
             // page says what left is gone.
-            listing.threads = keepingOutLeft(merged, in: key, fresh: page.failedAccounts == 0)
+            listing.threads = keepingOutLeft(merged, in: key, fresh: page.failedAccounts == 0, since: since)
             // A full page from some account means it may have more.
             let byAccount = Dictionary(grouping: page.threads, by: { $0.accountId ?? "" })
             listing.nextPage = byAccount.values.contains { $0.count >= Int(perAccount) } ? String(perAccount) : nil
@@ -239,10 +240,11 @@ extension AppModel {
         let names = labelNamesByAccount
         // MARK: Spaces: kept only while the Space it was read for is still shown.
         let generation = spaceGeneration
+        let since = startListing()
         // All inboxes is the engine's every inbox; its own call says so.
         guard let rows = await engine(work: { try mailbox == .inbox ? $0.cachedAllInboxes() : $0.cachedEveryMailbox(mailbox: mailbox) }),
               generation == spaceGeneration, listings[key] == nil else { return }
-        var listing = Listing(threads: keepingOutLeft(rows.map { Self.thread($0, names: names) }, in: key, fresh: false))
+        var listing = Listing(threads: keepingOutLeft(rows.map { Self.thread($0, names: names) }, in: key, fresh: false, since: since))
         let listed = spaceAccounts
         listing.isKept = mailbox == .inbox && !listed.isEmpty && listed.allSatisfy { firstSyncStore.hasLoaded($0.id) }
         listings[key] = listing

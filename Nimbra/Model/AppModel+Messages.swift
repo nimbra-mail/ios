@@ -103,6 +103,7 @@ extension AppModel {
         let generation = rowsGeneration
         listings[key, default: Listing()].isRefreshing = true
         defer { if generation == rowsGeneration { listings[key]?.isRefreshing = false } }
+        let since = startListing()
         let page = await messages(key, from: nil, limit: Self.messagesAsked(listed: listings[key]?.threads.count ?? 0))
         guard generation == rowsGeneration, var listing = listings[key] else { return }
         guard let page else {
@@ -111,7 +112,7 @@ extension AppModel {
         }
         let whole = page.next == nil
         let older = again ? [] : Self.olderThan(page.rows, listed: listing.threads, whole: whole)
-        listing.threads = keepingOutLeft(page.rows, in: key, fresh: whole) + older
+        listing.threads = keepingOutLeft(page.rows, in: key, fresh: whole, since: since) + older
         if older.isEmpty { listing.nextPage = page.next }
         listing.isFresh = true
         listing.isUnavailable = false
@@ -125,11 +126,12 @@ extension AppModel {
         let generation = rowsGeneration
         listings[key]?.isLoadingMore = true
         defer { if generation == rowsGeneration { listings[key]?.isLoadingMore = false } }
+        let since = startListing()
         guard let page = await messages(key, from: next, limit: UInt32(Self.messagesPage)), generation == rowsGeneration,
               // Listed afresh meanwhile: this page is no longer the one after what is listed.
               listings[key]?.nextPage == next else { return }
         let listed = Set((listings[key]?.threads ?? []).map(\.id))
-        listings[key]?.threads += keepingOutLeft(page.rows, in: key, fresh: false).filter { !listed.contains($0.id) }
+        listings[key]?.threads += keepingOutLeft(page.rows, in: key, fresh: false, since: since).filter { !listed.contains($0.id) }
         listings[key]?.nextPage = page.next
         askAttachmentFlags(key)
     }
@@ -194,6 +196,7 @@ extension AppModel {
         let ids = accounts(with: mailbox)
         let before = Dictionary(grouping: listings[key]?.threads ?? [], by: \.id.account).mapValues(\.count)
         let asked = ids.map { ($0, (page: String?.none, limit: Self.messagesAsked(listed: before[$0] ?? 0))) }
+        let since = startListing()
         let pages = await messages(mailbox, of: Dictionary(uniqueKeysWithValues: asked))
         guard space == spaceGeneration, generation == rowsGeneration, var listing = listings[key] else { return }
         if !ids.isEmpty, pages.values.allSatisfy({ $0 == nil }) {
@@ -220,7 +223,7 @@ extension AppModel {
             if !whole { isWhole = false }
         }
         everyMessagesNext[mailbox] = next
-        listing.threads = (keepingOutLeft(fresh, in: key, fresh: isWhole) + older).sorted { $0.date > $1.date }
+        listing.threads = (keepingOutLeft(fresh, in: key, fresh: isWhole, since: since) + older).sorted { $0.date > $1.date }
         listing.nextPage = next.isEmpty ? nil : Self.moreMessages
         listing.isFresh = true
         listing.isUnavailable = false
@@ -236,6 +239,7 @@ extension AppModel {
         let (space, generation) = (spaceGeneration, rowsGeneration)
         listings[key]?.isLoadingMore = true
         defer { if space == spaceGeneration, generation == rowsGeneration { listings[key]?.isLoadingMore = false } }
+        let since = startListing()
         let pages = await messages(mailbox, of: asked.mapValues { (page: $0, limit: UInt32(Self.messagesPage)) })
         guard space == spaceGeneration, generation == rowsGeneration, listings[key] != nil else { return }
         var next = everyMessagesNext[mailbox] ?? [:]
@@ -250,7 +254,7 @@ extension AppModel {
         // Read before the change: `listings` read while it is being changed stops the app.
         let current = listings[key]?.threads ?? []
         let listed = Set(current.map(\.id))
-        let rows = keepingOutLeft(added, in: key, fresh: false).filter { !listed.contains($0.id) }
+        let rows = keepingOutLeft(added, in: key, fresh: false, since: since).filter { !listed.contains($0.id) }
         listings[key]?.threads = (current + rows).sorted { $0.date > $1.date }
         listings[key]?.nextPage = next.isEmpty ? nil : Self.moreMessages
         askAttachmentFlags(key)
