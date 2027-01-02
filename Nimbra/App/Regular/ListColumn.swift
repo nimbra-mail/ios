@@ -171,7 +171,7 @@ struct ListColumn: View {
         @Bindable var app = app
         // Not while accounts to sign in to are listed in the mail's place: it isn't in sight.
         if let key, !app.listsAccountsToSignIn(list), !app.selectableThreads(in: key).isEmpty {
-            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
+            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: list) } }
         }
         if list == .inbox {
             // All or only the unread, as the list's filter was.

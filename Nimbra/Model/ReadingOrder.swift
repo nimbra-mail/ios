@@ -4,16 +4,25 @@
 nonisolated struct ReadingOrder: Equatable, Sendable {
     private(set) var ids: [MailThread.ID] = []
 
-    /// Takes in what the list shows now: new mail above what was there, a next page below.
+    /// Takes in what the list shows now: each new one above the next one already known (new
+    /// mail, a starred one moving up), a next page below.
     mutating func update(with listed: [MailThread.ID]) {
         let known = Set(ids)
-        let above = listed.prefix { !known.contains($0) }
-        guard above.count < listed.count else {
+        guard listed.contains(where: known.contains) else {
             // Nothing in common: a list just opened.
             if !listed.isEmpty { ids = listed }
             return
         }
-        ids = above + ids + listed.dropFirst(above.count).filter { !known.contains($0) }
+        var new: [MailThread.ID] = []
+        for id in listed {
+            if !known.contains(id) {
+                new.append(id)
+            } else if !new.isEmpty, let index = ids.firstIndex(of: id) {
+                ids.insert(contentsOf: new, at: index)
+                new = []
+            }
+        }
+        ids += new
     }
 
     /// The nearest ones above and below `id` that are still there.

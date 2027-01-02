@@ -206,6 +206,8 @@ final class AppModel {
 
     /// Threads picked in a list to act on together, while selecting (`AppModel+Selection`).
     var selection: ThreadSelection?
+    /// The conversation open beside the Inbox, which the Starred section keeps listed.
+    var openInList: MailThread.ID?
     /// Actions on many conversations, one after another: the last one started
     /// (`AppModel+BulkActions`).
     @ObservationIgnored var bulkTail: Task<Void, Never>?
@@ -343,6 +345,12 @@ final class AppModel {
     var snoozes: [Account.ID: [SnoozedThread]] = [:]
     /// Each account's blocked addresses.
     var blockedSenders: [Account.ID: [String]] = [:]
+    /// The senders whose new mail gets a star, every account's (`AppModel+StarredSenders`).
+    var starredSenders: [StarredSenderEntry] = []
+    /// A list asked for from within one (the Starred section's Show all); the window goes there.
+    var requestedList: ListChoice?
+    /// The Starred list Show all opened from under the Unread filter, which it keeps.
+    var unreadStarred: ListingKey?
     /// Each account's filters, in the order they run (`AppModel+Filters`); nil until read.
     var filters: [Account.ID: [MailFilter]] = [:]
     /// The accounts whose filters could not be read the last time: they may have some.

@@ -57,10 +57,13 @@ extension AppModel {
             (listings, opened, searchResults, waitingMail) = before
             giveBack(found)
             forgetLeft(id)
+            // It may be off the starred senders already.
+            await loadStarredSenders()
             return
         }
         reached(id.account)
         await loadBlocked(id.account)
+        await loadStarredSenders()
         // MARK: Push: the extension skips the sender too.
         await writePushSnapshot()
         // Their other messages went too, where each has a row of its own.
@@ -99,6 +102,7 @@ extension AppModel {
             blockedSenders[account] = before
             return
         }
+        await loadStarredSenders()
         // MARK: Push
         await writePushSnapshot()
         if let thread {

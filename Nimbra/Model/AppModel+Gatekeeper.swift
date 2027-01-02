@@ -140,6 +140,7 @@ extension AppModel {
             return
         }
         settled(sender)
+        await loadStarredSenders()
         say(answered)
         if accept {
             await listLetIn(answered.threads)
@@ -197,6 +198,7 @@ extension AppModel {
             show(Toast(icon: .alert, text: String(localized: "This setting could not be changed."), duration: Toast.telling))
         }
         guard !undone.isEmpty else { return }
+        await loadStarredSenders()
         await loadWaitingMail()
         for answer in undone { await afterAnswer(answer) }
     }

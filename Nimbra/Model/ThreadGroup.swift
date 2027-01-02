@@ -89,4 +89,8 @@ nonisolated struct InboxLayout: Sendable {
     /// are then the rest, under EVERYTHING ELSE. Nil: no sections, the groups are all.
     var starred: [MailThread]?
     var groups: [ThreadGroup]
+    /// Starred senders: the section stands on its own ground, and lists the newest only.
+    var isStarredMarked = false
+    /// The section has more than it lists: Show all under it.
+    var hasMoreStarred = false
 }

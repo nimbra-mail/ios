@@ -12,6 +12,7 @@ extension AppModel {
         guard let read = await engine(work: { $0.preferences() }) else { return false }
         let grouped = preferences.conversations
         preferences = read
+        await loadStarredSenders()
         // Changed elsewhere (a settings backup): the lists follow.
         if grouped != read.conversations {
             forgetRows()

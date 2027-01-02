@@ -250,12 +250,14 @@ extension AppModel {
         }
     }
 
-    /// Lists the account's inbox again after a check that found changes, when it has filters:
-    /// they ran in the check, after the inbox was listed. In front only. Network.
+    /// Lists the account's inbox again after a check that found changes, when it has filters
+    /// or Starred senders are on: they ran in the check, after the inbox was listed. In front
+    /// only. Network.
     func relistFiltered(_ account: Account.ID) async {
         guard isInFront else { return }
         if filters[account] == nil { await loadFilters(account) }
-        if filters[account]?.isEmpty == false { await relist(account) }
+        let stars = preferences.starredSendersOn && !starredSenders.isEmpty
+        if stars || filters[account]?.isEmpty == false { await relist(account) }
     }
 
     /// Lists again what is shown of the account's mail, with its counts and the badge.

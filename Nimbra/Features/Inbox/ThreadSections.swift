@@ -26,6 +26,9 @@ struct ThreadSections: View {
     /// Not private: a private stored property would make the memberwise init private on
     /// older Swift compilers (Xcode 26), which callers need.
     var swipeSettings = SwipeSettings()
+    /// The thread beside the list, which stays in the Starred section.
+    @Environment(\.selectedThread) private var selectedThread
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         // A group stands at its newest conversation.
@@ -33,11 +36,24 @@ struct ThreadSections: View {
         let groups = Dictionary(entries.compactMap { entry in
             if case .group = entry { (entry.id, entry) } else { nil }
         }, uniquingKeysWith: { first, _ in first })
-        let layout = ThreadGroup.inbox(entries.map(\.thread), starredFirst: inboxType == .starredFirst)
+        let layout = app.inboxLayout(
+            entries.map(\.thread), starredFirst: inboxType == .starredFirst,
+            keeping: Set([selectedThread.flatMap(\.self)].compactMap(\.self))
+        )
         LazyVStack(alignment: .leading, spacing: 0) {
             if let starred = layout.starred {
-                heading(Text("STARRED"))
-                rows(starred, groups: groups)
+                if layout.isStarredMarked {
+                    VStack(alignment: .leading, spacing: 0) {
+                        heading(Text("STARRED"))
+                        rows(starred, groups: groups, ground: starredGround)
+                        if layout.hasMoreStarred { showAll }
+                    }
+                    // Rounded where the column insets the rows.
+                    .background(starredGround, in: .rect(cornerRadius: listInset > 0 ? 12 : 0))
+                } else {
+                    heading(Text("STARRED"))
+                    rows(starred, groups: groups)
+                }
                 if !layout.groups.isEmpty { heading(Text("EVERYTHING ELSE")) }
             }
             ForEach(layout.groups) { group in
@@ -56,6 +72,8 @@ struct ThreadSections: View {
         .snoozesThread($snoozing, app: app)
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .sortsSender($sorting)
+        // Select all takes it too.
+        .onChange(of: selectedThread.flatMap(\.self), initial: true) { _, open in app.openInList = open }
         #if DEBUG
         // `-SwipeDemo leading|trailing|full`: the first row opens its swipe, for screenshots.
         .onAppear {
@@ -78,21 +96,38 @@ struct ThreadSections: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func rows(_ threads: [MailThread], groups: [MailThread.ID: ListEntry]) -> some View {
+    /// The soft amber behind the Starred section, as the Mac's.
+    private var starredGround: Color {
+        Color.bgList.mix(with: .accentAmber, by: colorScheme == .dark ? 0.09 : 0.06)
+    }
+
+    private var showAll: some View {
+        Button { app.showAllStarred() } label: {
+            Text("Show all")
+                .nimbraText(.footnote)
+                .foregroundStyle(Color.accent)
+                .padding(.horizontal, 20 - listInset)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func rows(_ threads: [MailThread], groups: [MailThread.ID: ListEntry], ground: Color = .bgList) -> some View {
         let key = app.inboxKey
         let selecting = app.isSelecting(in: key)
         return ForEach(threads) { thread in
             if let key, case .group(let sender, let grouped) = groups[thread.id] {
                 SenderGroupLink(key: key, sender: sender, threads: grouped, pushesPage: pushesMailboxPages)
-                    .background(Color.bgList)
+                    .background(ground)
                     .id(thread.id)
             } else {
-                row(thread, key: key, selecting: selecting)
+                row(thread, key: key, selecting: selecting, ground: ground)
             }
         }
     }
 
-    private func row(_ thread: MailThread, key: ListingKey?, selecting: Bool) -> some View {
+    private func row(_ thread: MailThread, key: ListingKey?, selecting: Bool, ground: Color) -> some View {
         let id = thread.id
         let swipes = ThreadSwipes.row(thread, in: .inbox, swipes: swipeSettings.swipes, app: app) { snoozing = id }
         return Group {
@@ -112,7 +147,7 @@ struct ThreadSections: View {
             }
         }
         // Over the buttons as it slides away from them.
-        .background(Color.bgList)
+        .background(ground)
         .swipeRow(
             id: ThreadSwipes.key(id),
             openRow: $openRow,

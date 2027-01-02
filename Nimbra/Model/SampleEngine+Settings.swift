@@ -13,6 +13,8 @@ nonisolated struct SampleSettings {
         if DemoLaunch.bool("BadgeAllFolders") { preferences.badgeAllFolders = true }
         if DemoLaunch.bool("NotifyAllFolders") { preferences.notifyAllFolders = true }
         if DemoLaunch.bool("GroupBySender") { preferences.groupBySender = true }
+        if DemoLaunch.string("StarredSenders") != nil { preferences.starredSendersOn = true }
+        if DemoLaunch.bool("CollapseStarred") { preferences.collapseStarred = true }
         return preferences
     }()
     var signatures: [SignatureInfo] = [
@@ -24,6 +26,10 @@ nonisolated struct SampleSettings {
         SignatureInfo(id: "sample-signature-short", accountId: SampleData.work.id, name: "Short", html: "<div>Luan</div>", isDefault: false),
     ]
     var nextID = 1
+    /// The demo launch's `-StarredSenders a@example.com,b@example.com` (`none`: on, no one yet).
+    var starredSenders: [StarredSenderEntry] = (DemoLaunch.string("StarredSenders") ?? "")
+        .split(separator: ",").filter { $0 != "none" }
+        .map { StarredSenderEntry(address: String($0), sinceMs: 0) }
     /// What each alias's signature follows, by account then lowercased address; none
     /// there follows the account's default.
     var aliasSignatures: [String: [String: AliasSignatureChoice]] = [:]

@@ -5,19 +5,23 @@ import SwiftUI
 struct SettingsToggleRow: View {
     let title: Text
     var icon: NimbraIcon?
+    var detail: Text?
     var divider = true
     /// The icon's slot among account rows (`ListRow.iconSlot`).
     var iconSlot: CGFloat?
     @Binding var isOn: Bool
 
     var body: some View {
-        ListRow(title, icon: icon, divider: divider, iconSlot: iconSlot) {
+        ListRow(title, detail: detail, icon: icon, divider: divider, iconSlot: iconSlot) {
             Toggle(isOn: $isOn) { title }
                 .labelsHidden()
                 .tint(Color.accent)
         }
         .accessibilityRepresentation {
-            Toggle(isOn: $isOn) { title }
+            Toggle(isOn: $isOn) {
+                title
+                detail
+            }
         }
     }
 }

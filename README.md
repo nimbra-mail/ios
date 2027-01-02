@@ -51,6 +51,7 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **Search, labels and blocking.** Search any account, file threads under labels, and send a sender's mail straight to Blocked.
 - **Gatekeeper.** Turned on for an account, the first mail from someone you don't know waits for you to accept or block them, out of your inbox and without notifying.
 - **Group mail by sender.** Turned on in Settings › Lists and swipes, the conversations with one person or service share one row, to read, move or put away together.
+- **Starred senders.** Turned on in Settings › Lists and swipes, new mail from the people you pick gets a star, and with Starred first their mail sits at the top of the inbox.
 - **Filters.** Sort new mail as it arrives: skip the inbox, mark as read, star, label, move or bin it. Make one from a message or in Settings, and see how much mail it catches before you save it.
 - **Every account in one place.** The button at the bottom names the mailbox open: tap it, or slide up from it, for the other mailboxes and the labels, with their counts. Touch and hold the round button beside it to go to another account, or to all of them together. In a list of several accounts, each email says whose it is. The inbox opens where you left it, including All inboxes. On an open iPhone Duo in portrait, each mailbox and conversation fills the screen, and Mailboxes, with the accounts, opens over the list.
 - **Inbox zero.** The aurora and a line for the day when a category is empty. Pull down to check for new mail, even at Inbox zero.

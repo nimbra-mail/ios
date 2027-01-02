@@ -50,7 +50,7 @@ struct MailboxThreadLink: View {
             if !selecting {
                 ThreadRowMenu(thread: thread, mailbox: mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, select: listKey.map { key -> () -> Void in
                     let id = thread.id
-                    return { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id, sender: groupSender) } }
+                    return { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id, sender: groupSender, flat: true) } }
                 })
             }
         }

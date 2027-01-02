@@ -46,6 +46,14 @@ struct ReadingOrderTests {
         #expect(order.ids.count == 5)
     }
 
+    /// One leaves and another moves up into the Starred section.
+    @Test func oneThatMovesUpGoesWhereTheListHasIt() {
+        var order = ReadingOrder()
+        order.update(with: ids("1", "2", "3", "9"))
+        order.update(with: ids("1", "3", "4", "9"))
+        #expect(order.ids == ids("1", "2", "3", "4", "9"))
+    }
+
     // MARK: Reply
 
     @Test func replyAsksOnlyWhenItWentToSeveralPeople() {

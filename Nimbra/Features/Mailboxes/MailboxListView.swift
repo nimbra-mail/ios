@@ -114,7 +114,7 @@ struct MailboxListView: View {
     @ViewBuilder
     private var list: some View {
         let listing = app.listings[key]
-        let threads = listing?.threads ?? []
+        let threads = app.shownThreads(in: key)
         let toSignIn = app.accountsToSignIn(for: key)
         ScrollView {
             if key.mailbox == .inbox, toSignIn.isEmpty {
@@ -123,6 +123,18 @@ struct MailboxListView: View {
             }
             GatekeeperLine(key: key, overZero: threads.isEmpty && listing?.isListed == true)
                 .padding(.top, 8)
+            // Opened by Show all under the Unread filter: only the unread, until asked.
+            if app.filter(for: key) == .unread, key != app.inboxKey {
+                Button { withAnimation(.smooth(duration: 0.25)) { app.unreadStarred = nil } } label: {
+                    Text("Show all")
+                        .nimbraText(.footnote)
+                        .foregroundStyle(Color.accent)
+                        .padding(.horizontal, 20)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
             if !threads.isEmpty {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if AppModel.bin(of: key.mailbox) != nil {
@@ -291,7 +303,7 @@ struct MailboxListView: View {
     @ViewBuilder
     private func moreItems(_ threads: [MailThread]) -> some View {
         if !threads.isEmpty {
-            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
+            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, flat: true) } }
         }
         MarkAllReadButton(key: key)
         if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {

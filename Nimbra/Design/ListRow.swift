@@ -6,6 +6,8 @@ import SwiftUI
 struct ListRow<Trailing: View>: View {
     let icon: NimbraIcon?
     let title: Text
+    /// A line under the title, saying more.
+    let detail: Text?
     let titleColor: Color
     let iconColor: Color
     let divider: Bool
@@ -15,11 +17,12 @@ struct ListRow<Trailing: View>: View {
     let trailing: Trailing
 
     init(
-        _ title: Text, icon: NimbraIcon? = nil, titleColor: Color = .textPrimary, iconColor: Color = .accent,
+        _ title: Text, detail: Text? = nil, icon: NimbraIcon? = nil, titleColor: Color = .textPrimary, iconColor: Color = .accent,
         divider: Bool = true, iconSlot: CGFloat? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
         self.iconSlot = iconSlot
         self.title = title
+        self.detail = detail
         self.icon = icon
         self.titleColor = titleColor
         self.iconColor = iconColor
@@ -33,10 +36,17 @@ struct ListRow<Trailing: View>: View {
                 Icon(icon).foregroundStyle(iconColor)
                     .frame(width: iconSlot)
             }
-            title
-                .nimbraText(.body)
-                .foregroundStyle(titleColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                title
+                    .nimbraText(.body)
+                    .foregroundStyle(titleColor)
+                if let detail {
+                    detail
+                        .nimbraText(.footnote)
+                        .foregroundStyle(Color.textTertiary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             trailing
         }
         .padding(.horizontal, 16)

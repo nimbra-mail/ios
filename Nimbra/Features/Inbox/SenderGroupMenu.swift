@@ -18,6 +18,9 @@ struct SenderGroupMenu: View {
         if mailbox.isInboxLike {
             Button("Mark done") { app.askGroup(.done, ref, threads) }
         }
+        if let newest = threads.first, let person = app.starrableSender(of: newest.id, group: ref.sender) {
+            StarSenderItems(id: newest.id, people: [person], showsIcons: false)
+        }
         Divider()
         if mailbox == .trash {
             Button("Delete forever", role: .destructive) { app.askGroup(.deleteForever, ref, threads) }

@@ -6,6 +6,8 @@ struct ThreadSteps {
 
     let previous: MailThread.ID?
     let next: MailThread.ID?
+    /// What opens once the thread is handled.
+    let following: MailThread.ID?
     let go: (MailThread.ID, Direction) -> Void
 }
 

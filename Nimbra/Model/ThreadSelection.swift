@@ -11,6 +11,8 @@ nonisolated struct ThreadSelection: Equatable, Sendable {
     var anchor: MailThread.ID?
     /// Picking inside an open group: whose.
     var sender: String?
+    /// Picking in Mailboxes' own list, which has every thread: no Starred section there.
+    var isFlat = false
 }
 
 /// What an action on many conversations does (`AppModel+BulkActions`): one change, sent a

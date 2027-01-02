@@ -45,12 +45,14 @@ nonisolated enum SettingsRoute: Hashable {
     case profilePictures
     /// The senders and domains whose remote images always load.
     case imagesFrom
+    /// The senders whose new mail gets a star.
+    case starredSenders
     case privacy
     case about
 
     #if DEBUG
     /// Debug builds open a screen of Settings at launch, for screenshots:
-    /// `-Present settings -SettingsScreen account|accounts|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|notifications|lists|reading|composing|sorting|filters|new-filter|appearance|profile-pictures|images-from|privacy|about`,
+    /// `-Present settings -SettingsScreen account|accounts|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|notifications|lists|reading|composing|sorting|filters|new-filter|appearance|profile-pictures|images-from|starred-senders|privacy|about`,
     /// and `security|security-none|security-key|back-up-key|import-key|import-certificate|keys|key|key-changed`
     /// (`signed-out`: the account with its own servers, its password refused).
     static var atLaunch: [SettingsRoute] {
@@ -86,6 +88,7 @@ nonisolated enum SettingsRoute: Hashable {
         case "appearance": [.appearance]
         case "profile-pictures": [.appearance, .profilePictures]
         case "images-from": [.reading, .imagesFrom]
+        case "starred-senders": [.lists, .starredSenders]
         case "privacy": [.privacy]
         case "about": [.about]
         default: []

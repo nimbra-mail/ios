@@ -414,6 +414,8 @@ extension AppModel {
         }
         if let index = searchResults.firstIndex(where: { $0.id == id }) { searchResults[index].place = .inbox }
         if outcome == .done { await loadCachedCounts(id.account) }
+        // Unblocked on the way back, its sender is starred again.
+        await loadStarredSenders()
         guard let inverse = undoAction(action: action) else { return nil }
         let removal = Removal(id: id, inverse: inverse, places: places, found: copies)
         let message = from == .trash ? String(localized: "Restored") : String(localized: "Moved to inbox")

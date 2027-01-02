@@ -639,7 +639,7 @@ struct ThreadView: View {
 
     /// What opens after this one is handled; nil goes back to the list.
     private var nextToOpen: MailThread.ID? {
-        afterHandling == .next ? steps?.next : nil
+        afterHandling == .next ? steps?.following : nil
     }
 
     /// Done, Snooze, Move to trash or Report spam, then the next conversation when Settings

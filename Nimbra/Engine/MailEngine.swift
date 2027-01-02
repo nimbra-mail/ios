@@ -197,6 +197,11 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func relabelMany(accountId: String, threadIds: [String], add: [String], remove: [String]) throws -> [ThreadOutcome]
     /// Network.
     func moveToLabel(accountId: String, threadId: String, labelId: String, from: Mailbox) throws
+    /// Starred senders, one list for every account. Memory, then disk for the changes.
+    func starredSenders() -> [StarredSenderEntry]
+    func starSender(address: String) throws -> Bool
+    func unstarSender(address: String) throws -> StarredSenderEntry?
+    func restoreStarredSender(sender: StarredSenderEntry) throws
     /// Network.
     func blockSender(accountId: String, address: String, threadId: String?, from: Mailbox) throws
     /// Network (disk without a thread).

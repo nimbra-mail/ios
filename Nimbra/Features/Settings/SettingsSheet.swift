@@ -95,6 +95,7 @@ struct SettingsPage: View {
         case .appearance: AppearanceSettingsView()
         case .profilePictures: ProfilePicturesView()
         case .imagesFrom: ImagesFromView()
+        case .starredSenders: StarredSendersView()
         case .privacy: PrivacySettingsView()
         case .about: AboutView()
         }

@@ -31,6 +31,9 @@ struct ThreadRowMenu: View {
         Button(thread.isStarred ? "Remove star" : "Star") {
             Task { await app.toggleStar(id) }
         }
+        if mailbox != .drafts {
+            StarSenderItems(id: id, showsIcons: false)
+        }
         if mailbox.isInboxLike {
             Button("Mark done") { Task { await app.markDone(id) } }
         } else if mailbox.restoringAction != nil {

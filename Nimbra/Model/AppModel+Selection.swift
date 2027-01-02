@@ -21,9 +21,12 @@ extension AppModel {
             return members(of: sender, in: key, previous: groupRows[SenderGroupRef(key: key, sender: sender)] ?? [])
         }
         // A group's row is not picked, nor what is in it.
-        return entries(in: key, threads: shownThreads(in: key)).compactMap { entry in
+        let listed: [MailThread] = entries(in: key, threads: shownThreads(in: key)).compactMap { entry in
             if case .thread(let thread) = entry { thread } else { nil }
         }
+        // Nor what the Starred section leaves to Show all.
+        let isFlat = selection?.key == key && selection?.isFlat == true
+        return key == inboxKey && !isFlat ? listedInInbox(listed, keeping: Set([openInList].compactMap(\.self))) : listed
     }
 
     /// What is picked and still listed, in the list's order.
@@ -44,8 +47,8 @@ extension AppModel {
     }
 
     /// Starts selecting in `key`, with `id` picked (a row's Select).
-    func beginSelecting(in key: ListingKey, with id: MailThread.ID? = nil, sender: String? = nil) {
-        selection = ThreadSelection(key: key, ids: id.map { [$0] } ?? [], anchor: id, sender: sender)
+    func beginSelecting(in key: ListingKey, with id: MailThread.ID? = nil, sender: String? = nil, flat: Bool = false) {
+        selection = ThreadSelection(key: key, ids: id.map { [$0] } ?? [], anchor: id, sender: sender, isFlat: flat)
     }
 
     /// Cancel, Escape, or an action taken: nothing is picked any more.

@@ -33,12 +33,16 @@ struct ListSettingsView: View {
                 }
                 SettingsToggleRow(title: Text("Group messages into conversations"), icon: .mail, isOn: app.preference(\.conversations))
                 SettingsToggleRow(title: Text("Group mail by sender"), icon: .users, isOn: app.preference(\.groupBySender))
-                SettingsToggleRow(title: Text("Starred first"), icon: .star, isOn: Binding {
-                    inboxType == .starredFirst
-                } set: { inboxType = $0 ? .starredFirst : .standard })
             }
             GroupFootnote("Replies sit together in one row. Off, the list shows each email on its own. Lists and search then need a connection.")
             GroupFootnote("Conversations with one person or service share one row.")
+
+            SectionHeader("STAR")
+            GroupCard {
+                ForEach(StarSettingsRow.shown(starredFirst: inboxType == .starredFirst, autoStar: app.preferences.starredSendersOn), id: \.self) {
+                    starRow($0)
+                }
+            }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if staysInSight {
@@ -48,6 +52,38 @@ struct ListSettingsView: View {
                     .padding(.bottom, 6)
                     .background(Color.surfaceRaised)
             }
+        }
+        // The count of senders, shown on their row.
+        .task { await app.loadPreferences() }
+    }
+
+    @ViewBuilder
+    private func starRow(_ row: StarSettingsRow) -> some View {
+        switch row {
+        case .starredFirst:
+            SettingsToggleRow(title: Text("Starred first"), icon: .star, divider: false, isOn: Binding {
+                inboxType == .starredFirst
+            } set: { inboxType = $0 ? .starredFirst : .standard })
+        case .collapse:
+            SettingsToggleRow(
+                title: Text("Collapse starred emails"), icon: .star,
+                detail: Text("Only the newest show, with Show all for the rest. Off, the section lists every one."),
+                isOn: app.preference(\.collapseStarred)
+            )
+        case .autoStar:
+            SettingsToggleRow(
+                title: Text("Auto-star selected senders"), icon: .star,
+                detail: Text("New mail from the people you pick gets a star."),
+                isOn: app.preference(\.starredSendersOn)
+            )
+        case .senderList:
+            NavigationLink(value: SettingsRoute.starredSenders) {
+                ListRow(Text("Starred sender list"), detail: Text("See who is on the list and remove them."), icon: .users) {
+                    ListRowValue(Text(app.starredSenders.count, format: .number))
+                    ListRowChevron()
+                }
+            }
+            .buttonStyle(.plain)
         }
     }
 

@@ -17,7 +17,7 @@ extension AppModel {
     func threads(in choice: ListChoice) -> [MailThread] {
         switch choice {
         case .inbox: inboxFilter.apply(inboxThreads)
-        case .listing(let key): listings[key]?.threads ?? []
+        case .listing(let key): shownThreads(in: key)
         case .scheduled, .templates: []
         }
     }
@@ -31,6 +31,13 @@ extension AppModel {
         }
     }
 
+    /// Select, from a list column's More. A mailbox's list is flat, All inboxes too: every
+    /// row in it can be picked.
+    func beginSelecting(in list: ListChoice) {
+        guard let key = listingKey(list) else { return }
+        beginSelecting(in: key, flat: list != .inbox)
+    }
+
     /// Whether the list, or a group in it, shows the conversation.
     func isShown(_ id: MailThread.ID, in choice: ListChoice) -> Bool {
         threads(in: choice).contains { $0.id == id } || foundCopies(of: id).keys.contains { $0.key == listingKey(choice) }
@@ -38,9 +45,15 @@ extension AppModel {
 
     /// Where the thread column goes from `id`: in its open group, the group's; else those of
     /// the list with a row of their own, on either side of its row or its group's.
-    func neighbours(of id: MailThread.ID, in choice: ListChoice) -> (previous: MailThread.ID?, next: MailThread.ID?) {
+    func neighbours(
+        of id: MailThread.ID, in choice: ListChoice, keeping: Set<MailThread.ID> = []
+    ) -> (previous: MailThread.ID?, next: MailThread.ID?) {
         guard let key = listingKey(choice) else { return (nil, nil) }
-        var rows = entries(in: key, threads: threads(in: choice))
+        // Nor to what the Starred section leaves to Show all.
+        let shown = choice == .inbox ? listedInInbox(threads(in: choice), keeping: keeping.union([id])) : threads(in: choice)
+        var rows = entries(in: key, threads: shown)
+        // Starred senders, or a section cut short: the Starred rows come first, as on screen.
+        if choice == .inbox, preferences.starredSendersOn || preferences.collapseStarred { rows = asInInbox(rows) }
         if let ref = openGroup, ref.key == key {
             let members = members(of: ref.sender, in: key, previous: groupRows[ref] ?? [])
             // The one left goes on in the list.
@@ -51,6 +64,21 @@ extension AppModel {
             rows[..<index].last { $0.threads.count == 1 }?.id,
             rows[(index + 1)...].first { $0.threads.count == 1 }?.id
         )
+    }
+
+    /// Where the thread column goes once `id` is handled and has left the list.
+    func following(_ id: MailThread.ID, in choice: ListChoice) -> MailThread.ID? {
+        let around = neighbours(of: id, in: choice, keeping: movingUp(after: id, in: choice))
+        return around.next ?? around.previous
+    }
+
+    /// What a reader opens once `id` is handled: `next`, the one below it, or the starred
+    /// one about to move up between them.
+    func nextAfterHandling(_ id: MailThread.ID, in choice: ListChoice, next: MailThread.ID?) -> MailThread.ID? {
+        let up = movingUp(after: id, in: choice)
+        guard !up.isEmpty else { return next }
+        let below = neighbours(of: id, in: choice, keeping: up).next
+        return below.map(up.contains) == true ? below : next
     }
 
     /// Whether the list has nothing to show yet: no threads, and its first page still coming.

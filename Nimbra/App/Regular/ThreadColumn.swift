@@ -189,11 +189,11 @@ struct ThreadColumn: View {
     /// Done or snoozed: the thread leaves the list, and the next one (else the one before)
     /// takes its place, as the Mac moves on.
     private func leave(_ id: MailThread.ID, _ work: @escaping () async -> Void) {
-        let neighbours = app.neighbours(of: id, in: list)
+        let following = app.following(id, in: list)
         Task {
             await work()
             if app.thread(id) == nil || !app.isShown(id, in: list) {
-                selection = neighbours.next ?? neighbours.previous
+                selection = following
             }
         }
     }

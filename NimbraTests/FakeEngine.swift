@@ -112,6 +112,7 @@ nonisolated final class FakeEngine: MailEngine {
         var files: [String: Data] = [:]
         // MARK: Notifications
         var preferences = Fixture.preferences
+        var starredSenders: [StarredSenderEntry] = []
         /// What `senderThreads` answers, by "account page" ("first" for the first).
         var senderPages: [String: ThreadPage] = [:]
         /// Snoozes by account, soonest first.

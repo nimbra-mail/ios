@@ -8,16 +8,21 @@ extension AppModel {
     func groupOptions(_ key: ListingKey) -> GroupOptions {
         let isInbox = key == inboxKey
         return GroupOptions(
-            unreadOnly: isInbox && inboxFilter == .unread,
+            unreadOnly: filter(for: key) == .unread,
             // Only the Inbox lists the starred first.
             starredApart: isInbox && deviceDefaults.string(forKey: InboxType.key) == InboxType.starredFirst.rawValue
         )
     }
 
+    /// The Inbox's filter, which Show all takes along to the Starred list it opens.
+    func filter(for key: ListingKey) -> InboxFilter {
+        key == inboxKey || key == unreadStarred ? inboxFilter : .all
+    }
+
     /// The conversations the list `key` shows, before grouping.
     func shownThreads(in key: ListingKey) -> [MailThread] {
         let threads = listings[key]?.threads ?? []
-        return key == inboxKey ? inboxFilter.apply(threads) : threads
+        return filter(for: key).apply(threads)
     }
 
     /// What open groups found beyond what `key` lists.
@@ -82,7 +87,7 @@ extension AppModel {
         if let group = senderGroups(in: key, threads: shown).first(where: { $0.sender == sender }) {
             return group.threads
         }
-        let older = key == inboxKey ? inboxFilter.apply(found(in: key)) : found(in: key)
+        let older = filter(for: key).apply(found(in: key))
         let current = Dictionary((shown + older).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return previous.compactMap { current[$0.id] }
     }
