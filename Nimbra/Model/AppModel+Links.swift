@@ -12,8 +12,8 @@ extension AppModel {
         isNimbraLink(text: url.absoluteString)
     }
 
-    /// Opens a link another app handed over: one to an email, or a `mailto:` one. One that
-    /// started the app waits for its accounts to be listed.
+    /// Opens a link another app or a widget handed over: one of Nimbra's own, or a `mailto:`
+    /// one. One that started the app waits for its accounts to be listed.
     func openLink(_ url: URL) {
         guard phase != .launching else {
             waitingLink = url
@@ -21,13 +21,18 @@ extension AppModel {
         }
         waitingLink = nil
         guard !Self.isMessageLink(url) else {
-            openMessageLink(url)
+            openNimbraLink(url)
             return
         }
         guard openMailto(url) else { return }
         // Their sheets would keep the new message from showing.
         isSearching = false
         showsSettings = false
+    }
+
+    /// Opens one of Nimbra's own links: a widget's (`openWidgetLink`), else an email's.
+    func openNimbraLink(_ link: URL) {
+        if WidgetLink(link) != nil { openWidgetLink(link) } else { openMessageLink(link) }
     }
 
     /// Opens the conversation of the email `link` names, from another app or a message:
@@ -78,7 +83,7 @@ extension AppModel {
 
     /// Shows a linked thread as a tapped notification's is shown, its row read first when it
     /// is not listed.
-    private func openLinked(_ id: MailThread.ID) async {
+    func openLinked(_ id: MailThread.ID) async {
         if thread(id) == nil {
             let row = await engine(for: id.account, report: true) { try $0.threadSummary(accountId: id.account, threadId: id.thread) }
             guard !Task.isCancelled else { return }

@@ -70,6 +70,8 @@ extension AppModel {
         guard let account = pushStore.account(hint: hint, among: accounts.map(\.id)) else { return false }
         let checked = await checkForNewMail(canAsk: false, only: [account], waitForGate: .seconds(10))
         guard checked else { return false }
+        // MARK: Widgets
+        await listChangedInboxes()
         await updateBadge()
         await flush()
         return true

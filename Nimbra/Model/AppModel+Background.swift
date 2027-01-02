@@ -78,14 +78,20 @@ extension AppModel {
             // In front, the app says it itself.
             let inBackground = !(isInFront && phase == .signedIn)
             async let sent: Void = catchUpOutbox(inBackground: inBackground)
+            // MARK: Widgets: what a button asked before iOS ended the app.
+            async let left: Void = carryOutLeftPress()
             await checkForNewMail(canAsk: false)
             guard !Task.isCancelled else { return }
             await withdrawReadNotificationsInBackground()
             guard !Task.isCancelled else { return }
             await sent
+            await left
             guard !Task.isCancelled else { return }
             // MARK: Push: renewed when due.
             await syncPush()
+            guard !Task.isCancelled else { return }
+            // MARK: Widgets: last, as the rest matters without them too.
+            await listChangedInboxes()
         }
         let finished = await Self.finishes(work, within: budget)
         await updateBadge()

@@ -17,7 +17,7 @@ xcodegen
 open Nimbra.xcodeproj
 ```
 
-Run the `Nimbra` scheme on an iOS 26 simulator. To sign in with Google or Microsoft, fill in the OAuth client ids first (see [Sign-in](#sign-in)); another address works without them. In a debug build the launch argument `-SignedIn YES` starts on built-in sample mail instead (for screenshots), and `-Present add-account` or `-Present other-address` opens that sheet at launch. `-Present settings -SettingsScreen profile-pictures` (or `account`, `privacy`, and the others in `SettingsRoute.atLaunch`) opens a screen of Settings, `-AccountPicture chosen` gives the work account a chosen picture, and `-Present search -SearchQuery mi` opens Search with People. `-AppleContacts on|limited|denied|failed` sets the demo's Apple Contacts (off by default). `-SampleSpaces YES` adds a third sample account and the Mac's three sample Spaces (Work, Personal, Side project), Work shown. `-Templates none` starts with no mail template, in place of the five sample ones. `-Gatekeeper YES` turns Gatekeeper on for the work account, with four people waiting.
+Run the `Nimbra` scheme on an iOS 26 simulator. To sign in with Google or Microsoft, fill in the OAuth client ids first (see [Sign-in](#sign-in)); another address works without them. In a debug build the launch argument `-SignedIn YES` starts on built-in sample mail instead (for screenshots), and `-Present add-account` or `-Present other-address` opens that sheet at launch. `-Present settings -SettingsScreen profile-pictures` (or `account`, `privacy`, and the others in `SettingsRoute.atLaunch`) opens a screen of Settings, `-AccountPicture chosen` gives the work account a chosen picture, and `-Present search -SearchQuery mi` opens Search with People. `-AppleContacts on|limited|denied|failed` sets the demo's Apple Contacts (off by default). `-SampleSpaces YES` adds a third sample account and the Mac's three sample Spaces (Work, Personal, Side project), Work shown. `-Templates none` starts with no mail template, in place of the five sample ones. `-Widgets YES` has the Home Screen widgets show the sample mail (once the app has left the screen). `-Gatekeeper YES` turns Gatekeeper on for the work account, with four people waiting.
 
 Run `xcodegen` again after adding, moving or removing files: `Nimbra.xcodeproj` is generated from `project.yml` and not committed.
 
@@ -83,7 +83,8 @@ The tests (Swift Testing) are in `NimbraTests`: the app model on a fake engine (
 - `Nimbra/Engine/`: the engine's host (its threads, folders, DNS resolver, OAuth config and errors)
 - `Nimbra/Background/`: notifications, the background refresh and push (the device, each account's registration, nothing shown twice)
 - `NotificationService/`: the Notification Service Extension that fills in a Microsoft push's notification
-- `Shared/`: what the app and the extension share (the Keychain store, the push snapshot, the notification ledger and ids, a push's payload and words)
+- `NimbraWidgets/`: the Home Screen widgets (Unread, Accounts, Inbox)
+- `Shared/`: what the app and the extensions share (the Keychain store, the push snapshot, the notification ledger and ids, a push's payload and words; in `Widgets/`, what the widgets show, their links and their buttons)
 - `Nimbra/Model/`: the app state (`AppModel` and its areas), threads, messages, people, accounts, and the sample mail with its engine
 - `Config/`: the build's xcconfig, push's Gmail topic (`Push.xcconfig`), and the OAuth client ids (`OAuth.xcconfig`, gitignored)
 - `docs/architecture.md`: the layers, and where a feature plugs in (see [Architecture](architecture.md))

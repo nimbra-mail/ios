@@ -499,6 +499,24 @@ final class AppModel {
     /// When each account's inbox was last brought up to date (its start): what it lists as
     /// read is the truth for notifications shown before then (`withdrawReadNotifications`).
     @ObservationIgnored var inboxCurrentSince: [Account.ID: Date] = [:]
+    /// When a check for mail last found a change in each account, for the widgets
+    /// (`listChangedInboxes`).
+    @ObservationIgnored var inboxChangedSince: [Account.ID: Date] = [:]
+
+    // MARK: Widgets
+
+    /// What the Home Screen widgets show (`AppModel+Widgets`). Tests keep it in memory.
+    @ObservationIgnored var widgetStore = WidgetStore.system
+    /// Goes up with each look at what they show: an older one keeps nothing it brings.
+    @ObservationIgnored var widgetRevision = 0
+    /// Conversations done from a widget that this app is archiving now.
+    @ObservationIgnored var widgetPressesUnderWay: Set<WidgetSnapshot.Conversation.ID> = []
+    /// Conversations back in a list since they left it: the widgets show them again.
+    @ObservationIgnored var widgetReturns: Set<MailThread.ID> = []
+    /// The preferences were read since the app started: until then they are the defaults.
+    @ObservationIgnored var hasReadPreferences = false
+    /// Goes up when a widget's tap asks for the inbox, whatever is open.
+    var asksForInbox = 0
 
     // MARK: Push
 
@@ -573,6 +591,7 @@ final class AppModel {
         app.placeStore = .nowhere
         app.spacePlaces = .nowhere
         app.firstSyncStore = .nowhere
+        app.widgetStore = .inMemory
         // MARK: Push: the sample accounts are not pushed; nothing in the Keychain.
         app.pushStore = PushStore(defaults: UserDefaults(suiteName: "sample.push") ?? .standard, secrets: MemorySecrets())
         app.notificationLedger = NotificationLedger(defaults: UserDefaults(suiteName: "sample.push") ?? .standard)

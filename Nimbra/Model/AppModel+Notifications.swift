@@ -70,6 +70,8 @@ extension AppModel {
             if let index = allAccounts.firstIndex(where: { $0.id == account }) { allAccounts[index].isMuted = on }
             return
         }
+        // MARK: Widgets: out of them, or back.
+        await updateWidgets()
         await scheduleSnoozeReturns()
         // MARK: Push: on, the account is pushed; off, its push stops.
         await syncPush()
@@ -202,6 +204,8 @@ extension AppModel {
         if result.expired, let key = shownInbox(of: account) {
             await refresh(key)
         } else if !result.changedThreads.isEmpty {
+            // MARK: Widgets: the inbox kept here does not have it yet.
+            inboxChangedSince[account] = clock.now()
             // MARK: Filters: the check ran them, after the inbox was listed.
             await relistFiltered(account)
         }
@@ -446,8 +450,11 @@ extension AppModel {
         _ = await engine(for: account) { try $0.countUnreadElsewhere(accountId: account) }
     }
 
-    /// The app icon's number from the engine: unread in every inbox, 0 when it is off.
+    /// The app icon's number from the engine: unread in every inbox, 0 when it is off. The
+    /// widgets follow it, also without notifications.
     func updateBadge() async {
+        // MARK: Widgets
+        await updateWidgets()
         guard notificationPermission == .allowed, let count = await engine(work: { try $0.badgeCount() }) else { return }
         await notifier.setBadge(Int(count))
     }

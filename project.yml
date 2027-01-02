@@ -47,6 +47,7 @@ targets:
     dependencies:
       - package: NimbraCore
       - target: NotificationService
+      - target: NimbraWidgets
     settings:
       base:
         PRODUCT_NAME: Nimbra
@@ -82,6 +83,7 @@ targets:
       - path: NotificationService
         excludes: [Info.plist, NotificationService.entitlements]
       - path: Shared
+        excludes: [Widgets]
       - path: Nimbra/Engine/OAuthConfig.swift
     dependencies:
       - package: NimbraCore
@@ -96,6 +98,31 @@ targets:
         CODE_SIGN_ENTITLEMENTS: NotificationService/NotificationService.entitlements
         SWIFT_EMIT_LOC_STRINGS: YES
         APPLICATION_EXTENSION_API_ONLY: YES
+  # The Home Screen widgets (Unread, Accounts, Inbox): they draw what the app wrote in the
+  # shared Keychain (Shared/Widgets/WidgetSnapshot.swift), no engine or network.
+  NimbraWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NimbraWidgets
+        excludes: [Info.plist, NimbraWidgets.entitlements]
+      - path: Shared/Widgets
+      - path: Shared/SharedKeychain.swift
+      - path: Nimbra/Resources/Fonts/Geist-Regular.ttf
+      - path: Nimbra/Resources/Fonts/Geist-SemiBold.ttf
+    settings:
+      base:
+        PRODUCT_NAME: NimbraWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.riangle.nimbra.NimbraWidgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: NimbraWidgets/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Nimbra
+        CODE_SIGN_ENTITLEMENTS: NimbraWidgets/NimbraWidgets.entitlements
+        SWIFT_EMIT_LOC_STRINGS: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
   # Unit tests for the app's logic (Swift Testing), hosted by the app.
   NimbraTests:
     type: bundle.unit-test

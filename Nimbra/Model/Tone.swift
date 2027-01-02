@@ -5,8 +5,11 @@ nonisolated enum Tone: CaseIterable, Hashable, Sendable {
     case violet, rose, amber, mint, sky, graphite
 
     /// Light at the top left, deep at the bottom right.
-    var gradient: LinearGradient {
-        let (top, bottom): (UInt32, UInt32) = switch self {
+    var gradient: LinearGradient { Self.gradient(stops.top, stops.bottom) }
+
+    /// Its two colours, light then deep.
+    var stops: (top: UInt32, bottom: UInt32) {
+        switch self {
         case .violet: (0x9B8CFF, 0x5B47E0)
         case .rose: (0xFF9CC8, 0xE0457F)
         case .amber: (0xFFD08A, 0xF07D2E)
@@ -14,7 +17,6 @@ nonisolated enum Tone: CaseIterable, Hashable, Sendable {
         case .sky: (0x9DD8FF, 0x2F7FE0)
         case .graphite: (0x6D6C78, 0x2A2A33)
         }
-        return Self.gradient(top, bottom)
     }
 
     private static func gradient(_ top: UInt32, _ bottom: UInt32) -> LinearGradient {

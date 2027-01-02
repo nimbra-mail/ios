@@ -153,6 +153,9 @@ extension AppModel {
         // A chosen picture stays; the provider's comes back as the engine has it.
         if !chosenPictures.contains(id) { accountPhotos[id] = nil }
         await loadStorage()
+        // MARK: Widgets
+        forgetWidgetMail(of: id)
+        await updateWidgets()
         if accountID == id || showsEveryAccount { await showInbox() }
         return true
     }

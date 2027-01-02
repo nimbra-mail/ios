@@ -1,5 +1,4 @@
 import SwiftUI
-import Synchronization
 import UIKit
 
 @main
@@ -21,6 +20,8 @@ struct NimbraApp: App {
         responder.start()
         _responder = State(initialValue: responder)
         delegate.app = app
+        // MARK: Widgets: a button of theirs runs here, the app started for it if need be.
+        WidgetPress.pressed = { [weak app] id, undoes in await app?.widgetPressed(id, undoes: undoes) }
     }
 
     var body: some Scene {
@@ -44,6 +45,8 @@ struct NimbraApp: App {
             // MARK: Usage counts
             // Each time Nimbra comes to the front: one anonymous count (`UsageCounts`).
             if phase == .active { countOpen() }
+            // MARK: Widgets: Undo is out of sight, and the lists still have the conversation.
+            if phase == .active { Task { await app.carryOutPress() } }
         }
         // The hardware keyboard's shortcuts, in the iPad's menu bar.
         .commands { MailCommands(app: app) }
@@ -105,6 +108,8 @@ struct NimbraApp: App {
                 templates: UserDefaults.standard.string(forKey: "Templates") == "none" ? [] : SampleData.templates
             )
             app.addingAccount = presentedAtLaunch
+            // MARK: Widgets: `-Widgets YES`, the Home Screen's show the sample mail.
+            if UserDefaults.standard.bool(forKey: "Widgets") { app.widgetStore = .system }
             // MARK: Compose
             app.startComposeDemo()
             // MARK: Settings: `-Present settings` (and `-SettingsScreen …`, see `SettingsRoute`).
@@ -143,30 +148,6 @@ struct NimbraApp: App {
         Task {
             await app.keepOpenMessages()
             task.end()
-        }
-    }
-}
-
-/// Ends a UIKit background task exactly once, whether finished or expired by iOS.
-private nonisolated final class BackgroundTaskToken: Sendable {
-    private let id = Mutex(UIBackgroundTaskIdentifier.invalid)
-
-    @MainActor
-    init(name: String) {
-        let task = UIApplication.shared.beginBackgroundTask(withName: name) { [self] in
-            end()
-        }
-        id.withLock { $0 = task }
-    }
-
-    func end() {
-        let task = id.withLock { current -> UIBackgroundTaskIdentifier in
-            defer { current = .invalid }
-            return current
-        }
-        guard task != .invalid else { return }
-        MainActor.assumeIsolated {
-            UIApplication.shared.endBackgroundTask(task)
         }
     }
 }

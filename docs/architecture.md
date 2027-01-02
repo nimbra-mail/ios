@@ -83,6 +83,7 @@ its own file:
 | `AppModel+AccountPictures.swift` | Account pictures: chosen, removed, as kept; Microsoft's Sign in again     |
 | `AppModel+People.swift`       | People in Search (`searchPeople`) and the `with:` search a person runs       |
 | `AppModel+Links.swift`        | Links to an email (`nimbra://message/…`): opened from anywhere, and copied  |
+| `AppModel+Widgets.swift`      | The Home Screen widgets: what they show, Done and Undo from them, their links |
 | `AvatarColors.swift`          | The colours picked behind initials: read once per address, shown at once when picked |
 | `RowPeople.swift`             | Who a row names: the senders, or the recipients in Sent and Drafts          |
 | `SignaturePictures.swift`     | A signature's picture: laid out, taken apart again to edit, added and shown |
@@ -191,6 +192,26 @@ does.
 **Sample data.** `SampleEngine` serves `SampleData` as the engine would. It backs previews
 (`AppModel.sample()`), the unit tests' host app, and the debug-only `-SignedIn YES` demo launch for screenshots
 (`-Present add-account` or `-Present other-address` also opens that sheet). Someone who signs in never sees it.
+
+## Widgets (`NimbraWidgets/`, `Shared/Widgets/`)
+
+The Home Screen widgets are the Mac's three. An extension cannot ask the app, as the Mac's do, nor open the engine's
+store, so the app writes what they show:
+
+- **`WidgetSnapshot`** (accounts and their unread, the newest conversations) is in the shared Keychain, as
+  `PushSnapshot` is, never in a file. `AppModel.updateWidgets()` writes it each time the badge is set again, which
+  covers leaving the app, the background refresh and a Gmail push, and has them drawn again only when it changed. A
+  Microsoft push only runs the notification extension, so the widgets have that mail at the next refresh.
+- **Done and Undo** are `WidgetPressIntent`, which iOS runs in the app, started in the background if need be. Before
+  iOS 27 only a `LiveActivityIntent` does (`WidgetPressSessionIntent`), after which iOS 27 would wait three seconds. The
+  conversation leaves the widget at once and is archived 8 seconds later, or as another is done or the app comes to
+  the front, so Undo only lets go of it. It stays in the snapshot until the engine has taken it, so an app that iOS ended does it later.
+- **Encrypted mail**: a conversation known to have come encrypted never shows its subject. For an account that has, or had, a
+  key or a certificate, it shows only when known to have come in the clear.
+- **Spaces**: with Spaces, the widgets are laid out by Space (`places`), unless set to go by account. Each shows every account, or the Space chosen in Edit Widget (`WidgetSpace`), named in it. The
+  snapshot has every Space's accounts, and each widget keeps its own (`of(space:)`). A Space muted or kept off the
+  badge shows only in a widget set to it.
+- **Links**: `nimbra://inbox/<account>?thread=<id>&reply`, `nimbra://inbox?space=<id>` (`WidgetLink`).
 
 ## Adding a feature
 

@@ -102,6 +102,9 @@ extension AppModel {
         } else {
             await showInbox()
         }
+        // MARK: Widgets: nothing of its mail stays in them.
+        forgetWidgetMail(of: id)
+        await updateWidgets()
     }
 
     // MARK: Signing in

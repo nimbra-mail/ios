@@ -19,6 +19,7 @@ extension AppModel {
     /// `id` left these listings here.
     func noteLeft(_ id: MailThread.ID, from keys: some Sequence<ListingKey>) {
         let now = clock.now()
+        widgetReturns.remove(id)
         for key in keys {
             left.removeAll { $0.key == key && $0.id == id }
             left.append(LeftListing(key: key, id: id, at: now))
@@ -28,6 +29,7 @@ extension AppModel {
     /// `id` is back where it was, or the change that took it out was refused or undone:
     /// listings show it again as they bring it.
     func forgetLeft(_ id: MailThread.ID) {
+        widgetReturns.insert(id)
         left.removeAll { $0.id == id }
     }
 

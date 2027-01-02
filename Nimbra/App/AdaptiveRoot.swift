@@ -41,6 +41,11 @@ struct AdaptiveRoot: View {
                 .environment(\.threadToastHost, searchToasts)
                 .environment(\.threadActionsAreCompact, (window?.width ?? .infinity) < FloatingChrome.narrowWidth)
         }
+        // MARK: Widgets: a tap on one asks for the inbox itself, over any thread or folder open.
+        .onChange(of: app.asksForInbox) {
+            navigation.list = .inbox
+            navigation.inboxPath = []
+        }
         .environment(\.usesDuoSideReaderToolbar, window.map {
             DuoPosture.usesVerticalReaderToolbar(
                 window: CGSize(width: $0.width, height: $0.height), sideInset: $0.sideInset,

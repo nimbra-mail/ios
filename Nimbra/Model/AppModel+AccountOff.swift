@@ -106,6 +106,8 @@ extension AppModel {
         spaceChanged()
         // The Space shown has no account on any more: the Space of the account now shown.
         if isInEmptySpace, let accountID { await showSpace(of: accountID) }
+        // MARK: Widgets: an account off is out of them.
+        await updateWidgets()
         await showInbox()
         await notificationPreferencesChanged()
     }
