@@ -254,6 +254,26 @@ struct MessageRowsTests {
         #expect(app.allInboxesListing?.threads.map(\.id.thread) == ["b", "a"])
     }
 
+    /// The next page lands in the list it is added to: read while it was being changed, it
+    /// stopped the app ("Fatal access conflict detected").
+    @Test func theNextPageOfMessagesInAllInboxesIsAddedToTheList() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        engine.state.withLock { state in
+            state.preferences.conversations = false
+            state.messagePages[Self.inbox] = ThreadPage(threads: [Fixture.row("m:t3:1", at: 1_800_000_000)], nextPage: "g1-2")
+            state.messagePages[ListingKey(account: "i1", mailbox: .inbox)] = ThreadPage(
+                threads: [Fixture.row("m:t2:1", at: 1_700_000_000)], nextPage: nil
+            )
+            state.nextMessages["g1-2"] = ThreadPage(threads: [Fixture.row("m:t1:1", at: 1_750_000_000)], nextPage: nil)
+        }
+        let app = Fixture.app(engine)
+        await app.start()
+        await app.showAllInboxes()
+        await app.loadMoreAllInboxes()
+        #expect(app.allInboxesListing?.threads.map(\.id.thread) == ["m:t3:1", "m:t1:1", "m:t2:1"])
+        #expect(app.allInboxesListing?.nextPage == nil)
+    }
+
     // MARK: The demo
 
     @Test func theDemoAnswersTheMessageOfTheRow() throws {

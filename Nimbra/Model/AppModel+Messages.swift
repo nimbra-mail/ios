@@ -247,9 +247,11 @@ extension AppModel {
             next[id] = page.next
         }
         everyMessagesNext[mailbox] = next
-        let listed = Set((listings[key]?.threads ?? []).map(\.id))
+        // Read before the change: `listings` read while it is being changed stops the app.
+        let current = listings[key]?.threads ?? []
+        let listed = Set(current.map(\.id))
         let rows = keepingOutLeft(added, in: key, fresh: false).filter { !listed.contains($0.id) }
-        listings[key]?.threads = ((listings[key]?.threads ?? []) + rows).sorted { $0.date > $1.date }
+        listings[key]?.threads = (current + rows).sorted { $0.date > $1.date }
         listings[key]?.nextPage = next.isEmpty ? nil : Self.moreMessages
         askAttachmentFlags(key)
     }
