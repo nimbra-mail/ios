@@ -41,6 +41,18 @@ struct ReadingTests {
         #expect(wide <= 402)
     }
 
+    /// Google Docs keeps the line breaks around the paragraph inside each item; drawn, they
+    /// put the bullet a line above its text.
+    @Test func aListItemsTextStaysBesideItsBullet() async throws {
+        let mail = "<ul><li style=\"white-space:pre\">\n<p style=\"margin:0\"><span style=\"white-space:pre-wrap\">Sample item</span></p>\n</li></ul>"
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 402, height: 800))
+        view.loadHTMLString(MailDocument.html(mail, images: false), baseURL: nil)
+        while view.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        let height = try #require(try await view.evaluateJavaScript("document.querySelector('li').getBoundingClientRect().height") as? Double)
+        // One line of 17px text is about 26 points high; the drawn line breaks make it three.
+        #expect(height < 40)
+    }
+
     @Test func linkTagsAreMadeInert() {
         let mail = #"<LINK rel="preconnect" href="https://t.example"><link/><Link\#thref=x><linked>ok</linked><p>link</p>"#
         let inert = MailDocument.withoutLinks(mail)

@@ -25,6 +25,9 @@ nonisolated enum MailDocument {
         // otherwise make the page several screens wide, and `mail_fit.js` would shrink
         // the whole mail to that width until its text could not be read.
         + "pre{white-space:pre-wrap!important;overflow-wrap:anywhere!important}"
+        // Google Docs keeps the line breaks around the paragraph inside each list item, which
+        // would put the bullet a line above its text.
+        + "li:has(>p){white-space:normal!important}"
         + ":where(img){max-width:100%;height:auto}"
         // In a table, an image capped at 100% counts as no width when the cell is sized, so a
         // small one (GitHub's 20 px avatar beside its text) is squeezed to a sliver. There it
