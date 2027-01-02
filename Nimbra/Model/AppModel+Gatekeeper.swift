@@ -77,6 +77,7 @@ extension AppModel {
                 continue
             }
             let (rowsNow, space) = (rowsGeneration, spaceGeneration)
+            let since = startListing()
             let rows = await engine(for: key.isEveryAccount ? nil : key.account) { engine -> [NimbraCore.ThreadRow] in
                 guard key.isEveryAccount else { return try engine.cachedThreads(accountId: key.account, mailbox: key.mailbox) }
                 return try key.mailbox == .inbox ? engine.cachedAllInboxes() : engine.cachedEveryMailbox(mailbox: key.mailbox)
@@ -88,7 +89,7 @@ extension AppModel {
                 let account = key.isEveryAccount ? row.accountId ?? "" : key.account
                 return MailThread(row: row, account: account, labelNames: names[account] ?? [:])
             }
-            listings[key]?.threads = keepingOutLeft(threads, in: key, fresh: false)
+            listings[key]?.threads = keepingOutLeft(threads, in: key, fresh: false, since: since)
             askAttachmentFlags(key)
         }
     }

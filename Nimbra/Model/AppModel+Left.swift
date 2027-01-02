@@ -39,8 +39,10 @@ extension AppModel {
 
     /// `threads`, as listing `key` brings them, without those that left it lately.
     /// `fresh`: the server's whole listing, just fetched; a thread it no longer has is
-    /// gone there too, and is no longer kept out.
-    func keepingOutLeft(_ threads: [MailThread], in key: ListingKey, fresh: Bool, account: Account.ID? = nil) -> [MailThread] {
+    /// gone there too, and is no longer kept out. `since`: when it was read
+    /// (`startListing`); what was changed here later stays changed.
+    func keepingOutLeft(_ threads: [MailThread], in key: ListingKey, fresh: Bool, since: Int, account: Account.ID? = nil) -> [MailThread] {
+        let threads = keepingChanged(threads, since: since)
         let now = clock.now()
         left.removeAll { now.timeIntervalSince($0.at) >= Self.leftKept }
         let gone = Set(left.lazy.filter { $0.key == key }.map(\.id))

@@ -110,6 +110,10 @@ final class AppModel {
     /// Threads that left a listing here and are kept out of what it brings back, until
     /// the server's listing agrees (`AppModel+Left`).
     @ObservationIgnored var left: [LeftListing] = []
+    /// Threads read, unread or starred here, for the listings on their way
+    /// (`AppModel+Changed`), and the turns that say which came first.
+    @ObservationIgnored var changed: [ChangedRow] = []
+    @ObservationIgnored var listingTurn = 0
     /// Accounts whose inbox is loading for the first time: nothing kept on this device and
     /// never listed here (`AppModel+FirstSync`).
     var firstSyncing: Set<Account.ID> = []
